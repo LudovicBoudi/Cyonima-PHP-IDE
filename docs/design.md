@@ -344,17 +344,18 @@ entre contrôles ; le contrôle peut s’aimanter avant, après ou entre deux vo
 avec un écart identique. Une étiquette indique la distance en pixels au milieu
 de chaque espacement retenu. Les quatre écarts aux bords du canevas sont cotés
 en bleu et la distance au voisin le plus proche en orange, avec un segment tracé
-à la longueur réelle. Les repères et les cotes restent affichés pour le contrôle
-sélectionné après le glissement et suivent les déplacements clavier ou les
-changements de propriétés. La largeur et la hauteur
+à la longueur réelle. Le bouton **Cotes : N/3** ouvre un filtre pour masquer
+indépendamment les marges, le voisin et les espacements. Les repères et les cotes
+restent affichés pour le contrôle sélectionné après le glissement et suivent les
+déplacements clavier ou les changements de propriétés. La largeur et la hauteur
 du canevas sont éditables dans le panneau de propriétés (**Appliquer la
 taille**) : les contrôles sont replacés dans les nouvelles limites. Les boutons
 d’en-tête et `Ctrl+Z` / `Ctrl+Maj+Z` (ou `Ctrl+Y`) annulent et rétablissent les
 50 dernières modifications du formulaire ; changer de formulaire réinitialise
-l’historique. Les états de la grille et des guides, le pas, la marge de repli
-et la taille de la fenêtre sont conservés dans `designer-settings.json` du
-profil utilisateur ; la marge courante est aussi enregistrée dans chaque
-`.form.json`. Le bouton icône de réinitialisation, à droite de **Guides**,
+l’historique. Les états de la grille, des guides et du filtre des cotes, le pas,
+la marge de repli et la taille de la fenêtre sont conservés dans
+`designer-settings.json` du profil utilisateur ; la marge courante est aussi
+enregistrée dans chaque `.form.json`. Le bouton icône de réinitialisation, à droite de **Guides**,
 rétablit grille active, guides actifs, pas de 8 px, marge de 16 px et fenêtre
 de 1240 × 800 ; l’action est immédiate et confirmée dans la barre d’état.
 

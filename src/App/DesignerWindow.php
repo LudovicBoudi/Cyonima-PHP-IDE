@@ -23,6 +23,7 @@ use Cyonima\UI\AdwWindow;
 use Cyonima\UI\AssetPicker;
 use Cyonima\UI\Box;
 use Cyonima\UI\Button;
+use Cyonima\UI\DistanceFilter;
 use Cyonima\UI\Entry;
 use Cyonima\UI\Fixed;
 use Cyonima\UI\IconButton;
@@ -81,9 +82,13 @@ final class DesignerWindow
     private Entry $marginEntry;
     private Button $guideButton;
     private IconButton $resetButton;
+    private DistanceFilter $distanceFilter;
     private bool $showGuides = true;
     private int $gridSize = 8;
     private int $margin = 16;
+    private bool $showMarginDistances = true;
+    private bool $showNearestDistances = true;
+    private bool $showSpacingDistances = true;
     private ?RawCssProvider $gridProvider = null;
 
     /** @var list<Widget> */
@@ -155,6 +160,22 @@ final class DesignerWindow
         $this->showGuides = $this->settings->guides();
         $this->gridSize = $this->settings->gridSize();
         $this->margin = $this->settings->margin();
+        $distanceFilters = $this->settings->distanceFilters();
+        $this->showMarginDistances = $distanceFilters['margins'];
+        $this->showNearestDistances = $distanceFilters['nearest'];
+        $this->showSpacingDistances = $distanceFilters['spacing'];
+        $this->distanceFilter = new DistanceFilter(
+            $this->showMarginDistances,
+            $this->showNearestDistances,
+            $this->showSpacingDistances,
+        );
+        $this->distanceFilter->onChange(
+            fn (bool $margins, bool $nearest, bool $spacing): static => $this->setDistanceFilters(
+                $margins,
+                $nearest,
+                $spacing,
+            ),
+        );
 
         $forms = FormDocument::listForms($this->root);
         $initialName = 'main-form';
@@ -178,6 +199,7 @@ final class DesignerWindow
         $this->window->onCloseRequest(function (): void {
             $this->captureWindowSize();
             $this->assetPicker->close();
+            $this->distanceFilter->close();
 
             if ($this->onClosed !== null) {
                 ($this->onClosed)();
@@ -448,6 +470,28 @@ final class DesignerWindow
         return $this->setMargin((int) $this->marginEntry->text());
     }
 
+    /** @return array{margins: bool, nearest: bool, spacing: bool} */
+    public function distanceFilters(): array
+    {
+        return [
+            'margins' => $this->showMarginDistances,
+            'nearest' => $this->showNearestDistances,
+            'spacing' => $this->showSpacingDistances,
+        ];
+    }
+
+    public function setDistanceFilters(bool $margins, bool $nearest, bool $spacing): static
+    {
+        $this->showMarginDistances = $margins;
+        $this->showNearestDistances = $nearest;
+        $this->showSpacingDistances = $spacing;
+        $this->distanceFilter->setState($margins, $nearest, $spacing);
+        $this->settings->setDistanceFilters($margins, $nearest, $spacing);
+        $this->refreshSelectionGuides();
+
+        return $this;
+    }
+
     public function resetPreferences(): static
     {
         $this->settings->reset();
@@ -457,6 +501,11 @@ final class DesignerWindow
         $this->setGuidesEnabled($defaults['guides']);
         $this->setGridSize($defaults['gridSize']);
         $this->setMargin($defaults['margin']);
+        $this->setDistanceFilters(
+            $defaults['distanceMargins'],
+            $defaults['distanceNearest'],
+            $defaults['distanceSpacing'],
+        );
         $this->resizeWindow($defaults['windowWidth'], $defaults['windowHeight']);
 
         $this->showMessage('Préférences du concepteur réinitialisées.', true);
@@ -700,7 +749,7 @@ final class DesignerWindow
             if ($segment['axis'] === 'x') {
                 $this->addVerticalGuide($segment['start'], $height, 'designer-guide-spacing');
                 $this->addVerticalGuide($segment['end'], $height, 'designer-guide-spacing');
-                if ($showDistances) {
+                if ($showDistances && $this->showSpacingDistances) {
                     $middle = (int) round(($segment['start'] + $segment['end']) / 2);
                     $this->addDistanceLabel(
                         $middle,
@@ -713,7 +762,7 @@ final class DesignerWindow
             } else {
                 $this->addHorizontalGuide($segment['start'], $width, 'designer-guide-spacing');
                 $this->addHorizontalGuide($segment['end'], $width, 'designer-guide-spacing');
-                if ($showDistances) {
+                if ($showDistances && $this->showSpacingDistances) {
                     $middle = (int) round(($segment['start'] + $segment['end']) / 2);
                     $this->addDistanceLabel(
                         $segment['cross'],
@@ -727,12 +776,22 @@ final class DesignerWindow
         }
 
         foreach ($distances as $segment) {
-            $key = $segment['axis'] . ':' . $segment['start'] . ':' . $segment['end'];
-            if (isset($spacingKeys[$key])) {
+            if ($segment['kind'] === 'margin' && !$this->showMarginDistances) {
+                continue;
+            }
+            if ($segment['kind'] === 'nearest' && !$this->showNearestDistances) {
                 continue;
             }
 
-            $this->addDistanceSegment($segment);
+            $key = $segment['axis'] . ':' . $segment['start'] . ':' . $segment['end'];
+            $duplicate = isset($spacingKeys[$key]);
+            if ($duplicate && $this->showSpacingDistances) {
+                continue;
+            }
+
+            if (!$duplicate) {
+                $this->addDistanceSegment($segment);
+            }
             if ($showDistances) {
                 $middle = (int) round(($segment['start'] + $segment['end']) / 2);
                 $this->addDistanceLabel(
@@ -1152,6 +1211,7 @@ final class DesignerWindow
                 $this->marginEntry,
                 $this->marginApplyButton,
                 $this->guideButton,
+                $this->distanceFilter->button(),
                 $this->resetButton,
             );
 

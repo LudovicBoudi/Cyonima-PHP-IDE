@@ -25,6 +25,9 @@ final class DesignerSettings
         $this->windowHeight = $defaults['windowHeight'];
         $this->gridSize = $defaults['gridSize'];
         $this->margin = $defaults['margin'];
+        $this->distanceMargins = $defaults['distanceMargins'];
+        $this->distanceNearest = $defaults['distanceNearest'];
+        $this->distanceSpacing = $defaults['distanceSpacing'];
         $this->load();
     }
 
@@ -40,7 +43,10 @@ final class DesignerSettings
      *     windowWidth: int,
      *     windowHeight: int,
      *     gridSize: int,
-     *     margin: int
+     *     margin: int,
+     *     distanceMargins: bool,
+     *     distanceNearest: bool,
+     *     distanceSpacing: bool
      * }
      */
     public static function defaults(): array
@@ -52,6 +58,9 @@ final class DesignerSettings
             'windowHeight' => 800,
             'gridSize' => 8,
             'margin' => 16,
+            'distanceMargins' => true,
+            'distanceNearest' => true,
+            'distanceSpacing' => true,
         ];
     }
 
@@ -66,6 +75,12 @@ final class DesignerSettings
     private int $gridSize;
 
     private int $margin;
+
+    private bool $distanceMargins;
+
+    private bool $distanceNearest;
+
+    private bool $distanceSpacing;
 
     public function file(): ?string
     {
@@ -122,6 +137,24 @@ final class DesignerSettings
         $this->save();
     }
 
+    /** @return array{margins: bool, nearest: bool, spacing: bool} */
+    public function distanceFilters(): array
+    {
+        return [
+            'margins' => $this->distanceMargins,
+            'nearest' => $this->distanceNearest,
+            'spacing' => $this->distanceSpacing,
+        ];
+    }
+
+    public function setDistanceFilters(bool $margins, bool $nearest, bool $spacing): void
+    {
+        $this->distanceMargins = $margins;
+        $this->distanceNearest = $nearest;
+        $this->distanceSpacing = $spacing;
+        $this->save();
+    }
+
     public function setWindowSize(int $width, int $height): void
     {
         $this->windowWidth = max(800, min(3840, $width));
@@ -138,6 +171,9 @@ final class DesignerSettings
         $this->windowHeight = $defaults['windowHeight'];
         $this->gridSize = $defaults['gridSize'];
         $this->margin = $defaults['margin'];
+        $this->distanceMargins = $defaults['distanceMargins'];
+        $this->distanceNearest = $defaults['distanceNearest'];
+        $this->distanceSpacing = $defaults['distanceSpacing'];
         $this->save();
     }
 
@@ -151,6 +187,9 @@ final class DesignerSettings
             'windowHeight' => $this->windowHeight,
             'gridSize' => $this->gridSize,
             'margin' => $this->margin,
+            'distanceMargins' => $this->distanceMargins,
+            'distanceNearest' => $this->distanceNearest,
+            'distanceSpacing' => $this->distanceSpacing,
         ];
     }
 
@@ -182,6 +221,15 @@ final class DesignerSettings
         }
         if (is_int($data['margin'] ?? null)) {
             $this->margin = max(self::MARGIN_MIN, min(self::MARGIN_MAX, $data['margin']));
+        }
+        if (is_bool($data['distanceMargins'] ?? null)) {
+            $this->distanceMargins = $data['distanceMargins'];
+        }
+        if (is_bool($data['distanceNearest'] ?? null)) {
+            $this->distanceNearest = $data['distanceNearest'];
+        }
+        if (is_bool($data['distanceSpacing'] ?? null)) {
+            $this->distanceSpacing = $data['distanceSpacing'];
         }
     }
 

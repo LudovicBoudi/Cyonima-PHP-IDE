@@ -1218,7 +1218,8 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
   `designer-settings.json` dans le profil `Config::dir()` (grille, guides, pas
-  du canevas, marge, taille de la fenêtre). Les valeurs sont bornées et un JSON
+  du canevas, marge, filtre des cotes, taille de la fenêtre). Les valeurs sont
+  bornées et un JSON
   invalide retombe sur les valeurs par défaut. `DesignerWindow` applique les
   réglages à l’ouverture, les met à jour dès la bascule des boutons et
   enregistre la taille réelle de la fenêtre à la fermeture via
@@ -1327,8 +1328,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   et suivent les déplacements clavier, les propriétés, les changements de marge,
   le redimensionnement du canevas et les annulations. Elles disparaissent avec
   la désélection ou la désactivation des guides. Limitation : les cotes au repos
-  peuvent se superposer aux contrôles dans les zones denses ; il n’existe pas
-  encore de filtre par type de cote.
+  peuvent se superposer aux contrôles dans les zones denses.
+
+129. **Concepteur — filtre des cotes** : `DistanceFilter` est un popover compact
+  ancré au bouton **Cotes : N/3**, avec trois options indépendantes (marges,
+  voisin le plus proche, espacements égaux). L’état est conservé dans
+  `DesignerSettings` (`distanceMargins`, `distanceNearest`, `distanceSpacing`),
+  réinitialisé avec les autres préférences et appliqué sans redémarrage. Les
+  cotes désactivées sont retirées, mais les lignes de repère restent visibles ;
+  si les cotes d’espacement sont masquées, la cote du voisin le plus proche
+  réutilise le même segment au lieu d’être supprimée. Limitation : le filtre agit
+  sur les cotes, pas sur les lignes de marge, de centre ou d’espacement.
 
 ## Références de version (machine de développement)
 

@@ -1176,6 +1176,35 @@ scrollbar slider:hover {
     color: #fff2cc;
 }
 
+.distance-filter {
+    padding: 8px;
+}
+
+.distance-filter-title {
+    color: #8a8a8a;
+    font-size: 10px;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.distance-filter-option {
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    box-shadow: none;
+    color: #cccccc;
+    min-height: 0;
+    padding: 4px 6px;
+}
+
+.distance-filter-option:hover {
+    background-color: #2a2d2e;
+}
+
+.distance-filter-option.selected {
+    color: #ffffff;
+}
+
 .designer-guide-horizontal {
     min-height: 1px;
 }

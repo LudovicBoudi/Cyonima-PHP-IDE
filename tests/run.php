@@ -1113,6 +1113,17 @@ T::ok($settings->guides(), 'préférences concepteur : guides actifs par défaut
 T::same(['width' => 1240, 'height' => 800], $settings->windowSize(), 'préférences concepteur : taille par défaut');
 T::same(8, $settings->gridSize(), 'préférences concepteur : pas par défaut');
 T::same(16, $settings->margin(), 'préférences concepteur : marge par défaut');
+T::same(
+    ['margins' => true, 'nearest' => true, 'spacing' => true],
+    $settings->distanceFilters(),
+    'préférences concepteur : cotes actives par défaut',
+);
+$settings->setDistanceFilters(false, true, false);
+T::same(
+    ['margins' => false, 'nearest' => true, 'spacing' => false],
+    (new DesignerSettings($settingsFile))->distanceFilters(),
+    'préférences concepteur : filtre des cotes persisté',
+);
 $settings->setGridSize(12);
 T::same(12, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas persisté');
 $settings->setGridSize(100);
@@ -1395,6 +1406,20 @@ T::same(
     $spacingDesigner->distanceLabels(),
     'concepteur cotes : distances en pixels',
 );
+$spacingDesigner->setDistanceFilters(false, false, true);
+$spacingDesigner->previewAlignment('w3', 277, 100);
+T::same(['40 px'], $spacingDesigner->distanceLabels(), 'concepteur cotes : espacements seuls');
+$spacingDesigner->setDistanceFilters(true, false, false);
+$spacingDesigner->previewAlignment('w3', 277, 100);
+T::same(
+    ['280 px', '380 px', '100 px', '350 px'],
+    $spacingDesigner->distanceLabels(),
+    'concepteur cotes : marges seules',
+);
+$spacingDesigner->setDistanceFilters(false, true, false);
+$spacingDesigner->previewAlignment('w3', 277, 100);
+T::same(['40 px'], $spacingDesigner->distanceLabels(), 'concepteur cotes : voisin seul');
+$spacingDesigner->setDistanceFilters(true, true, true);
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';
