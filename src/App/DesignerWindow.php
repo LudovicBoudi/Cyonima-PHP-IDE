@@ -12,6 +12,7 @@ use Cyonima\Gtk\Raw\GestureDrag as RawGestureDrag;
 use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\AlignmentGuides;
+use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FormDocument;
 use Cyonima\Runtime\ProjectFactory;
@@ -98,6 +99,7 @@ final class DesignerWindow
 
     private ?string $selectedId = null;
     private int $cascade = 24;
+    private DesignerSettings $settings;
 
     private Entry $formNameEntry;
     private Entry $nameEntry;
@@ -126,10 +128,14 @@ final class DesignerWindow
         string $root,
         ?callable $onSaved = null,
         ?callable $onClosed = null,
+        ?DesignerSettings $settings = null,
     ) {
         $this->root = rtrim(realpath($root) ?: $root, '/');
         $this->onSaved = $onSaved === null ? null : $onSaved(...);
         $this->onClosed = $onClosed === null ? null : $onClosed(...);
+        $this->settings = $settings ?? DesignerSettings::default();
+        $this->snapToGrid = $this->settings->snapToGrid();
+        $this->showGuides = $this->settings->guides();
 
         $forms = FormDocument::listForms($this->root);
         $initialName = 'main-form';
@@ -140,7 +146,8 @@ final class DesignerWindow
         $this->history = new UndoStack($this->form->toArray());
         $projectName = ProjectFactory::projectName($this->root);
         $this->window = $app->window('Concepteur d\'interface', $projectName);
-        $this->window->raw()->setDefaultSize(1240, 800);
+        $windowSize = $this->settings->windowSize();
+        $this->window->raw()->setDefaultSize($windowSize['width'], $windowSize['height']);
 
         Theme::apply($this->window);
         $this->assetPicker = new AssetPicker($this->root, function (): void {
@@ -148,6 +155,7 @@ final class DesignerWindow
         });
 
         $this->window->onCloseRequest(function (): void {
+            $this->captureWindowSize();
             $this->assetPicker->close();
 
             if ($this->onClosed !== null) {
@@ -346,6 +354,8 @@ final class DesignerWindow
             $this->gridButton->cssClass('selected');
         }
 
+        $this->settings->setSnapToGrid($enabled);
+
         return $this;
     }
 
@@ -371,6 +381,8 @@ final class DesignerWindow
         } else {
             $this->clearGuides();
         }
+
+        $this->settings->setGuides($enabled);
 
         return $this;
     }
@@ -482,6 +494,8 @@ final class DesignerWindow
         $this->window->content($root);
         $this->renderForm();
         $this->refreshFormList();
+        $this->setSnapToGrid($this->snapToGrid);
+        $this->setGuidesEnabled($this->showGuides);
         $this->syncHistoryButtons();
     }
 
@@ -1475,6 +1489,30 @@ final class DesignerWindow
 
         if (!$success) {
             $this->message->cssClass('error');
+        }
+    }
+
+    private static ?FFI $windowFfi = null;
+
+    private function captureWindowSize(): void
+    {
+        try {
+            if (self::$windowFfi === null) {
+                self::$windowFfi = FFI::cdef(
+                    'int gtk_window_get_width(void *window); int gtk_window_get_height(void *window);',
+                    'libgtk-4.so.1',
+                );
+            }
+
+            $handle = $this->window->raw()->handle();
+            $width = (int) self::$windowFfi->gtk_window_get_width($handle);
+            $height = (int) self::$windowFfi->gtk_window_get_height($handle);
+
+            if ($width > 0 && $height > 0) {
+                $this->settings->setWindowSize($width, $height);
+            }
+        } catch (\Throwable) {
+            return;
         }
     }
 

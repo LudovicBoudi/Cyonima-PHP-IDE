@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cyonima\Runtime;
+
+/**
+ * Préférences du concepteur d'interface, stockées dans le profil utilisateur.
+ *
+ * Le fichier reste tolérant : des valeurs invalides sont remplacées par les
+ * valeurs par défaut plutôt que de bloquer l'ouverture du concepteur.
+ */
+final class DesignerSettings
+{
+    public function __construct(private readonly ?string $file = null)
+    {
+        $this->load();
+    }
+
+    public static function default(): self
+    {
+        return new self(Config::file('designer-settings.json'));
+    }
+
+    private bool $snapToGrid = true;
+
+    private bool $guides = true;
+
+    private int $windowWidth = 1240;
+
+    private int $windowHeight = 800;
+
+    public function file(): ?string
+    {
+        return $this->file;
+    }
+
+    public function snapToGrid(): bool
+    {
+        return $this->snapToGrid;
+    }
+
+    public function guides(): bool
+    {
+        return $this->guides;
+    }
+
+    /** @return array{width: int, height: int} */
+    public function windowSize(): array
+    {
+        return ['width' => $this->windowWidth, 'height' => $this->windowHeight];
+    }
+
+    public function setSnapToGrid(bool $enabled): void
+    {
+        $this->snapToGrid = $enabled;
+        $this->save();
+    }
+
+    public function setGuides(bool $enabled): void
+    {
+        $this->guides = $enabled;
+        $this->save();
+    }
+
+    public function setWindowSize(int $width, int $height): void
+    {
+        $this->windowWidth = max(800, min(3840, $width));
+        $this->windowHeight = max(600, min(2160, $height));
+        $this->save();
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        return [
+            'snapToGrid' => $this->snapToGrid,
+            'guides' => $this->guides,
+            'windowWidth' => $this->windowWidth,
+            'windowHeight' => $this->windowHeight,
+        ];
+    }
+
+    private function load(): void
+    {
+        if ($this->file === null || !is_file($this->file)) {
+            return;
+        }
+
+        $data = json_decode((string) file_get_contents($this->file), true);
+        if (!is_array($data)) {
+            return;
+        }
+
+        if (is_bool($data['snapToGrid'] ?? null)) {
+            $this->snapToGrid = $data['snapToGrid'];
+        }
+        if (is_bool($data['guides'] ?? null)) {
+            $this->guides = $data['guides'];
+        }
+        if (is_int($data['windowWidth'] ?? null)) {
+            $this->windowWidth = max(800, min(3840, $data['windowWidth']));
+        }
+        if (is_int($data['windowHeight'] ?? null)) {
+            $this->windowHeight = max(600, min(2160, $data['windowHeight']));
+        }
+    }
+
+    private function save(): void
+    {
+        if ($this->file === null) {
+            return;
+        }
+
+        $directory = dirname($this->file);
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            return;
+        }
+
+        $json = json_encode(
+            $this->toArray(),
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
+        );
+        if ($json !== false) {
+            @file_put_contents($this->file, $json . "\n");
+        }
+    }
+}

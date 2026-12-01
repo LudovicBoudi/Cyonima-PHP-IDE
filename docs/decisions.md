@@ -1194,8 +1194,8 @@ Trois écarts assumés par rapport au miroir strict du C :
   aimantation à une grille de 8 px s’applique aux dépôts, glissements et
   champs de position, avec un bouton d’activation visible dans l’en-tête.
   Les champs de taille du canevas permettent de redimensionner le formulaire
-  en replaçant les contrôles dans les limites. Limitations : pas de grille
-  visible sur le canevas, pas de mémorisation du mode grille entre sessions.
+  en replaçant les contrôles dans les limites. Limitation : pas de grille
+  visible sur le canevas.
 
 116. **Concepteur — annuler/rétablir** : `UndoStack` conserve 50 états au
   plus, compare les snapshots avec une comparaison stricte et vide la pile de
@@ -1215,9 +1215,19 @@ Trois écarts assumés par rapport au miroir strict du C :
   coordonnées des lignes à afficher. La grille est appliquée en premier, puis
   les guides peuvent la corriger. `DesignerWindow` dessine ces guides comme des
   enfants non interactifs du `GtkFixed`, pendant le glissement uniquement, et
-  propose un bouton d’activation dans l’en-tête. Limitations : pas de
-  mémorisation du mode guides, pas de distance d’espacement régulière ni de
-  lignes de marge, les guides ne sont pas dessinés hors glissement.
+  propose un bouton d’activation dans l’en-tête. Limitations : pas de distance
+  d’espacement régulière ni de lignes de marge, les guides ne sont pas dessinés
+  hors glissement.
+
+118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
+  `designer-settings.json` dans le profil `Config::dir()` (grille, guides,
+  taille de la fenêtre). Les valeurs sont bornées et un JSON invalide retombe
+  sur les valeurs par défaut. `DesignerWindow` applique les réglages à
+  l’ouverture, les met à jour dès la bascule des boutons et enregistre la taille
+  réelle de la fenêtre à la fermeture via `gtk_window_get_width/height`. Un
+  objet `DesignerSettings` explicite peut être injecté pour les tests ou un
+  profil isolé. Limitations : pas de synchronisation entre plusieurs instances
+  ouvertes simultanément, pas d’interface de réinitialisation des réglages.
 
 ## Références de version (machine de développement)
 

@@ -340,6 +340,8 @@ des lignes orange indiquent l’alignement retenu. La largeur et la hauteur du c
 contrôles sont replacés dans les nouvelles limites. Les boutons d’en-tête et
 `Ctrl+Z` / `Ctrl+Maj+Z` (ou `Ctrl+Y`) annulent et rétablissent les 50 dernières
 modifications du formulaire ; changer de formulaire réinitialise l’historique.
+Les états de la grille et des guides ainsi que la taille de la fenêtre sont
+conservés dans `designer-settings.json` du profil utilisateur.
 
 Le bouton **Choisir un fichier** ouvre un `AssetPicker` ancré, qui liste les
 fichiers de `assets/` et propose **Parcourir le système…** via `GtkFileDialog`.

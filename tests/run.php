@@ -29,6 +29,7 @@ use Cyonima\Runtime\LspClient;
 use Cyonima\Runtime\OutputLog;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\Config;
+use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\FileWatcher;
 use Cyonima\Runtime\GtkScroll;
@@ -1084,6 +1085,26 @@ $formRoot = sys_get_temp_dir() . '/cyonima_form_' . getmypid();
 $removeTree($formRoot);
 mkdir($formRoot, 0775, true);
 
+$settingsFile = sys_get_temp_dir() . '/cyonima_designer_settings_' . getmypid() . '.json';
+@unlink($settingsFile);
+$settings = new DesignerSettings($settingsFile);
+T::ok($settings->snapToGrid(), 'préférences concepteur : grille active par défaut');
+T::ok($settings->guides(), 'préférences concepteur : guides actifs par défaut');
+T::same(['width' => 1240, 'height' => 800], $settings->windowSize(), 'préférences concepteur : taille par défaut');
+$settings->setSnapToGrid(false);
+$settings->setGuides(false);
+$settings->setWindowSize(1000, 700);
+$reloadedSettings = new DesignerSettings($settingsFile);
+T::ok(!$reloadedSettings->snapToGrid(), 'préférences concepteur : grille persistée');
+T::ok(!$reloadedSettings->guides(), 'préférences concepteur : guides persistés');
+T::same(['width' => 1000, 'height' => 700], $reloadedSettings->windowSize(), 'préférences concepteur : taille persistée');
+$reloadedSettings->setWindowSize(10, 10);
+T::same(['width' => 800, 'height' => 600], (new DesignerSettings($settingsFile))->windowSize(), 'préférences concepteur : taille bornée');
+file_put_contents($settingsFile, '{json invalide');
+$brokenSettings = new DesignerSettings($settingsFile);
+T::ok($brokenSettings->snapToGrid(), 'préférences concepteur : fichier corrompu ignoré');
+@unlink($settingsFile);
+
 $guides = AlignmentGuides::align(
     ['x' => 37, 'y' => 83, 'width' => 100, 'height' => 30],
     [['x' => 40, 'y' => 80, 'width' => 100, 'height' => 30]],
@@ -1160,6 +1181,22 @@ $previewOff = $designer->previewAlignment((string) $undoControl['id'], 37, 83);
 T::ok(!$previewOff['aligned'], 'concepteur guides : désactivés');
 $designer->setGuidesEnabled(true);
 $designer->close();
+
+$prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';
+file_put_contents($prefsFile, json_encode([
+    'snapToGrid' => false,
+    'guides' => false,
+    'windowWidth' => 900,
+    'windowHeight' => 640,
+]));
+$prefs = new DesignerSettings($prefsFile);
+$designerPrefs = new Cyonima\App\DesignerWindow($adwApp, $formRoot, null, null, $prefs);
+T::ok(!$designerPrefs->snapToGrid(), 'concepteur préférences : grille désactivée au chargement');
+T::ok(!$designerPrefs->guidesEnabled(), 'concepteur préférences : guides désactivés au chargement');
+$designerPrefs->setSnapToGrid(true);
+T::ok((new DesignerSettings($prefsFile))->snapToGrid(), 'concepteur préférences : bascule persistée');
+$designerPrefs->close();
+@unlink($prefsFile);
 
 $namedForm = new FormDocument('Named Form');
 $namedButton = $namedForm->add('button', 30, 40, 'Cliquer');
