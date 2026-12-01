@@ -11,6 +11,7 @@ use Cyonima\Gtk\Raw\GestureClick as RawGestureClick;
 use Cyonima\Gtk\Raw\GestureDrag as RawGestureDrag;
 use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Runtime\AdwApplication;
+use Cyonima\Runtime\AlignmentGuides;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FormDocument;
 use Cyonima\Runtime\ProjectFactory;
@@ -67,6 +68,12 @@ final class DesignerWindow
     private Button $newFormButton;
     private Label $canvasSizeLabel;
     private Button $gridButton;
+    private Button $guideButton;
+    private bool $showGuides = true;
+
+    /** @var list<Box> */
+    private array $guideWidgets = [];
+
     private IconButton $undoButton;
     private IconButton $redoButton;
     private UndoStack $history;
@@ -352,6 +359,118 @@ final class DesignerWindow
         return $this->setSnapToGrid(!$this->snapToGrid);
     }
 
+    public function setGuidesEnabled(bool $enabled): static
+    {
+        $this->showGuides = $enabled;
+        $this->guideButton
+            ->removeCssClass('selected')
+            ->label($enabled ? 'Guides : activés' : 'Guides : désactivés');
+
+        if ($enabled) {
+            $this->guideButton->cssClass('selected');
+        } else {
+            $this->clearGuides();
+        }
+
+        return $this;
+    }
+
+    public function guidesEnabled(): bool
+    {
+        return $this->showGuides;
+    }
+
+    public function toggleGuides(): static
+    {
+        return $this->setGuidesEnabled(!$this->showGuides);
+    }
+
+    public function guideCount(): int
+    {
+        return count($this->guideWidgets);
+    }
+
+    /**
+     * @return array{x: int, y: int, vertical: list<int>, horizontal: list<int>, aligned: bool}
+     */
+    public function previewAlignment(string $id, int $x, int $y): array
+    {
+        $item = $this->form->get($id);
+        if ($item === null) {
+            return ['x' => $x, 'y' => $y, 'vertical' => [], 'horizontal' => [], 'aligned' => false];
+        }
+
+        [$x, $y] = $this->snapPoint($x, $y);
+
+        if (!$this->showGuides) {
+            $this->clearGuides();
+            return ['x' => $x, 'y' => $y, 'vertical' => [], 'horizontal' => [], 'aligned' => false];
+        }
+
+        $others = [];
+        foreach ($this->form->widgets() as $widget) {
+            if ($widget['id'] === $id) {
+                continue;
+            }
+            $others[] = [
+                'x' => $widget['x'],
+                'y' => $widget['y'],
+                'width' => $widget['width'],
+                'height' => $widget['height'],
+            ];
+        }
+
+        $result = AlignmentGuides::align(
+            [
+                'x' => $x,
+                'y' => $y,
+                'width' => $item['width'],
+                'height' => $item['height'],
+            ],
+            $others,
+        );
+
+        [$result['x'], $result['y']] = $this->clampPoint($result['x'], $result['y']);
+        $this->showGuides($result['vertical'], $result['horizontal']);
+
+        return $result;
+    }
+
+    /** @param list<int> $vertical @param list<int> $horizontal */
+    private function showGuides(array $vertical, array $horizontal): void
+    {
+        $this->clearGuides();
+
+        $height = max(1, $this->form->height());
+        $width = max(1, $this->form->width());
+
+        foreach ($vertical as $x) {
+            $guide = (new Box(Orientation::VERTICAL, 0))
+                ->cssClass('designer-guide designer-guide-vertical')
+                ->canTarget(false)
+                ->sizeRequest(1, $height);
+            $this->canvas->put($guide, $x, 0);
+            $this->guideWidgets[] = $guide;
+        }
+
+        foreach ($horizontal as $y) {
+            $guide = (new Box(Orientation::HORIZONTAL, 0))
+                ->cssClass('designer-guide designer-guide-horizontal')
+                ->canTarget(false)
+                ->sizeRequest($width, 1);
+            $this->canvas->put($guide, 0, $y);
+            $this->guideWidgets[] = $guide;
+        }
+    }
+
+    private function clearGuides(): void
+    {
+        foreach ($this->guideWidgets as $guide) {
+            $this->canvas->remove($guide);
+        }
+        $this->guideWidgets = [];
+    }
+
     private function build(): void
     {
         $properties = (new ScrolledWindow($this->propertiesPanel()))->expand(false, true);
@@ -580,6 +699,8 @@ final class DesignerWindow
 
     private function resetCanvas(): void
     {
+        $this->clearGuides();
+
         foreach ($this->items as $item) {
             $this->canvas->remove($item['wrapper']);
         }
@@ -621,6 +742,9 @@ final class DesignerWindow
         $this->gridButton = (new Button('Grille 8 px : activée'))
             ->cssClass('designer-grid-toggle selected')
             ->onClicked(fn () => $this->toggleSnapToGrid());
+        $this->guideButton = (new Button('Guides : activés'))
+            ->cssClass('designer-grid-toggle selected')
+            ->onClicked(fn () => $this->toggleGuides());
 
         $header = (new Box(Orientation::HORIZONTAL, 8))
             ->cssClass('designer-canvas-header')
@@ -630,6 +754,7 @@ final class DesignerWindow
                 $this->undoButton,
                 $this->redoButton,
                 $this->gridButton,
+                $this->guideButton,
             );
 
         return (new Box(Orientation::VERTICAL, 0))
@@ -709,9 +834,9 @@ final class DesignerWindow
                 }
 
                 [$startX, $startY] = $this->items[$id]['drag'];
-                [$x, $y] = $this->snapPoint($startX + (int) round($offsetX), $startY + (int) round($offsetY));
+                $aligned = $this->previewAlignment($id, $startX + (int) round($offsetX), $startY + (int) round($offsetY));
 
-                $this->canvas->move($this->items[$id]['wrapper'], $x, $y);
+                $this->canvas->move($this->items[$id]['wrapper'], $aligned['x'], $aligned['y']);
             },
             ['double', 'double'],
             false,
@@ -725,9 +850,10 @@ final class DesignerWindow
                 }
 
                 [$startX, $startY] = $this->items[$id]['drag'];
-                [$x, $y] = $this->snapPoint($startX + (int) round($offsetX), $startY + (int) round($offsetY));
+                $aligned = $this->previewAlignment($id, $startX + (int) round($offsetX), $startY + (int) round($offsetY));
+                $this->clearGuides();
 
-                $item = $this->form->update($id, ['x' => $x, 'y' => $y]);
+                $item = $this->form->update($id, ['x' => $aligned['x'], 'y' => $aligned['y']]);
                 if ($item !== null) {
                     $this->canvas->move($this->items[$id]['wrapper'], $item['x'], $item['y']);
                     $this->items[$id]['drag'] = [$item['x'], $item['y']];
@@ -736,6 +862,7 @@ final class DesignerWindow
                         $this->fillProperties($item);
                     }
                 }
+                $this->commitState();
             },
             ['double', 'double'],
             false,

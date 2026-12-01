@@ -1799,6 +1799,7 @@ if ($auto) {
             $designer->duplicateSelection();
             $designer->undo();
             $designer->redo();
+            $designer->previewAlignment((string) $control['id'], 36, 36);
             $designer->setSnapToGrid(false);
             $designer->setSnapToGrid(true);
         }

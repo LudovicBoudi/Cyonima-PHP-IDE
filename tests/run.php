@@ -17,6 +17,7 @@ use Cyonima\Generator\Generator;
 use Cyonima\Generator\Spec;
 use Cyonima\Gtk\Raw;
 use Cyonima\Runtime\AdwApplication;
+use Cyonima\Runtime\AlignmentGuides;
 use Cyonima\Runtime\Application;
 use Cyonima\Runtime\Async;
 use Cyonima\Runtime\Errors;
@@ -1083,6 +1084,37 @@ $formRoot = sys_get_temp_dir() . '/cyonima_form_' . getmypid();
 $removeTree($formRoot);
 mkdir($formRoot, 0775, true);
 
+$guides = AlignmentGuides::align(
+    ['x' => 37, 'y' => 83, 'width' => 100, 'height' => 30],
+    [['x' => 40, 'y' => 80, 'width' => 100, 'height' => 30]],
+);
+T::ok($guides['aligned'], 'guides : alignement détecté');
+T::same(40, $guides['x'], 'guides : alignement du bord gauche');
+T::same(80, $guides['y'], 'guides : alignement du bord haut');
+T::same([40], $guides['vertical'], 'guides : ligne verticale');
+T::same([80], $guides['horizontal'], 'guides : ligne horizontale');
+
+$guidesCenter = AlignmentGuides::align(
+    ['x' => 51, 'y' => 20, 'width' => 100, 'height' => 30],
+    [['x' => 0, 'y' => 200, 'width' => 200, 'height' => 30]],
+);
+T::same(50, $guidesCenter['x'], 'guides : alignement des centres');
+T::same([100], $guidesCenter['vertical'], 'guides : ligne de centre');
+
+$guidesRight = AlignmentGuides::align(
+    ['x' => 135, 'y' => 20, 'width' => 100, 'height' => 30],
+    [['x' => 40, 'y' => 200, 'width' => 200, 'height' => 30]],
+);
+T::same(140, $guidesRight['x'], 'guides : alignement des bords droits');
+T::same([240], $guidesRight['vertical'], 'guides : ligne du bord droit');
+
+$guidesNone = AlignmentGuides::align(
+    ['x' => 10, 'y' => 10, 'width' => 100, 'height' => 30],
+    [['x' => 400, 'y' => 300, 'width' => 100, 'height' => 30]],
+);
+T::ok(!$guidesNone['aligned'], 'guides : aucun alignement éloigné');
+T::same([], $guidesNone['vertical'], 'guides : aucune ligne éloignée');
+
 $undoStack = new UndoStack(['n' => 0]);
 T::ok(!$undoStack->canUndo() && !$undoStack->canRedo(), 'historique : état initial');
 $undoStack->commit(['n' => 1]);
@@ -1114,6 +1146,19 @@ $designer->undo();
 T::same(40, $designer->selectedWidget()['x'] ?? null, 'concepteur historique : déplacement annulé');
 $designer->redo();
 T::same(48, $designer->selectedWidget()['x'] ?? null, 'concepteur historique : déplacement rétabli');
+
+$designer->addControl('label', 40, 80);
+$designer->selectControl((string) $undoControl['id']);
+T::ok($designer->guidesEnabled(), 'concepteur guides : activés par défaut');
+$preview = $designer->previewAlignment((string) $undoControl['id'], 37, 83);
+T::ok($preview['aligned'], 'concepteur guides : aperçu aligné');
+T::same(40, $preview['x'], 'concepteur guides : position aimantée');
+T::ok($designer->guideCount() > 0, 'concepteur guides : lignes affichées');
+$designer->setGuidesEnabled(false);
+T::same(0, $designer->guideCount(), 'concepteur guides : lignes retirées');
+$previewOff = $designer->previewAlignment((string) $undoControl['id'], 37, 83);
+T::ok(!$previewOff['aligned'], 'concepteur guides : désactivés');
+$designer->setGuidesEnabled(true);
 $designer->close();
 
 $namedForm = new FormDocument('Named Form');

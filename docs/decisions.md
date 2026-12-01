@@ -1194,9 +1194,8 @@ Trois écarts assumés par rapport au miroir strict du C :
   aimantation à une grille de 8 px s’applique aux dépôts, glissements et
   champs de position, avec un bouton d’activation visible dans l’en-tête.
   Les champs de taille du canevas permettent de redimensionner le formulaire
-  en replaçant les contrôles dans les limites. Limitations : pas de guides
-  d’alignement magnétiques ni de grille visible sur le canevas, pas de
-  mémorisation du mode grille entre sessions.
+  en replaçant les contrôles dans les limites. Limitations : pas de grille
+  visible sur le canevas, pas de mémorisation du mode grille entre sessions.
 
 116. **Concepteur — annuler/rétablir** : `UndoStack` conserve 50 états au
   plus, compare les snapshots avec une comparaison stricte et vide la pile de
@@ -1209,6 +1208,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’historique. Limitations : pas d’historique persistant entre sessions, pas
   de regroupement des actions successives en une seule étape, pas d’annulation
   des fichiers PHP générés déjà écrits sur disque.
+
+117. **Concepteur — guides d’alignement magnétiques** : `AlignmentGuides`
+  compare les bords et centres du contrôle déplacé à ceux des autres contrôles,
+  choisit le candidat le plus proche dans un seuil de 6 px et retourne les
+  coordonnées des lignes à afficher. La grille est appliquée en premier, puis
+  les guides peuvent la corriger. `DesignerWindow` dessine ces guides comme des
+  enfants non interactifs du `GtkFixed`, pendant le glissement uniquement, et
+  propose un bouton d’activation dans l’en-tête. Limitations : pas de
+  mémorisation du mode guides, pas de distance d’espacement régulière ni de
+  lignes de marge, les guides ne sont pas dessinés hors glissement.
 
 ## Références de version (machine de développement)
 

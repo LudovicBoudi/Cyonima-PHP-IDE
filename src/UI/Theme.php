@@ -1125,6 +1125,19 @@ scrollbar slider:hover {
     color: #ffffff;
 }
 
+.designer-guide {
+    background-color: #e5a50a;
+    opacity: 0.85;
+}
+
+.designer-guide-horizontal {
+    min-height: 1px;
+}
+
+.designer-guide-vertical {
+    min-width: 1px;
+}
+
 .designer-canvas-wrap {
     background-color: #1e1e1e;
 }
