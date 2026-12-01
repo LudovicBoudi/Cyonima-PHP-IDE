@@ -1803,6 +1803,7 @@ if ($auto) {
             $designer->previewAlignment((string) $control['id'], 18, 14);
             $designer->setSnapToGrid(false);
             $designer->setGridSize(10);
+            $designer->setMargin(24);
             $designer->setSnapToGrid(true);
             $designer->resetPreferences();
         }

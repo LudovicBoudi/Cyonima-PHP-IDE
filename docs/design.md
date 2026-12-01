@@ -335,21 +335,21 @@ arrière` la retire et `Échap` la désélectionne. Le bouton **Grille** active
 l’aimantation des dépôts, déplacements et champs de position ; l’état est
 visualisé par le bouton et le canevas affiche alors une grille claire. Le champ
 **Pas** (4–32 px) règle l’espacement de la grille visible et de l’aimantation.
-Le bouton **Guides** active l’alignement sur les bords et centres des autres
-contrôles (seuil 6 px) : pendant un glissement, des lignes orange indiquent
-l’alignement retenu. Des lignes bleues matérialisent les marges fixes de 16 px
-et des lignes vertes les espacements réguliers entre contrôles ; le contrôle
-peut s’aimanter avant, après ou entre deux voisins avec un écart identique.
-La largeur et la hauteur du canevas sont
+Le champ **Marge** (0–96 px, 16 px par défaut) règle l’inset d’aimantation et
+les lignes de marge bleues. Le bouton **Guides** active l’alignement sur les
+bords et centres des autres contrôles (seuil 6 px) : pendant un glissement, des
+lignes orange indiquent l’alignement retenu. Des lignes vertes matérialisent les
+espacements réguliers entre contrôles ; le contrôle peut s’aimanter avant,
+après ou entre deux voisins avec un écart identique. La largeur et la hauteur du canevas sont
 éditables dans le panneau de propriétés (**Appliquer la taille**) : les
 contrôles sont replacés dans les nouvelles limites. Les boutons d’en-tête et
 `Ctrl+Z` / `Ctrl+Maj+Z` (ou `Ctrl+Y`) annulent et rétablissent les 50 dernières
 modifications du formulaire ; changer de formulaire réinitialise l’historique.
-Les états de la grille et des guides, le pas du canevas et la taille de la
-fenêtre sont conservés dans `designer-settings.json` du profil utilisateur.
-Le bouton icône de réinitialisation, à droite de **Guides**, rétablit grille
-active, guides actifs, pas de 8 px et fenêtre de 1240 × 800 ; l’action est
-immédiate et confirmée dans la barre d’état.
+Les états de la grille et des guides, le pas et la marge du canevas ainsi que
+la taille de la fenêtre sont conservés dans `designer-settings.json` du profil
+utilisateur. Le bouton icône de réinitialisation, à droite de **Guides**,
+rétablit grille active, guides actifs, pas de 8 px, marge de 16 px et fenêtre de
+1240 × 800 ; l’action est immédiate et confirmée dans la barre d’état.
 
 Le bouton **Choisir un fichier** ouvre un `AssetPicker` ancré, qui liste les
 fichiers de `assets/` et propose **Parcourir le système…** via `GtkFileDialog`.

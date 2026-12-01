@@ -1092,12 +1092,19 @@ T::ok($settings->snapToGrid(), 'préférences concepteur : grille active par dé
 T::ok($settings->guides(), 'préférences concepteur : guides actifs par défaut');
 T::same(['width' => 1240, 'height' => 800], $settings->windowSize(), 'préférences concepteur : taille par défaut');
 T::same(8, $settings->gridSize(), 'préférences concepteur : pas par défaut');
+T::same(16, $settings->margin(), 'préférences concepteur : marge par défaut');
 $settings->setGridSize(12);
 T::same(12, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas persisté');
 $settings->setGridSize(100);
 T::same(32, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas borné haut');
 $settings->setGridSize(1);
 T::same(4, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas borné bas');
+$settings->setMargin(24);
+T::same(24, (new DesignerSettings($settingsFile))->margin(), 'préférences concepteur : marge persistée');
+$settings->setMargin(200);
+T::same(96, (new DesignerSettings($settingsFile))->margin(), 'préférences concepteur : marge bornée haut');
+$settings->setMargin(-4);
+T::same(0, (new DesignerSettings($settingsFile))->margin(), 'préférences concepteur : marge bornée bas');
 $settings->setSnapToGrid(false);
 $settings->setGuides(false);
 $settings->setWindowSize(1000, 700);
@@ -1116,6 +1123,7 @@ $resetSettings = new DesignerSettings($settingsFile);
 T::ok($resetSettings->snapToGrid(), 'préférences concepteur : réinitialisation grille');
 T::ok($resetSettings->guides(), 'préférences concepteur : réinitialisation guides');
 T::same(8, $resetSettings->gridSize(), 'préférences concepteur : réinitialisation pas');
+T::same(16, $resetSettings->margin(), 'préférences concepteur : réinitialisation marge');
 T::same(['width' => 1240, 'height' => 800], $resetSettings->windowSize(), 'préférences concepteur : réinitialisation taille');
 T::same(DesignerSettings::defaults(), $resetSettings->toArray(), 'préférences concepteur : réinitialisation complète');
 @unlink($settingsFile);
@@ -1178,6 +1186,31 @@ T::same(284, $guidesMarginRight['x'], 'guides : marge droite');
 T::same(254, $guidesMarginRight['y'], 'guides : marge basse');
 T::same([384], $guidesMarginRight['vertical'], 'guides : ligne de marge droite');
 T::same([284], $guidesMarginRight['horizontal'], 'guides : ligne de marge basse');
+
+$guidesCustomMargin = AlignmentGuides::align(
+    ['x' => 30, 'y' => 28, 'width' => 100, 'height' => 30],
+    [],
+    AlignmentGuides::THRESHOLD,
+    ['width' => 400, 'height' => 300],
+    24,
+);
+T::same(24, $guidesCustomMargin['x'], 'guides : marge personnalisée gauche');
+T::same(24, $guidesCustomMargin['y'], 'guides : marge personnalisée haute');
+T::same(
+    ['vertical' => [24, 376], 'horizontal' => [24, 276]],
+    $guidesCustomMargin['margins'],
+    'guides : lignes de marge personnalisées',
+);
+
+$guidesNoMargin = AlignmentGuides::align(
+    ['x' => 30, 'y' => 28, 'width' => 100, 'height' => 30],
+    [],
+    AlignmentGuides::THRESHOLD,
+    ['width' => 400, 'height' => 300],
+    0,
+);
+T::ok(!$guidesNoMargin['aligned'], 'guides : marge nulle sans aimantation');
+T::same(['vertical' => [], 'horizontal' => []], $guidesNoMargin['margins'], 'guides : marge nulle sans lignes');
 
 $guidesSpacing = AlignmentGuides::align(
     ['x' => 277, 'y' => 20, 'width' => 60, 'height' => 30],
@@ -1288,6 +1321,7 @@ $designerPrefs = new Cyonima\App\DesignerWindow($adwApp, $formRoot, null, null, 
 T::ok(!$designerPrefs->snapToGrid(), 'concepteur préférences : grille désactivée au chargement');
 T::ok(!$designerPrefs->guidesEnabled(), 'concepteur préférences : guides désactivés au chargement');
 T::same(10, $designerPrefs->gridSize(), 'concepteur préférences : pas chargé');
+T::same(16, $designerPrefs->margin(), 'concepteur préférences : marge par défaut chargée');
 $gridCss = Cyonima\App\DesignerWindow::gridCss(10);
 T::ok(str_contains($gridCss, '10px'), 'concepteur grille : CSS du pas');
 T::ok(str_contains($gridCss, 'transparent 1px, transparent 10px'), 'concepteur grille : arrêts de couleur GTK');
@@ -1299,12 +1333,20 @@ T::same(10, $previewGrid['x'], 'concepteur grille : aimantation avec le pas char
 T::same(20, $previewGrid['y'], 'concepteur grille : aimantation verticale avec le pas');
 $designerPrefs->setGridSize(16);
 T::same(16, (new DesignerSettings($prefsFile))->gridSize(), 'concepteur préférences : pas persisté');
+$designerPrefs->setMargin(24);
+T::same(24, (new DesignerSettings($prefsFile))->margin(), 'concepteur préférences : marge persistée');
+$designerPrefs->setGuidesEnabled(true);
+$designerPrefs->setSnapToGrid(false);
+$marginPreviewPrefs = $designerPrefs->previewAlignment((string) $gridControl['id'], 26, 22);
+T::same(24, $marginPreviewPrefs['x'], 'concepteur préférences : marge appliquée horizontalement');
+T::same(24, $marginPreviewPrefs['y'], 'concepteur préférences : marge appliquée verticalement');
 $designerPrefs->setSnapToGrid(true);
 T::ok((new DesignerSettings($prefsFile))->snapToGrid(), 'concepteur préférences : bascule persistée');
 $designerPrefs->resetPreferences();
 T::ok($designerPrefs->snapToGrid(), 'concepteur préférences : grille réinitialisée');
 T::ok($designerPrefs->guidesEnabled(), 'concepteur préférences : guides réinitialisés');
 T::same(8, $designerPrefs->gridSize(), 'concepteur préférences : pas réinitialisé');
+T::same(16, $designerPrefs->margin(), 'concepteur préférences : marge réinitialisée');
 T::same(DesignerSettings::defaults(), (new DesignerSettings($prefsFile))->toArray(), 'concepteur préférences : réinitialisation persistée');
 $designerPrefs->close();
 @unlink($prefsFile);

@@ -73,10 +73,13 @@ final class DesignerWindow
     private Button $gridButton;
     private Button $gridApplyButton;
     private Entry $gridSizeEntry;
+    private Button $marginApplyButton;
+    private Entry $marginEntry;
     private Button $guideButton;
     private IconButton $resetButton;
     private bool $showGuides = true;
     private int $gridSize = 8;
+    private int $margin = 16;
     private ?RawCssProvider $gridProvider = null;
 
     /** @var list<Box> */
@@ -144,6 +147,7 @@ final class DesignerWindow
         $this->snapToGrid = $this->settings->snapToGrid();
         $this->showGuides = $this->settings->guides();
         $this->gridSize = $this->settings->gridSize();
+        $this->margin = $this->settings->margin();
 
         $forms = FormDocument::listForms($this->root);
         $initialName = 'main-form';
@@ -405,6 +409,30 @@ final class DesignerWindow
         return $this->setGridSize((int) $this->gridSizeEntry->text());
     }
 
+    public function margin(): int
+    {
+        return $this->margin;
+    }
+
+    public function setMargin(int $margin): bool
+    {
+        $margin = max(
+            DesignerSettings::MARGIN_MIN,
+            min(DesignerSettings::MARGIN_MAX, $margin),
+        );
+        $this->margin = $margin;
+        $this->marginEntry->setText((string) $margin);
+        $this->settings->setMargin($margin);
+        $this->showMessage('Marge du canevas : ' . $margin . ' px.', true);
+
+        return true;
+    }
+
+    public function applyMargin(): bool
+    {
+        return $this->setMargin((int) $this->marginEntry->text());
+    }
+
     public function resetPreferences(): static
     {
         $this->settings->reset();
@@ -413,6 +441,7 @@ final class DesignerWindow
         $this->setSnapToGrid($defaults['snapToGrid']);
         $this->setGuidesEnabled($defaults['guides']);
         $this->setGridSize($defaults['gridSize']);
+        $this->setMargin($defaults['margin']);
         $this->resizeWindow($defaults['windowWidth'], $defaults['windowHeight']);
 
         $this->showMessage('Préférences du concepteur réinitialisées.', true);
@@ -545,6 +574,7 @@ final class DesignerWindow
                 'width' => $this->form->width(),
                 'height' => $this->form->height(),
             ],
+            $this->margin,
         );
 
         [$result['x'], $result['y']] = $this->clampPoint($result['x'], $result['y']);
@@ -913,6 +943,13 @@ final class DesignerWindow
         $this->gridApplyButton = (new Button('Pas'))
             ->cssClass('designer-grid-toggle')
             ->onClicked(fn () => $this->applyGridSize());
+        $this->marginEntry = (new Entry((string) $this->margin))
+            ->cssClass('designer-entry');
+        $this->marginEntry->raw()->setSizeRequest(42, -1);
+        $this->marginEntry->raw()->setTooltipText('Marge du canevas (0–96 px)');
+        $this->marginApplyButton = (new Button('Marge'))
+            ->cssClass('designer-grid-toggle')
+            ->onClicked(fn () => $this->applyMargin());
         $this->guideButton = (new Button('Guides : activés'))
             ->cssClass('designer-grid-toggle selected')
             ->onClicked(fn () => $this->toggleGuides());
@@ -929,6 +966,8 @@ final class DesignerWindow
                 $this->gridButton,
                 $this->gridSizeEntry,
                 $this->gridApplyButton,
+                $this->marginEntry,
+                $this->marginApplyButton,
                 $this->guideButton,
                 $this->resetButton,
             );

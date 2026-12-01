@@ -53,7 +53,7 @@ final class AlignmentGuides
         /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}> $candidatesY */
         $candidatesY = [];
 
-        if ($bounds !== null && $bounds['width'] > 0 && $bounds['height'] > 0) {
+        if ($bounds !== null && $margin > 0 && $bounds['width'] > 0 && $bounds['height'] > 0) {
             $left = max(0, min($margin, $bounds['width']));
             $right = max(0, min($bounds['width'], $bounds['width'] - $margin));
             $top = max(0, min($margin, $bounds['height']));

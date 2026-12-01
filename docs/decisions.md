@@ -1219,14 +1219,13 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
   `designer-settings.json` dans le profil `Config::dir()` (grille, guides, pas
-  du canevas, taille de la fenêtre). Les valeurs sont bornées et un JSON
+  du canevas, marge, taille de la fenêtre). Les valeurs sont bornées et un JSON
   invalide retombe sur les valeurs par défaut. `DesignerWindow` applique les
   réglages à l’ouverture, les met à jour dès la bascule des boutons et
   enregistre la taille réelle de la fenêtre à la fermeture via
-  `gtk_window_get_width/height`. Un
-  objet `DesignerSettings` explicite peut être injecté pour les tests ou un
-  profil isolé. Limitation : pas de synchronisation entre plusieurs instances
-  ouvertes simultanément.
+  `gtk_window_get_width/height`. Un objet `DesignerSettings` explicite peut être
+  injecté pour les tests ou un profil isolé. Limitation : pas de synchronisation
+  entre plusieurs instances ouvertes simultanément.
 
 119. **Concepteur — grille visible et pas configurable** : un `CssProvider`
   dédié, ajouté au display avec une priorité 700, dessine la grille du canevas
@@ -1240,7 +1239,8 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 120. **Concepteur — réinitialisation des préférences** : `DesignerSettings`
   expose `defaults()` et `reset()` pour réécrire `designer-settings.json` avec
-  les valeurs d’origine (grille, guides, pas 8 px, fenêtre 1240 × 800). Le
+  les valeurs d’origine (grille, guides, pas 8 px, marge 16 px, fenêtre
+  1240 × 800). Le
   bouton icône de l’en-tête du canevas appelle `DesignerWindow::resetPreferences()`,
   qui réapplique les réglages aux commandes, au CSS et à la fenêtre via
   `gtk_window_resize()`. Un message de confirmation apparaît dans la barre
@@ -1249,15 +1249,25 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 121. **Concepteur — marges et espacements réguliers** : `AlignmentGuides`
   reçoit les dimensions du canevas et détecte deux familles de candidats
-  supplémentaires. Les marges fixes de 16 px (gauche/droite, haut/bas) sont
-  des positions d’aimantation et sont toujours retournées dans `margins` pour
-  être dessinées en bleu pendant le glissement. L’espacement régulier compare
-  les paires de contrôles qui se chevauchent sur l’axe transversal : le contrôle
-  déplacé peut se placer avant, après ou entre eux avec un écart identique.
-  `DesignerWindow` dessine les limites de ces écarts en vert. Les candidats sont
-  filtrés aux limites du canevas avant la sélection du plus proche. Limitation :
-  la marge reste fixe, l’espacement égal n’est proposé que si les deux contrôles
-  de référence se chevauchent sur l’autre axe.
+  supplémentaires. Les marges (gauche/droite, haut/bas) sont des positions
+  d’aimantation et sont toujours retournées dans `margins` pour être dessinées
+  en bleu pendant le glissement. L’espacement régulier compare les paires de
+  contrôles qui se chevauchent sur l’axe transversal : le contrôle déplacé peut
+  se placer avant, après ou entre eux avec un écart identique. `DesignerWindow`
+  dessine les limites de ces écarts en vert. Les candidats sont filtrés aux
+  limites du canevas avant la sélection du plus proche. Limitation : l’espacement
+  égal n’est proposé que si les deux contrôles de référence se chevauchent sur
+  l’autre axe.
+
+122. **Concepteur — marge du canevas configurable** : `DesignerSettings` stocke
+  `margin` avec une valeur par défaut de 16 px, bornée entre 0 et 96 px et
+  persistée dans `designer-settings.json`. Le champ **Marge** de l’en-tête et
+  son bouton d’application mettent à jour la valeur, le message d’état et
+  l’aimantation ; `previewAlignment()` transmet la marge à `AlignmentGuides`.
+  Une valeur de 0 désactive les lignes et l’aimantation sur les marges tout en
+  conservant les guides d’alignement et d’espacement. La réinitialisation des
+  préférences rétablit 16 px. Limitation : la marge est globale au formulaire,
+  elle n’est pas encore enregistrée séparément dans chaque `.form.json`.
 
 ## Références de version (machine de développement)
 

@@ -12,6 +12,10 @@ namespace Cyonima\Runtime;
  */
 final class DesignerSettings
 {
+    public const MARGIN_MIN = 0;
+
+    public const MARGIN_MAX = 96;
+
     public function __construct(private readonly ?string $file = null)
     {
         $defaults = self::defaults();
@@ -20,6 +24,7 @@ final class DesignerSettings
         $this->windowWidth = $defaults['windowWidth'];
         $this->windowHeight = $defaults['windowHeight'];
         $this->gridSize = $defaults['gridSize'];
+        $this->margin = $defaults['margin'];
         $this->load();
     }
 
@@ -30,7 +35,12 @@ final class DesignerSettings
 
     /**
      * @return array{
-     *     snapToGrid: bool, guides: bool, windowWidth: int, windowHeight: int, gridSize: int
+     *     snapToGrid: bool,
+     *     guides: bool,
+     *     windowWidth: int,
+     *     windowHeight: int,
+     *     gridSize: int,
+     *     margin: int
      * }
      */
     public static function defaults(): array
@@ -41,6 +51,7 @@ final class DesignerSettings
             'windowWidth' => 1240,
             'windowHeight' => 800,
             'gridSize' => 8,
+            'margin' => 16,
         ];
     }
 
@@ -53,6 +64,8 @@ final class DesignerSettings
     private int $windowHeight;
 
     private int $gridSize;
+
+    private int $margin;
 
     public function file(): ?string
     {
@@ -98,6 +111,17 @@ final class DesignerSettings
         $this->save();
     }
 
+    public function margin(): int
+    {
+        return $this->margin;
+    }
+
+    public function setMargin(int $margin): void
+    {
+        $this->margin = max(self::MARGIN_MIN, min(self::MARGIN_MAX, $margin));
+        $this->save();
+    }
+
     public function setWindowSize(int $width, int $height): void
     {
         $this->windowWidth = max(800, min(3840, $width));
@@ -113,6 +137,7 @@ final class DesignerSettings
         $this->windowWidth = $defaults['windowWidth'];
         $this->windowHeight = $defaults['windowHeight'];
         $this->gridSize = $defaults['gridSize'];
+        $this->margin = $defaults['margin'];
         $this->save();
     }
 
@@ -125,6 +150,7 @@ final class DesignerSettings
             'windowWidth' => $this->windowWidth,
             'windowHeight' => $this->windowHeight,
             'gridSize' => $this->gridSize,
+            'margin' => $this->margin,
         ];
     }
 
@@ -153,6 +179,9 @@ final class DesignerSettings
         }
         if (is_int($data['gridSize'] ?? null)) {
             $this->gridSize = max(4, min(32, $data['gridSize']));
+        }
+        if (is_int($data['margin'] ?? null)) {
+            $this->margin = max(self::MARGIN_MIN, min(self::MARGIN_MAX, $data['margin']));
         }
     }
 
