@@ -1304,9 +1304,9 @@ Trois écarts assumés par rapport au miroir strict du C :
   des deux contrôles sur l’axe transversal. Pendant un glissement,
   `DesignerWindow` ajoute au milieu de chaque segment une étiquette
   non interactive « N px », bornée au canevas et stylée avec la couleur des
-  espacements. `previewAlignment()` expose `showDistances` (vrai par défaut)
-  tandis que `refreshSelectionGuides()` le désactive : les lignes restent visibles
-  au repos, mais les cotes n’apparaissent que pendant le glissement.
+  espacements. `previewAlignment()` expose `showDistances` (vrai par défaut),
+  ce qui permet aussi de conserver les cotes pour le contrôle sélectionné au
+  repos.
 
 127. **Concepteur — cotes de marges et du voisin le plus proche** : en plus des
   espacements égaux, `AlignmentGuides` retourne `distances` avec les quatre
@@ -1318,6 +1318,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   segment déjà couvert par un espacement égal pour éviter les doublons.
   Limitation : le voisin le plus proche est choisi parmi les contrôles qui se
   chevauchent sur l’autre axe, pas en distance euclidienne.
+
+128. **Concepteur — cotes visibles au repos** : `refreshSelectionGuides()`
+  appelle `previewAlignment()` avec `showDistances=true` et `snap=false` : les
+  repères utilisent la position réelle du contrôle, pas une position déjà
+  arrondie à la grille. Les cotes des marges, du voisin le plus proche et des
+  espacements égaux restent donc affichées tant qu’un contrôle est sélectionné,
+  et suivent les déplacements clavier, les propriétés, les changements de marge,
+  le redimensionnement du canevas et les annulations. Elles disparaissent avec
+  la désélection ou la désactivation des guides. Limitation : les cotes au repos
+  peuvent se superposer aux contrôles dans les zones denses ; il n’existe pas
+  encore de filtre par type de cote.
 
 ## Références de version (machine de développement)
 

@@ -553,8 +553,13 @@ final class DesignerWindow
      *     aligned: bool
      * }
      */
-    public function previewAlignment(string $id, int $x, int $y, bool $showDistances = true): array
-    {
+    public function previewAlignment(
+        string $id,
+        int $x,
+        int $y,
+        bool $showDistances = true,
+        bool $snap = true,
+    ): array {
         $item = $this->form->get($id);
         if ($item === null) {
             return [
@@ -570,7 +575,7 @@ final class DesignerWindow
             ];
         }
 
-        [$x, $y] = $this->snapPoint($x, $y);
+        [$x, $y] = $snap ? $this->snapPoint($x, $y) : $this->clampPoint($x, $y);
 
         if (!$this->showGuides) {
             $this->clearGuides();
@@ -644,7 +649,7 @@ final class DesignerWindow
             return;
         }
 
-        $this->previewAlignment($this->selectedId, $item['x'], $item['y'], false);
+        $this->previewAlignment($this->selectedId, $item['x'], $item['y'], true, false);
     }
 
     /**

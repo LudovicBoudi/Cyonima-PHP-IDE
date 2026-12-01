@@ -1381,7 +1381,12 @@ file_put_contents($spacingRoot . '/.cyonima/forms/main-form.form.json', json_enc
 ]));
 $spacingDesigner = new Cyonima\App\DesignerWindow($adwApp, $spacingRoot);
 T::ok($spacingDesigner->selectControl('w3'), 'concepteur cotes : contrôle sélectionné');
-T::same(0, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : aucune cote au repos');
+T::same(4, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : cotes visibles au repos');
+T::same(
+    ['100 px', '560 px', '100 px', '350 px'],
+    $spacingDesigner->distanceLabels(),
+    'concepteur cotes : cotes des marges au repos',
+);
 $spacingPreview = $spacingDesigner->previewAlignment('w3', 277, 100);
 T::same(280, $spacingPreview['x'], 'concepteur cotes : espacement aimanté');
 T::same(5, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : cotes affichées pendant le glissement');
