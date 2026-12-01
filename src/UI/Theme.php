@@ -1135,6 +1135,11 @@ scrollbar slider:hover {
     opacity: 0.45;
 }
 
+.designer-guide-center {
+    background-color: #b180d7;
+    opacity: 0.65;
+}
+
 .designer-guide-spacing {
     background-color: #4ec9b0;
     opacity: 0.8;

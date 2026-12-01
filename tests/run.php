@@ -1179,6 +1179,7 @@ $guidesNone = AlignmentGuides::align(
 T::ok(!$guidesNone['aligned'], 'guides : aucun alignement éloigné');
 T::same([], $guidesNone['vertical'], 'guides : aucune ligne éloignée');
 T::same(['vertical' => [], 'horizontal' => []], $guidesNone['margins'], 'guides : pas de marge sans canevas');
+T::same(['vertical' => null, 'horizontal' => null], $guidesNone['centers'], 'guides : pas de centre sans canevas');
 
 $guidesMargin = AlignmentGuides::align(
     ['x' => 18, 'y' => 14, 'width' => 100, 'height' => 30],
@@ -1231,6 +1232,20 @@ $guidesNoMargin = AlignmentGuides::align(
 );
 T::ok(!$guidesNoMargin['aligned'], 'guides : marge nulle sans aimantation');
 T::same(['vertical' => [], 'horizontal' => []], $guidesNoMargin['margins'], 'guides : marge nulle sans lignes');
+
+$guidesCanvasCenter = AlignmentGuides::align(
+    ['x' => 153, 'y' => 123, 'width' => 100, 'height' => 60],
+    [],
+    AlignmentGuides::THRESHOLD,
+    ['width' => 400, 'height' => 300],
+    0,
+);
+T::same(150, $guidesCanvasCenter['x'], 'guides : centrage horizontal du canevas');
+T::same(120, $guidesCanvasCenter['y'], 'guides : centrage vertical du canevas');
+T::same(200, $guidesCanvasCenter['centers']['vertical'], 'guides : centre vertical du canevas');
+T::same(150, $guidesCanvasCenter['centers']['horizontal'], 'guides : centre horizontal du canevas');
+T::same([200], $guidesCanvasCenter['vertical'], 'guides : ligne du centre vertical');
+T::same([150], $guidesCanvasCenter['horizontal'], 'guides : ligne du centre horizontal');
 
 $guidesSpacing = AlignmentGuides::align(
     ['x' => 277, 'y' => 20, 'width' => 60, 'height' => 30],
@@ -1321,6 +1336,12 @@ T::same(16, $marginPreview['x'], 'concepteur guides : marge gauche affichée');
 T::same(16, $marginPreview['y'], 'concepteur guides : marge haute affichée');
 T::same(16, $marginPreview['margins']['vertical'][0] ?? null, 'concepteur guides : repère de marge gauche');
 T::ok($designer->guideCount() >= 4, 'concepteur guides : lignes de marge dessinées');
+$centerPreview = $designer->previewAlignment((string) $undoControl['id'], 297, 224);
+T::same(295, $centerPreview['x'], 'concepteur guides : contrôle centré horizontalement');
+T::same(222, $centerPreview['y'], 'concepteur guides : contrôle centré verticalement');
+T::same(360, $centerPreview['centers']['vertical'], 'concepteur guides : centre vertical du canevas');
+T::same(240, $centerPreview['centers']['horizontal'], 'concepteur guides : centre horizontal du canevas');
+T::ok($designer->guideCount() >= 6, 'concepteur guides : lignes de centre dessinées');
 $designer->setGuidesEnabled(false);
 T::same(0, $designer->guideCount(), 'concepteur guides : lignes retirées');
 $previewOff = $designer->previewAlignment((string) $undoControl['id'], 37, 83);

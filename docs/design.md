@@ -338,8 +338,9 @@ visualisé par le bouton et le canevas affiche alors une grille claire. Le champ
 Le champ **Marge** (0–96 px, 16 px par défaut) règle l’inset d’aimantation et
 les lignes de marge bleues. Le bouton **Guides** active l’alignement sur les
 bords et centres des autres contrôles (seuil 6 px) : pendant un glissement, des
-lignes orange indiquent l’alignement retenu. Des lignes vertes matérialisent les
-espacements réguliers entre contrôles ; le contrôle peut s’aimanter avant,
+lignes orange indiquent l’alignement retenu et des lignes violettes marquent le
+centre du canevas, avec aimantation possible. Des lignes vertes matérialisent
+les espacements réguliers entre contrôles ; le contrôle peut s’aimanter avant,
 après ou entre deux voisins avec un écart identique. La largeur et la hauteur
 du canevas sont éditables dans le panneau de propriétés (**Appliquer la
 taille**) : les contrôles sont replacés dans les nouvelles limites. Les boutons

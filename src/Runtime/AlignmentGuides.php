@@ -8,9 +8,10 @@ namespace Cyonima\Runtime;
  * Calcul d'aimantation intelligente pour le concepteur d'interface.
  *
  * On compare les bords et centres du contrôle déplacé à ceux des autres
- * contrôles, aux marges du canevas et aux espacements réguliers déjà présents.
- * Le candidat le plus proche gagne, à condition d'être dans le seuil. Les
- * lignes retournées sont les coordonnées des guides à afficher.
+ * contrôles, aux marges et au centre du canevas, ainsi qu'aux espacements
+ * réguliers déjà présents. Le candidat le plus proche gagne, à condition d'être
+ * dans le seuil. Les lignes retournées sont les coordonnées des guides à
+ * afficher.
  */
 final class AlignmentGuides
 {
@@ -28,6 +29,7 @@ final class AlignmentGuides
      *     vertical: list<int>,
      *     horizontal: list<int>,
      *     margins: array{vertical: list<int>, horizontal: list<int>},
+     *     centers: array{vertical: null|int, horizontal: null|int},
      *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>,
      *     aligned: bool
      * }
@@ -46,6 +48,7 @@ final class AlignmentGuides
         $vertical = [];
         $horizontal = [];
         $margins = ['vertical' => [], 'horizontal' => []];
+        $centers = ['vertical' => null, 'horizontal' => null];
         $spacing = [];
 
         /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}> $candidatesX */
@@ -73,6 +76,22 @@ final class AlignmentGuides
                 $bounds['height'] - $margin - $moving['height'],
                 $bottom,
                 'margin',
+            );
+        }
+
+        if ($bounds !== null && $bounds['width'] > 0 && $bounds['height'] > 0) {
+            $centers['vertical'] = (int) round($bounds['width'] / 2);
+            $centers['horizontal'] = (int) round($bounds['height'] / 2);
+
+            $candidatesX[] = self::candidate(
+                (int) round(($bounds['width'] - $moving['width']) / 2),
+                $centers['vertical'],
+                'center',
+            );
+            $candidatesY[] = self::candidate(
+                (int) round(($bounds['height'] - $moving['height']) / 2),
+                $centers['horizontal'],
+                'center',
             );
         }
 
@@ -152,6 +171,7 @@ final class AlignmentGuides
             'vertical' => $vertical,
             'horizontal' => $horizontal,
             'margins' => $margins,
+            'centers' => $centers,
             'spacing' => $spacing,
             'aligned' => $bestX !== null || $bestY !== null,
         ];

@@ -519,6 +519,7 @@ final class DesignerWindow
      *     vertical: list<int>,
      *     horizontal: list<int>,
      *     margins: array{vertical: list<int>, horizontal: list<int>},
+     *     centers: array{vertical: null|int, horizontal: null|int},
      *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>,
      *     aligned: bool
      * }
@@ -533,6 +534,7 @@ final class DesignerWindow
                 'vertical' => [],
                 'horizontal' => [],
                 'margins' => ['vertical' => [], 'horizontal' => []],
+                'centers' => ['vertical' => null, 'horizontal' => null],
                 'spacing' => [],
                 'aligned' => false,
             ];
@@ -548,6 +550,7 @@ final class DesignerWindow
                 'vertical' => [],
                 'horizontal' => [],
                 'margins' => ['vertical' => [], 'horizontal' => []],
+                'centers' => ['vertical' => null, 'horizontal' => null],
                 'spacing' => [],
                 'aligned' => false,
             ];
@@ -588,6 +591,7 @@ final class DesignerWindow
             $result['horizontal'],
             $result['margins']['vertical'],
             $result['margins']['horizontal'],
+            $result['centers'],
             $result['spacing'],
         );
 
@@ -599,6 +603,7 @@ final class DesignerWindow
      * @param list<int> $horizontal
      * @param list<int> $marginVertical
      * @param list<int> $marginHorizontal
+     * @param array{vertical?: null|int, horizontal?: null|int} $centers
      * @param list<array{axis: 'x'|'y', start: int, end: int, gap: int}> $spacing
      */
     private function showGuides(
@@ -606,12 +611,20 @@ final class DesignerWindow
         array $horizontal,
         array $marginVertical = [],
         array $marginHorizontal = [],
+        array $centers = [],
         array $spacing = [],
     ): void {
         $this->clearGuides();
 
         $height = max(1, $this->form->height());
         $width = max(1, $this->form->width());
+
+        if (($centers['vertical'] ?? null) !== null) {
+            $this->addVerticalGuide((int) $centers['vertical'], $height, 'designer-guide-center');
+        }
+        if (($centers['horizontal'] ?? null) !== null) {
+            $this->addHorizontalGuide((int) $centers['horizontal'], $width, 'designer-guide-center');
+        }
 
         foreach ($marginVertical as $x) {
             $this->addVerticalGuide($x, $height, 'designer-guide-margin');

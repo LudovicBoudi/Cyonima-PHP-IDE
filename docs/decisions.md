@@ -1280,6 +1280,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   annulable et rétablie. Limitation : la marge reste une propriété du concepteur,
   elle n’est pas utilisée par le runtime des applications générées.
 
+124. **Concepteur — guides de centre du canevas** : `AlignmentGuides` calcule le
+  centre géométrique du canevas et ajoute deux candidats d’aimantation qui
+  alignent le centre du contrôle déplacé sur l’axe vertical ou horizontal. Le
+  résultat expose `centers` (`vertical`, `horizontal`) même sans aimantation,
+  afin que `DesignerWindow` dessine les deux lignes violettes pendant le
+  glissement. Les candidats de centre restent actifs avec une marge nulle et
+  sont filtrés aux limites du canevas comme les autres. Limitation : le centre
+  est recalculé à chaque déplacement et n’est pas mémorisé dans le formulaire.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
