@@ -1327,6 +1327,7 @@ T::same(48, $designer->selectedWidget()['x'] ?? null, 'concepteur historique : d
 $designer->addControl('label', 40, 80);
 $designer->selectControl((string) $undoControl['id']);
 T::ok($designer->guidesEnabled(), 'concepteur guides : activés par défaut');
+T::ok($designer->guideCount() >= 6, 'concepteur guides : repères visibles hors glissement');
 $preview = $designer->previewAlignment((string) $undoControl['id'], 37, 83);
 T::ok($preview['aligned'], 'concepteur guides : aperçu aligné');
 T::same(40, $preview['x'], 'concepteur guides : position aimantée');
@@ -1347,6 +1348,7 @@ T::same(0, $designer->guideCount(), 'concepteur guides : lignes retirées');
 $previewOff = $designer->previewAlignment((string) $undoControl['id'], 37, 83);
 T::ok(!$previewOff['aligned'], 'concepteur guides : désactivés');
 $designer->setGuidesEnabled(true);
+T::ok($designer->guideCount() >= 6, 'concepteur guides : repères rétablis hors glissement');
 $designer->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';

@@ -1213,9 +1213,8 @@ Trois écarts assumés par rapport au miroir strict du C :
   choisit le candidat le plus proche dans un seuil de 6 px et retourne les
   coordonnées des lignes à afficher. La grille est appliquée en premier, puis
   les guides peuvent la corriger. `DesignerWindow` dessine ces guides comme des
-  enfants non interactifs du `GtkFixed`, pendant le glissement uniquement, et
-  propose un bouton d’activation dans l’en-tête. Limitation : les guides ne sont
-  pas dessinés hors glissement.
+  enfants non interactifs du `GtkFixed` et propose un bouton d’activation dans
+  l’en-tête.
 
 118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
   `designer-settings.json` dans le profil `Config::dir()` (grille, guides, pas
@@ -1288,6 +1287,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   glissement. Les candidats de centre restent actifs avec une marge nulle et
   sont filtrés aux limites du canevas comme les autres. Limitation : le centre
   est recalculé à chaque déplacement et n’est pas mémorisé dans le formulaire.
+
+125. **Concepteur — repères visibles hors glissement** : `DesignerWindow`
+  entretient les guides de la sélection courante via `refreshSelectionGuides()`,
+  appelé à la sélection, au déplacement clavier, à la validation des propriétés,
+  au redimensionnement du canevas, au changement de marge, à la fin d’un
+  glissement, à l’annulation/rétablissement et à la réactivation du bouton
+  **Guides**. La méthode réutilise `previewAlignment()` avec la position réelle
+  du contrôle sélectionné : les marges, le centre, les alignements et les
+  espacements restent donc affichés au repos. La désélection, la suppression ou
+  la désactivation des guides les retire. Limitation : les repères sont liés à
+  un seul contrôle sélectionné et peuvent être nombreux sur un canevas chargé.
 
 ## Références de version (machine de développement)
 

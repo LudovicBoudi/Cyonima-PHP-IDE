@@ -324,6 +324,7 @@ final class DesignerWindow
         $this->items[$this->selectedId]['drag'] = [$item['x'], $item['y']];
         $this->fillProperties($item);
         $this->commitState();
+        $this->refreshSelectionGuides();
 
         return true;
     }
@@ -350,6 +351,7 @@ final class DesignerWindow
 
         $this->showMessage('Canevas : ' . $size['width'] . ' × ' . $size['height'], true);
         $this->commitState();
+        $this->refreshSelectionGuides();
 
         return true;
     }
@@ -429,6 +431,7 @@ final class DesignerWindow
         $this->settings->setMargin($margin);
         $this->showMessage('Marge du formulaire : ' . $margin . ' px.', true);
         $this->commitState();
+        $this->refreshSelectionGuides();
 
         return true;
     }
@@ -488,6 +491,7 @@ final class DesignerWindow
 
         if ($enabled) {
             $this->guideButton->cssClass('selected');
+            $this->refreshSelectionGuides();
         } else {
             $this->clearGuides();
         }
@@ -596,6 +600,22 @@ final class DesignerWindow
         );
 
         return $result;
+    }
+
+    private function refreshSelectionGuides(): void
+    {
+        if (!$this->showGuides || $this->selectedId === null) {
+            $this->clearGuides();
+            return;
+        }
+
+        $item = $this->form->get($this->selectedId);
+        if ($item === null) {
+            $this->clearGuides();
+            return;
+        }
+
+        $this->previewAlignment($this->selectedId, $item['x'], $item['y']);
     }
 
     /**
@@ -1087,7 +1107,6 @@ final class DesignerWindow
 
                 [$startX, $startY] = $this->items[$id]['drag'];
                 $aligned = $this->previewAlignment($id, $startX + (int) round($offsetX), $startY + (int) round($offsetY));
-                $this->clearGuides();
 
                 $item = $this->form->update($id, ['x' => $aligned['x'], 'y' => $aligned['y']]);
                 if ($item !== null) {
@@ -1099,6 +1118,7 @@ final class DesignerWindow
                     }
                 }
                 $this->commitState();
+                $this->refreshSelectionGuides();
             },
             ['double', 'double'],
             false,
@@ -1423,6 +1443,7 @@ final class DesignerWindow
         $this->wEntry->setText('');
         $this->hEntry->setText('');
         $this->setPropertiesEnabled(false);
+        $this->clearGuides();
     }
 
     private function onCanvasKey(int $keyval, int $state): bool
@@ -1492,6 +1513,7 @@ final class DesignerWindow
         $this->iconEntry->sensitive($isButton);
         $this->iconBrowseButton->sensitive($isButton);
         $this->textBrowseButton->sensitive($isMedia);
+        $this->refreshSelectionGuides();
     }
 
     private function fillProperties(array $item): void
@@ -1590,6 +1612,7 @@ final class DesignerWindow
         $this->updateChild($stored['child'], $item);
         $this->fillProperties($item);
         $this->commitState();
+        $this->refreshSelectionGuides();
 
         if ($item['name'] !== $requestedName) {
             $this->showMessage('Nom invalide ou déjà utilisé : ' . $requestedName, false);
