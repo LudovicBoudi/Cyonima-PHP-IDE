@@ -1214,16 +1214,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   coordonnées des lignes à afficher. La grille est appliquée en premier, puis
   les guides peuvent la corriger. `DesignerWindow` dessine ces guides comme des
   enfants non interactifs du `GtkFixed`, pendant le glissement uniquement, et
-  propose un bouton d’activation dans l’en-tête. Limitations : pas de lignes de
-  marge, les guides ne sont pas dessinés hors glissement.
+  propose un bouton d’activation dans l’en-tête. Limitation : les guides ne sont
+  pas dessinés hors glissement.
 
 118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
   `designer-settings.json` dans le profil `Config::dir()` (grille, guides, pas
   du canevas, taille de la fenêtre). Les valeurs sont bornées et un JSON
   invalide retombe sur les valeurs par défaut. `DesignerWindow` applique les
   réglages à l’ouverture, les met à jour dès la bascule des boutons et
-  enregistre la taille
-  réelle de la fenêtre à la fermeture via `gtk_window_get_width/height`. Un
+  enregistre la taille réelle de la fenêtre à la fermeture via
+  `gtk_window_get_width/height`. Un
   objet `DesignerSettings` explicite peut être injecté pour les tests ou un
   profil isolé. Limitation : pas de synchronisation entre plusieurs instances
   ouvertes simultanément.
@@ -1246,6 +1246,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   `gtk_window_resize()`. Un message de confirmation apparaît dans la barre
   d’état. Limitations : pas de dialogue de confirmation, pas d’historique
   annulable pour cette action.
+
+121. **Concepteur — marges et espacements réguliers** : `AlignmentGuides`
+  reçoit les dimensions du canevas et détecte deux familles de candidats
+  supplémentaires. Les marges fixes de 16 px (gauche/droite, haut/bas) sont
+  des positions d’aimantation et sont toujours retournées dans `margins` pour
+  être dessinées en bleu pendant le glissement. L’espacement régulier compare
+  les paires de contrôles qui se chevauchent sur l’axe transversal : le contrôle
+  déplacé peut se placer avant, après ou entre eux avec un écart identique.
+  `DesignerWindow` dessine les limites de ces écarts en vert. Les candidats sont
+  filtrés aux limites du canevas avant la sélection du plus proche. Limitation :
+  la marge reste fixe, l’espacement égal n’est proposé que si les deux contrôles
+  de référence se chevauchent sur l’autre axe.
 
 ## Références de version (machine de développement)
 

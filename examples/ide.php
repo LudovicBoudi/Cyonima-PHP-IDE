@@ -1800,6 +1800,7 @@ if ($auto) {
             $designer->undo();
             $designer->redo();
             $designer->previewAlignment((string) $control['id'], 36, 36);
+            $designer->previewAlignment((string) $control['id'], 18, 14);
             $designer->setSnapToGrid(false);
             $designer->setGridSize(10);
             $designer->setSnapToGrid(true);

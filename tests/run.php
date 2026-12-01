@@ -1150,6 +1150,79 @@ $guidesNone = AlignmentGuides::align(
 );
 T::ok(!$guidesNone['aligned'], 'guides : aucun alignement éloigné');
 T::same([], $guidesNone['vertical'], 'guides : aucune ligne éloignée');
+T::same(['vertical' => [], 'horizontal' => []], $guidesNone['margins'], 'guides : pas de marge sans canevas');
+
+$guidesMargin = AlignmentGuides::align(
+    ['x' => 18, 'y' => 14, 'width' => 100, 'height' => 30],
+    [],
+    AlignmentGuides::THRESHOLD,
+    ['width' => 400, 'height' => 300],
+);
+T::same(16, $guidesMargin['x'], 'guides : marge gauche');
+T::same(16, $guidesMargin['y'], 'guides : marge haute');
+T::same([16], $guidesMargin['vertical'], 'guides : ligne de marge gauche');
+T::same([16], $guidesMargin['horizontal'], 'guides : ligne de marge haute');
+T::same(
+    ['vertical' => [16, 384], 'horizontal' => [16, 284]],
+    $guidesMargin['margins'],
+    'guides : lignes de marge du canevas',
+);
+
+$guidesMarginRight = AlignmentGuides::align(
+    ['x' => 282, 'y' => 253, 'width' => 100, 'height' => 30],
+    [],
+    AlignmentGuides::THRESHOLD,
+    ['width' => 400, 'height' => 300],
+);
+T::same(284, $guidesMarginRight['x'], 'guides : marge droite');
+T::same(254, $guidesMarginRight['y'], 'guides : marge basse');
+T::same([384], $guidesMarginRight['vertical'], 'guides : ligne de marge droite');
+T::same([284], $guidesMarginRight['horizontal'], 'guides : ligne de marge basse');
+
+$guidesSpacing = AlignmentGuides::align(
+    ['x' => 277, 'y' => 20, 'width' => 60, 'height' => 30],
+    [
+        ['x' => 40, 'y' => 20, 'width' => 80, 'height' => 30],
+        ['x' => 160, 'y' => 20, 'width' => 80, 'height' => 30],
+    ],
+);
+T::same(280, $guidesSpacing['x'], 'guides : espacement régulier à droite');
+T::same(
+    [['axis' => 'x', 'start' => 240, 'end' => 280, 'gap' => 40]],
+    $guidesSpacing['spacing'],
+    'guides : segment d’espacement horizontal',
+);
+
+$guidesBetween = AlignmentGuides::align(
+    ['x' => 138, 'y' => 20, 'width' => 60, 'height' => 30],
+    [
+        ['x' => 40, 'y' => 20, 'width' => 80, 'height' => 30],
+        ['x' => 220, 'y' => 20, 'width' => 80, 'height' => 30],
+    ],
+);
+T::same(140, $guidesBetween['x'], 'guides : espacement régulier entre deux contrôles');
+T::same(
+    [
+        ['axis' => 'x', 'start' => 120, 'end' => 140, 'gap' => 20],
+        ['axis' => 'x', 'start' => 200, 'end' => 220, 'gap' => 20],
+    ],
+    $guidesBetween['spacing'],
+    'guides : deux segments d’espacement égaux',
+);
+
+$guidesSpacingY = AlignmentGuides::align(
+    ['x' => 20, 'y' => 177, 'width' => 80, 'height' => 20],
+    [
+        ['x' => 20, 'y' => 40, 'width' => 80, 'height' => 30],
+        ['x' => 20, 'y' => 110, 'width' => 80, 'height' => 30],
+    ],
+);
+T::same(180, $guidesSpacingY['y'], 'guides : espacement régulier vertical');
+T::same(
+    [['axis' => 'y', 'start' => 140, 'end' => 180, 'gap' => 40]],
+    $guidesSpacingY['spacing'],
+    'guides : segment d’espacement vertical',
+);
 
 $undoStack = new UndoStack(['n' => 0]);
 T::ok(!$undoStack->canUndo() && !$undoStack->canRedo(), 'historique : état initial');
@@ -1190,6 +1263,11 @@ $preview = $designer->previewAlignment((string) $undoControl['id'], 37, 83);
 T::ok($preview['aligned'], 'concepteur guides : aperçu aligné');
 T::same(40, $preview['x'], 'concepteur guides : position aimantée');
 T::ok($designer->guideCount() > 0, 'concepteur guides : lignes affichées');
+$marginPreview = $designer->previewAlignment((string) $undoControl['id'], 18, 14);
+T::same(16, $marginPreview['x'], 'concepteur guides : marge gauche affichée');
+T::same(16, $marginPreview['y'], 'concepteur guides : marge haute affichée');
+T::same(16, $marginPreview['margins']['vertical'][0] ?? null, 'concepteur guides : repère de marge gauche');
+T::ok($designer->guideCount() >= 4, 'concepteur guides : lignes de marge dessinées');
 $designer->setGuidesEnabled(false);
 T::same(0, $designer->guideCount(), 'concepteur guides : lignes retirées');
 $previewOff = $designer->previewAlignment((string) $undoControl['id'], 37, 83);

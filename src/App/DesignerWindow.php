@@ -479,20 +479,44 @@ final class DesignerWindow
     }
 
     /**
-     * @return array{x: int, y: int, vertical: list<int>, horizontal: list<int>, aligned: bool}
+     * @return array{
+     *     x: int,
+     *     y: int,
+     *     vertical: list<int>,
+     *     horizontal: list<int>,
+     *     margins: array{vertical: list<int>, horizontal: list<int>},
+     *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>,
+     *     aligned: bool
+     * }
      */
     public function previewAlignment(string $id, int $x, int $y): array
     {
         $item = $this->form->get($id);
         if ($item === null) {
-            return ['x' => $x, 'y' => $y, 'vertical' => [], 'horizontal' => [], 'aligned' => false];
+            return [
+                'x' => $x,
+                'y' => $y,
+                'vertical' => [],
+                'horizontal' => [],
+                'margins' => ['vertical' => [], 'horizontal' => []],
+                'spacing' => [],
+                'aligned' => false,
+            ];
         }
 
         [$x, $y] = $this->snapPoint($x, $y);
 
         if (!$this->showGuides) {
             $this->clearGuides();
-            return ['x' => $x, 'y' => $y, 'vertical' => [], 'horizontal' => [], 'aligned' => false];
+            return [
+                'x' => $x,
+                'y' => $y,
+                'vertical' => [],
+                'horizontal' => [],
+                'margins' => ['vertical' => [], 'horizontal' => []],
+                'spacing' => [],
+                'aligned' => false,
+            ];
         }
 
         $others = [];
@@ -516,39 +540,89 @@ final class DesignerWindow
                 'height' => $item['height'],
             ],
             $others,
+            AlignmentGuides::THRESHOLD,
+            [
+                'width' => $this->form->width(),
+                'height' => $this->form->height(),
+            ],
         );
 
         [$result['x'], $result['y']] = $this->clampPoint($result['x'], $result['y']);
-        $this->showGuides($result['vertical'], $result['horizontal']);
+        $this->showGuides(
+            $result['vertical'],
+            $result['horizontal'],
+            $result['margins']['vertical'],
+            $result['margins']['horizontal'],
+            $result['spacing'],
+        );
 
         return $result;
     }
 
-    /** @param list<int> $vertical @param list<int> $horizontal */
-    private function showGuides(array $vertical, array $horizontal): void
-    {
+    /**
+     * @param list<int> $vertical
+     * @param list<int> $horizontal
+     * @param list<int> $marginVertical
+     * @param list<int> $marginHorizontal
+     * @param list<array{axis: 'x'|'y', start: int, end: int, gap: int}> $spacing
+     */
+    private function showGuides(
+        array $vertical,
+        array $horizontal,
+        array $marginVertical = [],
+        array $marginHorizontal = [],
+        array $spacing = [],
+    ): void {
         $this->clearGuides();
 
         $height = max(1, $this->form->height());
         $width = max(1, $this->form->width());
 
-        foreach ($vertical as $x) {
-            $guide = (new Box(Orientation::VERTICAL, 0))
-                ->cssClass('designer-guide designer-guide-vertical')
-                ->canTarget(false)
-                ->sizeRequest(1, $height);
-            $this->canvas->put($guide, $x, 0);
-            $this->guideWidgets[] = $guide;
+        foreach ($marginVertical as $x) {
+            $this->addVerticalGuide($x, $height, 'designer-guide-margin');
+        }
+        foreach ($marginHorizontal as $y) {
+            $this->addHorizontalGuide($y, $width, 'designer-guide-margin');
         }
 
-        foreach ($horizontal as $y) {
-            $guide = (new Box(Orientation::HORIZONTAL, 0))
-                ->cssClass('designer-guide designer-guide-horizontal')
-                ->canTarget(false)
-                ->sizeRequest($width, 1);
-            $this->canvas->put($guide, 0, $y);
-            $this->guideWidgets[] = $guide;
+        foreach ($spacing as $segment) {
+            if ($segment['axis'] === 'x') {
+                $this->addVerticalGuide($segment['start'], $height, 'designer-guide-spacing');
+                $this->addVerticalGuide($segment['end'], $height, 'designer-guide-spacing');
+            } else {
+                $this->addHorizontalGuide($segment['start'], $width, 'designer-guide-spacing');
+                $this->addHorizontalGuide($segment['end'], $width, 'designer-guide-spacing');
+            }
         }
+
+        foreach ($vertical as $x) {
+            $this->addVerticalGuide($x, $height, '');
+        }
+        foreach ($horizontal as $y) {
+            $this->addHorizontalGuide($y, $width, '');
+        }
+    }
+
+    private function addVerticalGuide(int $x, int $height, string $extraClass): void
+    {
+        $classes = trim('designer-guide designer-guide-vertical ' . $extraClass);
+        $guide = (new Box(Orientation::VERTICAL, 0))
+            ->cssClass($classes)
+            ->canTarget(false)
+            ->sizeRequest(1, $height);
+        $this->canvas->put($guide, $x, 0);
+        $this->guideWidgets[] = $guide;
+    }
+
+    private function addHorizontalGuide(int $y, int $width, string $extraClass): void
+    {
+        $classes = trim('designer-guide designer-guide-horizontal ' . $extraClass);
+        $guide = (new Box(Orientation::HORIZONTAL, 0))
+            ->cssClass($classes)
+            ->canTarget(false)
+            ->sizeRequest($width, 1);
+        $this->canvas->put($guide, 0, $y);
+        $this->guideWidgets[] = $guide;
     }
 
     private function clearGuides(): void

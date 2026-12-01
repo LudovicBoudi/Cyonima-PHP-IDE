@@ -1130,6 +1130,16 @@ scrollbar slider:hover {
     opacity: 0.85;
 }
 
+.designer-guide-margin {
+    background-color: #4d9de0;
+    opacity: 0.45;
+}
+
+.designer-guide-spacing {
+    background-color: #4ec9b0;
+    opacity: 0.8;
+}
+
 .designer-guide-horizontal {
     min-height: 1px;
 }

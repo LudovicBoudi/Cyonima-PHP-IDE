@@ -8,84 +8,295 @@ namespace Cyonima\Runtime;
  * Calcul d'aimantation intelligente pour le concepteur d'interface.
  *
  * On compare les bords et centres du contrôle déplacé à ceux des autres
- * contrôles. Le candidat le plus proche gagne, à condition d'être dans le
- * seuil. Les lignes retournées sont les coordonnées des guides à afficher.
+ * contrôles, aux marges du canevas et aux espacements réguliers déjà présents.
+ * Le candidat le plus proche gagne, à condition d'être dans le seuil. Les
+ * lignes retournées sont les coordonnées des guides à afficher.
  */
 final class AlignmentGuides
 {
     public const THRESHOLD = 6;
 
+    public const MARGIN = 16;
+
     /**
      * @param array{x: int, y: int, width: int, height: int} $moving
      * @param list<array{x: int, y: int, width: int, height: int}> $others
+     * @param null|array{width: int, height: int} $bounds
      * @return array{
-     *     x: int, y: int, vertical: list<int>, horizontal: list<int>, aligned: bool
+     *     x: int,
+     *     y: int,
+     *     vertical: list<int>,
+     *     horizontal: list<int>,
+     *     margins: array{vertical: list<int>, horizontal: list<int>},
+     *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>,
+     *     aligned: bool
      * }
      */
     public static function align(
         array $moving,
         array $others,
         int $threshold = self::THRESHOLD,
+        ?array $bounds = null,
+        int $margin = self::MARGIN,
     ): array {
         $threshold = max(0, $threshold);
+        $margin = max(0, $margin);
         $x = $moving['x'];
         $y = $moving['y'];
         $vertical = [];
         $horizontal = [];
+        $margins = ['vertical' => [], 'horizontal' => []];
+        $spacing = [];
 
-        $bestX = null;
-        $distanceX = $threshold + 1;
-        $bestY = null;
-        $distanceY = $threshold + 1;
+        /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}> $candidatesX */
+        $candidatesX = [];
+        /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}> $candidatesY */
+        $candidatesY = [];
+
+        if ($bounds !== null && $bounds['width'] > 0 && $bounds['height'] > 0) {
+            $left = max(0, min($margin, $bounds['width']));
+            $right = max(0, min($bounds['width'], $bounds['width'] - $margin));
+            $top = max(0, min($margin, $bounds['height']));
+            $bottom = max(0, min($bounds['height'], $bounds['height'] - $margin));
+
+            $margins['vertical'] = $left === $right ? [$left] : [$left, $right];
+            $margins['horizontal'] = $top === $bottom ? [$top] : [$top, $bottom];
+
+            $candidatesX[] = self::candidate($left, $left, 'margin');
+            $candidatesX[] = self::candidate(
+                $bounds['width'] - $margin - $moving['width'],
+                $right,
+                'margin',
+            );
+            $candidatesY[] = self::candidate($top, $top, 'margin');
+            $candidatesY[] = self::candidate(
+                $bounds['height'] - $margin - $moving['height'],
+                $bottom,
+                'margin',
+            );
+        }
 
         foreach ($others as $other) {
-            $candidatesX = [
-                ['position' => $other['x'], 'guide' => $other['x']],
-                ['position' => $other['x'] + $other['width'] - $moving['width'], 'guide' => $other['x'] + $other['width']],
-                ['position' => (int) round($other['x'] + ($other['width'] - $moving['width']) / 2), 'guide' => (int) round($other['x'] + $other['width'] / 2)],
-            ];
+            $candidatesX[] = self::candidate($other['x'], $other['x'], 'edge');
+            $candidatesX[] = self::candidate(
+                $other['x'] + $other['width'] - $moving['width'],
+                $other['x'] + $other['width'],
+                'edge',
+            );
+            $candidatesX[] = self::candidate(
+                (int) round($other['x'] + ($other['width'] - $moving['width']) / 2),
+                (int) round($other['x'] + $other['width'] / 2),
+                'edge',
+            );
 
-            foreach ($candidatesX as $candidate) {
-                $distance = abs($candidate['position'] - $moving['x']);
-                if ($distance <= $threshold && $distance < $distanceX) {
-                    $bestX = $candidate;
-                    $distanceX = $distance;
-                }
-            }
-
-            $candidatesY = [
-                ['position' => $other['y'], 'guide' => $other['y']],
-                ['position' => $other['y'] + $other['height'] - $moving['height'], 'guide' => $other['y'] + $other['height']],
-                ['position' => (int) round($other['y'] + ($other['height'] - $moving['height']) / 2), 'guide' => (int) round($other['y'] + $other['height'] / 2)],
-            ];
-
-            foreach ($candidatesY as $candidate) {
-                $distance = abs($candidate['position'] - $moving['y']);
-                if ($distance <= $threshold && $distance < $distanceY) {
-                    $bestY = $candidate;
-                    $distanceY = $distance;
-                }
-            }
+            $candidatesY[] = self::candidate($other['y'], $other['y'], 'edge');
+            $candidatesY[] = self::candidate(
+                $other['y'] + $other['height'] - $moving['height'],
+                $other['y'] + $other['height'],
+                'edge',
+            );
+            $candidatesY[] = self::candidate(
+                (int) round($other['y'] + ($other['height'] - $moving['height']) / 2),
+                (int) round($other['y'] + $other['height'] / 2),
+                'edge',
+            );
         }
+
+        foreach (self::spacingCandidates($moving, $others, 'x') as $candidate) {
+            $candidatesX[] = $candidate;
+        }
+        foreach (self::spacingCandidates($moving, $others, 'y') as $candidate) {
+            $candidatesY[] = $candidate;
+        }
+
+        if ($bounds !== null) {
+            $maxX = max(0, $bounds['width'] - $moving['width']);
+            $maxY = max(0, $bounds['height'] - $moving['height']);
+            $candidatesX = array_values(array_filter(
+                $candidatesX,
+                static fn (array $candidate): bool => $candidate['position'] >= 0
+                    && $candidate['position'] <= $maxX,
+            ));
+            $candidatesY = array_values(array_filter(
+                $candidatesY,
+                static fn (array $candidate): bool => $candidate['position'] >= 0
+                    && $candidate['position'] <= $maxY,
+            ));
+        }
+
+        $bestX = self::closest($candidatesX, $moving['x'], $threshold);
+        $bestY = self::closest($candidatesY, $moving['y'], $threshold);
 
         if ($bestX !== null) {
-            $x = (int) $bestX['position'];
-            $vertical[] = (int) $bestX['guide'];
+            $x = $bestX['position'];
+            $vertical[] = $bestX['guide'];
+            foreach ($bestX['spacing'] as $segment) {
+                $spacing[] = $segment;
+            }
         }
         if ($bestY !== null) {
-            $y = (int) $bestY['position'];
-            $horizontal[] = (int) $bestY['guide'];
+            $y = $bestY['position'];
+            $horizontal[] = $bestY['guide'];
+            foreach ($bestY['spacing'] as $segment) {
+                $spacing[] = $segment;
+            }
         }
 
         $vertical = array_values(array_unique($vertical));
         $horizontal = array_values(array_unique($horizontal));
+        $spacing = self::uniqueSpacing($spacing);
 
         return [
             'x' => $x,
             'y' => $y,
             'vertical' => $vertical,
             'horizontal' => $horizontal,
+            'margins' => $margins,
+            'spacing' => $spacing,
             'aligned' => $bestX !== null || $bestY !== null,
         ];
+    }
+
+    /**
+     * @return array{
+     *     position: int,
+     *     guide: int,
+     *     kind: string,
+     *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>
+     * }
+     */
+    private static function candidate(int $position, int $guide, string $kind, array $spacing = []): array
+    {
+        return [
+            'position' => $position,
+            'guide' => $guide,
+            'kind' => $kind,
+            'spacing' => $spacing,
+        ];
+    }
+
+    /**
+     * @param list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}> $candidates
+     * @return null|array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}
+     */
+    private static function closest(array $candidates, int $position, int $threshold): ?array
+    {
+        $best = null;
+        $bestDistance = $threshold + 1;
+
+        foreach ($candidates as $candidate) {
+            $distance = abs($candidate['position'] - $position);
+            if ($distance <= $threshold && $distance < $bestDistance) {
+                $best = $candidate;
+                $bestDistance = $distance;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Détecte les espacements identiques entre deux contrôles déjà placés.
+     *
+     * @param array{x: int, y: int, width: int, height: int} $moving
+     * @param list<array{x: int, y: int, width: int, height: int}> $others
+     * @return list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}>
+     */
+    private static function spacingCandidates(array $moving, array $others, string $axis): array
+    {
+        $size = $axis === 'x' ? 'width' : 'height';
+        $crossStart = $axis === 'x' ? 'y' : 'x';
+        $crossSize = $axis === 'x' ? 'height' : 'width';
+        $candidates = [];
+        $count = count($others);
+
+        for ($i = 0; $i < $count; $i++) {
+            for ($j = $i + 1; $j < $count; $j++) {
+                $a = $others[$i];
+                $b = $others[$j];
+
+                $overlap = min(
+                    $a[$crossStart] + $a[$crossSize],
+                    $b[$crossStart] + $b[$crossSize],
+                ) > max($a[$crossStart], $b[$crossStart]);
+
+                if (!$overlap) {
+                    continue;
+                }
+
+                $left = $a[$axis] <= $b[$axis] ? $a : $b;
+                $right = $left === $a ? $b : $a;
+                $gap = $right[$axis] - ($left[$axis] + $left[$size]);
+
+                if ($gap <= 0) {
+                    continue;
+                }
+
+                $start = $right[$axis] + $right[$size];
+                $position = $start + $gap;
+                $candidates[] = self::candidate($position, $position, 'spacing', [
+                    ['axis' => $axis, 'start' => $start, 'end' => $position, 'gap' => $gap],
+                ]);
+
+                $end = $left[$axis];
+                $position = $end - $gap - $moving[$size];
+                $candidates[] = self::candidate($position, $position, 'spacing', [
+                    [
+                        'axis' => $axis,
+                        'start' => $position + $moving[$size],
+                        'end' => $end,
+                        'gap' => $gap,
+                    ],
+                ]);
+
+                if ($gap < $moving[$size]) {
+                    continue;
+                }
+
+                $start = $left[$axis] + $left[$size];
+                $position = $start + intdiv($gap - $moving[$size], 2);
+                $segments = [];
+                $leftGap = $position - $start;
+                $rightGap = $right[$axis] - ($position + $moving[$size]);
+
+                if ($leftGap > 0) {
+                    $segments[] = [
+                        'axis' => $axis,
+                        'start' => $start,
+                        'end' => $position,
+                        'gap' => $leftGap,
+                    ];
+                }
+                if ($rightGap > 0) {
+                    $segments[] = [
+                        'axis' => $axis,
+                        'start' => $position + $moving[$size],
+                        'end' => $right[$axis],
+                        'gap' => $rightGap,
+                    ];
+                }
+
+                if ($segments !== []) {
+                    $candidates[] = self::candidate($position, $position, 'spacing', $segments);
+                }
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @param list<array{axis: 'x'|'y', start: int, end: int, gap: int}> $spacing
+     * @return list<array{axis: 'x'|'y', start: int, end: int, gap: int}>
+     */
+    private static function uniqueSpacing(array $spacing): array
+    {
+        $unique = [];
+        foreach ($spacing as $segment) {
+            $key = $segment['axis'] . ':' . $segment['start'] . ':' . $segment['end'];
+            $unique[$key] = $segment;
+        }
+
+        return array_values($unique);
     }
 }

@@ -337,7 +337,10 @@ visualisé par le bouton et le canevas affiche alors une grille claire. Le champ
 **Pas** (4–32 px) règle l’espacement de la grille visible et de l’aimantation.
 Le bouton **Guides** active l’alignement sur les bords et centres des autres
 contrôles (seuil 6 px) : pendant un glissement, des lignes orange indiquent
-l’alignement retenu. La largeur et la hauteur du canevas sont
+l’alignement retenu. Des lignes bleues matérialisent les marges fixes de 16 px
+et des lignes vertes les espacements réguliers entre contrôles ; le contrôle
+peut s’aimanter avant, après ou entre deux voisins avec un écart identique.
+La largeur et la hauteur du canevas sont
 éditables dans le panneau de propriétés (**Appliquer la taille**) : les
 contrôles sont replacés dans les nouvelles limites. Les boutons d’en-tête et
 `Ctrl+Z` / `Ctrl+Maj+Z` (ou `Ctrl+Y`) annulent et rétablissent les 50 dernières
