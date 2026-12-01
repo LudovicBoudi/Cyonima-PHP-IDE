@@ -1218,7 +1218,7 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
   `designer-settings.json` dans le profil `Config::dir()` (grille, guides, pas
-  du canevas, marge, filtre des cotes, taille de la fenêtre). Les valeurs sont
+  du canevas, marge, filtre des repères, taille de la fenêtre). Les valeurs sont
   bornées et un JSON
   invalide retombe sur les valeurs par défaut. `DesignerWindow` applique les
   réglages à l’ouverture, les met à jour dès la bascule des boutons et
@@ -1330,15 +1330,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   la désélection ou la désactivation des guides. Limitation : les cotes au repos
   peuvent se superposer aux contrôles dans les zones denses.
 
-129. **Concepteur — filtre des cotes** : `DistanceFilter` est un popover compact
-  ancré au bouton **Cotes : N/3**, avec trois options indépendantes (marges,
-  voisin le plus proche, espacements égaux). L’état est conservé dans
-  `DesignerSettings` (`distanceMargins`, `distanceNearest`, `distanceSpacing`),
-  réinitialisé avec les autres préférences et appliqué sans redémarrage. Les
-  cotes désactivées sont retirées, mais les lignes de repère restent visibles ;
-  si les cotes d’espacement sont masquées, la cote du voisin le plus proche
-  réutilise le même segment au lieu d’être supprimée. Limitation : le filtre agit
-  sur les cotes, pas sur les lignes de marge, de centre ou d’espacement.
+129. **Concepteur — filtre des repères et cotes** : `DistanceFilter` est un
+  popover compact ancré au bouton **Repères : N/5**, avec cinq options
+  indépendantes : marges, centre du canevas, alignements, espacements égaux et
+  voisin le plus proche. Les catégories marges, espacements et alignements
+  contrôlent à la fois les lignes et les cotes correspondantes ; centre ne
+  contrôle que les lignes violettes, et voisin seulement la cote orange. L’état
+  est conservé dans `DesignerSettings` (`distanceMargins`, `distanceNearest`,
+  `distanceSpacing`, `guideCenters`, `guideAlignments`), réinitialisé avec les
+  autres préférences et appliqué sans redémarrage. Si les cotes d’espacement
+  sont masquées, la cote du voisin le plus proche réutilise le même segment au
+  lieu d’être supprimée. Limitation : les cotes et lignes masquées ne sont pas
+  retirées des calculs d’aimantation, seulement du rendu.
 
 ## Références de version (machine de développement)
 

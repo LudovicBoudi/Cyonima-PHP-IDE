@@ -86,9 +86,11 @@ final class DesignerWindow
     private bool $showGuides = true;
     private int $gridSize = 8;
     private int $margin = 16;
-    private bool $showMarginDistances = true;
-    private bool $showNearestDistances = true;
-    private bool $showSpacingDistances = true;
+    private bool $showGuideMargins = true;
+    private bool $showGuideNearest = true;
+    private bool $showGuideSpacing = true;
+    private bool $showGuideCenters = true;
+    private bool $showGuideAlignments = true;
     private ?RawCssProvider $gridProvider = null;
 
     /** @var list<Widget> */
@@ -160,20 +162,26 @@ final class DesignerWindow
         $this->showGuides = $this->settings->guides();
         $this->gridSize = $this->settings->gridSize();
         $this->margin = $this->settings->margin();
-        $distanceFilters = $this->settings->distanceFilters();
-        $this->showMarginDistances = $distanceFilters['margins'];
-        $this->showNearestDistances = $distanceFilters['nearest'];
-        $this->showSpacingDistances = $distanceFilters['spacing'];
+        $guideFilters = $this->settings->guideFilters();
+        $this->showGuideMargins = $guideFilters['margins'];
+        $this->showGuideNearest = $guideFilters['nearest'];
+        $this->showGuideSpacing = $guideFilters['spacing'];
+        $this->showGuideCenters = $guideFilters['centers'];
+        $this->showGuideAlignments = $guideFilters['alignments'];
         $this->distanceFilter = new DistanceFilter(
-            $this->showMarginDistances,
-            $this->showNearestDistances,
-            $this->showSpacingDistances,
+            $this->showGuideMargins,
+            $this->showGuideNearest,
+            $this->showGuideSpacing,
+            $this->showGuideCenters,
+            $this->showGuideAlignments,
         );
         $this->distanceFilter->onChange(
-            fn (bool $margins, bool $nearest, bool $spacing): static => $this->setDistanceFilters(
+            fn (bool $margins, bool $nearest, bool $spacing, bool $centers, bool $alignments): static => $this->setGuideFilters(
                 $margins,
                 $nearest,
                 $spacing,
+                $centers,
+                $alignments,
             ),
         );
 
@@ -470,23 +478,36 @@ final class DesignerWindow
         return $this->setMargin((int) $this->marginEntry->text());
     }
 
-    /** @return array{margins: bool, nearest: bool, spacing: bool} */
-    public function distanceFilters(): array
+    /**
+     * @return array{
+     *     margins: bool, nearest: bool, spacing: bool, centers: bool, alignments: bool
+     * }
+     */
+    public function guideFilters(): array
     {
         return [
-            'margins' => $this->showMarginDistances,
-            'nearest' => $this->showNearestDistances,
-            'spacing' => $this->showSpacingDistances,
+            'margins' => $this->showGuideMargins,
+            'nearest' => $this->showGuideNearest,
+            'spacing' => $this->showGuideSpacing,
+            'centers' => $this->showGuideCenters,
+            'alignments' => $this->showGuideAlignments,
         ];
     }
 
-    public function setDistanceFilters(bool $margins, bool $nearest, bool $spacing): static
-    {
-        $this->showMarginDistances = $margins;
-        $this->showNearestDistances = $nearest;
-        $this->showSpacingDistances = $spacing;
-        $this->distanceFilter->setState($margins, $nearest, $spacing);
-        $this->settings->setDistanceFilters($margins, $nearest, $spacing);
+    public function setGuideFilters(
+        bool $margins,
+        bool $nearest,
+        bool $spacing,
+        bool $centers,
+        bool $alignments,
+    ): static {
+        $this->showGuideMargins = $margins;
+        $this->showGuideNearest = $nearest;
+        $this->showGuideSpacing = $spacing;
+        $this->showGuideCenters = $centers;
+        $this->showGuideAlignments = $alignments;
+        $this->distanceFilter->setState($margins, $nearest, $spacing, $centers, $alignments);
+        $this->settings->setGuideFilters($margins, $nearest, $spacing, $centers, $alignments);
         $this->refreshSelectionGuides();
 
         return $this;
@@ -501,10 +522,12 @@ final class DesignerWindow
         $this->setGuidesEnabled($defaults['guides']);
         $this->setGridSize($defaults['gridSize']);
         $this->setMargin($defaults['margin']);
-        $this->setDistanceFilters(
+        $this->setGuideFilters(
             $defaults['distanceMargins'],
             $defaults['distanceNearest'],
             $defaults['distanceSpacing'],
+            $defaults['guideCenters'],
+            $defaults['guideAlignments'],
         );
         $this->resizeWindow($defaults['windowWidth'], $defaults['windowHeight']);
 
@@ -728,64 +751,70 @@ final class DesignerWindow
         $height = max(1, $this->form->height());
         $width = max(1, $this->form->width());
 
-        if (($centers['vertical'] ?? null) !== null) {
-            $this->addVerticalGuide((int) $centers['vertical'], $height, 'designer-guide-center');
-        }
-        if (($centers['horizontal'] ?? null) !== null) {
-            $this->addHorizontalGuide((int) $centers['horizontal'], $width, 'designer-guide-center');
+        if ($this->showGuideCenters) {
+            if (($centers['vertical'] ?? null) !== null) {
+                $this->addVerticalGuide((int) $centers['vertical'], $height, 'designer-guide-center');
+            }
+            if (($centers['horizontal'] ?? null) !== null) {
+                $this->addHorizontalGuide((int) $centers['horizontal'], $width, 'designer-guide-center');
+            }
         }
 
-        foreach ($marginVertical as $x) {
-            $this->addVerticalGuide($x, $height, 'designer-guide-margin');
-        }
-        foreach ($marginHorizontal as $y) {
-            $this->addHorizontalGuide($y, $width, 'designer-guide-margin');
+        if ($this->showGuideMargins) {
+            foreach ($marginVertical as $x) {
+                $this->addVerticalGuide($x, $height, 'designer-guide-margin');
+            }
+            foreach ($marginHorizontal as $y) {
+                $this->addHorizontalGuide($y, $width, 'designer-guide-margin');
+            }
         }
 
         $spacingKeys = [];
-        foreach ($spacing as $segment) {
-            $spacingKeys[$segment['axis'] . ':' . $segment['start'] . ':' . $segment['end']] = true;
+        if ($this->showGuideSpacing) {
+            foreach ($spacing as $segment) {
+                $spacingKeys[$segment['axis'] . ':' . $segment['start'] . ':' . $segment['end']] = true;
 
-            if ($segment['axis'] === 'x') {
-                $this->addVerticalGuide($segment['start'], $height, 'designer-guide-spacing');
-                $this->addVerticalGuide($segment['end'], $height, 'designer-guide-spacing');
-                if ($showDistances && $this->showSpacingDistances) {
-                    $middle = (int) round(($segment['start'] + $segment['end']) / 2);
-                    $this->addDistanceLabel(
-                        $middle,
-                        $segment['cross'],
-                        $segment['gap'],
-                        $width,
-                        $height,
-                    );
-                }
-            } else {
-                $this->addHorizontalGuide($segment['start'], $width, 'designer-guide-spacing');
-                $this->addHorizontalGuide($segment['end'], $width, 'designer-guide-spacing');
-                if ($showDistances && $this->showSpacingDistances) {
-                    $middle = (int) round(($segment['start'] + $segment['end']) / 2);
-                    $this->addDistanceLabel(
-                        $segment['cross'],
-                        $middle,
-                        $segment['gap'],
-                        $width,
-                        $height,
-                    );
+                if ($segment['axis'] === 'x') {
+                    $this->addVerticalGuide($segment['start'], $height, 'designer-guide-spacing');
+                    $this->addVerticalGuide($segment['end'], $height, 'designer-guide-spacing');
+                    if ($showDistances) {
+                        $middle = (int) round(($segment['start'] + $segment['end']) / 2);
+                        $this->addDistanceLabel(
+                            $middle,
+                            $segment['cross'],
+                            $segment['gap'],
+                            $width,
+                            $height,
+                        );
+                    }
+                } else {
+                    $this->addHorizontalGuide($segment['start'], $width, 'designer-guide-spacing');
+                    $this->addHorizontalGuide($segment['end'], $width, 'designer-guide-spacing');
+                    if ($showDistances) {
+                        $middle = (int) round(($segment['start'] + $segment['end']) / 2);
+                        $this->addDistanceLabel(
+                            $segment['cross'],
+                            $middle,
+                            $segment['gap'],
+                            $width,
+                            $height,
+                        );
+                    }
                 }
             }
         }
 
         foreach ($distances as $segment) {
-            if ($segment['kind'] === 'margin' && !$this->showMarginDistances) {
+            if ($segment['kind'] === 'margin' && !$this->showGuideMargins) {
                 continue;
             }
-            if ($segment['kind'] === 'nearest' && !$this->showNearestDistances) {
+            if ($segment['kind'] === 'nearest' && !$this->showGuideNearest) {
                 continue;
             }
 
             $key = $segment['axis'] . ':' . $segment['start'] . ':' . $segment['end'];
             $duplicate = isset($spacingKeys[$key]);
-            if ($duplicate && $this->showSpacingDistances) {
+            if ($duplicate && $this->showGuideSpacing) {
                 continue;
             }
 
@@ -805,11 +834,13 @@ final class DesignerWindow
             }
         }
 
-        foreach ($vertical as $x) {
-            $this->addVerticalGuide($x, $height, '');
-        }
-        foreach ($horizontal as $y) {
-            $this->addHorizontalGuide($y, $width, '');
+        if ($this->showGuideAlignments) {
+            foreach ($vertical as $x) {
+                $this->addVerticalGuide($x, $height, '');
+            }
+            foreach ($horizontal as $y) {
+                $this->addHorizontalGuide($y, $width, '');
+            }
         }
     }
 

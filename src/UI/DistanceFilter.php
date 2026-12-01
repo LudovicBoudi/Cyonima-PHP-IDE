@@ -8,10 +8,11 @@ use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Gtk\Raw\Popover as RawPopover;
 
 /**
- * Popover compact pour filtrer les cotes de distance du concepteur.
+ * Popover compact pour filtrer les repères et cotes de distance du concepteur.
  *
- * Trois catégories indépendantes : marges du canevas, voisin le plus proche et
- * espacements égaux. Le bouton affiche le nombre de catégories actives.
+ * Cinq catégories indépendantes : marges, centre, alignements, espacements
+ * égaux et voisin le plus proche. Le bouton affiche le nombre de catégories
+ * actives.
  */
 final class DistanceFilter
 {
@@ -30,22 +31,30 @@ final class DistanceFilter
 
     private bool $spacing;
 
-    /** @var null|\Closure(bool, bool, bool): void */
+    private bool $centers;
+
+    private bool $alignments;
+
+    /** @var null|\Closure(bool, bool, bool, bool, bool): void */
     private ?\Closure $onChange = null;
 
     public function __construct(
         bool $margins = true,
         bool $nearest = true,
         bool $spacing = true,
+        bool $centers = true,
+        bool $alignments = true,
     ) {
         $this->margins = $margins;
         $this->nearest = $nearest;
         $this->spacing = $spacing;
+        $this->centers = $centers;
+        $this->alignments = $alignments;
 
         $this->trigger = (new Button())
             ->cssClass('designer-grid-toggle')
             ->onClicked(fn () => $this->popover->popup());
-        $this->trigger->raw()->setTooltipText('Filtrer les cotes de distance');
+        $this->trigger->raw()->setTooltipText('Filtrer les repères et cotes');
 
         $this->popover = RawPopover::new();
         $this->popover->setHasArrow(false);
@@ -55,14 +64,10 @@ final class DistanceFilter
 
         $this->content = (new Box(Orientation::VERTICAL, 4))->cssClass('distance-filter');
         $this->content->append(
-            (new Label('COTES DE DISTANCE'))->cssClass('distance-filter-title')->xalign(0.0),
+            (new Label('REPÈRES ET COTES'))->cssClass('distance-filter-title')->xalign(0.0),
         );
 
-        foreach ([
-            'margins' => 'Marges du canevas',
-            'nearest' => 'Voisin le plus proche',
-            'spacing' => 'Espacements égaux',
-        ] as $key => $label) {
+        foreach ($this->labels() as $key => $label) {
             $button = (new Button($label))
                 ->cssClass('distance-filter-option')
                 ->expand(true, false)
@@ -87,21 +92,34 @@ final class DistanceFilter
         return $this;
     }
 
-    /** @return array{margins: bool, nearest: bool, spacing: bool} */
+    /**
+     * @return array{
+     *     margins: bool, nearest: bool, spacing: bool, centers: bool, alignments: bool
+     * }
+     */
     public function state(): array
     {
         return [
             'margins' => $this->margins,
             'nearest' => $this->nearest,
             'spacing' => $this->spacing,
+            'centers' => $this->centers,
+            'alignments' => $this->alignments,
         ];
     }
 
-    public function setState(bool $margins, bool $nearest, bool $spacing): static
-    {
+    public function setState(
+        bool $margins,
+        bool $nearest,
+        bool $spacing,
+        bool $centers,
+        bool $alignments,
+    ): static {
         $this->margins = $margins;
         $this->nearest = $nearest;
         $this->spacing = $spacing;
+        $this->centers = $centers;
+        $this->alignments = $alignments;
         $this->refresh();
 
         return $this;
@@ -130,13 +148,21 @@ final class DistanceFilter
             'margins' => $this->margins = !$this->margins,
             'nearest' => $this->nearest = !$this->nearest,
             'spacing' => $this->spacing = !$this->spacing,
+            'centers' => $this->centers = !$this->centers,
+            'alignments' => $this->alignments = !$this->alignments,
             default => null,
         };
 
         $this->refresh();
 
         if ($this->onChange !== null) {
-            ($this->onChange)($this->margins, $this->nearest, $this->spacing);
+            ($this->onChange)(
+                $this->margins,
+                $this->nearest,
+                $this->spacing,
+                $this->centers,
+                $this->alignments,
+            );
         }
     }
 
@@ -144,24 +170,24 @@ final class DistanceFilter
     {
         $active = 0;
 
-        foreach ([
-            'margins' => $this->margins,
-            'nearest' => $this->nearest,
-            'spacing' => $this->spacing,
-        ] as $key => $enabled) {
+        foreach ($this->labels() as $key => $label) {
             $button = $this->options[$key] ?? null;
             if ($button === null) {
                 continue;
             }
 
-            $labels = [
-                'margins' => 'Marges du canevas',
-                'nearest' => 'Voisin le plus proche',
-                'spacing' => 'Espacements égaux',
-            ];
+            $enabled = match ($key) {
+                'margins' => $this->margins,
+                'nearest' => $this->nearest,
+                'spacing' => $this->spacing,
+                'centers' => $this->centers,
+                'alignments' => $this->alignments,
+                default => false,
+            };
+
             $button
                 ->removeCssClass('selected')
-                ->label(($enabled ? '✓ ' : '') . ($labels[$key] ?? $key));
+                ->label(($enabled ? '✓ ' : '') . $label);
 
             if ($enabled) {
                 $button->cssClass('selected');
@@ -169,6 +195,18 @@ final class DistanceFilter
             }
         }
 
-        $this->trigger->label('Cotes : ' . $active . '/3');
+        $this->trigger->label('Repères : ' . $active . '/5');
+    }
+
+    /** @return array<string, string> */
+    private function labels(): array
+    {
+        return [
+            'margins' => 'Marges du canevas',
+            'centers' => 'Centre du canevas',
+            'alignments' => 'Alignements',
+            'spacing' => 'Espacements égaux',
+            'nearest' => 'Voisin le plus proche',
+        ];
     }
 }

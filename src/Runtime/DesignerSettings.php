@@ -28,6 +28,8 @@ final class DesignerSettings
         $this->distanceMargins = $defaults['distanceMargins'];
         $this->distanceNearest = $defaults['distanceNearest'];
         $this->distanceSpacing = $defaults['distanceSpacing'];
+        $this->guideCenters = $defaults['guideCenters'];
+        $this->guideAlignments = $defaults['guideAlignments'];
         $this->load();
     }
 
@@ -46,7 +48,9 @@ final class DesignerSettings
      *     margin: int,
      *     distanceMargins: bool,
      *     distanceNearest: bool,
-     *     distanceSpacing: bool
+     *     distanceSpacing: bool,
+     *     guideCenters: bool,
+     *     guideAlignments: bool
      * }
      */
     public static function defaults(): array
@@ -61,6 +65,8 @@ final class DesignerSettings
             'distanceMargins' => true,
             'distanceNearest' => true,
             'distanceSpacing' => true,
+            'guideCenters' => true,
+            'guideAlignments' => true,
         ];
     }
 
@@ -81,6 +87,10 @@ final class DesignerSettings
     private bool $distanceNearest;
 
     private bool $distanceSpacing;
+
+    private bool $guideCenters;
+
+    private bool $guideAlignments;
 
     public function file(): ?string
     {
@@ -137,21 +147,34 @@ final class DesignerSettings
         $this->save();
     }
 
-    /** @return array{margins: bool, nearest: bool, spacing: bool} */
-    public function distanceFilters(): array
+    /**
+     * @return array{
+     *     margins: bool, nearest: bool, spacing: bool, centers: bool, alignments: bool
+     * }
+     */
+    public function guideFilters(): array
     {
         return [
             'margins' => $this->distanceMargins,
             'nearest' => $this->distanceNearest,
             'spacing' => $this->distanceSpacing,
+            'centers' => $this->guideCenters,
+            'alignments' => $this->guideAlignments,
         ];
     }
 
-    public function setDistanceFilters(bool $margins, bool $nearest, bool $spacing): void
-    {
+    public function setGuideFilters(
+        bool $margins,
+        bool $nearest,
+        bool $spacing,
+        bool $centers,
+        bool $alignments,
+    ): void {
         $this->distanceMargins = $margins;
         $this->distanceNearest = $nearest;
         $this->distanceSpacing = $spacing;
+        $this->guideCenters = $centers;
+        $this->guideAlignments = $alignments;
         $this->save();
     }
 
@@ -174,6 +197,8 @@ final class DesignerSettings
         $this->distanceMargins = $defaults['distanceMargins'];
         $this->distanceNearest = $defaults['distanceNearest'];
         $this->distanceSpacing = $defaults['distanceSpacing'];
+        $this->guideCenters = $defaults['guideCenters'];
+        $this->guideAlignments = $defaults['guideAlignments'];
         $this->save();
     }
 
@@ -190,6 +215,8 @@ final class DesignerSettings
             'distanceMargins' => $this->distanceMargins,
             'distanceNearest' => $this->distanceNearest,
             'distanceSpacing' => $this->distanceSpacing,
+            'guideCenters' => $this->guideCenters,
+            'guideAlignments' => $this->guideAlignments,
         ];
     }
 
@@ -230,6 +257,12 @@ final class DesignerSettings
         }
         if (is_bool($data['distanceSpacing'] ?? null)) {
             $this->distanceSpacing = $data['distanceSpacing'];
+        }
+        if (is_bool($data['guideCenters'] ?? null)) {
+            $this->guideCenters = $data['guideCenters'];
+        }
+        if (is_bool($data['guideAlignments'] ?? null)) {
+            $this->guideAlignments = $data['guideAlignments'];
         }
     }
 
