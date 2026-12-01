@@ -691,6 +691,12 @@ final class DesignerWindow
                 'height' => $this->form->height(),
             ],
             $this->margin,
+            [
+                'margins' => $this->showGuideMargins,
+                'centers' => $this->showGuideCenters,
+                'alignments' => $this->showGuideAlignments,
+                'spacing' => $this->showGuideSpacing,
+            ],
         );
 
         [$result['x'], $result['y']] = $this->clampPoint($result['x'], $result['y']);

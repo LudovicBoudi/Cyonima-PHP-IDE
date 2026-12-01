@@ -23,6 +23,7 @@ final class AlignmentGuides
      * @param array{x: int, y: int, width: int, height: int} $moving
      * @param list<array{x: int, y: int, width: int, height: int}> $others
      * @param null|array{width: int, height: int} $bounds
+     * @param array{margins?: bool, centers?: bool, alignments?: bool, spacing?: bool} $filters
      * @return array{
      *     x: int,
      *     y: int,
@@ -44,9 +45,16 @@ final class AlignmentGuides
         int $threshold = self::THRESHOLD,
         ?array $bounds = null,
         int $margin = self::MARGIN,
+        array $filters = [],
     ): array {
         $threshold = max(0, $threshold);
         $margin = max(0, $margin);
+        $filters = [
+            'margins' => (bool) ($filters['margins'] ?? true),
+            'centers' => (bool) ($filters['centers'] ?? true),
+            'alignments' => (bool) ($filters['alignments'] ?? true),
+            'spacing' => (bool) ($filters['spacing'] ?? true),
+        ];
         $x = $moving['x'];
         $y = $moving['y'];
         $vertical = [];
@@ -60,7 +68,8 @@ final class AlignmentGuides
         /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>}> $candidatesY */
         $candidatesY = [];
 
-        if ($bounds !== null && $margin > 0 && $bounds['width'] > 0 && $bounds['height'] > 0) {
+        if ($filters['margins'] && $bounds !== null && $margin > 0
+            && $bounds['width'] > 0 && $bounds['height'] > 0) {
             $left = max(0, min($margin, $bounds['width']));
             $right = max(0, min($bounds['width'], $bounds['width'] - $margin));
             $top = max(0, min($margin, $bounds['height']));
@@ -83,7 +92,7 @@ final class AlignmentGuides
             );
         }
 
-        if ($bounds !== null && $bounds['width'] > 0 && $bounds['height'] > 0) {
+        if ($filters['centers'] && $bounds !== null && $bounds['width'] > 0 && $bounds['height'] > 0) {
             $centers['vertical'] = (int) round($bounds['width'] / 2);
             $centers['horizontal'] = (int) round($bounds['height'] / 2);
 
@@ -99,37 +108,41 @@ final class AlignmentGuides
             );
         }
 
-        foreach ($others as $other) {
-            $candidatesX[] = self::candidate($other['x'], $other['x'], 'edge');
-            $candidatesX[] = self::candidate(
-                $other['x'] + $other['width'] - $moving['width'],
-                $other['x'] + $other['width'],
-                'edge',
-            );
-            $candidatesX[] = self::candidate(
-                (int) round($other['x'] + ($other['width'] - $moving['width']) / 2),
-                (int) round($other['x'] + $other['width'] / 2),
-                'edge',
-            );
+        if ($filters['alignments']) {
+            foreach ($others as $other) {
+                $candidatesX[] = self::candidate($other['x'], $other['x'], 'edge');
+                $candidatesX[] = self::candidate(
+                    $other['x'] + $other['width'] - $moving['width'],
+                    $other['x'] + $other['width'],
+                    'edge',
+                );
+                $candidatesX[] = self::candidate(
+                    (int) round($other['x'] + ($other['width'] - $moving['width']) / 2),
+                    (int) round($other['x'] + $other['width'] / 2),
+                    'edge',
+                );
 
-            $candidatesY[] = self::candidate($other['y'], $other['y'], 'edge');
-            $candidatesY[] = self::candidate(
-                $other['y'] + $other['height'] - $moving['height'],
-                $other['y'] + $other['height'],
-                'edge',
-            );
-            $candidatesY[] = self::candidate(
-                (int) round($other['y'] + ($other['height'] - $moving['height']) / 2),
-                (int) round($other['y'] + $other['height'] / 2),
-                'edge',
-            );
+                $candidatesY[] = self::candidate($other['y'], $other['y'], 'edge');
+                $candidatesY[] = self::candidate(
+                    $other['y'] + $other['height'] - $moving['height'],
+                    $other['y'] + $other['height'],
+                    'edge',
+                );
+                $candidatesY[] = self::candidate(
+                    (int) round($other['y'] + ($other['height'] - $moving['height']) / 2),
+                    (int) round($other['y'] + $other['height'] / 2),
+                    'edge',
+                );
+            }
         }
 
-        foreach (self::spacingCandidates($moving, $others, 'x') as $candidate) {
-            $candidatesX[] = $candidate;
-        }
-        foreach (self::spacingCandidates($moving, $others, 'y') as $candidate) {
-            $candidatesY[] = $candidate;
+        if ($filters['spacing']) {
+            foreach (self::spacingCandidates($moving, $others, 'x') as $candidate) {
+                $candidatesX[] = $candidate;
+            }
+            foreach (self::spacingCandidates($moving, $others, 'y') as $candidate) {
+                $candidatesY[] = $candidate;
+            }
         }
 
         if ($bounds !== null) {
@@ -168,7 +181,14 @@ final class AlignmentGuides
         $vertical = array_values(array_unique($vertical));
         $horizontal = array_values(array_unique($horizontal));
         $spacing = self::uniqueSpacing($spacing);
-        $distances = self::distanceSegments($x, $y, $moving, $others, $bounds, $margin);
+        $distances = self::distanceSegments(
+            $x,
+            $y,
+            $moving,
+            $others,
+            $bounds,
+            $filters['margins'] ? $margin : 0,
+        );
 
         return [
             'x' => $x,

@@ -1266,6 +1266,63 @@ $guidesNoMargin = AlignmentGuides::align(
 T::ok(!$guidesNoMargin['aligned'], 'guides : marge nulle sans aimantation');
 T::same(['vertical' => [], 'horizontal' => []], $guidesNoMargin['margins'], 'guides : marge nulle sans lignes');
 
+$guidesFilteredMargins = AlignmentGuides::align(
+    ['x' => 18, 'y' => 14, 'width' => 100, 'height' => 30],
+    [],
+    AlignmentGuides::THRESHOLD,
+    ['width' => 400, 'height' => 300],
+    16,
+    ['margins' => false, 'centers' => false, 'alignments' => true, 'spacing' => true],
+);
+T::ok(!$guidesFilteredMargins['aligned'], 'guides : marges masquées sans aimantation');
+T::same(18, $guidesFilteredMargins['x'], 'guides : marge masquée ne déplace pas X');
+T::same(14, $guidesFilteredMargins['y'], 'guides : marge masquée ne déplace pas Y');
+T::same(
+    ['vertical' => [], 'horizontal' => []],
+    $guidesFilteredMargins['margins'],
+    'guides : marges masquées sans lignes',
+);
+
+$guidesFilteredCenters = AlignmentGuides::align(
+    ['x' => 153, 'y' => 123, 'width' => 100, 'height' => 60],
+    [],
+    AlignmentGuides::THRESHOLD,
+    ['width' => 400, 'height' => 300],
+    0,
+    ['margins' => true, 'centers' => false, 'alignments' => true, 'spacing' => true],
+);
+T::ok(!$guidesFilteredCenters['aligned'], 'guides : centre masqué sans aimantation');
+T::same(153, $guidesFilteredCenters['x'], 'guides : centre masqué ne déplace pas X');
+T::same(123, $guidesFilteredCenters['y'], 'guides : centre masqué ne déplace pas Y');
+T::same(['vertical' => null, 'horizontal' => null], $guidesFilteredCenters['centers'], 'guides : centre masqué sans lignes');
+
+$guidesFilteredAlignments = AlignmentGuides::align(
+    ['x' => 37, 'y' => 83, 'width' => 100, 'height' => 30],
+    [['x' => 40, 'y' => 80, 'width' => 100, 'height' => 30]],
+    AlignmentGuides::THRESHOLD,
+    null,
+    16,
+    ['margins' => true, 'centers' => true, 'alignments' => false, 'spacing' => true],
+);
+T::ok(!$guidesFilteredAlignments['aligned'], 'guides : alignements masqués sans aimantation');
+T::same(37, $guidesFilteredAlignments['x'], 'guides : alignements masqués ne déplacent pas X');
+T::same(83, $guidesFilteredAlignments['y'], 'guides : alignements masqués ne déplacent pas Y');
+T::same([], $guidesFilteredAlignments['vertical'], 'guides : alignements masqués sans lignes');
+
+$guidesFilteredSpacing = AlignmentGuides::align(
+    ['x' => 277, 'y' => 20, 'width' => 60, 'height' => 30],
+    [
+        ['x' => 40, 'y' => 20, 'width' => 80, 'height' => 30],
+        ['x' => 160, 'y' => 20, 'width' => 80, 'height' => 30],
+    ],
+    AlignmentGuides::THRESHOLD,
+    null,
+    16,
+    ['margins' => true, 'centers' => true, 'alignments' => true, 'spacing' => false],
+);
+T::same(277, $guidesFilteredSpacing['x'], 'guides : espacements masqués sans aimantation');
+T::same([], $guidesFilteredSpacing['spacing'], 'guides : espacements masqués sans segments');
+
 $guidesCanvasCenter = AlignmentGuides::align(
     ['x' => 153, 'y' => 123, 'width' => 100, 'height' => 60],
     [],
@@ -1419,7 +1476,8 @@ T::same(
     'concepteur cotes : distances en pixels',
 );
 $spacingDesigner->setGuideFilters(false, false, false, false, false);
-$spacingDesigner->previewAlignment('w3', 277, 100);
+$filteredPreview = $spacingDesigner->previewAlignment('w3', 277, 100, true, false);
+T::same(277, $filteredPreview['x'], 'concepteur repères : masqués sans aimantation');
 T::same(0, $spacingDesigner->guideCount(), 'concepteur repères : tous masqués');
 T::same(0, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : toutes masquées');
 $spacingDesigner->setGuideFilters(false, false, false, true, false);
@@ -1432,7 +1490,7 @@ T::same(['40 px'], $spacingDesigner->distanceLabels(), 'concepteur cotes : espac
 $spacingDesigner->setGuideFilters(true, false, false, false, false);
 $spacingDesigner->previewAlignment('w3', 277, 100);
 T::same(
-    ['280 px', '380 px', '100 px', '350 px'],
+    ['280 px', '380 px', '104 px', '346 px'],
     $spacingDesigner->distanceLabels(),
     'concepteur cotes : marges seules',
 );

@@ -346,7 +346,8 @@ de chaque espacement retenu. Les quatre écarts aux bords du canevas sont cotés
 en bleu et la distance au voisin le plus proche en orange, avec un segment tracé
 à la longueur réelle. Le bouton **Repères : N/5** ouvre un filtre pour masquer
 indépendamment les marges, le centre, les alignements, les espacements et le
-voisin. Les repères et les cotes restent affichés pour le contrôle sélectionné
+voisin ; un type masqué ne participe plus à l’aimantation. Les repères et les
+cotes restent affichés pour le contrôle sélectionné
 après le glissement et suivent les déplacements clavier ou les changements de
 propriétés. La largeur et la hauteur
 du canevas sont éditables dans le panneau de propriétés (**Appliquer la

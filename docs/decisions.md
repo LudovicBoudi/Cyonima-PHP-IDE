@@ -1340,8 +1340,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   `distanceSpacing`, `guideCenters`, `guideAlignments`), réinitialisé avec les
   autres préférences et appliqué sans redémarrage. Si les cotes d’espacement
   sont masquées, la cote du voisin le plus proche réutilise le même segment au
-  lieu d’être supprimée. Limitation : les cotes et lignes masquées ne sont pas
-  retirées des calculs d’aimantation, seulement du rendu.
+  lieu d’être supprimée.
+
+130. **Concepteur — filtre d’aimantation** : `AlignmentGuides::align()` reçoit
+  les quatre filtres d’aimantation (`margins`, `centers`, `alignments`,
+  `spacing`) en plus des dimensions et de la marge. Les candidats désactivés
+  sont ignorés avant la sélection du plus proche : un type masqué ne capture
+  donc plus le contrôle, au lieu de seulement disparaître du rendu. Le filtre
+  `nearest` ne concerne que la cote orange, car il ne s’agit pas d’une cible
+  d’aimantation. `previewAlignment()` transmet les filtres courants ;
+  `refreshSelectionGuides()` en bénéficie automatiquement. Limitation : la grille
+  reste un repère global ; les quatre types listés sont filtrés, ainsi que leurs
+  lignes et cotes.
 
 ## Références de version (machine de développement)
 
