@@ -344,6 +344,9 @@ contrôles sont replacés dans les nouvelles limites. Les boutons d’en-tête e
 modifications du formulaire ; changer de formulaire réinitialise l’historique.
 Les états de la grille et des guides, le pas du canevas et la taille de la
 fenêtre sont conservés dans `designer-settings.json` du profil utilisateur.
+Le bouton icône de réinitialisation, à droite de **Guides**, rétablit grille
+active, guides actifs, pas de 8 px et fenêtre de 1240 × 800 ; l’action est
+immédiate et confirmée dans la barre d’état.
 
 Le bouton **Choisir un fichier** ouvre un `AssetPicker` ancré, qui liste les
 fichiers de `assets/` et propose **Parcourir le système…** via `GtkFileDialog`.

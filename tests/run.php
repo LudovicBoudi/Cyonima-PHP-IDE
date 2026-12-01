@@ -1110,6 +1110,14 @@ T::same(['width' => 800, 'height' => 600], (new DesignerSettings($settingsFile))
 file_put_contents($settingsFile, '{json invalide');
 $brokenSettings = new DesignerSettings($settingsFile);
 T::ok($brokenSettings->snapToGrid(), 'préférences concepteur : fichier corrompu ignoré');
+$brokenSettings->setGridSize(20);
+$brokenSettings->reset();
+$resetSettings = new DesignerSettings($settingsFile);
+T::ok($resetSettings->snapToGrid(), 'préférences concepteur : réinitialisation grille');
+T::ok($resetSettings->guides(), 'préférences concepteur : réinitialisation guides');
+T::same(8, $resetSettings->gridSize(), 'préférences concepteur : réinitialisation pas');
+T::same(['width' => 1240, 'height' => 800], $resetSettings->windowSize(), 'préférences concepteur : réinitialisation taille');
+T::same(DesignerSettings::defaults(), $resetSettings->toArray(), 'préférences concepteur : réinitialisation complète');
 @unlink($settingsFile);
 
 $guides = AlignmentGuides::align(
@@ -1215,6 +1223,11 @@ $designerPrefs->setGridSize(16);
 T::same(16, (new DesignerSettings($prefsFile))->gridSize(), 'concepteur préférences : pas persisté');
 $designerPrefs->setSnapToGrid(true);
 T::ok((new DesignerSettings($prefsFile))->snapToGrid(), 'concepteur préférences : bascule persistée');
+$designerPrefs->resetPreferences();
+T::ok($designerPrefs->snapToGrid(), 'concepteur préférences : grille réinitialisée');
+T::ok($designerPrefs->guidesEnabled(), 'concepteur préférences : guides réinitialisés');
+T::same(8, $designerPrefs->gridSize(), 'concepteur préférences : pas réinitialisé');
+T::same(DesignerSettings::defaults(), (new DesignerSettings($prefsFile))->toArray(), 'concepteur préférences : réinitialisation persistée');
 $designerPrefs->close();
 @unlink($prefsFile);
 

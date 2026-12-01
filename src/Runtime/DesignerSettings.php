@@ -14,6 +14,12 @@ final class DesignerSettings
 {
     public function __construct(private readonly ?string $file = null)
     {
+        $defaults = self::defaults();
+        $this->snapToGrid = $defaults['snapToGrid'];
+        $this->guides = $defaults['guides'];
+        $this->windowWidth = $defaults['windowWidth'];
+        $this->windowHeight = $defaults['windowHeight'];
+        $this->gridSize = $defaults['gridSize'];
         $this->load();
     }
 
@@ -22,15 +28,31 @@ final class DesignerSettings
         return new self(Config::file('designer-settings.json'));
     }
 
-    private bool $snapToGrid = true;
+    /**
+     * @return array{
+     *     snapToGrid: bool, guides: bool, windowWidth: int, windowHeight: int, gridSize: int
+     * }
+     */
+    public static function defaults(): array
+    {
+        return [
+            'snapToGrid' => true,
+            'guides' => true,
+            'windowWidth' => 1240,
+            'windowHeight' => 800,
+            'gridSize' => 8,
+        ];
+    }
 
-    private bool $guides = true;
+    private bool $snapToGrid;
 
-    private int $windowWidth = 1240;
+    private bool $guides;
 
-    private int $windowHeight = 800;
+    private int $windowWidth;
 
-    private int $gridSize = 8;
+    private int $windowHeight;
+
+    private int $gridSize;
 
     public function file(): ?string
     {
@@ -80,6 +102,17 @@ final class DesignerSettings
     {
         $this->windowWidth = max(800, min(3840, $width));
         $this->windowHeight = max(600, min(2160, $height));
+        $this->save();
+    }
+
+    public function reset(): void
+    {
+        $defaults = self::defaults();
+        $this->snapToGrid = $defaults['snapToGrid'];
+        $this->guides = $defaults['guides'];
+        $this->windowWidth = $defaults['windowWidth'];
+        $this->windowHeight = $defaults['windowHeight'];
+        $this->gridSize = $defaults['gridSize'];
         $this->save();
     }
 

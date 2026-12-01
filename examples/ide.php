@@ -1803,6 +1803,7 @@ if ($auto) {
             $designer->setSnapToGrid(false);
             $designer->setGridSize(10);
             $designer->setSnapToGrid(true);
+            $designer->resetPreferences();
         }
         $designer->setCanvasSize(760, 500);
     });

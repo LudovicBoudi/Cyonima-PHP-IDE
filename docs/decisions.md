@@ -1219,13 +1219,14 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
   `designer-settings.json` dans le profil `Config::dir()` (grille, guides, pas
-  du canevas, taille de la fenêtre). Les valeurs sont bornées et un JSON invalide retombe
-  sur les valeurs par défaut. `DesignerWindow` applique les réglages à
-  l’ouverture, les met à jour dès la bascule des boutons et enregistre la taille
+  du canevas, taille de la fenêtre). Les valeurs sont bornées et un JSON
+  invalide retombe sur les valeurs par défaut. `DesignerWindow` applique les
+  réglages à l’ouverture, les met à jour dès la bascule des boutons et
+  enregistre la taille
   réelle de la fenêtre à la fermeture via `gtk_window_get_width/height`. Un
   objet `DesignerSettings` explicite peut être injecté pour les tests ou un
-  profil isolé. Limitations : pas de synchronisation entre plusieurs instances
-  ouvertes simultanément, pas d’interface de réinitialisation des réglages.
+  profil isolé. Limitation : pas de synchronisation entre plusieurs instances
+  ouvertes simultanément.
 
 119. **Concepteur — grille visible et pas configurable** : un `CssProvider`
   dédié, ajouté au display avec une priorité 700, dessine la grille du canevas
@@ -1236,6 +1237,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   entre 4 et 32 px, met à jour `DesignerSettings`, le libellé du bouton, le CSS
   et l’aimantation de `snapPoint()`. Limitations : la grille n’est pas dessinée
   dans le rendu des applications générées, le contraste reste fixe.
+
+120. **Concepteur — réinitialisation des préférences** : `DesignerSettings`
+  expose `defaults()` et `reset()` pour réécrire `designer-settings.json` avec
+  les valeurs d’origine (grille, guides, pas 8 px, fenêtre 1240 × 800). Le
+  bouton icône de l’en-tête du canevas appelle `DesignerWindow::resetPreferences()`,
+  qui réapplique les réglages aux commandes, au CSS et à la fenêtre via
+  `gtk_window_resize()`. Un message de confirmation apparaît dans la barre
+  d’état. Limitations : pas de dialogue de confirmation, pas d’historique
+  annulable pour cette action.
 
 ## Références de version (machine de développement)
 

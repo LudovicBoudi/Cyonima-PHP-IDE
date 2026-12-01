@@ -74,6 +74,7 @@ final class DesignerWindow
     private Button $gridApplyButton;
     private Entry $gridSizeEntry;
     private Button $guideButton;
+    private IconButton $resetButton;
     private bool $showGuides = true;
     private int $gridSize = 8;
     private ?RawCssProvider $gridProvider = null;
@@ -402,6 +403,21 @@ final class DesignerWindow
     public function applyGridSize(): bool
     {
         return $this->setGridSize((int) $this->gridSizeEntry->text());
+    }
+
+    public function resetPreferences(): static
+    {
+        $this->settings->reset();
+
+        $defaults = DesignerSettings::defaults();
+        $this->setSnapToGrid($defaults['snapToGrid']);
+        $this->setGuidesEnabled($defaults['guides']);
+        $this->setGridSize($defaults['gridSize']);
+        $this->resizeWindow($defaults['windowWidth'], $defaults['windowHeight']);
+
+        $this->showMessage('Préférences du concepteur réinitialisées.', true);
+
+        return $this;
     }
 
     public static function gridCss(int $step): string
@@ -826,6 +842,8 @@ final class DesignerWindow
         $this->guideButton = (new Button('Guides : activés'))
             ->cssClass('designer-grid-toggle selected')
             ->onClicked(fn () => $this->toggleGuides());
+        $this->resetButton = (new IconButton('edit-clear-all-symbolic', 'Réinitialiser les préférences'))
+            ->onClicked(fn () => $this->resetPreferences());
 
         $header = (new Box(Orientation::HORIZONTAL, 8))
             ->cssClass('designer-canvas-header')
@@ -838,6 +856,7 @@ final class DesignerWindow
                 $this->gridSizeEntry,
                 $this->gridApplyButton,
                 $this->guideButton,
+                $this->resetButton,
             );
 
         return (new Box(Orientation::VERTICAL, 0))
@@ -1563,23 +1582,53 @@ final class DesignerWindow
 
     private static ?FFI $windowFfi = null;
 
-    private function captureWindowSize(): void
+    private static function windowFfi(): ?FFI
     {
-        try {
-            if (self::$windowFfi === null) {
+        if (self::$windowFfi === null) {
+            try {
                 self::$windowFfi = FFI::cdef(
-                    'int gtk_window_get_width(void *window); int gtk_window_get_height(void *window);',
+                    'int gtk_window_get_width(void *window);'
+                    . ' int gtk_window_get_height(void *window);'
+                    . ' void gtk_window_resize(void *window, int width, int height);',
                     'libgtk-4.so.1',
                 );
+            } catch (\Throwable) {
+                return null;
             }
+        }
 
+        return self::$windowFfi;
+    }
+
+    private function captureWindowSize(): void
+    {
+        $ffi = self::windowFfi();
+        if ($ffi === null) {
+            return;
+        }
+
+        try {
             $handle = $this->window->raw()->handle();
-            $width = (int) self::$windowFfi->gtk_window_get_width($handle);
-            $height = (int) self::$windowFfi->gtk_window_get_height($handle);
+            $width = (int) $ffi->gtk_window_get_width($handle);
+            $height = (int) $ffi->gtk_window_get_height($handle);
 
             if ($width > 0 && $height > 0) {
                 $this->settings->setWindowSize($width, $height);
             }
+        } catch (\Throwable) {
+            return;
+        }
+    }
+
+    private function resizeWindow(int $width, int $height): void
+    {
+        $ffi = self::windowFfi();
+        if ($ffi === null) {
+            return;
+        }
+
+        try {
+            $ffi->gtk_window_resize($this->window->raw()->handle(), $width, $height);
         } catch (\Throwable) {
             return;
         }
