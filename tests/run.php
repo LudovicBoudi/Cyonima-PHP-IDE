@@ -1029,6 +1029,33 @@ $buttonItem = $form->add('button', 20, 90, 'Valider');
 T::same('Bonjour', $labelItem['text'], 'formulaire : texte initial');
 T::same(2, count($form->widgets()), 'formulaire : deux contrôles');
 
+T::same(32, FormDocument::snap(30), 'concepteur : aimantation grillée');
+T::same(24, FormDocument::snap(25), 'concepteur : aimantation arrondie');
+T::same(0, FormDocument::snap(-20), 'concepteur : aimantation positive');
+T::same(15, FormDocument::snap(14, 5), 'concepteur : pas de grille personnalisé');
+
+$duplicated = $form->duplicate($labelItem['id']);
+T::ok($duplicated !== null, 'concepteur : duplication');
+T::same('Bonjour', $duplicated['text'] ?? null, 'concepteur : duplication du texte');
+T::same('label', $duplicated['type'] ?? null, 'concepteur : duplication du type');
+T::same($labelItem['x'] + 16, $duplicated['x'] ?? null, 'concepteur : décalage de la copie');
+T::ok($duplicated['id'] !== $labelItem['id'], 'concepteur : identifiant distinct');
+T::ok(str_contains((string) ($duplicated['name'] ?? ''), '_copy'), 'concepteur : nom de la copie');
+T::same(3, count($form->widgets()), 'concepteur : copie ajoutée');
+$form->remove((string) $duplicated['id']);
+
+$nudged = $form->nudge($labelItem['id'], 4, -8);
+T::same(24, $nudged['x'] ?? null, 'concepteur : déplacement horizontal');
+T::same(22, $nudged['y'] ?? null, 'concepteur : déplacement vertical');
+$form->nudge($labelItem['id'], -500, -500);
+T::same(0, $form->get($labelItem['id'])['x'], 'concepteur : déplacement borné');
+$form->update($labelItem['id'], ['x' => 300]);
+
+$resized = $form->setSize(300, 200);
+T::same(['width' => 300, 'height' => 200], $resized, 'concepteur : taille du canevas');
+T::same(280, $form->get($labelItem['id'])['x'], 'concepteur : contrôle replacé dans le canevas');
+$form->setSize(720, 480);
+
 $updated = $form->update($labelItem['id'], ['x' => 40, 'y' => 50, 'text' => 'Titre']);
 T::same(40, $updated['x'] ?? null, 'formulaire : déplacement X');
 T::same('Titre', $updated['text'] ?? null, 'formulaire : texte modifié');

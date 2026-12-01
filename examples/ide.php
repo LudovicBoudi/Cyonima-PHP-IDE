@@ -1780,6 +1780,32 @@ if ($auto) {
     });
     Loop::after(950, fn () => $complete(false));
     Loop::after(1250, fn () => $popup->chooseCurrent());
+    Loop::after(1300, function () use ($app, $root, $hasProject, $openDesigner, &$designer): void {
+        if ($hasProject) {
+            $openDesigner();
+        } elseif ($designer === null) {
+            $designer = new DesignerWindow($app, $root);
+            $designer->present();
+        }
+
+        if ($designer === null) {
+            return;
+        }
+
+        $control = $designer->addControl('button', 30, 30);
+        if ($control !== null) {
+            $designer->selectControl($control['id']);
+            $designer->nudgeSelection(8, 8);
+            $designer->duplicateSelection();
+            $designer->setSnapToGrid(false);
+            $designer->setSnapToGrid(true);
+        }
+        $designer->setCanvasSize(760, 500);
+    });
+    Loop::after(1500, function () use (&$designer): void {
+        $designer?->close();
+        $designer = null;
+    });
     Loop::after(1600, fn () => $save());
     Loop::after(1750, fn () => $closeDocument(realpath($sampleSecond) ?: $sampleSecond));
     Loop::after(1800, fn () => $openFile($sampleMd));

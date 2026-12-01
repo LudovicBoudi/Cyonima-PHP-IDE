@@ -328,6 +328,15 @@ relatif au projet ; la vidéo nécessite les codecs GStreamer de la machine. Un
 bouton peut recevoir une image via **Image du bouton** ; le générateur compose
 alors `Image` + `Label` dans un `Box` placé dans le bouton.
 
+Petites améliorations d’usage : le canevas a le focus dès la sélection d’un
+contrôle ; les flèches déplacent la sélection de 1 px et `Maj+Flèches` de
+10 px, `Ctrl+D` la duplique avec un nom `_copy` unique, `Suppr` / `Retour
+arrière` la retire et `Échap` la désélectionne. Le bouton **Grille 8 px**
+active l’aimantation des dépôts, déplacements et champs de position ; l’état
+est visualisé par le bouton. La largeur et la hauteur du canevas sont
+éditables dans le panneau de propriétés (**Appliquer la taille**) : les
+contrôles sont replacés dans les nouvelles limites.
+
 Le bouton **Choisir un fichier** ouvre un `AssetPicker` ancré, qui liste les
 fichiers de `assets/` et propose **Parcourir le système…** via `GtkFileDialog`.
 Le chemin sélectionné est converti en chemin relatif au projet quand il se

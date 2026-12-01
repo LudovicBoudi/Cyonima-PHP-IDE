@@ -1186,6 +1186,19 @@ Trois écarts assumés par rapport au miroir strict du C :
   libellés. Limitations : pas de mémorisation de l’état replié entre
   documents, pas de « tout replier ».
 
+115. **Concepteur — petit lot UX** : `FormDocument` expose `snap()`,
+  `setSize()`, `nudge()` et `duplicate()` ; la duplication conserve texte,
+  icône, taille et événements sous un nom `_copy` unique. Le canevas reçoit un
+  `GtkEventControllerKey` et devient focalisable : flèches (1 px),
+  `Maj+Flèches` (10 px), `Ctrl+D`, `Suppr`/`Retour arrière` et `Échap`. Une
+  aimantation à une grille de 8 px s’applique aux dépôts, glissements et
+  champs de position, avec un bouton d’activation visible dans l’en-tête.
+  Les champs de taille du canevas permettent de redimensionner le formulaire
+  en replaçant les contrôles dans les limites. Limitations : pas d’annulation
+  globale des actions du concepteur, pas de guides d’alignement magnétiques
+  ni de grille visible sur le canevas, pas de mémorisation du mode grille
+  entre sessions.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

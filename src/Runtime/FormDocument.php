@@ -81,6 +81,88 @@ final class FormDocument
         return $this->height;
     }
 
+    /**
+     * Arrondit une coordonnée à la grille la plus proche.
+     * La valeur reste positive et le pas est au minimum de 1.
+     */
+    public static function snap(int $value, int $grid = 8): int
+    {
+        $grid = max(1, $grid);
+        $half = intdiv($grid, 2);
+
+        return max(0, intdiv($value + $half, $grid) * $grid);
+    }
+
+    /**
+     * Redimensionne le canevas en conservant les contrôles dans ses limites.
+     *
+     * @return array{width: int, height: int}
+     */
+    public function setSize(int $width, int $height): array
+    {
+        $this->width = max(200, min(4096, $width));
+        $this->height = max(160, min(4096, $height));
+
+        foreach ($this->widgets as $id => $widget) {
+            $this->widgets[$id]['x'] = max(0, min($this->width - 20, $widget['x']));
+            $this->widgets[$id]['y'] = max(0, min($this->height - 20, $widget['y']));
+            $this->widgets[$id]['width'] = min($this->width, $widget['width']);
+            $this->widgets[$id]['height'] = min($this->height, $widget['height']);
+        }
+
+        return ['width' => $this->width, 'height' => $this->height];
+    }
+
+    /** Déplace un contrôle d'un nombre de pixels, en restant dans le canevas. */
+    public function nudge(string $id, int $dx, int $dy): ?array
+    {
+        $item = $this->get($id);
+        if ($item === null) {
+            return null;
+        }
+
+        return $this->update($id, [
+            'x' => $item['x'] + $dx,
+            'y' => $item['y'] + $dy,
+        ]);
+    }
+
+    /**
+     * Duplique un contrôle avec un nouveau nom unique, décalé dans le canevas.
+     *
+     * @return null|array{id: string, name: string, type: string, x: int, y: int, width: int, height: int, text: string, icon: string, events: list<string>}
+     */
+    public function duplicate(string $id, int $offsetX = 16, int $offsetY = 16): ?array
+    {
+        $source = $this->get($id);
+        if ($source === null) {
+            return null;
+        }
+
+        $copy = $this->add(
+            $source['type'],
+            $source['x'] + $offsetX,
+            $source['y'] + $offsetY,
+            $source['text'],
+        );
+
+        $candidate = $source['name'] . '_copy';
+        $index = 2;
+        while ($this->isNameTaken($candidate, $copy['id'])) {
+            $candidate = $source['name'] . '_copy' . $index++;
+        }
+
+        $copy = $this->update($copy['id'], [
+            'name' => $candidate,
+            'icon' => $source['icon'],
+            'width' => $source['width'],
+            'height' => $source['height'],
+            'events' => $source['events'],
+        ]);
+
+        return $copy;
+    }
+
     /** @return list<array{id: string, name: string, type: string, x: int, y: int, width: int, height: int, text: string, events: list<string>}> */
     public function widgets(): array
     {

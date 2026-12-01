@@ -6,6 +6,7 @@ namespace Cyonima\App;
 
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\FormCompiler;
+use Cyonima\Gtk\Raw\EventControllerKey as RawEventControllerKey;
 use Cyonima\Gtk\Raw\GestureClick as RawGestureClick;
 use Cyonima\Gtk\Raw\GestureDrag as RawGestureDrag;
 use Cyonima\Gtk\Raw\Orientation;
@@ -64,6 +65,10 @@ final class DesignerWindow
     private Box $formsBox;
     private Button $newFormButton;
     private Label $canvasSizeLabel;
+    private Button $gridButton;
+    private bool $snapToGrid = true;
+    private Entry $formWidthEntry;
+    private Entry $formHeightEntry;
     private Label $textFieldLabel;
     private AssetPicker $assetPicker;
     private string $assetTarget = 'text';
@@ -151,6 +156,116 @@ final class DesignerWindow
         $this->window->raw()->close();
     }
 
+    public function selectedId(): ?string
+    {
+        return $this->selectedId;
+    }
+
+    public function widgetCount(): int
+    {
+        return count($this->items);
+    }
+
+    public function selectControl(?string $id): bool
+    {
+        if ($id === null || !isset($this->items[$id])) {
+            return false;
+        }
+
+        $this->select($id);
+
+        return true;
+    }
+
+    public function duplicateSelection(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $item = $this->form->duplicate($this->selectedId);
+        if ($item === null) {
+            return false;
+        }
+
+        $this->attachWidget($item);
+        $this->message->text('Contrôle dupliqué : ' . $item['name'])->visible(true);
+
+        return true;
+    }
+
+    public function nudgeSelection(int $dx, int $dy): bool
+    {
+        if ($this->selectedId === null || !isset($this->items[$this->selectedId])) {
+            return false;
+        }
+
+        $item = $this->form->nudge($this->selectedId, $dx, $dy);
+        if ($item === null) {
+            return false;
+        }
+
+        $this->canvas->move($this->items[$this->selectedId]['wrapper'], $item['x'], $item['y']);
+        $this->items[$this->selectedId]['drag'] = [$item['x'], $item['y']];
+        $this->fillProperties($item);
+
+        return true;
+    }
+
+    public function setCanvasSize(int $width, int $height): bool
+    {
+        $size = $this->form->setSize($width, $height);
+        $this->syncFormFields();
+
+        foreach ($this->form->widgets() as $widget) {
+            if (!isset($this->items[$widget['id']])) {
+                continue;
+            }
+
+            $this->canvas->move($this->items[$widget['id']]['wrapper'], $widget['x'], $widget['y']);
+            $this->items[$widget['id']]['wrapper']->raw()->setSizeRequest($widget['width'], $widget['height']);
+            $this->items[$widget['id']]['drag'] = [$widget['x'], $widget['y']];
+
+            if ($this->selectedId === $widget['id']) {
+                $this->updateChild($this->items[$widget['id']]['child'], $widget);
+                $this->fillProperties($widget);
+            }
+        }
+
+        $this->showMessage('Canevas : ' . $size['width'] . ' × ' . $size['height'], true);
+
+        return true;
+    }
+
+    public function applyFormSize(): bool
+    {
+        return $this->setCanvasSize((int) $this->formWidthEntry->text(), (int) $this->formHeightEntry->text());
+    }
+
+    public function setSnapToGrid(bool $enabled): static
+    {
+        $this->snapToGrid = $enabled;
+        $this->gridButton
+            ->removeCssClass('selected')
+            ->label($enabled ? 'Grille 8 px : activée' : 'Grille 8 px : désactivée');
+
+        if ($enabled) {
+            $this->gridButton->cssClass('selected');
+        }
+
+        return $this;
+    }
+
+    public function snapToGrid(): bool
+    {
+        return $this->snapToGrid;
+    }
+
+    public function toggleSnapToGrid(): static
+    {
+        return $this->setSnapToGrid(!$this->snapToGrid);
+    }
+
     private function build(): void
     {
         $properties = (new ScrolledWindow($this->propertiesPanel()))->expand(false, true);
@@ -186,7 +301,8 @@ final class DesignerWindow
             $formsScroll,
             $this->newFormButton,
             (new Label('CONTRÔLES'))->cssClass('designer-section')->xalign(0.0),
-            (new Label('Cliquez ou glissez sur le canevas.'))->cssClass('designer-hint')->xalign(0.0)->wrap(true),
+            (new Label('Cliquez ou glissez sur le canevas. Flèches : déplacer, Maj+Flèches : 10 px, Ctrl+D : dupliquer, Suppr : effacer.'))
+                ->cssClass('designer-hint')->xalign(0.0)->wrap(true),
         );
 
         foreach (FormDocument::types() as $type => $definition) {
@@ -313,8 +429,7 @@ final class DesignerWindow
         $this->form = $loaded;
         $this->formNameEntry->setText($loaded->name());
         $this->resetCanvas();
-        $this->canvas->size($loaded->width(), $loaded->height());
-        $this->canvasSizeLabel->text($loaded->width() . ' × ' . $loaded->height());
+        $this->syncFormFields();
         $this->renderForm();
         $this->refreshFormList();
         $this->showMessage('Formulaire ouvert : ' . $loaded->name(), true);
@@ -328,10 +443,37 @@ final class DesignerWindow
         $this->form = new FormDocument($name);
         $this->formNameEntry->setText($name);
         $this->resetCanvas();
-        $this->canvas->size($this->form->width(), $this->form->height());
-        $this->canvasSizeLabel->text($this->form->width() . ' × ' . $this->form->height());
+        $this->syncFormFields();
         $this->refreshFormList();
         $this->showMessage('Nouveau formulaire : ' . $name, true);
+    }
+
+    /** @return array{0: int, 1: int} */
+    private function clampPoint(int $x, int $y): array
+    {
+        return [
+            max(0, min($this->form->width() - 20, $x)),
+            max(0, min($this->form->height() - 20, $y)),
+        ];
+    }
+
+    /** @return array{0: int, 1: int} */
+    private function snapPoint(int $x, int $y): array
+    {
+        if ($this->snapToGrid) {
+            $x = FormDocument::snap($x);
+            $y = FormDocument::snap($y);
+        }
+
+        return $this->clampPoint($x, $y);
+    }
+
+    private function syncFormFields(): void
+    {
+        $this->formWidthEntry->setText((string) $this->form->width());
+        $this->formHeightEntry->setText((string) $this->form->height());
+        $this->canvas->size($this->form->width(), $this->form->height());
+        $this->canvasSizeLabel->text($this->form->width() . ' × ' . $this->form->height());
     }
 
     private function persistCurrent(): void
@@ -353,26 +495,7 @@ final class DesignerWindow
             $this->canvas->remove($item['wrapper']);
         }
         $this->items = [];
-        $this->selectedId = null;
-
-        foreach ($this->eventButtons as $button) {
-            $this->eventsBox->remove($button);
-        }
-        $this->eventButtons = [];
-
-        $this->selectionValue->text('Aucun élément');
-        $this->typeValue->text('—');
-        $this->nameEntry->setText('');
-        $this->textEntry->setText('');
-        $this->iconEntry->setText('');
-        $this->iconEntry->sensitive(false);
-        $this->iconBrowseButton->sensitive(false);
-        $this->textBrowseButton->sensitive(false);
-        $this->xEntry->setText('');
-        $this->yEntry->setText('');
-        $this->wEntry->setText('');
-        $this->hEntry->setText('');
-        $this->setPropertiesEnabled(false);
+        $this->clearSelectionFields();
     }
 
     // --- Canevas -----------------------------------------------------------
@@ -382,6 +505,14 @@ final class DesignerWindow
         $this->canvas = (new Fixed($this->form->width(), $this->form->height()))
             ->cssClass('designer-canvas')
             ->align(1);
+
+        $this->canvas->raw()->setFocusable(true);
+        $keys = RawEventControllerKey::new();
+        $keys->onKeyPressed(function ($controller, int $keyval, int $keycode, int $state): bool {
+            return $this->onCanvasKey($keyval, $state);
+        });
+        $this->canvas->raw()->addController($keys);
+        $this->controllers[] = $keys;
 
         $holder = (new Box(Orientation::VERTICAL, 0))
             ->cssClass('designer-canvas-wrap')
@@ -394,11 +525,16 @@ final class DesignerWindow
         $this->canvasSizeLabel = (new Label($this->form->width() . ' × ' . $this->form->height()))
             ->cssClass('designer-hint');
 
+        $this->gridButton = (new Button('Grille 8 px : activée'))
+            ->cssClass('designer-grid-toggle selected')
+            ->onClicked(fn () => $this->toggleSnapToGrid());
+
         $header = (new Box(Orientation::HORIZONTAL, 8))
             ->cssClass('designer-canvas-header')
             ->append(
                 (new Label('CANEVAS'))->cssClass('designer-section')->expand(true, false),
                 $this->canvasSizeLabel,
+                $this->gridButton,
             );
 
         return (new Box(Orientation::VERTICAL, 0))
@@ -478,8 +614,7 @@ final class DesignerWindow
                 }
 
                 [$startX, $startY] = $this->items[$id]['drag'];
-                $x = max(0, min($this->form->width() - 20, $startX + (int) round($offsetX)));
-                $y = max(0, min($this->form->height() - 20, $startY + (int) round($offsetY)));
+                [$x, $y] = $this->snapPoint($startX + (int) round($offsetX), $startY + (int) round($offsetY));
 
                 $this->canvas->move($this->items[$id]['wrapper'], $x, $y);
             },
@@ -495,8 +630,7 @@ final class DesignerWindow
                 }
 
                 [$startX, $startY] = $this->items[$id]['drag'];
-                $x = max(0, min($this->form->width() - 20, $startX + (int) round($offsetX)));
-                $y = max(0, min($this->form->height() - 20, $startY + (int) round($offsetY)));
+                [$x, $y] = $this->snapPoint($startX + (int) round($offsetX), $startY + (int) round($offsetY));
 
                 $item = $this->form->update($id, ['x' => $x, 'y' => $y]);
                 if ($item !== null) {
@@ -668,6 +802,15 @@ final class DesignerWindow
             ->cssClass('designer-entry')
             ->expand(true, false);
 
+        $this->formWidthEntry = (new Entry((string) $this->form->width()))
+            ->cssClass('designer-entry');
+        $this->formHeightEntry = (new Entry((string) $this->form->height()))
+            ->cssClass('designer-entry');
+
+        $sizeButton = (new Button('Appliquer la taille'))
+            ->cssClass('designer-apply')
+            ->onClicked(fn () => $this->applyFormSize());
+
         $this->saveButton = (new Button('Enregistrer et générer'))
             ->cssClass('designer-save')
             ->onClicked(fn () => $this->saveForm());
@@ -707,9 +850,11 @@ final class DesignerWindow
         $panel->append(
             (new Label('FORMULAIRE'))->cssClass('designer-section')->xalign(0.0),
             $this->field('Nom du formulaire', $this->formNameEntry),
-            (new Label('Canevas : ' . $this->form->width() . ' × ' . $this->form->height()))
-                ->cssClass('designer-hint')
-                ->xalign(0.0),
+            (new Box(Orientation::HORIZONTAL, 8))->homogeneous()->append(
+                $this->field('Largeur du canevas', $this->formWidthEntry),
+                $this->field('Hauteur du canevas', $this->formHeightEntry),
+            ),
+            $sizeButton,
             $this->saveButton,
             $this->nativeButton,
             $this->message,
@@ -797,6 +942,69 @@ final class DesignerWindow
         }
     }
 
+    private function clearSelectionFields(): void
+    {
+        if ($this->selectedId !== null && isset($this->items[$this->selectedId])) {
+            $this->items[$this->selectedId]['wrapper']->removeCssClass('selected');
+        }
+
+        $this->selectedId = null;
+
+        foreach ($this->eventButtons as $button) {
+            $this->eventsBox->remove($button);
+        }
+        $this->eventButtons = [];
+
+        $this->selectionValue->text('Aucun élément');
+        $this->typeValue->text('—');
+        $this->nameEntry->setText('');
+        $this->textEntry->setText('');
+        $this->iconEntry->setText('');
+        $this->xEntry->setText('');
+        $this->yEntry->setText('');
+        $this->wEntry->setText('');
+        $this->hEntry->setText('');
+        $this->setPropertiesEnabled(false);
+    }
+
+    private function onCanvasKey(int $keyval, int $state): bool
+    {
+        $shift = ($state & 1) !== 0;   // GDK_SHIFT_MASK
+        $control = ($state & 4) !== 0; // GDK_CONTROL_MASK
+
+        if ($keyval === 0xff1b) { // Échap
+            $this->clearSelectionFields();
+            return true;
+        }
+
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        if ($control && $keyval === 0x64) { // Ctrl+D
+            return $this->duplicateSelection();
+        }
+
+        if ($keyval === 0xffff || $keyval === 0xff08) { // Suppr / Retour arrière
+            return $this->deleteSelection();
+        }
+
+        $step = $shift ? 10 : 1;
+        $movement = match ($keyval) {
+            0xff51 => [-1 * $step, 0], // Gauche
+            0xff52 => [0, -1 * $step], // Haut
+            0xff53 => [$step, 0],      // Droite
+            0xff54 => [0, $step],      // Bas
+            default => null,
+        };
+
+        if ($movement === null) {
+            return false;
+        }
+
+        return $this->nudgeSelection($movement[0], $movement[1]);
+    }
+
     private function select(string $id): void
     {
         $item = $this->form->get($id);
@@ -810,6 +1018,7 @@ final class DesignerWindow
 
         $this->selectedId = $id;
         $this->items[$id]['wrapper']->cssClass('selected');
+        $this->canvas->raw()->grabFocus();
         $this->fillProperties($item);
         $this->setPropertiesEnabled(true);
 
@@ -893,13 +1102,14 @@ final class DesignerWindow
         }
 
         $requestedName = FormDocument::normalizeName($this->nameEntry->text(), $this->form->get($this->selectedId)['type']);
+        [$x, $y] = $this->snapPoint((int) $this->xEntry->text(), (int) $this->yEntry->text());
 
         $item = $this->form->update($this->selectedId, [
             'name' => $requestedName,
             'text' => $this->textEntry->text(),
             'icon' => $this->iconEntry->text(),
-            'x' => (int) $this->xEntry->text(),
-            'y' => (int) $this->yEntry->text(),
+            'x' => $x,
+            'y' => $y,
             'width' => (int) $this->wEntry->text(),
             'height' => (int) $this->hEntry->text(),
         ]);
@@ -922,10 +1132,10 @@ final class DesignerWindow
         $this->message->text('Élément mis à jour.')->visible(true);
     }
 
-    private function deleteSelection(): void
+    public function deleteSelection(): bool
     {
         if ($this->selectedId === null || !isset($this->items[$this->selectedId])) {
-            return;
+            return false;
         }
 
         $id = $this->selectedId;
@@ -933,27 +1143,34 @@ final class DesignerWindow
         $this->form->remove($id);
         unset($this->items[$id]);
 
-        $this->selectedId = null;
-        $this->selectionValue->text('Aucun élément');
-        $this->typeValue->text('—');
-        $this->nameEntry->setText('');
-        $this->textEntry->setText('');
-        $this->yEntry->setText('');
-        $this->wEntry->setText('');
-        $this->hEntry->setText('');
-        $this->refreshEventButtons(['type' => 'label', 'events' => []]);
-        $this->setPropertiesEnabled(false);
+        $this->clearSelectionFields();
         $this->message->text('Élément supprimé.')->visible(true);
+
+        return true;
     }
 
     // --- Ajout / sauvegarde ------------------------------------------------
 
-    private function addWidget(string $type, int $x, int $y): void
+    /** @return null|array<string, mixed> */
+    public function addControl(string $type, int $x, int $y): ?array
     {
+        if (!isset(FormDocument::types()[$type])) {
+            $this->showMessage('Type de contrôle inconnu : ' . $type, false);
+            return null;
+        }
+
+        [$x, $y] = $this->snapPoint($x, $y);
         $item = $this->form->add($type, $x, $y);
         $this->attachWidget($item);
         $this->cascade = min(180, $this->cascade + 20);
         $this->message->text('Contrôle ajouté.')->visible(true);
+
+        return $item;
+    }
+
+    private function addWidget(string $type, int $x, int $y): void
+    {
+        $this->addControl($type, $x, $y);
     }
 
     private function saveForm(): bool

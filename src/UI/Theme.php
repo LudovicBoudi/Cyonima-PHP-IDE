@@ -1109,6 +1109,22 @@ scrollbar slider:hover {
     min-height: 30px;
 }
 
+.designer-grid-toggle {
+    background: transparent;
+    border: 1px solid #3f3f46;
+    border-radius: 3px;
+    box-shadow: none;
+    color: #8a8a8a;
+    font-size: 10px;
+    min-height: 0;
+    padding: 2px 6px;
+}
+
+.designer-grid-toggle.selected {
+    background-color: #094771;
+    color: #ffffff;
+}
+
 .designer-canvas-wrap {
     background-color: #1e1e1e;
 }
