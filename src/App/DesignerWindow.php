@@ -14,6 +14,7 @@ use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FormDocument;
 use Cyonima\Runtime\ProjectFactory;
+use Cyonima\Runtime\UndoStack;
 use Cyonima\UI\AdwWindow;
 use Cyonima\UI\AssetPicker;
 use Cyonima\UI\Box;
@@ -66,6 +67,9 @@ final class DesignerWindow
     private Button $newFormButton;
     private Label $canvasSizeLabel;
     private Button $gridButton;
+    private IconButton $undoButton;
+    private IconButton $redoButton;
+    private UndoStack $history;
     private bool $snapToGrid = true;
     private Entry $formWidthEntry;
     private Entry $formHeightEntry;
@@ -126,6 +130,7 @@ final class DesignerWindow
             $initialName = $forms[0]['name'];
         }
         $this->form = FormDocument::load($this->root, $initialName) ?? new FormDocument($initialName);
+        $this->history = new UndoStack($this->form->toArray());
         $projectName = ProjectFactory::projectName($this->root);
         $this->window = $app->window('Concepteur d\'interface', $projectName);
         $this->window->raw()->setDefaultSize(1240, 800);
@@ -166,6 +171,84 @@ final class DesignerWindow
         return count($this->items);
     }
 
+    /** @return null|array<string, mixed> */
+    public function selectedWidget(): ?array
+    {
+        return $this->selectedId === null ? null : $this->form->get($this->selectedId);
+    }
+
+    public function canUndo(): bool
+    {
+        return $this->history->canUndo();
+    }
+
+    public function canRedo(): bool
+    {
+        return $this->history->canRedo();
+    }
+
+    public function undo(): bool
+    {
+        $snapshot = $this->history->undo();
+        if ($snapshot === null) {
+            return false;
+        }
+
+        $this->restoreSnapshot($snapshot);
+        $this->showMessage('Modification annulée.', true);
+
+        return true;
+    }
+
+    public function redo(): bool
+    {
+        $snapshot = $this->history->redo();
+        if ($snapshot === null) {
+            return false;
+        }
+
+        $this->restoreSnapshot($snapshot);
+        $this->showMessage('Modification rétablie.', true);
+
+        return true;
+    }
+
+    private function commitState(): void
+    {
+        $this->history->commit($this->form->toArray());
+        $this->syncHistoryButtons();
+    }
+
+    private function resetHistory(): void
+    {
+        $this->history->reset($this->form->toArray());
+        $this->syncHistoryButtons();
+    }
+
+    private function syncHistoryButtons(): void
+    {
+        $this->undoButton->sensitive($this->history->canUndo());
+        $this->redoButton->sensitive($this->history->canRedo());
+    }
+
+    /** @param array<string, mixed> $snapshot */
+    private function restoreSnapshot(array $snapshot): void
+    {
+        $selected = $this->selectedId;
+        $this->form = FormDocument::fromArray($snapshot);
+        $this->formNameEntry->setText($this->form->name());
+        $this->resetCanvas();
+        $this->syncFormFields();
+        $this->renderForm();
+        $this->refreshFormList();
+
+        if ($selected !== null && isset($this->items[$selected])) {
+            $this->select($selected);
+        }
+
+        $this->syncHistoryButtons();
+    }
+
     public function selectControl(?string $id): bool
     {
         if ($id === null || !isset($this->items[$id])) {
@@ -190,6 +273,7 @@ final class DesignerWindow
 
         $this->attachWidget($item);
         $this->message->text('Contrôle dupliqué : ' . $item['name'])->visible(true);
+        $this->commitState();
 
         return true;
     }
@@ -208,6 +292,7 @@ final class DesignerWindow
         $this->canvas->move($this->items[$this->selectedId]['wrapper'], $item['x'], $item['y']);
         $this->items[$this->selectedId]['drag'] = [$item['x'], $item['y']];
         $this->fillProperties($item);
+        $this->commitState();
 
         return true;
     }
@@ -233,6 +318,7 @@ final class DesignerWindow
         }
 
         $this->showMessage('Canevas : ' . $size['width'] . ' × ' . $size['height'], true);
+        $this->commitState();
 
         return true;
     }
@@ -277,6 +363,7 @@ final class DesignerWindow
         $this->window->content($root);
         $this->renderForm();
         $this->refreshFormList();
+        $this->syncHistoryButtons();
     }
 
     // --- Palette -----------------------------------------------------------
@@ -301,7 +388,7 @@ final class DesignerWindow
             $formsScroll,
             $this->newFormButton,
             (new Label('CONTRÔLES'))->cssClass('designer-section')->xalign(0.0),
-            (new Label('Cliquez ou glissez sur le canevas. Flèches : déplacer, Maj+Flèches : 10 px, Ctrl+D : dupliquer, Suppr : effacer.'))
+            (new Label('Cliquez ou glissez sur le canevas. Flèches : déplacer, Maj+Flèches : 10 px, Ctrl+D : dupliquer, Suppr : effacer, Ctrl+Z / Ctrl+Maj+Z : annuler/rétablir.'))
                 ->cssClass('designer-hint')->xalign(0.0)->wrap(true),
         );
 
@@ -430,6 +517,7 @@ final class DesignerWindow
         $this->formNameEntry->setText($loaded->name());
         $this->resetCanvas();
         $this->syncFormFields();
+        $this->resetHistory();
         $this->renderForm();
         $this->refreshFormList();
         $this->showMessage('Formulaire ouvert : ' . $loaded->name(), true);
@@ -444,6 +532,7 @@ final class DesignerWindow
         $this->formNameEntry->setText($name);
         $this->resetCanvas();
         $this->syncFormFields();
+        $this->resetHistory();
         $this->refreshFormList();
         $this->showMessage('Nouveau formulaire : ' . $name, true);
     }
@@ -525,6 +614,10 @@ final class DesignerWindow
         $this->canvasSizeLabel = (new Label($this->form->width() . ' × ' . $this->form->height()))
             ->cssClass('designer-hint');
 
+        $this->undoButton = (new IconButton('edit-undo-symbolic', 'Annuler (Ctrl+Z)'))
+            ->onClicked(fn () => $this->undo());
+        $this->redoButton = (new IconButton('edit-redo-symbolic', 'Rétablir (Ctrl+Maj+Z)'))
+            ->onClicked(fn () => $this->redo());
         $this->gridButton = (new Button('Grille 8 px : activée'))
             ->cssClass('designer-grid-toggle selected')
             ->onClicked(fn () => $this->toggleSnapToGrid());
@@ -534,6 +627,8 @@ final class DesignerWindow
             ->append(
                 (new Label('CANEVAS'))->cssClass('designer-section')->expand(true, false),
                 $this->canvasSizeLabel,
+                $this->undoButton,
+                $this->redoButton,
                 $this->gridButton,
             );
 
@@ -977,6 +1072,13 @@ final class DesignerWindow
             return true;
         }
 
+        if ($control && $keyval === 0x7a) { // Ctrl+Z / Ctrl+Maj+Z
+            return $shift ? $this->redo() : $this->undo();
+        }
+        if ($control && $keyval === 0x79) { // Ctrl+Y
+            return $this->redo();
+        }
+
         if ($this->selectedId === null) {
             return false;
         }
@@ -1092,6 +1194,7 @@ final class DesignerWindow
             $this->message
                 ->text($event . ' ' . (in_array($event, $updated['events'], true) ? 'activé' : 'désactivé'))
                 ->visible(true);
+            $this->commitState();
         }
     }
 
@@ -1123,6 +1226,7 @@ final class DesignerWindow
         $stored['wrapper']->raw()->setSizeRequest($item['width'], $item['height']);
         $this->updateChild($stored['child'], $item);
         $this->fillProperties($item);
+        $this->commitState();
 
         if ($item['name'] !== $requestedName) {
             $this->showMessage('Nom invalide ou déjà utilisé : ' . $requestedName, false);
@@ -1145,6 +1249,7 @@ final class DesignerWindow
 
         $this->clearSelectionFields();
         $this->message->text('Élément supprimé.')->visible(true);
+        $this->commitState();
 
         return true;
     }
@@ -1164,6 +1269,7 @@ final class DesignerWindow
         $this->attachWidget($item);
         $this->cascade = min(180, $this->cascade + 20);
         $this->message->text('Contrôle ajouté.')->visible(true);
+        $this->commitState();
 
         return $item;
     }
@@ -1194,6 +1300,7 @@ final class DesignerWindow
 
         $this->showMessage($result['message'], true);
         $this->refreshFormList();
+        $this->commitState();
 
         if ($result['phpPath'] !== null && $this->onSaved !== null) {
             ($this->onSaved)($result['phpPath']);

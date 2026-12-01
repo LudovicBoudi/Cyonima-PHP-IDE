@@ -1797,6 +1797,8 @@ if ($auto) {
             $designer->selectControl($control['id']);
             $designer->nudgeSelection(8, 8);
             $designer->duplicateSelection();
+            $designer->undo();
+            $designer->redo();
             $designer->setSnapToGrid(false);
             $designer->setSnapToGrid(true);
         }

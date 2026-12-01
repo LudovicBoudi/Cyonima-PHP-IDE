@@ -1194,10 +1194,21 @@ Trois écarts assumés par rapport au miroir strict du C :
   aimantation à une grille de 8 px s’applique aux dépôts, glissements et
   champs de position, avec un bouton d’activation visible dans l’en-tête.
   Les champs de taille du canevas permettent de redimensionner le formulaire
-  en replaçant les contrôles dans les limites. Limitations : pas d’annulation
-  globale des actions du concepteur, pas de guides d’alignement magnétiques
-  ni de grille visible sur le canevas, pas de mémorisation du mode grille
-  entre sessions.
+  en replaçant les contrôles dans les limites. Limitations : pas de guides
+  d’alignement magnétiques ni de grille visible sur le canevas, pas de
+  mémorisation du mode grille entre sessions.
+
+116. **Concepteur — annuler/rétablir** : `UndoStack` conserve 50 états au
+  plus, compare les snapshots avec une comparaison stricte et vide la pile de
+  rétablissement dès qu’un nouvel état est validé. `DesignerWindow` sérialise
+  le `FormDocument` avant chaque mutation (ajout, duplication, déplacement,
+  suppression, événements, propriétés, taille du canevas, nom) et restaure le
+  document complet avec reconstruction du canevas et re-sélection. Les boutons
+  de l’en-tête reflètent la disponibilité ; `Ctrl+Z`, `Ctrl+Maj+Z` et `Ctrl+Y`
+  fonctionnent même sans sélection. Changer ou créer un formulaire réinitialise
+  l’historique. Limitations : pas d’historique persistant entre sessions, pas
+  de regroupement des actions successives en une seule étape, pas d’annulation
+  des fichiers PHP générés déjà écrits sur disque.
 
 ## Références de version (machine de développement)
 
