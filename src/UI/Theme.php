@@ -1145,6 +1145,18 @@ scrollbar slider:hover {
     opacity: 0.8;
 }
 
+.designer-guide-distance {
+    opacity: 0.7;
+}
+
+.designer-guide-distance-margin {
+    background-color: #4d9de0;
+}
+
+.designer-guide-distance-nearest {
+    background-color: #e5a50a;
+}
+
 .designer-guide-label {
     background-color: #1e1e1e;
     border: 1px solid #4ec9b0;
@@ -1152,6 +1164,16 @@ scrollbar slider:hover {
     color: #d7fff8;
     font-size: 10px;
     padding: 0 4px;
+}
+
+.designer-guide-label-margin {
+    border-color: #4d9de0;
+    color: #d6ecff;
+}
+
+.designer-guide-label-nearest {
+    border-color: #e5a50a;
+    color: #fff2cc;
 }
 
 .designer-guide-horizontal {

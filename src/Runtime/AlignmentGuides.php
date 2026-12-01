@@ -31,6 +31,10 @@ final class AlignmentGuides
      *     margins: array{vertical: list<int>, horizontal: list<int>},
      *     centers: array{vertical: null|int, horizontal: null|int},
      *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>,
+     *     distances: list<array{
+     *         axis: 'x'|'y', start: int, end: int, gap: int, cross: int,
+     *         kind: 'margin'|'nearest'
+     *     }>,
      *     aligned: bool
      * }
      */
@@ -164,6 +168,7 @@ final class AlignmentGuides
         $vertical = array_values(array_unique($vertical));
         $horizontal = array_values(array_unique($horizontal));
         $spacing = self::uniqueSpacing($spacing);
+        $distances = self::distanceSegments($x, $y, $moving, $others, $bounds, $margin);
 
         return [
             'x' => $x,
@@ -173,6 +178,7 @@ final class AlignmentGuides
             'margins' => $margins,
             'centers' => $centers,
             'spacing' => $spacing,
+            'distances' => $distances,
             'aligned' => $bestX !== null || $bestY !== null,
         ];
     }
@@ -317,6 +323,162 @@ final class AlignmentGuides
         }
 
         return $candidates;
+    }
+
+    /**
+     * Cotes des bords du canevas et du voisin le plus proche.
+     *
+     * @param array{x: int, y: int, width: int, height: int} $moving
+     * @param list<array{x: int, y: int, width: int, height: int}> $others
+     * @param null|array{width: int, height: int} $bounds
+     * @return list<array{
+     *     axis: 'x'|'y', start: int, end: int, gap: int, cross: int,
+     *     kind: 'margin'|'nearest'
+     * }>
+     */
+    private static function distanceSegments(
+        int $x,
+        int $y,
+        array $moving,
+        array $others,
+        ?array $bounds,
+        int $margin,
+    ): array {
+        $width = $moving['width'];
+        $height = $moving['height'];
+        $centerX = $x + intdiv($width, 2);
+        $centerY = $y + intdiv($height, 2);
+        $segments = [];
+
+        if ($bounds !== null && $margin > 0) {
+            if ($x > 0) {
+                $segments[] = [
+                    'axis' => 'x',
+                    'start' => 0,
+                    'end' => $x,
+                    'gap' => $x,
+                    'cross' => $centerY,
+                    'kind' => 'margin',
+                ];
+            }
+
+            $right = max(0, $bounds['width'] - ($x + $width));
+            if ($right > 0) {
+                $segments[] = [
+                    'axis' => 'x',
+                    'start' => $x + $width,
+                    'end' => $bounds['width'],
+                    'gap' => $right,
+                    'cross' => $centerY,
+                    'kind' => 'margin',
+                ];
+            }
+
+            if ($y > 0) {
+                $segments[] = [
+                    'axis' => 'y',
+                    'start' => 0,
+                    'end' => $y,
+                    'gap' => $y,
+                    'cross' => $centerX,
+                    'kind' => 'margin',
+                ];
+            }
+
+            $bottom = max(0, $bounds['height'] - ($y + $height));
+            if ($bottom > 0) {
+                $segments[] = [
+                    'axis' => 'y',
+                    'start' => $y + $height,
+                    'end' => $bounds['height'],
+                    'gap' => $bottom,
+                    'cross' => $centerX,
+                    'kind' => 'margin',
+                ];
+            }
+        }
+
+        $nearest = null;
+        $nearestGap = PHP_INT_MAX;
+
+        foreach ($others as $other) {
+            $overlapY = min($y + $height, $other['y'] + $other['height']) > max($y, $other['y']);
+            $overlapX = min($x + $width, $other['x'] + $other['width']) > max($x, $other['x']);
+            $crossY = (int) round((
+                max($y, $other['y'])
+                + min($y + $height, $other['y'] + $other['height'])
+            ) / 2);
+            $crossX = (int) round((
+                max($x, $other['x'])
+                + min($x + $width, $other['x'] + $other['width'])
+            ) / 2);
+            $candidates = [];
+
+            if ($overlapY) {
+                $gap = $x - ($other['x'] + $other['width']);
+                if ($gap > 0) {
+                    $candidates[] = [
+                        'axis' => 'x',
+                        'start' => $other['x'] + $other['width'],
+                        'end' => $x,
+                        'gap' => $gap,
+                        'cross' => $crossY,
+                        'kind' => 'nearest',
+                    ];
+                }
+
+                $gap = $other['x'] - ($x + $width);
+                if ($gap > 0) {
+                    $candidates[] = [
+                        'axis' => 'x',
+                        'start' => $x + $width,
+                        'end' => $other['x'],
+                        'gap' => $gap,
+                        'cross' => $crossY,
+                        'kind' => 'nearest',
+                    ];
+                }
+            }
+
+            if ($overlapX) {
+                $gap = $y - ($other['y'] + $other['height']);
+                if ($gap > 0) {
+                    $candidates[] = [
+                        'axis' => 'y',
+                        'start' => $other['y'] + $other['height'],
+                        'end' => $y,
+                        'gap' => $gap,
+                        'cross' => $crossX,
+                        'kind' => 'nearest',
+                    ];
+                }
+
+                $gap = $other['y'] - ($y + $height);
+                if ($gap > 0) {
+                    $candidates[] = [
+                        'axis' => 'y',
+                        'start' => $y + $height,
+                        'end' => $other['y'],
+                        'gap' => $gap,
+                        'cross' => $crossX,
+                        'kind' => 'nearest',
+                    ];
+                }
+            }
+
+            foreach ($candidates as $candidate) {
+                if ($candidate['gap'] < $nearestGap) {
+                    $nearest = $candidate;
+                    $nearestGap = $candidate['gap'];
+                }
+            }
+        }
+
+        if ($nearest !== null) {
+            $segments[] = $nearest;
+        }
+
+        return $segments;
     }
 
     /**

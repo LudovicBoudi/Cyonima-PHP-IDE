@@ -546,6 +546,10 @@ final class DesignerWindow
      *     margins: array{vertical: list<int>, horizontal: list<int>},
      *     centers: array{vertical: null|int, horizontal: null|int},
      *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>,
+     *     distances: list<array{
+     *         axis: 'x'|'y', start: int, end: int, gap: int, cross: int,
+     *         kind: 'margin'|'nearest'
+     *     }>,
      *     aligned: bool
      * }
      */
@@ -561,6 +565,7 @@ final class DesignerWindow
                 'margins' => ['vertical' => [], 'horizontal' => []],
                 'centers' => ['vertical' => null, 'horizontal' => null],
                 'spacing' => [],
+                'distances' => [],
                 'aligned' => false,
             ];
         }
@@ -577,6 +582,7 @@ final class DesignerWindow
                 'margins' => ['vertical' => [], 'horizontal' => []],
                 'centers' => ['vertical' => null, 'horizontal' => null],
                 'spacing' => [],
+                'distances' => [],
                 'aligned' => false,
             ];
         }
@@ -618,6 +624,7 @@ final class DesignerWindow
             $result['margins']['horizontal'],
             $result['centers'],
             $result['spacing'],
+            $result['distances'],
             $showDistances,
         );
 
@@ -647,6 +654,10 @@ final class DesignerWindow
      * @param list<int> $marginHorizontal
      * @param array{vertical?: null|int, horizontal?: null|int} $centers
      * @param list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}> $spacing
+     * @param list<array{
+     *     axis: 'x'|'y', start: int, end: int, gap: int, cross: int,
+     *     kind: 'margin'|'nearest'
+     * }> $distances
      */
     private function showGuides(
         array $vertical,
@@ -655,6 +666,7 @@ final class DesignerWindow
         array $marginHorizontal = [],
         array $centers = [],
         array $spacing = [],
+        array $distances = [],
         bool $showDistances = true,
     ): void {
         $this->clearGuides();
@@ -676,7 +688,10 @@ final class DesignerWindow
             $this->addHorizontalGuide($y, $width, 'designer-guide-margin');
         }
 
+        $spacingKeys = [];
         foreach ($spacing as $segment) {
+            $spacingKeys[$segment['axis'] . ':' . $segment['start'] . ':' . $segment['end']] = true;
+
             if ($segment['axis'] === 'x') {
                 $this->addVerticalGuide($segment['start'], $height, 'designer-guide-spacing');
                 $this->addVerticalGuide($segment['end'], $height, 'designer-guide-spacing');
@@ -703,6 +718,26 @@ final class DesignerWindow
                         $height,
                     );
                 }
+            }
+        }
+
+        foreach ($distances as $segment) {
+            $key = $segment['axis'] . ':' . $segment['start'] . ':' . $segment['end'];
+            if (isset($spacingKeys[$key])) {
+                continue;
+            }
+
+            $this->addDistanceSegment($segment);
+            if ($showDistances) {
+                $middle = (int) round(($segment['start'] + $segment['end']) / 2);
+                $this->addDistanceLabel(
+                    $segment['axis'] === 'x' ? $middle : $segment['cross'],
+                    $segment['axis'] === 'x' ? $segment['cross'] : $middle,
+                    $segment['gap'],
+                    $width,
+                    $height,
+                    'designer-guide-label-' . $segment['kind'],
+                );
             }
         }
 
@@ -736,16 +771,40 @@ final class DesignerWindow
         $this->guideWidgets[] = $guide;
     }
 
+    /** @param array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int, kind: string} $segment */
+    private function addDistanceSegment(array $segment): void
+    {
+        $classes = 'designer-guide designer-guide-distance designer-guide-distance-' . $segment['kind'];
+        $length = max(1, $segment['gap']);
+
+        if ($segment['axis'] === 'x') {
+            $line = (new Box(Orientation::HORIZONTAL, 0))
+                ->cssClass($classes)
+                ->canTarget(false)
+                ->sizeRequest($length, 1);
+            $this->canvas->put($line, $segment['start'], $segment['cross']);
+        } else {
+            $line = (new Box(Orientation::VERTICAL, 0))
+                ->cssClass($classes)
+                ->canTarget(false)
+                ->sizeRequest(1, $length);
+            $this->canvas->put($line, $segment['cross'], $segment['start']);
+        }
+
+        $this->guideWidgets[] = $line;
+    }
+
     private function addDistanceLabel(
         int $x,
         int $y,
         int $gap,
         int $canvasWidth,
         int $canvasHeight,
+        string $extraClass = '',
     ): void {
         $label = new Label($gap . ' px');
         $label
-            ->cssClass('designer-guide-label')
+            ->cssClass(trim('designer-guide-label ' . $extraClass))
             ->canTarget(false)
             ->sizeRequest(self::DISTANCE_LABEL_WIDTH, self::DISTANCE_LABEL_HEIGHT);
         $label->xalign(0.5);

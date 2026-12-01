@@ -1196,6 +1196,16 @@ T::same(
     $guidesMargin['margins'],
     'guides : lignes de marge du canevas',
 );
+T::same(
+    [
+        ['axis' => 'x', 'start' => 0, 'end' => 16, 'gap' => 16, 'cross' => 31, 'kind' => 'margin'],
+        ['axis' => 'x', 'start' => 116, 'end' => 400, 'gap' => 284, 'cross' => 31, 'kind' => 'margin'],
+        ['axis' => 'y', 'start' => 0, 'end' => 16, 'gap' => 16, 'cross' => 66, 'kind' => 'margin'],
+        ['axis' => 'y', 'start' => 46, 'end' => 300, 'gap' => 254, 'cross' => 66, 'kind' => 'margin'],
+    ],
+    $guidesMargin['distances'],
+    'guides : cotes des quatre marges',
+);
 
 $guidesMarginRight = AlignmentGuides::align(
     ['x' => 282, 'y' => 253, 'width' => 100, 'height' => 30],
@@ -1259,6 +1269,11 @@ T::same(
     [['axis' => 'x', 'start' => 240, 'end' => 280, 'gap' => 40, 'cross' => 35]],
     $guidesSpacing['spacing'],
     'guides : segment d’espacement horizontal',
+);
+T::same(
+    [['axis' => 'x', 'start' => 240, 'end' => 280, 'gap' => 40, 'cross' => 35, 'kind' => 'nearest']],
+    $guidesSpacing['distances'],
+    'guides : cote du voisin le plus proche',
 );
 
 $guidesBetween = AlignmentGuides::align(
@@ -1369,8 +1384,12 @@ T::ok($spacingDesigner->selectControl('w3'), 'concepteur cotes : contrôle séle
 T::same(0, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : aucune cote au repos');
 $spacingPreview = $spacingDesigner->previewAlignment('w3', 277, 100);
 T::same(280, $spacingPreview['x'], 'concepteur cotes : espacement aimanté');
-T::same(1, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : cote affichée pendant le glissement');
-T::same(['40 px'], $spacingDesigner->distanceLabels(), 'concepteur cotes : distance en pixels');
+T::same(5, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : cotes affichées pendant le glissement');
+T::same(
+    ['40 px', '280 px', '380 px', '100 px', '350 px'],
+    $spacingDesigner->distanceLabels(),
+    'concepteur cotes : distances en pixels',
+);
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';

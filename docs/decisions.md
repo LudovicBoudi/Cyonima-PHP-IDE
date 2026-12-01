@@ -1306,9 +1306,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   non interactive « N px », bornée au canevas et stylée avec la couleur des
   espacements. `previewAlignment()` expose `showDistances` (vrai par défaut)
   tandis que `refreshSelectionGuides()` le désactive : les lignes restent visibles
-  au repos, mais les cotes n’apparaissent que pendant le glissement. Limitation :
-  seuls les segments d’espacement égal sont cotés, pas les marges ni les
-  distances quelconques entre deux contrôles.
+  au repos, mais les cotes n’apparaissent que pendant le glissement.
+
+127. **Concepteur — cotes de marges et du voisin le plus proche** : en plus des
+  espacements égaux, `AlignmentGuides` retourne `distances` avec les quatre
+  écarts du contrôle aux bords du canevas (si la marge est active) et l’écart
+  minimal au voisin qui chevauche le contrôle sur l’axe transversal. Chaque
+  segment porte son axe, ses bornes, sa valeur et une coordonnée `cross`.
+  `DesignerWindow` dessine le segment à sa longueur réelle, ajoute une étiquette
+  colorée selon le type (`margin` en bleu, `nearest` en orange) et ignore un
+  segment déjà couvert par un espacement égal pour éviter les doublons.
+  Limitation : le voisin le plus proche est choisi parmi les contrôles qui se
+  chevauchent sur l’autre axe, pas en distance euclidienne.
 
 ## Références de version (machine de développement)
 
