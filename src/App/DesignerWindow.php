@@ -6,10 +6,12 @@ namespace Cyonima\App;
 
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\FormCompiler;
+use Cyonima\Gtk\Raw\CssProvider as RawCssProvider;
 use Cyonima\Gtk\Raw\EventControllerKey as RawEventControllerKey;
 use Cyonima\Gtk\Raw\GestureClick as RawGestureClick;
 use Cyonima\Gtk\Raw\GestureDrag as RawGestureDrag;
 use Cyonima\Gtk\Raw\Orientation;
+use Cyonima\Gtk\Raw\StyleContext;
 use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\AlignmentGuides;
 use Cyonima\Runtime\DesignerSettings;
@@ -69,8 +71,12 @@ final class DesignerWindow
     private Button $newFormButton;
     private Label $canvasSizeLabel;
     private Button $gridButton;
+    private Button $gridApplyButton;
+    private Entry $gridSizeEntry;
     private Button $guideButton;
     private bool $showGuides = true;
+    private int $gridSize = 8;
+    private ?RawCssProvider $gridProvider = null;
 
     /** @var list<Box> */
     private array $guideWidgets = [];
@@ -136,6 +142,7 @@ final class DesignerWindow
         $this->settings = $settings ?? DesignerSettings::default();
         $this->snapToGrid = $this->settings->snapToGrid();
         $this->showGuides = $this->settings->guides();
+        $this->gridSize = $this->settings->gridSize();
 
         $forms = FormDocument::listForms($this->root);
         $initialName = 'main-form';
@@ -169,6 +176,7 @@ final class DesignerWindow
     public function present(): void
     {
         $this->window->present();
+        $this->applyGridCss();
     }
 
     public function close(): void
@@ -348,13 +356,17 @@ final class DesignerWindow
         $this->snapToGrid = $enabled;
         $this->gridButton
             ->removeCssClass('selected')
-            ->label($enabled ? 'Grille 8 px : activée' : 'Grille 8 px : désactivée');
+            ->label('Grille ' . $this->gridSize . ' px : ' . ($enabled ? 'activée' : 'désactivée'));
 
         if ($enabled) {
             $this->gridButton->cssClass('selected');
+            $this->canvas->cssClass('grid-visible');
+        } else {
+            $this->canvas->removeCssClass('grid-visible');
         }
 
         $this->settings->setSnapToGrid($enabled);
+        $this->applyGridCss();
 
         return $this;
     }
@@ -367,6 +379,54 @@ final class DesignerWindow
     public function toggleSnapToGrid(): static
     {
         return $this->setSnapToGrid(!$this->snapToGrid);
+    }
+
+    public function gridSize(): int
+    {
+        return $this->gridSize;
+    }
+
+    public function setGridSize(int $size): bool
+    {
+        $size = max(4, min(32, $size));
+        $this->gridSize = $size;
+        $this->gridSizeEntry->setText((string) $size);
+        $this->gridButton->label('Grille ' . $size . ' px : ' . ($this->snapToGrid ? 'activée' : 'désactivée'));
+        $this->settings->setGridSize($size);
+        $this->applyGridCss();
+        $this->showMessage('Pas de la grille : ' . $size . ' px.', true);
+
+        return true;
+    }
+
+    public function applyGridSize(): bool
+    {
+        return $this->setGridSize((int) $this->gridSizeEntry->text());
+    }
+
+    public static function gridCss(int $step): string
+    {
+        $step = max(4, min(32, $step));
+        $line = 'rgba(255, 255, 255, 0.07)';
+        $horizontal = "repeating-linear-gradient(to right, {$line} 0px, {$line} 1px, transparent 1px, transparent {$step}px)";
+        $vertical = "repeating-linear-gradient(to bottom, {$line} 0px, {$line} 1px, transparent 1px, transparent {$step}px)";
+
+        return '.designer-canvas.grid-visible {'
+            . "background-image: {$horizontal}, {$vertical};"
+            . '}';
+    }
+
+    private function applyGridCss(): void
+    {
+        if ($this->gridProvider === null) {
+            $this->gridProvider = RawCssProvider::new();
+            $display = $this->window->raw()->getDisplay();
+            if ($display !== null) {
+                StyleContext::addProviderForDisplay($display, $this->gridProvider->handle(), 700);
+            }
+        }
+
+        $this->gridProvider->loadFromString(self::gridCss($this->gridSize));
     }
 
     public function setGuidesEnabled(bool $enabled): static
@@ -496,6 +556,7 @@ final class DesignerWindow
         $this->refreshFormList();
         $this->setSnapToGrid($this->snapToGrid);
         $this->setGuidesEnabled($this->showGuides);
+        $this->applyGridCss();
         $this->syncHistoryButtons();
     }
 
@@ -683,8 +744,8 @@ final class DesignerWindow
     private function snapPoint(int $x, int $y): array
     {
         if ($this->snapToGrid) {
-            $x = FormDocument::snap($x);
-            $y = FormDocument::snap($y);
+            $x = FormDocument::snap($x, $this->gridSize);
+            $y = FormDocument::snap($y, $this->gridSize);
         }
 
         return $this->clampPoint($x, $y);
@@ -753,9 +814,15 @@ final class DesignerWindow
             ->onClicked(fn () => $this->undo());
         $this->redoButton = (new IconButton('edit-redo-symbolic', 'Rétablir (Ctrl+Maj+Z)'))
             ->onClicked(fn () => $this->redo());
-        $this->gridButton = (new Button('Grille 8 px : activée'))
+        $this->gridButton = (new Button('Grille ' . $this->gridSize . ' px : activée'))
             ->cssClass('designer-grid-toggle selected')
             ->onClicked(fn () => $this->toggleSnapToGrid());
+        $this->gridSizeEntry = (new Entry((string) $this->gridSize))
+            ->cssClass('designer-entry');
+        $this->gridSizeEntry->raw()->setSizeRequest(42, -1);
+        $this->gridApplyButton = (new Button('Pas'))
+            ->cssClass('designer-grid-toggle')
+            ->onClicked(fn () => $this->applyGridSize());
         $this->guideButton = (new Button('Guides : activés'))
             ->cssClass('designer-grid-toggle selected')
             ->onClicked(fn () => $this->toggleGuides());
@@ -768,6 +835,8 @@ final class DesignerWindow
                 $this->undoButton,
                 $this->redoButton,
                 $this->gridButton,
+                $this->gridSizeEntry,
+                $this->gridApplyButton,
                 $this->guideButton,
             );
 

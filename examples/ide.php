@@ -1801,6 +1801,7 @@ if ($auto) {
             $designer->redo();
             $designer->previewAlignment((string) $control['id'], 36, 36);
             $designer->setSnapToGrid(false);
+            $designer->setGridSize(10);
             $designer->setSnapToGrid(true);
         }
         $designer->setCanvasSize(760, 500);

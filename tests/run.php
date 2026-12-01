@@ -1091,6 +1091,13 @@ $settings = new DesignerSettings($settingsFile);
 T::ok($settings->snapToGrid(), 'préférences concepteur : grille active par défaut');
 T::ok($settings->guides(), 'préférences concepteur : guides actifs par défaut');
 T::same(['width' => 1240, 'height' => 800], $settings->windowSize(), 'préférences concepteur : taille par défaut');
+T::same(8, $settings->gridSize(), 'préférences concepteur : pas par défaut');
+$settings->setGridSize(12);
+T::same(12, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas persisté');
+$settings->setGridSize(100);
+T::same(32, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas borné haut');
+$settings->setGridSize(1);
+T::same(4, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas borné bas');
 $settings->setSnapToGrid(false);
 $settings->setGuides(false);
 $settings->setWindowSize(1000, 700);
@@ -1188,11 +1195,24 @@ file_put_contents($prefsFile, json_encode([
     'guides' => false,
     'windowWidth' => 900,
     'windowHeight' => 640,
+    'gridSize' => 10,
 ]));
 $prefs = new DesignerSettings($prefsFile);
 $designerPrefs = new Cyonima\App\DesignerWindow($adwApp, $formRoot, null, null, $prefs);
 T::ok(!$designerPrefs->snapToGrid(), 'concepteur préférences : grille désactivée au chargement');
 T::ok(!$designerPrefs->guidesEnabled(), 'concepteur préférences : guides désactivés au chargement');
+T::same(10, $designerPrefs->gridSize(), 'concepteur préférences : pas chargé');
+$gridCss = Cyonima\App\DesignerWindow::gridCss(10);
+T::ok(str_contains($gridCss, '10px'), 'concepteur grille : CSS du pas');
+T::ok(str_contains($gridCss, 'transparent 1px, transparent 10px'), 'concepteur grille : arrêts de couleur GTK');
+T::ok(!str_contains($gridCss, '0px 1px'), 'concepteur grille : pas de double position GTK');
+$designerPrefs->setSnapToGrid(true);
+$gridControl = $designerPrefs->addControl('label', 0, 0);
+$previewGrid = $designerPrefs->previewAlignment((string) $gridControl['id'], 14, 23);
+T::same(10, $previewGrid['x'], 'concepteur grille : aimantation avec le pas chargé');
+T::same(20, $previewGrid['y'], 'concepteur grille : aimantation verticale avec le pas');
+$designerPrefs->setGridSize(16);
+T::same(16, (new DesignerSettings($prefsFile))->gridSize(), 'concepteur préférences : pas persisté');
 $designerPrefs->setSnapToGrid(true);
 T::ok((new DesignerSettings($prefsFile))->snapToGrid(), 'concepteur préférences : bascule persistée');
 $designerPrefs->close();

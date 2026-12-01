@@ -30,6 +30,8 @@ final class DesignerSettings
 
     private int $windowHeight = 800;
 
+    private int $gridSize = 8;
+
     public function file(): ?string
     {
         return $this->file;
@@ -63,6 +65,17 @@ final class DesignerSettings
         $this->save();
     }
 
+    public function gridSize(): int
+    {
+        return $this->gridSize;
+    }
+
+    public function setGridSize(int $size): void
+    {
+        $this->gridSize = max(4, min(32, $size));
+        $this->save();
+    }
+
     public function setWindowSize(int $width, int $height): void
     {
         $this->windowWidth = max(800, min(3840, $width));
@@ -78,6 +91,7 @@ final class DesignerSettings
             'guides' => $this->guides,
             'windowWidth' => $this->windowWidth,
             'windowHeight' => $this->windowHeight,
+            'gridSize' => $this->gridSize,
         ];
     }
 
@@ -103,6 +117,9 @@ final class DesignerSettings
         }
         if (is_int($data['windowHeight'] ?? null)) {
             $this->windowHeight = max(600, min(2160, $data['windowHeight']));
+        }
+        if (is_int($data['gridSize'] ?? null)) {
+            $this->gridSize = max(4, min(32, $data['gridSize']));
         }
     }
 
