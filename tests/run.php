@@ -1113,6 +1113,13 @@ T::ok($settings->guides(), 'préférences concepteur : guides actifs par défaut
 T::same(['width' => 1240, 'height' => 800], $settings->windowSize(), 'préférences concepteur : taille par défaut');
 T::same(8, $settings->gridSize(), 'préférences concepteur : pas par défaut');
 T::same(16, $settings->margin(), 'préférences concepteur : marge par défaut');
+T::same(6, $settings->snapThreshold(), 'préférences concepteur : seuil par défaut');
+$settings->setSnapThreshold(12);
+T::same(12, (new DesignerSettings($settingsFile))->snapThreshold(), 'préférences concepteur : seuil persisté');
+$settings->setSnapThreshold(100);
+T::same(24, (new DesignerSettings($settingsFile))->snapThreshold(), 'préférences concepteur : seuil borné haut');
+$settings->setSnapThreshold(-3);
+T::same(0, (new DesignerSettings($settingsFile))->snapThreshold(), 'préférences concepteur : seuil borné bas');
 T::same(
     [
         'margins' => true,
@@ -1167,6 +1174,7 @@ T::ok($resetSettings->snapToGrid(), 'préférences concepteur : réinitialisatio
 T::ok($resetSettings->guides(), 'préférences concepteur : réinitialisation guides');
 T::same(8, $resetSettings->gridSize(), 'préférences concepteur : réinitialisation pas');
 T::same(16, $resetSettings->margin(), 'préférences concepteur : réinitialisation marge');
+T::same(6, $resetSettings->snapThreshold(), 'préférences concepteur : réinitialisation seuil');
 T::same(['width' => 1240, 'height' => 800], $resetSettings->windowSize(), 'préférences concepteur : réinitialisation taille');
 T::same(DesignerSettings::defaults(), $resetSettings->toArray(), 'préférences concepteur : réinitialisation complète');
 @unlink($settingsFile);
@@ -1498,6 +1506,16 @@ $spacingDesigner->setGuideFilters(false, true, false, false, false);
 $spacingDesigner->previewAlignment('w3', 277, 100);
 T::same(['40 px'], $spacingDesigner->distanceLabels(), 'concepteur cotes : voisin seul');
 $spacingDesigner->setGuideFilters(true, true, true, true, true);
+$spacingDesigner->setSnapThreshold(6);
+$thresholdLow = $spacingDesigner->previewAlignment('w3', 24, 100, true, false);
+T::same(24, $thresholdLow['x'], 'concepteur seuil : distance hors tolérance');
+$spacingDesigner->setSnapThreshold(12);
+$thresholdHigh = $spacingDesigner->previewAlignment('w3', 24, 100, true, false);
+T::same(16, $thresholdHigh['x'], 'concepteur seuil : distance dans la tolérance');
+T::same(12, $spacingDesigner->snapThreshold(), 'concepteur seuil : valeur courante');
+$spacingDesigner->setSnapThreshold(100);
+T::same(24, $spacingDesigner->snapThreshold(), 'concepteur seuil : valeur bornée');
+$spacingDesigner->setSnapThreshold(6);
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';

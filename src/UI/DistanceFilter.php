@@ -11,8 +11,8 @@ use Cyonima\Gtk\Raw\Popover as RawPopover;
  * Popover compact pour filtrer les repères et cotes de distance du concepteur.
  *
  * Cinq catégories indépendantes : marges, centre, alignements, espacements
- * égaux et voisin le plus proche. Le bouton affiche le nombre de catégories
- * actives.
+ * égaux et voisin le plus proche, plus le seuil d'aimantation. Le bouton
+ * affiche le nombre de catégories actives.
  */
 final class DistanceFilter
 {
@@ -35,8 +35,15 @@ final class DistanceFilter
 
     private bool $alignments;
 
+    private int $threshold;
+
+    private Entry $thresholdEntry;
+
     /** @var null|\Closure(bool, bool, bool, bool, bool): void */
     private ?\Closure $onChange = null;
+
+    /** @var null|\Closure(int): void */
+    private ?\Closure $onThresholdChange = null;
 
     public function __construct(
         bool $margins = true,
@@ -44,12 +51,14 @@ final class DistanceFilter
         bool $spacing = true,
         bool $centers = true,
         bool $alignments = true,
+        int $threshold = 6,
     ) {
         $this->margins = $margins;
         $this->nearest = $nearest;
         $this->spacing = $spacing;
         $this->centers = $centers;
         $this->alignments = $alignments;
+        $this->threshold = $threshold;
 
         $this->trigger = (new Button())
             ->cssClass('designer-grid-toggle')
@@ -76,6 +85,26 @@ final class DistanceFilter
             $this->options[$key] = $button;
         }
 
+        $this->content->append(
+            (new Label('SEUIL D’AIMANTATION'))->cssClass('distance-filter-title')->xalign(0.0),
+        );
+
+        $this->thresholdEntry = (new Entry('', (string) $this->threshold))
+            ->cssClass('designer-entry')
+            ->onActivate(fn () => $this->applyThreshold());
+        $this->thresholdEntry->raw()->setSizeRequest(52, -1);
+
+        $this->content->append(
+            (new Box(Orientation::HORIZONTAL, 6))->append(
+                (new Label('Seuil (px)'))->cssClass('designer-hint')->expand(true, false),
+                $this->thresholdEntry,
+                (new Button('Appliquer'))
+                    ->cssClass('designer-grid-toggle')
+                    ->onClicked(fn () => $this->applyThreshold()),
+            ),
+        );
+
+        $this->content->raw()->setSizeRequest(240, -1);
         $this->popover->setChild($this->content->raw());
         $this->refresh();
     }
@@ -88,6 +117,21 @@ final class DistanceFilter
     public function onChange(callable $callback): static
     {
         $this->onChange = $callback(...);
+
+        return $this;
+    }
+
+    public function onThresholdChange(callable $callback): static
+    {
+        $this->onThresholdChange = $callback(...);
+
+        return $this;
+    }
+
+    public function setThreshold(int $threshold): static
+    {
+        $this->threshold = $threshold;
+        $this->thresholdEntry->setText((string) $threshold);
 
         return $this;
     }
@@ -140,6 +184,18 @@ final class DistanceFilter
         if ($this->parented) {
             $this->popover->unparent();
         }
+    }
+
+    private function applyThreshold(): void
+    {
+        $value = (int) $this->thresholdEntry->text();
+
+        if ($this->onThresholdChange !== null) {
+            ($this->onThresholdChange)($value);
+            return;
+        }
+
+        $this->setThreshold($value);
     }
 
     private function toggle(string $key): void

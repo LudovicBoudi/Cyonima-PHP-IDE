@@ -86,6 +86,7 @@ final class DesignerWindow
     private bool $showGuides = true;
     private int $gridSize = 8;
     private int $margin = 16;
+    private int $snapThreshold = AlignmentGuides::THRESHOLD;
     private bool $showGuideMargins = true;
     private bool $showGuideNearest = true;
     private bool $showGuideSpacing = true;
@@ -162,6 +163,7 @@ final class DesignerWindow
         $this->showGuides = $this->settings->guides();
         $this->gridSize = $this->settings->gridSize();
         $this->margin = $this->settings->margin();
+        $this->snapThreshold = $this->settings->snapThreshold();
         $guideFilters = $this->settings->guideFilters();
         $this->showGuideMargins = $guideFilters['margins'];
         $this->showGuideNearest = $guideFilters['nearest'];
@@ -174,6 +176,10 @@ final class DesignerWindow
             $this->showGuideSpacing,
             $this->showGuideCenters,
             $this->showGuideAlignments,
+            $this->snapThreshold,
+        );
+        $this->distanceFilter->onThresholdChange(
+            fn (int $threshold): static => $this->setSnapThreshold($threshold),
         );
         $this->distanceFilter->onChange(
             fn (bool $margins, bool $nearest, bool $spacing, bool $centers, bool $alignments): static => $this->setGuideFilters(
@@ -478,6 +484,25 @@ final class DesignerWindow
         return $this->setMargin((int) $this->marginEntry->text());
     }
 
+    public function snapThreshold(): int
+    {
+        return $this->snapThreshold;
+    }
+
+    public function setSnapThreshold(int $threshold): static
+    {
+        $threshold = max(
+            DesignerSettings::THRESHOLD_MIN,
+            min(DesignerSettings::THRESHOLD_MAX, $threshold),
+        );
+        $this->snapThreshold = $threshold;
+        $this->distanceFilter->setThreshold($threshold);
+        $this->settings->setSnapThreshold($threshold);
+        $this->refreshSelectionGuides();
+
+        return $this;
+    }
+
     /**
      * @return array{
      *     margins: bool, nearest: bool, spacing: bool, centers: bool, alignments: bool
@@ -522,6 +547,7 @@ final class DesignerWindow
         $this->setGuidesEnabled($defaults['guides']);
         $this->setGridSize($defaults['gridSize']);
         $this->setMargin($defaults['margin']);
+        $this->setSnapThreshold($defaults['snapThreshold']);
         $this->setGuideFilters(
             $defaults['distanceMargins'],
             $defaults['distanceNearest'],
@@ -685,7 +711,7 @@ final class DesignerWindow
                 'height' => $item['height'],
             ],
             $others,
-            AlignmentGuides::THRESHOLD,
+            $this->snapThreshold,
             [
                 'width' => $this->form->width(),
                 'height' => $this->form->height(),

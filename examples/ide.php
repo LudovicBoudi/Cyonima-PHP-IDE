@@ -1805,6 +1805,7 @@ if ($auto) {
             $designer->setSnapToGrid(false);
             $designer->setGridSize(10);
             $designer->setMargin(24);
+            $designer->setSnapThreshold(12);
             $designer->setGuideFilters(false, true, false, false, true);
             $designer->setGuideFilters(true, true, true, true, true);
             $designer->setSnapToGrid(true);

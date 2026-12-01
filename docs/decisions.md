@@ -1218,8 +1218,8 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
   `designer-settings.json` dans le profil `Config::dir()` (grille, guides, pas
-  du canevas, marge, filtre des repères, taille de la fenêtre). Les valeurs sont
-  bornées et un JSON
+  du canevas, marge, seuil d’aimantation, filtre des repères, taille de la
+  fenêtre). Les valeurs sont bornées et un JSON
   invalide retombe sur les valeurs par défaut. `DesignerWindow` applique les
   réglages à l’ouverture, les met à jour dès la bascule des boutons et
   enregistre la taille réelle de la fenêtre à la fermeture via
@@ -1352,6 +1352,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   `refreshSelectionGuides()` en bénéficie automatiquement. Limitation : la grille
   reste un repère global ; les quatre types listés sont filtrés, ainsi que leurs
   lignes et cotes.
+
+131. **Concepteur — seuil d’aimantation configurable** : `DesignerSettings`
+  stocke `snapThreshold` (6 px par défaut, borné entre 0 et 24 px) et le
+  persiste avec les autres préférences. Le popover **Repères** contient un
+  champ numérique et un bouton **Appliquer** ; Entrée valide aussi la valeur.
+  `DesignerWindow::setSnapThreshold()` borne la saisie, met à jour le réglage,
+  le champ du popover et les guides, puis `previewAlignment()` transmet le seuil
+  à `AlignmentGuides::align()`. Une valeur de 0 n’autorise que les alignements
+  exacts. La réinitialisation rétablit 6 px. Limitation : le seuil est global au
+  concepteur, pas propre à chaque formulaire.
 
 ## Références de version (machine de développement)
 

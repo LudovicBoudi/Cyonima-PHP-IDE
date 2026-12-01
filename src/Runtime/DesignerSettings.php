@@ -16,6 +16,10 @@ final class DesignerSettings
 
     public const MARGIN_MAX = 96;
 
+    public const THRESHOLD_MIN = 0;
+
+    public const THRESHOLD_MAX = 24;
+
     public function __construct(private readonly ?string $file = null)
     {
         $defaults = self::defaults();
@@ -25,6 +29,7 @@ final class DesignerSettings
         $this->windowHeight = $defaults['windowHeight'];
         $this->gridSize = $defaults['gridSize'];
         $this->margin = $defaults['margin'];
+        $this->snapThreshold = $defaults['snapThreshold'];
         $this->distanceMargins = $defaults['distanceMargins'];
         $this->distanceNearest = $defaults['distanceNearest'];
         $this->distanceSpacing = $defaults['distanceSpacing'];
@@ -46,6 +51,7 @@ final class DesignerSettings
      *     windowHeight: int,
      *     gridSize: int,
      *     margin: int,
+     *     snapThreshold: int,
      *     distanceMargins: bool,
      *     distanceNearest: bool,
      *     distanceSpacing: bool,
@@ -62,6 +68,7 @@ final class DesignerSettings
             'windowHeight' => 800,
             'gridSize' => 8,
             'margin' => 16,
+            'snapThreshold' => 6,
             'distanceMargins' => true,
             'distanceNearest' => true,
             'distanceSpacing' => true,
@@ -81,6 +88,8 @@ final class DesignerSettings
     private int $gridSize;
 
     private int $margin;
+
+    private int $snapThreshold;
 
     private bool $distanceMargins;
 
@@ -147,6 +156,17 @@ final class DesignerSettings
         $this->save();
     }
 
+    public function snapThreshold(): int
+    {
+        return $this->snapThreshold;
+    }
+
+    public function setSnapThreshold(int $threshold): void
+    {
+        $this->snapThreshold = max(self::THRESHOLD_MIN, min(self::THRESHOLD_MAX, $threshold));
+        $this->save();
+    }
+
     /**
      * @return array{
      *     margins: bool, nearest: bool, spacing: bool, centers: bool, alignments: bool
@@ -194,6 +214,7 @@ final class DesignerSettings
         $this->windowHeight = $defaults['windowHeight'];
         $this->gridSize = $defaults['gridSize'];
         $this->margin = $defaults['margin'];
+        $this->snapThreshold = $defaults['snapThreshold'];
         $this->distanceMargins = $defaults['distanceMargins'];
         $this->distanceNearest = $defaults['distanceNearest'];
         $this->distanceSpacing = $defaults['distanceSpacing'];
@@ -212,6 +233,7 @@ final class DesignerSettings
             'windowHeight' => $this->windowHeight,
             'gridSize' => $this->gridSize,
             'margin' => $this->margin,
+            'snapThreshold' => $this->snapThreshold,
             'distanceMargins' => $this->distanceMargins,
             'distanceNearest' => $this->distanceNearest,
             'distanceSpacing' => $this->distanceSpacing,
@@ -248,6 +270,12 @@ final class DesignerSettings
         }
         if (is_int($data['margin'] ?? null)) {
             $this->margin = max(self::MARGIN_MIN, min(self::MARGIN_MAX, $data['margin']));
+        }
+        if (is_int($data['snapThreshold'] ?? null)) {
+            $this->snapThreshold = max(
+                self::THRESHOLD_MIN,
+                min(self::THRESHOLD_MAX, $data['snapThreshold']),
+            );
         }
         if (is_bool($data['distanceMargins'] ?? null)) {
             $this->distanceMargins = $data['distanceMargins'];
