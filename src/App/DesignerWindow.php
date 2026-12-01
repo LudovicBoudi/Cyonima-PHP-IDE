@@ -154,7 +154,9 @@ final class DesignerWindow
         if (FormDocument::load($this->root, $initialName) === null && $forms !== []) {
             $initialName = $forms[0]['name'];
         }
-        $this->form = FormDocument::load($this->root, $initialName) ?? new FormDocument($initialName);
+        $this->form = FormDocument::load($this->root, $initialName, $this->margin)
+            ?? new FormDocument($initialName, 720, 480, $this->margin);
+        $this->margin = $this->form->margin();
         $this->history = new UndoStack($this->form->toArray());
         $projectName = ProjectFactory::projectName($this->root);
         $this->window = $app->window('Concepteur d\'interface', $projectName);
@@ -263,7 +265,8 @@ final class DesignerWindow
     private function restoreSnapshot(array $snapshot): void
     {
         $selected = $this->selectedId;
-        $this->form = FormDocument::fromArray($snapshot);
+        $this->form = FormDocument::fromArray($snapshot, $this->settings->margin());
+        $this->margin = $this->form->margin();
         $this->formNameEntry->setText($this->form->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -422,8 +425,10 @@ final class DesignerWindow
         );
         $this->margin = $margin;
         $this->marginEntry->setText((string) $margin);
+        $this->form->setMargin($margin);
         $this->settings->setMargin($margin);
-        $this->showMessage('Marge du canevas : ' . $margin . ' px.', true);
+        $this->showMessage('Marge du formulaire : ' . $margin . ' px.', true);
+        $this->commitState();
 
         return true;
     }
@@ -822,12 +827,13 @@ final class DesignerWindow
         }
 
         $this->persistCurrent();
-        $loaded = FormDocument::load($this->root, $name);
+        $loaded = FormDocument::load($this->root, $name, $this->settings->margin());
         if ($loaded === null) {
             return;
         }
 
         $this->form = $loaded;
+        $this->margin = $loaded->margin();
         $this->formNameEntry->setText($loaded->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -842,7 +848,8 @@ final class DesignerWindow
         $this->persistCurrent();
 
         $name = FormDocument::uniqueFormName($this->root, 'form');
-        $this->form = new FormDocument($name);
+        $this->form = new FormDocument($name, 720, 480, $this->settings->margin());
+        $this->margin = $this->form->margin();
         $this->formNameEntry->setText($name);
         $this->resetCanvas();
         $this->syncFormFields();
@@ -875,6 +882,7 @@ final class DesignerWindow
     {
         $this->formWidthEntry->setText((string) $this->form->width());
         $this->formHeightEntry->setText((string) $this->form->height());
+        $this->marginEntry->setText((string) $this->margin);
         $this->canvas->size($this->form->width(), $this->form->height());
         $this->canvasSizeLabel->text($this->form->width() . ' × ' . $this->form->height());
     }

@@ -1266,8 +1266,19 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’aimantation ; `previewAlignment()` transmet la marge à `AlignmentGuides`.
   Une valeur de 0 désactive les lignes et l’aimantation sur les marges tout en
   conservant les guides d’alignement et d’espacement. La réinitialisation des
-  préférences rétablit 16 px. Limitation : la marge est globale au formulaire,
-  elle n’est pas encore enregistrée séparément dans chaque `.form.json`.
+  préférences rétablit 16 px. La valeur de `DesignerSettings` sert de repli aux
+  anciens formulaires et de valeur initiale aux nouveaux.
+
+123. **Concepteur — marge propre à chaque formulaire** : `FormDocument` porte
+  une propriété `margin` bornée entre 0 et 96 px, sérialisée dans
+  `.cyonima/forms/*.form.json` avec la largeur et la hauteur. `fromArray()` et
+  `load()` acceptent une marge de repli pour les fichiers antérieurs qui n’en
+  contiennent pas. `DesignerWindow` applique la marge du formulaire chargé,
+  l’actualise lors d’un changement de formulaire ou d’une annulation, et
+  `newForm()` reprend la marge globale des préférences. `setMargin()` met à jour
+  le formulaire, les préférences, le champ et l’historique ; la valeur est donc
+  annulable et rétablie. Limitation : la marge reste une propriété du concepteur,
+  elle n’est pas utilisée par le runtime des applications générées.
 
 ## Références de version (machine de développement)
 

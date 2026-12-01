@@ -1031,6 +1031,11 @@ $labelItem = $form->add('label', 20, 30, 'Bonjour');
 $buttonItem = $form->add('button', 20, 90, 'Valider');
 T::same('Bonjour', $labelItem['text'], 'formulaire : texte initial');
 T::same(2, count($form->widgets()), 'formulaire : deux contrôles');
+T::same(16, $form->margin(), 'formulaire : marge par défaut');
+T::same(24, $form->setMargin(24), 'formulaire : marge modifiée');
+T::same(96, $form->setMargin(200), 'formulaire : marge bornée haut');
+T::same(0, $form->setMargin(-4), 'formulaire : marge bornée bas');
+$form->setMargin(24);
 
 T::same(32, FormDocument::snap(30), 'concepteur : aimantation grillée');
 T::same(24, FormDocument::snap(25), 'concepteur : aimantation arrondie');
@@ -1065,7 +1070,22 @@ T::same('Titre', $updated['text'] ?? null, 'formulaire : texte modifié');
 
 $roundTrip = FormDocument::fromArray($form->toArray());
 T::same(2, count($roundTrip->widgets()), 'formulaire : sérialisation aller-retour');
+T::same(24, $roundTrip->margin(), 'formulaire : marge sérialisée');
 T::same('MainForm', $form->className(), 'formulaire : nom de classe');
+
+$legacyForm = FormDocument::fromArray([
+    'name' => 'Legacy Form',
+    'width' => 400,
+    'height' => 300,
+    'widgets' => [],
+], 32);
+T::same(32, $legacyForm->margin(), 'formulaire : marge héritée pour un ancien fichier');
+$explicitForm = FormDocument::fromArray([
+    'name' => 'Explicit Form',
+    'margin' => 40,
+    'widgets' => [],
+], 32);
+T::same(40, $explicitForm->margin(), 'formulaire : marge explicite prioritaire');
 
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');
@@ -1340,6 +1360,10 @@ $designerPrefs->setSnapToGrid(false);
 $marginPreviewPrefs = $designerPrefs->previewAlignment((string) $gridControl['id'], 26, 22);
 T::same(24, $marginPreviewPrefs['x'], 'concepteur préférences : marge appliquée horizontalement');
 T::same(24, $marginPreviewPrefs['y'], 'concepteur préférences : marge appliquée verticalement');
+T::ok($designerPrefs->undo(), 'concepteur préférences : marge annulable');
+T::same(16, $designerPrefs->margin(), 'concepteur préférences : marge annulée');
+T::ok($designerPrefs->redo(), 'concepteur préférences : marge rétablissable');
+T::same(24, $designerPrefs->margin(), 'concepteur préférences : marge rétablie');
 $designerPrefs->setSnapToGrid(true);
 T::ok((new DesignerSettings($prefsFile))->snapToGrid(), 'concepteur préférences : bascule persistée');
 $designerPrefs->resetPreferences();
@@ -1376,10 +1400,14 @@ T::same('assets/icon.svg', $iconRoundTrip->widgets()[0]['icon'] ?? null, 'formul
 
 $namedRoot = $formRoot . '/named';
 mkdir($namedRoot, 0775, true);
+$namedForm->setMargin(32);
 $namedSave = $namedForm->save($namedRoot);
 T::ok($namedSave['ok'], 'formulaire nommé : sauvegarde');
 T::ok(is_file((string) $namedSave['basePath']), 'formulaire nommé : classe de base générée');
 T::ok(is_file((string) $namedSave['phpPath']), 'formulaire nommé : sous-classe générée');
+$namedData = json_decode((string) file_get_contents((string) $namedSave['jsonPath']), true);
+T::same(32, $namedData['margin'] ?? null, 'formulaire nommé : marge dans le JSON');
+T::same(32, FormDocument::load($namedRoot, 'Named Form')?->margin(), 'formulaire nommé : marge rechargée');
 
 file_put_contents((string) $namedSave['phpPath'], (string) file_get_contents((string) $namedSave['phpPath']) . "\n// personnalisation\n");
 $namedForm->save($namedRoot);
