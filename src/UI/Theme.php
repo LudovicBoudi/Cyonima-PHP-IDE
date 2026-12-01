@@ -1145,6 +1145,15 @@ scrollbar slider:hover {
     opacity: 0.8;
 }
 
+.designer-guide-label {
+    background-color: #1e1e1e;
+    border: 1px solid #4ec9b0;
+    border-radius: 3px;
+    color: #d7fff8;
+    font-size: 10px;
+    padding: 0 4px;
+}
+
 .designer-guide-horizontal {
     min-height: 1px;
 }

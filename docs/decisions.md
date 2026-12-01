@@ -1299,6 +1299,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   la désactivation des guides les retire. Limitation : les repères sont liés à
   un seul contrôle sélectionné et peuvent être nombreux sur un canevas chargé.
 
+126. **Concepteur — cotes de distance** : les segments d’espacement retournés
+  par `AlignmentGuides` portent une coordonnée `cross`, centre du chevauchement
+  des deux contrôles sur l’axe transversal. Pendant un glissement,
+  `DesignerWindow` ajoute au milieu de chaque segment une étiquette
+  non interactive « N px », bornée au canevas et stylée avec la couleur des
+  espacements. `previewAlignment()` expose `showDistances` (vrai par défaut)
+  tandis que `refreshSelectionGuides()` le désactive : les lignes restent visibles
+  au repos, mais les cotes n’apparaissent que pendant le glissement. Limitation :
+  seuls les segments d’espacement égal sont cotés, pas les marges ni les
+  distances quelconques entre deux contrôles.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

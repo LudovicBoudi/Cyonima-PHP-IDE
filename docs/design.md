@@ -341,9 +341,11 @@ bords et centres des autres contrôles (seuil 6 px) : des lignes orange indiquen
 l’alignement retenu et des lignes violettes marquent le centre du canevas, avec
 aimantation possible. Des lignes vertes matérialisent les espacements réguliers
 entre contrôles ; le contrôle peut s’aimanter avant, après ou entre deux voisins
-avec un écart identique. Les repères restent affichés pour le contrôle
-sélectionné après le glissement et suivent les déplacements clavier ou les
-changements de propriétés. La largeur et la hauteur
+avec un écart identique. Pendant le glissement, une étiquette indique la
+distance en pixels au milieu de chaque espacement retenu. Les repères restent
+affichés pour le contrôle sélectionné après le glissement et suivent les
+déplacements clavier ou les changements de propriétés ; les cotes, elles, ne
+sont visibles que pendant le glissement. La largeur et la hauteur
 du canevas sont éditables dans le panneau de propriétés (**Appliquer la
 taille**) : les contrôles sont replacés dans les nouvelles limites. Les boutons
 d’en-tête et `Ctrl+Z` / `Ctrl+Maj+Z` (ou `Ctrl+Y`) annulent et rétablissent les

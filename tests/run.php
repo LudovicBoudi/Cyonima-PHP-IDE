@@ -1256,7 +1256,7 @@ $guidesSpacing = AlignmentGuides::align(
 );
 T::same(280, $guidesSpacing['x'], 'guides : espacement régulier à droite');
 T::same(
-    [['axis' => 'x', 'start' => 240, 'end' => 280, 'gap' => 40]],
+    [['axis' => 'x', 'start' => 240, 'end' => 280, 'gap' => 40, 'cross' => 35]],
     $guidesSpacing['spacing'],
     'guides : segment d’espacement horizontal',
 );
@@ -1271,8 +1271,8 @@ $guidesBetween = AlignmentGuides::align(
 T::same(140, $guidesBetween['x'], 'guides : espacement régulier entre deux contrôles');
 T::same(
     [
-        ['axis' => 'x', 'start' => 120, 'end' => 140, 'gap' => 20],
-        ['axis' => 'x', 'start' => 200, 'end' => 220, 'gap' => 20],
+        ['axis' => 'x', 'start' => 120, 'end' => 140, 'gap' => 20, 'cross' => 35],
+        ['axis' => 'x', 'start' => 200, 'end' => 220, 'gap' => 20, 'cross' => 35],
     ],
     $guidesBetween['spacing'],
     'guides : deux segments d’espacement égaux',
@@ -1287,7 +1287,7 @@ $guidesSpacingY = AlignmentGuides::align(
 );
 T::same(180, $guidesSpacingY['y'], 'guides : espacement régulier vertical');
 T::same(
-    [['axis' => 'y', 'start' => 140, 'end' => 180, 'gap' => 40]],
+    [['axis' => 'y', 'start' => 140, 'end' => 180, 'gap' => 40, 'cross' => 60]],
     $guidesSpacingY['spacing'],
     'guides : segment d’espacement vertical',
 );
@@ -1350,6 +1350,28 @@ T::ok(!$previewOff['aligned'], 'concepteur guides : désactivés');
 $designer->setGuidesEnabled(true);
 T::ok($designer->guideCount() >= 6, 'concepteur guides : repères rétablis hors glissement');
 $designer->close();
+
+$spacingRoot = $formRoot . '/spacing-guides';
+mkdir($spacingRoot . '/.cyonima/forms', 0775, true);
+file_put_contents($spacingRoot . '/.cyonima/forms/main-form.form.json', json_encode([
+    'name' => 'main-form',
+    'width' => 720,
+    'height' => 480,
+    'margin' => 16,
+    'widgets' => [
+        ['id' => 'w1', 'name' => 'label1', 'type' => 'label', 'x' => 40, 'y' => 100, 'width' => 80, 'height' => 30, 'text' => 'A', 'events' => []],
+        ['id' => 'w2', 'name' => 'label2', 'type' => 'label', 'x' => 160, 'y' => 100, 'width' => 80, 'height' => 30, 'text' => 'B', 'events' => []],
+        ['id' => 'w3', 'name' => 'moving', 'type' => 'button', 'x' => 100, 'y' => 100, 'width' => 60, 'height' => 30, 'text' => 'M', 'events' => []],
+    ],
+]));
+$spacingDesigner = new Cyonima\App\DesignerWindow($adwApp, $spacingRoot);
+T::ok($spacingDesigner->selectControl('w3'), 'concepteur cotes : contrôle sélectionné');
+T::same(0, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : aucune cote au repos');
+$spacingPreview = $spacingDesigner->previewAlignment('w3', 277, 100);
+T::same(280, $spacingPreview['x'], 'concepteur cotes : espacement aimanté');
+T::same(1, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : cote affichée pendant le glissement');
+T::same(['40 px'], $spacingDesigner->distanceLabels(), 'concepteur cotes : distance en pixels');
+$spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';
 file_put_contents($prefsFile, json_encode([

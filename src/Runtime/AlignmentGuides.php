@@ -30,7 +30,7 @@ final class AlignmentGuides
      *     horizontal: list<int>,
      *     margins: array{vertical: list<int>, horizontal: list<int>},
      *     centers: array{vertical: null|int, horizontal: null|int},
-     *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>,
+     *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>,
      *     aligned: bool
      * }
      */
@@ -51,9 +51,9 @@ final class AlignmentGuides
         $centers = ['vertical' => null, 'horizontal' => null];
         $spacing = [];
 
-        /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}> $candidatesX */
+        /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>}> $candidatesX */
         $candidatesX = [];
-        /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}> $candidatesY */
+        /** @var list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>}> $candidatesY */
         $candidatesY = [];
 
         if ($bounds !== null && $margin > 0 && $bounds['width'] > 0 && $bounds['height'] > 0) {
@@ -182,7 +182,7 @@ final class AlignmentGuides
      *     position: int,
      *     guide: int,
      *     kind: string,
-     *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>
+     *     spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>
      * }
      */
     private static function candidate(int $position, int $guide, string $kind, array $spacing = []): array
@@ -196,8 +196,8 @@ final class AlignmentGuides
     }
 
     /**
-     * @param list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}> $candidates
-     * @return null|array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}
+     * @param list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>}> $candidates
+     * @return null|array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>}
      */
     private static function closest(array $candidates, int $position, int $threshold): ?array
     {
@@ -220,7 +220,7 @@ final class AlignmentGuides
      *
      * @param array{x: int, y: int, width: int, height: int} $moving
      * @param list<array{x: int, y: int, width: int, height: int}> $others
-     * @return list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int}>}>
+     * @return list<array{position: int, guide: int, kind: string, spacing: list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>}>
      */
     private static function spacingCandidates(array $moving, array $others, string $axis): array
     {
@@ -252,10 +252,21 @@ final class AlignmentGuides
                     continue;
                 }
 
+                $cross = (int) round((
+                    max($a[$crossStart], $b[$crossStart])
+                    + min($a[$crossStart] + $a[$crossSize], $b[$crossStart] + $b[$crossSize])
+                ) / 2);
+
                 $start = $right[$axis] + $right[$size];
                 $position = $start + $gap;
                 $candidates[] = self::candidate($position, $position, 'spacing', [
-                    ['axis' => $axis, 'start' => $start, 'end' => $position, 'gap' => $gap],
+                    [
+                        'axis' => $axis,
+                        'start' => $start,
+                        'end' => $position,
+                        'gap' => $gap,
+                        'cross' => $cross,
+                    ],
                 ]);
 
                 $end = $left[$axis];
@@ -266,6 +277,7 @@ final class AlignmentGuides
                         'start' => $position + $moving[$size],
                         'end' => $end,
                         'gap' => $gap,
+                        'cross' => $cross,
                     ],
                 ]);
 
@@ -285,6 +297,7 @@ final class AlignmentGuides
                         'start' => $start,
                         'end' => $position,
                         'gap' => $leftGap,
+                        'cross' => $cross,
                     ];
                 }
                 if ($rightGap > 0) {
@@ -293,6 +306,7 @@ final class AlignmentGuides
                         'start' => $position + $moving[$size],
                         'end' => $right[$axis],
                         'gap' => $rightGap,
+                        'cross' => $cross,
                     ];
                 }
 
@@ -306,8 +320,8 @@ final class AlignmentGuides
     }
 
     /**
-     * @param list<array{axis: 'x'|'y', start: int, end: int, gap: int}> $spacing
-     * @return list<array{axis: 'x'|'y', start: int, end: int, gap: int}>
+     * @param list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}> $spacing
+     * @return list<array{axis: 'x'|'y', start: int, end: int, gap: int, cross: int}>
      */
     private static function uniqueSpacing(array $spacing): array
     {
