@@ -29,10 +29,12 @@ final class FormDocument
         private int $width = 720,
         private int $height = 480,
         private int $margin = 16,
+        private int $snapThreshold = 6,
     ) {
         $this->width = max(200, $width);
         $this->height = max(160, $height);
         $this->margin = max(0, min(96, $margin));
+        $this->snapThreshold = max(0, min(24, $snapThreshold));
     }
 
     /** @return array<string, array{name: string, defaultText: string, width: int, height: int}> */
@@ -93,6 +95,18 @@ final class FormDocument
         $this->margin = max(0, min(96, $margin));
 
         return $this->margin;
+    }
+
+    public function snapThreshold(): int
+    {
+        return $this->snapThreshold;
+    }
+
+    public function setSnapThreshold(int $threshold): int
+    {
+        $this->snapThreshold = max(0, min(24, $threshold));
+
+        return $this->snapThreshold;
     }
 
     /**
@@ -278,7 +292,7 @@ final class FormDocument
         return true;
     }
 
-    /** @return array{name: string, width: int, height: int, margin: int, widgets: list<array<string, mixed>>} */
+    /** @return array{name: string, width: int, height: int, margin: int, snapThreshold: int, widgets: list<array<string, mixed>>} */
     public function toArray(): array
     {
         return [
@@ -286,18 +300,25 @@ final class FormDocument
             'width' => $this->width,
             'height' => $this->height,
             'margin' => $this->margin,
+            'snapThreshold' => $this->snapThreshold,
             'widgets' => $this->widgets(),
         ];
     }
 
     /** @param array<string, mixed> $data */
-    public static function fromArray(array $data, ?int $defaultMargin = null): self
-    {
+    public static function fromArray(
+        array $data,
+        ?int $defaultMargin = null,
+        ?int $defaultSnapThreshold = null,
+    ): self {
         $document = new self(
             is_string($data['name'] ?? null) ? $data['name'] : 'main-form',
             is_int($data['width'] ?? null) ? $data['width'] : 720,
             is_int($data['height'] ?? null) ? $data['height'] : 480,
             is_int($data['margin'] ?? null) ? $data['margin'] : ($defaultMargin ?? 16),
+            is_int($data['snapThreshold'] ?? null)
+                ? $data['snapThreshold']
+                : ($defaultSnapThreshold ?? 6),
         );
 
         $types = self::types();
@@ -401,8 +422,12 @@ final class FormDocument
         return $name;
     }
 
-    public static function load(string $root, string $name = 'main-form', ?int $defaultMargin = null): ?self
-    {
+    public static function load(
+        string $root,
+        string $name = 'main-form',
+        ?int $defaultMargin = null,
+        ?int $defaultSnapThreshold = null,
+    ): ?self {
         $path = rtrim($root, '/') . '/.cyonima/forms/' . self::slug($name) . '.form.json';
         if (!is_file($path)) {
             return null;
@@ -410,7 +435,9 @@ final class FormDocument
 
         $data = json_decode((string) file_get_contents($path), true);
 
-        return is_array($data) ? self::fromArray($data, $defaultMargin) : null;
+        return is_array($data)
+            ? self::fromArray($data, $defaultMargin, $defaultSnapThreshold)
+            : null;
     }
 
     /**

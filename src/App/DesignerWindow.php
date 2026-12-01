@@ -196,9 +196,15 @@ final class DesignerWindow
         if (FormDocument::load($this->root, $initialName) === null && $forms !== []) {
             $initialName = $forms[0]['name'];
         }
-        $this->form = FormDocument::load($this->root, $initialName, $this->margin)
-            ?? new FormDocument($initialName, 720, 480, $this->margin);
+        $this->form = FormDocument::load(
+            $this->root,
+            $initialName,
+            $this->margin,
+            $this->snapThreshold,
+        ) ?? new FormDocument($initialName, 720, 480, $this->margin, $this->snapThreshold);
         $this->margin = $this->form->margin();
+        $this->snapThreshold = $this->form->snapThreshold();
+        $this->distanceFilter->setThreshold($this->snapThreshold);
         $this->history = new UndoStack($this->form->toArray());
         $projectName = ProjectFactory::projectName($this->root);
         $this->window = $app->window('Concepteur d\'interface', $projectName);
@@ -308,8 +314,13 @@ final class DesignerWindow
     private function restoreSnapshot(array $snapshot): void
     {
         $selected = $this->selectedId;
-        $this->form = FormDocument::fromArray($snapshot, $this->settings->margin());
+        $this->form = FormDocument::fromArray(
+            $snapshot,
+            $this->settings->margin(),
+            $this->settings->snapThreshold(),
+        );
         $this->margin = $this->form->margin();
+        $this->snapThreshold = $this->form->snapThreshold();
         $this->formNameEntry->setText($this->form->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -496,8 +507,11 @@ final class DesignerWindow
             min(DesignerSettings::THRESHOLD_MAX, $threshold),
         );
         $this->snapThreshold = $threshold;
+        $this->form->setSnapThreshold($threshold);
         $this->distanceFilter->setThreshold($threshold);
         $this->settings->setSnapThreshold($threshold);
+        $this->showMessage('Seuil d’aimantation : ' . $threshold . ' px.', true);
+        $this->commitState();
         $this->refreshSelectionGuides();
 
         return $this;
@@ -1124,13 +1138,19 @@ final class DesignerWindow
         }
 
         $this->persistCurrent();
-        $loaded = FormDocument::load($this->root, $name, $this->settings->margin());
+        $loaded = FormDocument::load(
+            $this->root,
+            $name,
+            $this->settings->margin(),
+            $this->settings->snapThreshold(),
+        );
         if ($loaded === null) {
             return;
         }
 
         $this->form = $loaded;
         $this->margin = $loaded->margin();
+        $this->snapThreshold = $loaded->snapThreshold();
         $this->formNameEntry->setText($loaded->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1145,8 +1165,15 @@ final class DesignerWindow
         $this->persistCurrent();
 
         $name = FormDocument::uniqueFormName($this->root, 'form');
-        $this->form = new FormDocument($name, 720, 480, $this->settings->margin());
+        $this->form = new FormDocument(
+            $name,
+            720,
+            480,
+            $this->settings->margin(),
+            $this->settings->snapThreshold(),
+        );
         $this->margin = $this->form->margin();
+        $this->snapThreshold = $this->form->snapThreshold();
         $this->formNameEntry->setText($name);
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1180,6 +1207,7 @@ final class DesignerWindow
         $this->formWidthEntry->setText((string) $this->form->width());
         $this->formHeightEntry->setText((string) $this->form->height());
         $this->marginEntry->setText((string) $this->margin);
+        $this->distanceFilter->setThreshold($this->snapThreshold);
         $this->canvas->size($this->form->width(), $this->form->height());
         $this->canvasSizeLabel->text($this->form->width() . ' × ' . $this->form->height());
     }

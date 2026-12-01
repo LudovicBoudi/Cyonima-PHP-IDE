@@ -1360,8 +1360,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   `DesignerWindow::setSnapThreshold()` borne la saisie, met à jour le réglage,
   le champ du popover et les guides, puis `previewAlignment()` transmet le seuil
   à `AlignmentGuides::align()`. Une valeur de 0 n’autorise que les alignements
-  exacts. La réinitialisation rétablit 6 px. Limitation : le seuil est global au
-  concepteur, pas propre à chaque formulaire.
+  exacts. La réinitialisation rétablit 6 px. La valeur globale sert de repli aux
+  anciens formulaires et de valeur initiale aux nouveaux.
+
+132. **Concepteur — seuil propre à chaque formulaire** : `FormDocument` porte
+  `snapThreshold` (0–24) avec 6 px par défaut, sérialisé dans chaque
+  `.form.json`. `fromArray()` et `load()` acceptent un seuil de repli pour les
+  fichiers antérieurs. `DesignerWindow` applique le seuil du formulaire chargé,
+  l’actualise au changement de formulaire et lors d’une annulation, et
+  `newForm()` reprend le seuil global. `setSnapThreshold()` met à jour le
+  formulaire, les préférences, le champ du popover et l’historique ; la valeur
+  est donc annulable et rétablie. Limitation : le seuil reste une propriété du
+  concepteur, il n’est pas utilisé par le runtime des applications générées.
 
 ## Références de version (machine de développement)
 

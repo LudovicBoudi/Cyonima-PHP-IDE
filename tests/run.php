@@ -1036,6 +1036,11 @@ T::same(24, $form->setMargin(24), 'formulaire : marge modifiée');
 T::same(96, $form->setMargin(200), 'formulaire : marge bornée haut');
 T::same(0, $form->setMargin(-4), 'formulaire : marge bornée bas');
 $form->setMargin(24);
+T::same(6, $form->snapThreshold(), 'formulaire : seuil par défaut');
+T::same(12, $form->setSnapThreshold(12), 'formulaire : seuil modifié');
+T::same(24, $form->setSnapThreshold(100), 'formulaire : seuil borné haut');
+T::same(0, $form->setSnapThreshold(-4), 'formulaire : seuil borné bas');
+$form->setSnapThreshold(10);
 
 T::same(32, FormDocument::snap(30), 'concepteur : aimantation grillée');
 T::same(24, FormDocument::snap(25), 'concepteur : aimantation arrondie');
@@ -1071,6 +1076,7 @@ T::same('Titre', $updated['text'] ?? null, 'formulaire : texte modifié');
 $roundTrip = FormDocument::fromArray($form->toArray());
 T::same(2, count($roundTrip->widgets()), 'formulaire : sérialisation aller-retour');
 T::same(24, $roundTrip->margin(), 'formulaire : marge sérialisée');
+T::same(10, $roundTrip->snapThreshold(), 'formulaire : seuil sérialisé');
 T::same('MainForm', $form->className(), 'formulaire : nom de classe');
 
 $legacyForm = FormDocument::fromArray([
@@ -1078,14 +1084,17 @@ $legacyForm = FormDocument::fromArray([
     'width' => 400,
     'height' => 300,
     'widgets' => [],
-], 32);
+], 32, 14);
 T::same(32, $legacyForm->margin(), 'formulaire : marge héritée pour un ancien fichier');
+T::same(14, $legacyForm->snapThreshold(), 'formulaire : seuil hérité pour un ancien fichier');
 $explicitForm = FormDocument::fromArray([
     'name' => 'Explicit Form',
     'margin' => 40,
+    'snapThreshold' => 20,
     'widgets' => [],
-], 32);
+], 32, 14);
 T::same(40, $explicitForm->margin(), 'formulaire : marge explicite prioritaire');
+T::same(20, $explicitForm->snapThreshold(), 'formulaire : seuil explicite prioritaire');
 
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');
@@ -1513,6 +1522,10 @@ $spacingDesigner->setSnapThreshold(12);
 $thresholdHigh = $spacingDesigner->previewAlignment('w3', 24, 100, true, false);
 T::same(16, $thresholdHigh['x'], 'concepteur seuil : distance dans la tolérance');
 T::same(12, $spacingDesigner->snapThreshold(), 'concepteur seuil : valeur courante');
+T::ok($spacingDesigner->undo(), 'concepteur seuil : modification annulable');
+T::same(6, $spacingDesigner->snapThreshold(), 'concepteur seuil : seuil annulé');
+T::ok($spacingDesigner->redo(), 'concepteur seuil : modification rétablissable');
+T::same(12, $spacingDesigner->snapThreshold(), 'concepteur seuil : seuil rétabli');
 $spacingDesigner->setSnapThreshold(100);
 T::same(24, $spacingDesigner->snapThreshold(), 'concepteur seuil : valeur bornée');
 $spacingDesigner->setSnapThreshold(6);
@@ -1591,13 +1604,16 @@ T::same('assets/icon.svg', $iconRoundTrip->widgets()[0]['icon'] ?? null, 'formul
 $namedRoot = $formRoot . '/named';
 mkdir($namedRoot, 0775, true);
 $namedForm->setMargin(32);
+$namedForm->setSnapThreshold(14);
 $namedSave = $namedForm->save($namedRoot);
 T::ok($namedSave['ok'], 'formulaire nommé : sauvegarde');
 T::ok(is_file((string) $namedSave['basePath']), 'formulaire nommé : classe de base générée');
 T::ok(is_file((string) $namedSave['phpPath']), 'formulaire nommé : sous-classe générée');
 $namedData = json_decode((string) file_get_contents((string) $namedSave['jsonPath']), true);
 T::same(32, $namedData['margin'] ?? null, 'formulaire nommé : marge dans le JSON');
+T::same(14, $namedData['snapThreshold'] ?? null, 'formulaire nommé : seuil dans le JSON');
 T::same(32, FormDocument::load($namedRoot, 'Named Form')?->margin(), 'formulaire nommé : marge rechargée');
+T::same(14, FormDocument::load($namedRoot, 'Named Form')?->snapThreshold(), 'formulaire nommé : seuil rechargé');
 
 file_put_contents((string) $namedSave['phpPath'], (string) file_get_contents((string) $namedSave['phpPath']) . "\n// personnalisation\n");
 $namedForm->save($namedRoot);
