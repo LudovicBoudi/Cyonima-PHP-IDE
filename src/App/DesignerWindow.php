@@ -26,6 +26,7 @@ use Cyonima\UI\Button;
 use Cyonima\UI\DistanceFilter;
 use Cyonima\UI\Entry;
 use Cyonima\UI\Fixed;
+use Cyonima\UI\FormDeletePrompt;
 use Cyonima\UI\FormDuplicatePrompt;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
@@ -85,6 +86,7 @@ final class DesignerWindow
     private Button $guideButton;
     private IconButton $resetButton;
     private DistanceFilter $distanceFilter;
+    private FormDeletePrompt $deletePrompt;
     private FormDuplicatePrompt $duplicatePrompt;
     private bool $showGuides = true;
     private int $gridSize = 8;
@@ -193,6 +195,7 @@ final class DesignerWindow
                 $alignments,
             ),
         );
+        $this->deletePrompt = new FormDeletePrompt();
         $this->duplicatePrompt = new FormDuplicatePrompt();
 
         $forms = FormDocument::listForms($this->root);
@@ -236,6 +239,7 @@ final class DesignerWindow
             $this->captureWindowSize();
             $this->assetPicker->close();
             $this->distanceFilter->close();
+            $this->deletePrompt->close();
             $this->duplicatePrompt->close();
 
             if ($this->onClosed !== null) {
@@ -1178,21 +1182,30 @@ final class DesignerWindow
                 fn () => $this->openDuplicatePrompt($duplicate, $form['name']),
             );
 
+            $delete = (new IconButton('user-trash-symbolic', 'Supprimer ' . $form['name']))
+                ->cssClass('designer-form-delete');
+            $delete->onClicked(
+                fn () => $this->openDeletePrompt($delete, $form['name']),
+            );
+
             $row = (new Box(Orientation::HORIZONTAL, 2))
-                ->append($button, $duplicate);
+                ->append($button, $duplicate, $delete);
 
             $this->formsBox->append($row);
             $this->formRows[] = $row;
         }
     }
 
-    private function switchForm(string $name): void
+    private function switchForm(string $name, bool $persist = true): bool
     {
         if (FormDocument::slug($name) === FormDocument::slug($this->form->name())) {
-            return;
+            return true;
         }
 
-        $this->persistCurrent();
+        if ($persist) {
+            $this->persistCurrent();
+        }
+
         $loaded = FormDocument::load(
             $this->root,
             $name,
@@ -1204,7 +1217,7 @@ final class DesignerWindow
             $this->settings->guideFilters(),
         );
         if ($loaded === null) {
-            return;
+            return false;
         }
 
         $this->form = $loaded;
@@ -1216,6 +1229,8 @@ final class DesignerWindow
         $this->renderForm();
         $this->refreshFormList();
         $this->showMessage('Formulaire ouvert : ' . $loaded->name(), true);
+
+        return true;
     }
 
     private function newForm(): void
@@ -1241,6 +1256,63 @@ final class DesignerWindow
         $this->resetHistory();
         $this->refreshFormList();
         $this->showMessage('Nouveau formulaire : ' . $name, true);
+    }
+
+    private function openDeletePrompt(Widget $anchor, string $formName): void
+    {
+        $this->deletePrompt->open(
+            $anchor,
+            $formName,
+            function (string $name): void {
+                $this->deleteForm($name);
+            },
+        );
+    }
+
+    public function deleteForm(string $name): bool
+    {
+        $targetSlug = FormDocument::slug($name);
+        $currentSlug = FormDocument::slug($this->form->name());
+        $forms = FormDocument::listForms($this->root);
+        $target = null;
+        foreach ($forms as $form) {
+            if (FormDocument::slug($form['name']) === $targetSlug) {
+                $target = $form;
+                break;
+            }
+        }
+
+        $isCurrent = $targetSlug === $currentSlug;
+        if ($target === null && !$isCurrent) {
+            $this->showMessage('Formulaire introuvable : ' . $name, false);
+            return false;
+        }
+
+        $targetName = $isCurrent ? $this->form->name() : (string) $target['name'];
+        $className = $isCurrent ? $this->form->className() : (string) $target['className'];
+        $remaining = array_values(array_filter(
+            $forms,
+            static fn (array $form): bool => FormDocument::slug($form['name']) !== $targetSlug,
+        ));
+
+        if ($isCurrent && $remaining === []) {
+            $this->showMessage('Impossible de supprimer le dernier formulaire.', false);
+            return false;
+        }
+
+        if ($isCurrent && !$this->switchForm($remaining[0]['name'], false)) {
+            $this->showMessage('Suppression impossible : formulaire suivant introuvable.', false);
+            return false;
+        }
+
+        @unlink($this->root . '/.cyonima/forms/' . $targetSlug . '.form.json');
+        @unlink($this->root . '/src/Forms/' . $className . '.php');
+        @unlink($this->root . '/src/Forms/' . $className . 'Base.php');
+
+        $this->refreshFormList();
+        $this->showMessage('Formulaire supprimé : ' . $targetName, true);
+
+        return true;
     }
 
     private function openDuplicatePrompt(Widget $anchor, string $sourceName): void

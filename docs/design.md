@@ -331,7 +331,9 @@ formulaire, même s’il n’est pas ouvert. Un popover demande le nom de la cop
 de l’ouvrir ; sa sous-classe utilisateur est recopiée avec les noms de classes
 adaptés. Modifier le **Nom du formulaire** puis enregistrer déplace le JSON et
 les classes PHP, renomme la sous-classe utilisateur et supprime les anciens
-fichiers.
+fichiers. Une icône **Supprimer** sur chaque ligne demande confirmation puis
+efface le JSON, la classe de base et la sous-classe utilisateur ; le dernier
+formulaire ne peut pas être supprimé.
 Les images (`GtkImage`) et vidéos (`GtkVideo`) utilisent un chemin d’asset
 relatif au projet ; la vidéo nécessite les codecs GStreamer de la machine. Un
 bouton peut recevoir une image via **Image du bouton** ; le générateur compose

@@ -1460,6 +1460,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   renommage déplace les fichiers mais ne met pas à jour d’éventuelles
   références externes à l’ancienne classe dans le reste du projet.
 
+142. **Concepteur — suppression d’un formulaire** : chaque ligne de la palette
+  possède une icône **Supprimer** ouvrant `FormDeletePrompt`, un popover de
+  confirmation. `deleteForm()` retrouve le formulaire, supprime son JSON, sa
+  classe de base et sa sous-classe utilisateur. Si le formulaire courant est
+  ciblé, le concepteur ouvre d’abord un autre formulaire sans persister celui
+  qui va être supprimé. Le dernier formulaire ne peut pas être supprimé.
+  Limitation : la suppression est immédiate après confirmation, sans corbeille
+  ni annulation possible.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

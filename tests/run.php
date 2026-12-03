@@ -1753,6 +1753,48 @@ T::ok(
 $renamedForm = FormDocument::load($spacingRoot, 'Renamed Form');
 T::same(40, $renamedForm?->margin(), 'concepteur formulaire : marge conservée au renommage');
 T::same(14, $renamedForm?->snapThreshold(), 'concepteur formulaire : seuil conservé au renommage');
+T::ok($spacingDesigner->deleteForm('settings-form-copie'), 'concepteur formulaire : suppression non courante');
+T::ok(
+    !is_file($spacingRoot . '/.cyonima/forms/settings-form-copie.form.json'),
+    'concepteur formulaire : JSON supprimé',
+);
+T::ok(
+    !is_file($spacingRoot . '/src/Forms/SettingsFormCopie.php'),
+    'concepteur formulaire : sous-classe supprimée',
+);
+T::ok(
+    !is_file($spacingRoot . '/src/Forms/SettingsFormCopieBase.php'),
+    'concepteur formulaire : classe de base supprimée',
+);
+T::ok(
+    is_file($spacingRoot . '/.cyonima/forms/renamed-form.form.json'),
+    'concepteur formulaire : formulaire courant conservé',
+);
+T::ok($spacingDesigner->deleteForm('Renamed Form'), 'concepteur formulaire : suppression courante');
+T::ok(
+    !is_file($spacingRoot . '/.cyonima/forms/renamed-form.form.json'),
+    'concepteur formulaire : JSON courant supprimé',
+);
+T::ok(
+    !is_file($spacingRoot . '/src/Forms/RenamedForm.php'),
+    'concepteur formulaire : sous-classe courante supprimée',
+);
+T::ok(
+    !is_file($spacingRoot . '/src/Forms/RenamedFormBase.php'),
+    'concepteur formulaire : base courante supprimée',
+);
+$singleRoot = $formRoot . '/single-form';
+mkdir($singleRoot . '/.cyonima/forms', 0775, true);
+file_put_contents($singleRoot . '/.cyonima/forms/main-form.form.json', json_encode([
+    'name' => 'main-form',
+    'width' => 720,
+    'height' => 480,
+    'margin' => 16,
+    'widgets' => [],
+]));
+$singleDesigner = new Cyonima\App\DesignerWindow($adwApp, $singleRoot);
+T::ok(!$singleDesigner->deleteForm('main-form'), 'concepteur formulaire : dernier formulaire protégé');
+$singleDesigner->close();
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';
