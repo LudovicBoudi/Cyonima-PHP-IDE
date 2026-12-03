@@ -1289,7 +1289,11 @@ final class DesignerWindow
             return null;
         }
 
-        $copiedUserClass = $this->copyUserSubclass($source, $copy, (string) $saved['phpPath']);
+        $copiedUserClass = $this->copyUserClass(
+            $source->className(),
+            $copy->className(),
+            (string) $saved['phpPath'],
+        );
 
         $this->form = $copy;
         $this->syncFormSettingsFromDocument();
@@ -1309,9 +1313,13 @@ final class DesignerWindow
         return $copy;
     }
 
-    private function copyUserSubclass(FormDocument $source, FormDocument $copy, string $targetPath): bool
-    {
-        $sourcePath = $this->root . '/src/Forms/' . $source->className() . '.php';
+    private function copyUserClass(
+        string $sourceClass,
+        string $targetClass,
+        string $targetPath,
+        ?string $sourcePath = null,
+    ): bool {
+        $sourcePath ??= $this->root . '/src/Forms/' . $sourceClass . '.php';
         if (!is_file($sourcePath)) {
             return true;
         }
@@ -1321,8 +1329,6 @@ final class DesignerWindow
             return false;
         }
 
-        $sourceClass = $source->className();
-        $targetClass = $copy->className();
         $contents = preg_replace(
             '/\b' . preg_quote($sourceClass . 'Base', '/') . '\b/',
             $targetClass . 'Base',
@@ -2152,15 +2158,78 @@ final class DesignerWindow
         $this->addControl($type, $x, $y);
     }
 
+    public function renameForm(string $name): bool
+    {
+        $name = trim($name);
+        if ($name === '') {
+            $this->showMessage('Le nom du formulaire est requis.', false);
+            return false;
+        }
+
+        $oldName = $this->form->name();
+        $oldSlug = FormDocument::slug($oldName);
+        $oldClass = $this->form->className();
+        $targetSlug = FormDocument::slug($name);
+
+        if ($targetSlug === $oldSlug) {
+            $this->form->setName($name);
+            $this->formNameEntry->setText($this->form->name());
+            return $this->saveForm();
+        }
+
+        $targetPath = $this->root . '/.cyonima/forms/' . $targetSlug . '.form.json';
+        if (is_file($targetPath)) {
+            $this->showMessage('Un formulaire porte déjà ce nom : ' . $name, false);
+            return false;
+        }
+
+        $this->form->setName($name);
+        $result = $this->form->save($this->root);
+        if (!$result['ok']) {
+            $this->form->setName($oldName);
+            $this->formNameEntry->setText($oldName);
+            $this->showMessage($result['message'], false);
+            return false;
+        }
+
+        $copied = $this->copyUserClass(
+            $oldClass,
+            $this->form->className(),
+            (string) $result['phpPath'],
+            $this->root . '/src/Forms/' . $oldClass . '.php',
+        );
+
+        if ($copied) {
+            @unlink($this->root . '/.cyonima/forms/' . $oldSlug . '.form.json');
+            @unlink($this->root . '/src/Forms/' . $oldClass . '.php');
+            @unlink($this->root . '/src/Forms/' . $oldClass . 'Base.php');
+        }
+
+        $this->formNameEntry->setText($this->form->name());
+        $this->refreshFormList();
+        $this->commitState();
+
+        if ($result['phpPath'] !== null && $this->onSaved !== null) {
+            ($this->onSaved)($result['phpPath']);
+        }
+
+        $this->showMessage(
+            $copied
+                ? 'Formulaire renommé : ' . $this->form->name()
+                : 'Formulaire renommé, sous-classe source non copiée : ' . $this->form->name(),
+            $copied,
+        );
+
+        return true;
+    }
+
     private function saveForm(): bool
     {
         $targetSlug = FormDocument::slug($this->formNameEntry->text());
         $currentSlug = FormDocument::slug($this->form->name());
-        $targetPath = $this->root . '/.cyonima/forms/' . $targetSlug . '.form.json';
 
-        if ($targetSlug !== $currentSlug && is_file($targetPath)) {
-            $this->showMessage('Un formulaire porte déjà ce nom : ' . $this->formNameEntry->text(), false);
-            return false;
+        if ($targetSlug !== $currentSlug) {
+            return $this->renameForm($this->formNameEntry->text());
         }
 
         $this->form->setName($this->formNameEntry->text());

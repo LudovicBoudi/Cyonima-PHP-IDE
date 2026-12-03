@@ -1449,6 +1449,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   la fermeture de la fenêtre ou par auto-hide. Limitation : pas de validation
   avancée des caractères du nom au-delà du nom non vide et de l’unicité.
 
+141. **Concepteur — renommage d’un formulaire** : `renameForm()` valide le nom,
+  refuse un slug déjà utilisé, renomme le `FormDocument`, enregistre le nouveau
+  JSON et les nouvelles classes, puis recopie la sous-classe utilisateur via
+  `copyUserClass()`. En cas de succès, les anciens fichiers JSON, base et
+  sous-classe sont supprimés ; en cas d’échec de copie, ils sont conservés et
+  un message d’avertissement est affiché. `saveForm()` délègue au renommage
+  lorsque le slug du champ diffère de celui du formulaire courant. Le nom et
+  les réglages du formulaire sont préservés dans l’historique. Limitation : le
+  renommage déplace les fichiers mais ne met pas à jour d’éventuelles
+  références externes à l’ancienne classe dans le reste du projet.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

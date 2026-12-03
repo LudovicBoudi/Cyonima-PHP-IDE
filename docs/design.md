@@ -329,7 +329,9 @@ la palette possède aussi une icône **Dupliquer** qui clone directement ce
 formulaire, même s’il n’est pas ouvert. Un popover demande le nom de la copie
 (prérempli avec `<nom>-copie`) avant de l’enregistrer (JSON et classes PHP) et
 de l’ouvrir ; sa sous-classe utilisateur est recopiée avec les noms de classes
-adaptés.
+adaptés. Modifier le **Nom du formulaire** puis enregistrer déplace le JSON et
+les classes PHP, renomme la sous-classe utilisateur et supprime les anciens
+fichiers.
 Les images (`GtkImage`) et vidéos (`GtkVideo`) utilisent un chemin d’asset
 relatif au projet ; la vidéo nécessite les codecs GStreamer de la machine. Un
 bouton peut recevoir une image via **Image du bouton** ; le générateur compose

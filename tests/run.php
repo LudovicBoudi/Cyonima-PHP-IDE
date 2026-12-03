@@ -1712,6 +1712,47 @@ T::ok(
     is_file($spacingRoot . '/.cyonima/forms/copie-test.form.json'),
     'concepteur formulaire : fichier du nom choisi',
 );
+$namedClass = (string) $namedCopy?->className();
+file_put_contents($spacingRoot . '/src/Forms/' . $namedClass . '.php', <<<PHP
+<?php
+
+declare(strict_types=1);
+
+namespace App\\Forms;
+
+final class {$namedClass} extends {$namedClass}Base
+{
+    public function renamedMarker(): string
+    {
+        return 'renamed-marker';
+    }
+}
+PHP);
+T::ok($spacingDesigner->renameForm('Renamed Form'), 'concepteur formulaire : renommage');
+T::ok(
+    !is_file($spacingRoot . '/.cyonima/forms/copie-test.form.json'),
+    'concepteur formulaire : ancien JSON supprimé',
+);
+T::ok(
+    is_file($spacingRoot . '/.cyonima/forms/renamed-form.form.json'),
+    'concepteur formulaire : nouveau JSON écrit',
+);
+T::ok(
+    !is_file($spacingRoot . '/src/Forms/' . $namedClass . '.php'),
+    'concepteur formulaire : ancienne sous-classe supprimée',
+);
+$renamedUser = (string) file_get_contents($spacingRoot . '/src/Forms/RenamedForm.php');
+T::ok(
+    str_contains($renamedUser, 'final class RenamedForm extends RenamedFormBase'),
+    'concepteur formulaire : sous-classe renommée',
+);
+T::ok(
+    str_contains($renamedUser, 'function renamedMarker'),
+    'concepteur formulaire : code utilisateur conservé au renommage',
+);
+$renamedForm = FormDocument::load($spacingRoot, 'Renamed Form');
+T::same(40, $renamedForm?->margin(), 'concepteur formulaire : marge conservée au renommage');
+T::same(14, $renamedForm?->snapThreshold(), 'concepteur formulaire : seuil conservé au renommage');
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';
