@@ -1259,6 +1259,12 @@ final class DesignerWindow
         $copy = FormDocument::fromArray($source->toArray());
         $copy->setName($name);
 
+        $saved = $copy->save($this->root);
+        if (!$saved['ok']) {
+            $this->showMessage('Duplication impossible : ' . $saved['message'], false);
+            return null;
+        }
+
         $this->form = $copy;
         $this->syncFormSettingsFromDocument();
         $this->formNameEntry->setText($name);
@@ -1267,7 +1273,7 @@ final class DesignerWindow
         $this->resetHistory();
         $this->renderForm();
         $this->refreshFormList();
-        $this->showMessage('Formulaire dupliqué : ' . $name, true);
+        $this->showMessage('Formulaire dupliqué et enregistré : ' . $name, true);
 
         return $copy;
     }

@@ -1645,6 +1645,17 @@ T::same(
     $duplicatedForm?->guideFilters(),
     'concepteur formulaire : filtre copié',
 );
+T::ok(
+    is_file($spacingRoot . '/.cyonima/forms/main-form-copie.form.json'),
+    'concepteur formulaire : copie JSON enregistrée',
+);
+T::ok(
+    is_file($spacingRoot . '/src/Forms/' . (string) $duplicatedForm?->className() . '.php'),
+    'concepteur formulaire : copie PHP enregistrée',
+);
+$reloadedDuplicate = FormDocument::load($spacingRoot, 'main-form-copie');
+T::same(24, $reloadedDuplicate?->margin(), 'concepteur formulaire : copie rechargée');
+T::same(3, count($reloadedDuplicate?->widgets() ?? []), 'concepteur formulaire : contrôles rechargés');
 $rowDuplicate = $spacingDesigner->duplicateForm('settings-form');
 T::ok($rowDuplicate !== null, 'concepteur formulaire : duplication depuis une ligne');
 T::same('settings-form-copie', $rowDuplicate?->name(), 'concepteur formulaire : nom unique depuis une ligne');
@@ -1658,6 +1669,14 @@ T::same(
     ['margins' => false, 'nearest' => false, 'spacing' => true, 'centers' => true, 'alignments' => false],
     $rowDuplicate?->guideFilters(),
     'concepteur formulaire : filtre de la ligne source',
+);
+T::ok(
+    is_file($spacingRoot . '/.cyonima/forms/settings-form-copie.form.json'),
+    'concepteur formulaire : copie de ligne enregistrée',
+);
+T::ok(
+    is_file($spacingRoot . '/src/Forms/' . (string) $rowDuplicate?->className() . '.php'),
+    'concepteur formulaire : classe de la copie de ligne',
 );
 $spacingDesigner->close();
 

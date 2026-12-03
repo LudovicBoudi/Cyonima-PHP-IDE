@@ -1421,9 +1421,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   `duplicateForm($nom)` : le formulaire courant est persisté, puis la source
   demandée est chargée depuis le disque si elle diffère du formulaire courant.
   La copie reprend les réglages de cette source, pas ceux du formulaire affiché,
-  et s’ouvre sous un nom unique `<source>-copie`. Limitation : une copie non
-  enregistrée reste en mémoire jusqu’à la sauvegarde ou au changement de
-  formulaire, comme les autres nouveaux formulaires.
+  et s’ouvre sous un nom unique `<source>-copie`.
+
+138. **Concepteur — duplication persistante** : `duplicateForm()` appelle
+  immédiatement `FormDocument::save()` sur la copie avant de basculer dessus.
+  Le `.form.json`, la classe de base et la sous-classe utilisateur sont donc
+  écrits dès la duplication ; la copie apparaît dans la palette comme un
+  formulaire normal. En cas d’échec d’écriture, le formulaire courant reste
+  ouvert et un message d’erreur est affiché. Limitation : la sous-classe
+  utilisateur de la source n’est pas recopiée, une nouvelle classe vide est
+  générée pour la copie.
 
 ## Références de version (machine de développement)
 
