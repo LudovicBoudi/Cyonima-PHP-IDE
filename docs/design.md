@@ -357,8 +357,9 @@ d’en-tête et `Ctrl+Z` / `Ctrl+Maj+Z` (ou `Ctrl+Y`) annulent et rétablissent 
 50 dernières modifications du formulaire ; changer de formulaire réinitialise
 l’historique. Les états de la grille, des guides et du filtre des repères, le
 pas, la marge et le seuil de repli ainsi que la taille de la fenêtre sont
-conservés dans `designer-settings.json` du profil utilisateur ; le pas, la marge
-et le seuil courants sont aussi enregistrés dans chaque `.form.json`. Le bouton icône
+conservés dans `designer-settings.json` du profil utilisateur ; l’activation de
+la grille et des guides, le pas, la marge et le seuil courants sont aussi
+enregistrés dans chaque `.form.json`. Le bouton icône
 de réinitialisation, à droite de **Guides**, rétablit grille active, guides
 actifs, pas de 8 px, marge de 16 px, seuil de 6 px et fenêtre de 1240 × 800 ;
 l’action est immédiate et confirmée dans la barre d’état.

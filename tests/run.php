@@ -1046,6 +1046,12 @@ T::same(12, $form->setGridSize(12), 'formulaire : pas de grille modifié');
 T::same(32, $form->setGridSize(100), 'formulaire : pas de grille borné haut');
 T::same(4, $form->setGridSize(1), 'formulaire : pas de grille borné bas');
 $form->setGridSize(10);
+T::ok($form->gridEnabled(), 'formulaire : grille active par défaut');
+T::ok($form->guidesEnabled(), 'formulaire : guides actifs par défaut');
+$form->setGridEnabled(false);
+$form->setGuidesEnabled(false);
+T::ok(!$form->gridEnabled(), 'formulaire : grille désactivable');
+T::ok(!$form->guidesEnabled(), 'formulaire : guides désactivables');
 
 T::same(32, FormDocument::snap(30), 'concepteur : aimantation grillée');
 T::same(24, FormDocument::snap(25), 'concepteur : aimantation arrondie');
@@ -1083,6 +1089,8 @@ T::same(2, count($roundTrip->widgets()), 'formulaire : sérialisation aller-reto
 T::same(24, $roundTrip->margin(), 'formulaire : marge sérialisée');
 T::same(10, $roundTrip->snapThreshold(), 'formulaire : seuil sérialisé');
 T::same(10, $roundTrip->gridSize(), 'formulaire : pas de grille sérialisé');
+T::ok(!$roundTrip->gridEnabled(), 'formulaire : grille sérialisée');
+T::ok(!$roundTrip->guidesEnabled(), 'formulaire : guides sérialisés');
 T::same('MainForm', $form->className(), 'formulaire : nom de classe');
 
 $legacyForm = FormDocument::fromArray([
@@ -1090,20 +1098,26 @@ $legacyForm = FormDocument::fromArray([
     'width' => 400,
     'height' => 300,
     'widgets' => [],
-], 32, 14, 12);
+], 32, 14, 12, false, false);
 T::same(32, $legacyForm->margin(), 'formulaire : marge héritée pour un ancien fichier');
 T::same(14, $legacyForm->snapThreshold(), 'formulaire : seuil hérité pour un ancien fichier');
 T::same(12, $legacyForm->gridSize(), 'formulaire : pas hérité pour un ancien fichier');
+T::ok(!$legacyForm->gridEnabled(), 'formulaire : grille héritée pour un ancien fichier');
+T::ok(!$legacyForm->guidesEnabled(), 'formulaire : guides hérités pour un ancien fichier');
 $explicitForm = FormDocument::fromArray([
     'name' => 'Explicit Form',
     'margin' => 40,
     'snapThreshold' => 20,
     'gridSize' => 16,
+    'gridEnabled' => true,
+    'guidesEnabled' => true,
     'widgets' => [],
-], 32, 14, 12);
+], 32, 14, 12, false, false);
 T::same(40, $explicitForm->margin(), 'formulaire : marge explicite prioritaire');
 T::same(20, $explicitForm->snapThreshold(), 'formulaire : seuil explicite prioritaire');
 T::same(16, $explicitForm->gridSize(), 'formulaire : pas explicite prioritaire');
+T::ok($explicitForm->gridEnabled(), 'formulaire : grille explicite prioritaire');
+T::ok($explicitForm->guidesEnabled(), 'formulaire : guides explicites prioritaires');
 
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');
@@ -1538,6 +1552,12 @@ T::same(12, $spacingDesigner->snapThreshold(), 'concepteur seuil : seuil rétabl
 $spacingDesigner->setSnapThreshold(100);
 T::same(24, $spacingDesigner->snapThreshold(), 'concepteur seuil : valeur bornée');
 $spacingDesigner->setSnapThreshold(6);
+$spacingDesigner->setSnapToGrid(false);
+T::ok(!$spacingDesigner->snapToGrid(), 'concepteur formulaire : grille désactivable');
+$spacingDesigner->setSnapToGrid(true);
+$spacingDesigner->setGuidesEnabled(false);
+T::ok(!$spacingDesigner->guidesEnabled(), 'concepteur formulaire : guides désactivables');
+$spacingDesigner->setGuidesEnabled(true);
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';
@@ -1567,15 +1587,15 @@ $designerPrefs->setGridSize(16);
 T::same(16, (new DesignerSettings($prefsFile))->gridSize(), 'concepteur préférences : pas persisté');
 $designerPrefs->setMargin(24);
 T::same(24, (new DesignerSettings($prefsFile))->margin(), 'concepteur préférences : marge persistée');
+T::ok($designerPrefs->undo(), 'concepteur préférences : marge annulable');
+T::same(16, $designerPrefs->margin(), 'concepteur préférences : marge annulée');
+T::ok($designerPrefs->redo(), 'concepteur préférences : marge rétablissable');
+T::same(24, $designerPrefs->margin(), 'concepteur préférences : marge rétablie');
 $designerPrefs->setGuidesEnabled(true);
 $designerPrefs->setSnapToGrid(false);
 $marginPreviewPrefs = $designerPrefs->previewAlignment((string) $gridControl['id'], 26, 22);
 T::same(24, $marginPreviewPrefs['x'], 'concepteur préférences : marge appliquée horizontalement');
 T::same(24, $marginPreviewPrefs['y'], 'concepteur préférences : marge appliquée verticalement');
-T::ok($designerPrefs->undo(), 'concepteur préférences : marge annulable');
-T::same(16, $designerPrefs->margin(), 'concepteur préférences : marge annulée');
-T::ok($designerPrefs->redo(), 'concepteur préférences : marge rétablissable');
-T::same(24, $designerPrefs->margin(), 'concepteur préférences : marge rétablie');
 $designerPrefs->setSnapToGrid(true);
 T::ok((new DesignerSettings($prefsFile))->snapToGrid(), 'concepteur préférences : bascule persistée');
 $designerPrefs->resetPreferences();
@@ -1615,6 +1635,8 @@ mkdir($namedRoot, 0775, true);
 $namedForm->setMargin(32);
 $namedForm->setSnapThreshold(14);
 $namedForm->setGridSize(12);
+$namedForm->setGridEnabled(false);
+$namedForm->setGuidesEnabled(false);
 $namedSave = $namedForm->save($namedRoot);
 T::ok($namedSave['ok'], 'formulaire nommé : sauvegarde');
 T::ok(is_file((string) $namedSave['basePath']), 'formulaire nommé : classe de base générée');
@@ -1623,9 +1645,13 @@ $namedData = json_decode((string) file_get_contents((string) $namedSave['jsonPat
 T::same(32, $namedData['margin'] ?? null, 'formulaire nommé : marge dans le JSON');
 T::same(14, $namedData['snapThreshold'] ?? null, 'formulaire nommé : seuil dans le JSON');
 T::same(12, $namedData['gridSize'] ?? null, 'formulaire nommé : pas dans le JSON');
+T::same(false, $namedData['gridEnabled'] ?? null, 'formulaire nommé : grille dans le JSON');
+T::same(false, $namedData['guidesEnabled'] ?? null, 'formulaire nommé : guides dans le JSON');
 T::same(32, FormDocument::load($namedRoot, 'Named Form')?->margin(), 'formulaire nommé : marge rechargée');
 T::same(14, FormDocument::load($namedRoot, 'Named Form')?->snapThreshold(), 'formulaire nommé : seuil rechargé');
 T::same(12, FormDocument::load($namedRoot, 'Named Form')?->gridSize(), 'formulaire nommé : pas rechargé');
+T::ok(!FormDocument::load($namedRoot, 'Named Form')?->gridEnabled(), 'formulaire nommé : grille rechargée');
+T::ok(!FormDocument::load($namedRoot, 'Named Form')?->guidesEnabled(), 'formulaire nommé : guides rechargés');
 
 file_put_contents((string) $namedSave['phpPath'], (string) file_get_contents((string) $namedSave['phpPath']) . "\n// personnalisation\n");
 $namedForm->save($namedRoot);

@@ -31,6 +31,8 @@ final class FormDocument
         private int $margin = 16,
         private int $snapThreshold = 6,
         private int $gridSize = 8,
+        private bool $gridEnabled = true,
+        private bool $guidesEnabled = true,
     ) {
         $this->width = max(200, $width);
         $this->height = max(160, $height);
@@ -121,6 +123,30 @@ final class FormDocument
         $this->gridSize = max(4, min(32, $size));
 
         return $this->gridSize;
+    }
+
+    public function gridEnabled(): bool
+    {
+        return $this->gridEnabled;
+    }
+
+    public function setGridEnabled(bool $enabled): static
+    {
+        $this->gridEnabled = $enabled;
+
+        return $this;
+    }
+
+    public function guidesEnabled(): bool
+    {
+        return $this->guidesEnabled;
+    }
+
+    public function setGuidesEnabled(bool $enabled): static
+    {
+        $this->guidesEnabled = $enabled;
+
+        return $this;
     }
 
     /**
@@ -306,7 +332,7 @@ final class FormDocument
         return true;
     }
 
-    /** @return array{name: string, width: int, height: int, margin: int, snapThreshold: int, gridSize: int, widgets: list<array<string, mixed>>} */
+    /** @return array{name: string, width: int, height: int, margin: int, snapThreshold: int, gridSize: int, gridEnabled: bool, guidesEnabled: bool, widgets: list<array<string, mixed>>} */
     public function toArray(): array
     {
         return [
@@ -316,6 +342,8 @@ final class FormDocument
             'margin' => $this->margin,
             'snapThreshold' => $this->snapThreshold,
             'gridSize' => $this->gridSize,
+            'gridEnabled' => $this->gridEnabled,
+            'guidesEnabled' => $this->guidesEnabled,
             'widgets' => $this->widgets(),
         ];
     }
@@ -326,6 +354,8 @@ final class FormDocument
         ?int $defaultMargin = null,
         ?int $defaultSnapThreshold = null,
         ?int $defaultGridSize = null,
+        ?bool $defaultGridEnabled = null,
+        ?bool $defaultGuidesEnabled = null,
     ): self {
         $document = new self(
             is_string($data['name'] ?? null) ? $data['name'] : 'main-form',
@@ -336,6 +366,12 @@ final class FormDocument
                 ? $data['snapThreshold']
                 : ($defaultSnapThreshold ?? 6),
             is_int($data['gridSize'] ?? null) ? $data['gridSize'] : ($defaultGridSize ?? 8),
+            is_bool($data['gridEnabled'] ?? null)
+                ? $data['gridEnabled']
+                : ($defaultGridEnabled ?? true),
+            is_bool($data['guidesEnabled'] ?? null)
+                ? $data['guidesEnabled']
+                : ($defaultGuidesEnabled ?? true),
         );
 
         $types = self::types();
@@ -445,6 +481,8 @@ final class FormDocument
         ?int $defaultMargin = null,
         ?int $defaultSnapThreshold = null,
         ?int $defaultGridSize = null,
+        ?bool $defaultGridEnabled = null,
+        ?bool $defaultGuidesEnabled = null,
     ): ?self {
         $path = rtrim($root, '/') . '/.cyonima/forms/' . self::slug($name) . '.form.json';
         if (!is_file($path)) {
@@ -454,7 +492,14 @@ final class FormDocument
         $data = json_decode((string) file_get_contents($path), true);
 
         return is_array($data)
-            ? self::fromArray($data, $defaultMargin, $defaultSnapThreshold, $defaultGridSize)
+            ? self::fromArray(
+                $data,
+                $defaultMargin,
+                $defaultSnapThreshold,
+                $defaultGridSize,
+                $defaultGridEnabled,
+                $defaultGuidesEnabled,
+            )
             : null;
     }
 

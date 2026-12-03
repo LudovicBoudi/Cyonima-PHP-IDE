@@ -1383,6 +1383,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   taille du pas reste une propriété du concepteur, elle n’est pas utilisée par
   le runtime des applications générées.
 
+134. **Concepteur — grille et guides propres à chaque formulaire** :
+  `FormDocument` stocke `gridEnabled` et `guidesEnabled`, sérialisés dans chaque
+  `.form.json`. Les anciens fichiers utilisent les préférences globales comme
+  repli, et `newForm()` reprend ces valeurs. `DesignerWindow` applique les états
+  du formulaire chargé, les met à jour au changement de formulaire ou lors
+  d’une annulation, et `setSnapToGrid()` / `setGuidesEnabled()` mettent à jour
+  le formulaire, les préférences de repli et l’historique. Les helpers
+  `applySnapToGridUi()` et `applyGuidesUi()` séparent le rendu des commandes de
+  la persistance. Limitation : ces états restent des propriétés du concepteur,
+  ils ne changent pas le rendu des applications générées.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -202,6 +202,8 @@ final class DesignerWindow
             $this->margin,
             $this->snapThreshold,
             $this->gridSize,
+            $this->snapToGrid,
+            $this->showGuides,
         ) ?? new FormDocument(
             $initialName,
             720,
@@ -209,10 +211,14 @@ final class DesignerWindow
             $this->margin,
             $this->snapThreshold,
             $this->gridSize,
+            $this->snapToGrid,
+            $this->showGuides,
         );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
         $this->gridSize = $this->form->gridSize();
+        $this->snapToGrid = $this->form->gridEnabled();
+        $this->showGuides = $this->form->guidesEnabled();
         $this->distanceFilter->setThreshold($this->snapThreshold);
         $this->history = new UndoStack($this->form->toArray());
         $projectName = ProjectFactory::projectName($this->root);
@@ -328,10 +334,14 @@ final class DesignerWindow
             $this->settings->margin(),
             $this->settings->snapThreshold(),
             $this->settings->gridSize(),
+            $this->settings->snapToGrid(),
+            $this->settings->guides(),
         );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
         $this->gridSize = $this->form->gridSize();
+        $this->snapToGrid = $this->form->gridEnabled();
+        $this->showGuides = $this->form->guidesEnabled();
         $this->formNameEntry->setText($this->form->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -429,6 +439,16 @@ final class DesignerWindow
     public function setSnapToGrid(bool $enabled): static
     {
         $this->snapToGrid = $enabled;
+        $this->applySnapToGridUi($enabled);
+        $this->form->setGridEnabled($enabled);
+        $this->settings->setSnapToGrid($enabled);
+        $this->commitState();
+
+        return $this;
+    }
+
+    private function applySnapToGridUi(bool $enabled): void
+    {
         $this->gridButton
             ->removeCssClass('selected')
             ->label('Grille ' . $this->gridSize . ' px : ' . ($enabled ? 'activée' : 'désactivée'));
@@ -440,10 +460,7 @@ final class DesignerWindow
             $this->canvas->removeCssClass('grid-visible');
         }
 
-        $this->settings->setSnapToGrid($enabled);
         $this->applyGridCss();
-
-        return $this;
     }
 
     public function snapToGrid(): bool
@@ -617,6 +634,16 @@ final class DesignerWindow
     public function setGuidesEnabled(bool $enabled): static
     {
         $this->showGuides = $enabled;
+        $this->applyGuidesUi($enabled);
+        $this->form->setGuidesEnabled($enabled);
+        $this->settings->setGuides($enabled);
+        $this->commitState();
+
+        return $this;
+    }
+
+    private function applyGuidesUi(bool $enabled): void
+    {
         $this->guideButton
             ->removeCssClass('selected')
             ->label($enabled ? 'Guides : activés' : 'Guides : désactivés');
@@ -627,10 +654,6 @@ final class DesignerWindow
         } else {
             $this->clearGuides();
         }
-
-        $this->settings->setGuides($enabled);
-
-        return $this;
     }
 
     public function guidesEnabled(): bool
@@ -1157,6 +1180,8 @@ final class DesignerWindow
             $this->settings->margin(),
             $this->settings->snapThreshold(),
             $this->settings->gridSize(),
+            $this->settings->snapToGrid(),
+            $this->settings->guides(),
         );
         if ($loaded === null) {
             return;
@@ -1166,6 +1191,8 @@ final class DesignerWindow
         $this->margin = $loaded->margin();
         $this->snapThreshold = $loaded->snapThreshold();
         $this->gridSize = $loaded->gridSize();
+        $this->snapToGrid = $loaded->gridEnabled();
+        $this->showGuides = $loaded->guidesEnabled();
         $this->formNameEntry->setText($loaded->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1187,10 +1214,14 @@ final class DesignerWindow
             $this->settings->margin(),
             $this->settings->snapThreshold(),
             $this->settings->gridSize(),
+            $this->settings->snapToGrid(),
+            $this->settings->guides(),
         );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
         $this->gridSize = $this->form->gridSize();
+        $this->snapToGrid = $this->form->gridEnabled();
+        $this->showGuides = $this->form->guidesEnabled();
         $this->formNameEntry->setText($name);
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1224,13 +1255,10 @@ final class DesignerWindow
         $this->formWidthEntry->setText((string) $this->form->width());
         $this->formHeightEntry->setText((string) $this->form->height());
         $this->gridSizeEntry->setText((string) $this->gridSize);
-        $this->gridButton->label(
-            'Grille ' . $this->gridSize . ' px : '
-            . ($this->snapToGrid ? 'activée' : 'désactivée'),
-        );
         $this->marginEntry->setText((string) $this->margin);
         $this->distanceFilter->setThreshold($this->snapThreshold);
-        $this->applyGridCss();
+        $this->applySnapToGridUi($this->snapToGrid);
+        $this->applyGuidesUi($this->showGuides);
         $this->canvas->size($this->form->width(), $this->form->height());
         $this->canvasSizeLabel->text($this->form->width() . ' × ' . $this->form->height());
     }
