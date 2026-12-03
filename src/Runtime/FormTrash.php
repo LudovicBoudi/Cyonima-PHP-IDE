@@ -78,6 +78,29 @@ final class FormTrash
     }
 
     /** @return list<array<string, mixed>> */
+    public function search(string $query): array
+    {
+        $query = trim($query);
+        if ($query === '') {
+            return $this->all();
+        }
+
+        return array_values(array_filter(
+            $this->all(),
+            static function (array $entry) use ($query): bool {
+                foreach (['name', 'slug', 'className', 'deletedAt'] as $key) {
+                    $value = $entry[$key] ?? null;
+                    if (is_string($value) && stripos($value, $query) !== false) {
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+        ));
+    }
+
+    /** @return list<array<string, mixed>> */
     public function all(): array
     {
         if (!is_dir($this->directory)) {

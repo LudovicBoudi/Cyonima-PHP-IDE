@@ -335,7 +335,8 @@ fichiers. Une icône **Supprimer** sur chaque ligne demande confirmation puis
 déplace le JSON, la classe de base et la sous-classe utilisateur dans la
 corbeille ; le dernier formulaire ne peut pas être supprimé. Le bouton
 **Corbeille (N)** liste les suppressions et permet de restaurer chaque
-formulaire. Si son nom est déjà pris, la restauration bascule automatiquement
+formulaire ; un champ de recherche filtre les entrées par nom, classe ou date.
+Si son nom est déjà pris, la restauration bascule automatiquement
 sur un nom unique `<nom>-restaure` et renomme aussi les classes PHP. Une icône
 par entrée permet de sélectionner plusieurs formulaires et **Restaurer la
 sélection (N)** ne traite que ceux-là ; **Tout sélectionner** bascule la

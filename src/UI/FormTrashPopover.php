@@ -18,6 +18,7 @@ final class FormTrashPopover
     private Button $trigger;
     private Box $list;
     private Box $content;
+    private Entry $searchEntry;
     private Button $selectAllButton;
     private Button $restoreSelectionButton;
     private Button $restoreAllButton;
@@ -68,6 +69,11 @@ final class FormTrashPopover
         $this->popover->setHasArrow(false);
         $this->popover->setAutohide(true);
 
+        $this->searchEntry = (new Entry('Rechercher…', ''))
+            ->cssClass('designer-entry')
+            ->onChanged(fn () => $this->refresh());
+        $this->searchEntry->raw()->setSizeRequest(240, -1);
+
         $this->list = (new Box(Orientation::VERTICAL, 4))->cssClass('form-trash-list');
         $scroll = (new ScrolledWindow($this->list))->expand();
         $scroll->raw()->setSizeRequest(260, 180);
@@ -102,6 +108,7 @@ final class FormTrashPopover
             ->cssClass('form-trash')
             ->append(
                 (new Label('CORBEILLE DES FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
+                $this->searchEntry,
                 $scroll,
                 $this->selectAllButton,
                 $this->restoreSelectionButton,
@@ -233,19 +240,26 @@ final class FormTrashPopover
         }
         $this->rows = [];
 
-        $entries = $this->trash->all();
-        $this->trigger->label('Corbeille (' . count($entries) . ')');
+        $allEntries = $this->trash->all();
+        $query = trim($this->searchEntry->text());
+        $entries = $query === '' ? $allEntries : $this->trash->search($query);
+
+        $this->trigger->label('Corbeille (' . count($allEntries) . ')');
         $this->selected = [];
         $this->selectionButtons = [];
         $this->refreshSelectionButton();
         $this->refreshSelectAllButton();
         $this->confirmPurge = false;
         $this->resetPurgeButton();
-        $this->restoreAllButton->sensitive($entries !== []);
-        $this->purgeButton->sensitive($entries !== []);
+        $this->restoreAllButton->sensitive($allEntries !== []);
+        $this->purgeButton->sensitive($allEntries !== []);
 
         if ($entries === []) {
-            $empty = (new Label('Aucun formulaire supprimé.'))
+            $empty = (new Label(
+                $allEntries === []
+                    ? 'Aucun formulaire supprimé.'
+                    : 'Aucun formulaire ne correspond à la recherche.',
+            ))
                 ->cssClass('form-trash-empty')
                 ->xalign(0.0);
             $this->list->append($empty);

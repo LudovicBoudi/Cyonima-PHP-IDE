@@ -1510,6 +1510,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   les entrées et synchronise les icônes de ligne. Limitation : sélection stockée
   seulement en mémoire du popover, sans persistance entre ouvertures.
 
+148. **Concepteur — recherche dans la corbeille** : un champ de recherche filtre
+  les entrées par nom, slug, classe ou date. `FormTrash::search()` effectue un
+  `stripos` insensible à la casse et `FormTrashPopover` reconstruit la liste à
+  chaque frappe. Le compteur du bouton reste le total de la corbeille, tandis
+  que la sélection, « tout sélectionner » et les restaurations portent sur les
+  entrées visibles. Un message distingue une corbeille vide d’une recherche sans
+  résultat. Limitation : recherche textuelle simple, sans tokens ni tri.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -1921,6 +1921,9 @@ foreach ([
     T::ok($bulkEntry !== null, 'corbeille : entrée en masse');
     $bulkTrashIds[] = (string) $bulkEntry['id'];
 }
+T::same(1, count($conflictTrash->search('Bulk One')), 'corbeille : recherche par nom');
+T::same(2, count($conflictTrash->search('bulk')), 'corbeille : recherche insensible à la casse');
+T::same(0, count($conflictTrash->search('introuvable')), 'corbeille : recherche sans résultat');
 $partialRestore = $conflictTrash->restoreMany([$bulkTrashIds[0]]);
 T::same(1, $partialRestore['restored'], 'corbeille : restauration partielle comptée');
 T::same(1, count($conflictTrash->all()), 'corbeille : entrée non sélectionnée conservée');
