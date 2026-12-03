@@ -1265,6 +1265,8 @@ final class DesignerWindow
             return null;
         }
 
+        $copiedUserClass = $this->copyUserSubclass($source, $copy, (string) $saved['phpPath']);
+
         $this->form = $copy;
         $this->syncFormSettingsFromDocument();
         $this->formNameEntry->setText($name);
@@ -1273,9 +1275,46 @@ final class DesignerWindow
         $this->resetHistory();
         $this->renderForm();
         $this->refreshFormList();
-        $this->showMessage('Formulaire dupliqué et enregistré : ' . $name, true);
+        $this->showMessage(
+            $copiedUserClass
+                ? 'Formulaire dupliqué et enregistré : ' . $name
+                : 'Formulaire dupliqué, sous-classe source non copiée : ' . $name,
+            $copiedUserClass,
+        );
 
         return $copy;
+    }
+
+    private function copyUserSubclass(FormDocument $source, FormDocument $copy, string $targetPath): bool
+    {
+        $sourcePath = $this->root . '/src/Forms/' . $source->className() . '.php';
+        if (!is_file($sourcePath)) {
+            return true;
+        }
+
+        $contents = file_get_contents($sourcePath);
+        if ($contents === false) {
+            return false;
+        }
+
+        $sourceClass = $source->className();
+        $targetClass = $copy->className();
+        $contents = preg_replace(
+            '/\b' . preg_quote($sourceClass . 'Base', '/') . '\b/',
+            $targetClass . 'Base',
+            $contents,
+        );
+        $contents = preg_replace(
+            '/\b' . preg_quote($sourceClass, '/') . '\b/',
+            $targetClass,
+            $contents,
+        );
+
+        if ($contents === null) {
+            return false;
+        }
+
+        return file_put_contents($targetPath, $contents) !== false;
     }
 
     /** @return array{0: int, 1: int} */

@@ -1428,9 +1428,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   Le `.form.json`, la classe de base et la sous-classe utilisateur sont donc
   écrits dès la duplication ; la copie apparaît dans la palette comme un
   formulaire normal. En cas d’échec d’écriture, le formulaire courant reste
-  ouvert et un message d’erreur est affiché. Limitation : la sous-classe
-  utilisateur de la source n’est pas recopiée, une nouvelle classe vide est
-  générée pour la copie.
+  ouvert et un message d’erreur est affiché.
+
+139. **Concepteur — sous-classe utilisateur dupliquée** : après
+  l’enregistrement de la copie, `copyUserSubclass()` lit le fichier
+  `src/Forms/<Source>.php` et le réécrit vers la classe cible en renommant la
+  classe et sa classe de base. Le code personnalisé, les méthodes et les
+  actions de l’utilisateur sont donc conservés. Si le fichier source est absent,
+  la classe générée par défaut reste utilisée. Un échec de copie est signalé
+  dans la barre d’état sans bloquer l’ouverture de la copie. Limitation : le
+  renommage remplace toutes les occurrences textuelles des noms de classes,
+  y compris dans d’éventuelles chaînes de caractères.
 
 ## Références de version (machine de développement)
 

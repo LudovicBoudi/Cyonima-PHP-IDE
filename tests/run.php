@@ -1625,6 +1625,22 @@ T::same(
     $spacingDesigner->guideFilters(),
     'concepteur formulaire : filtre annulé',
 );
+mkdir($spacingRoot . '/src/Forms', 0775, true);
+file_put_contents($spacingRoot . '/src/Forms/MainForm.php', <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Forms;
+
+final class MainForm extends MainFormBase
+{
+    public function sourceMarker(): string
+    {
+        return 'source-marker';
+    }
+}
+PHP);
 $spacingDesigner->setMargin(24);
 $spacingDesigner->setSnapThreshold(12);
 $spacingDesigner->setGridSize(10);
@@ -1652,6 +1668,17 @@ T::ok(
 T::ok(
     is_file($spacingRoot . '/src/Forms/' . (string) $duplicatedForm?->className() . '.php'),
     'concepteur formulaire : copie PHP enregistrée',
+);
+$copiedUserClass = (string) file_get_contents(
+    $spacingRoot . '/src/Forms/' . (string) $duplicatedForm?->className() . '.php',
+);
+T::ok(
+    str_contains($copiedUserClass, 'final class MainFormCopie extends MainFormCopieBase'),
+    'concepteur formulaire : sous-classe source renommée',
+);
+T::ok(
+    str_contains($copiedUserClass, 'function sourceMarker'),
+    'concepteur formulaire : code source conservé',
 );
 $reloadedDuplicate = FormDocument::load($spacingRoot, 'main-form-copie');
 T::same(24, $reloadedDuplicate?->margin(), 'concepteur formulaire : copie rechargée');
