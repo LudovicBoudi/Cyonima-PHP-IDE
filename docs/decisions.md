@@ -1539,6 +1539,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   la recherche vide, le tri par date et l’ordre décroissant. Limitation :
   chaque frappe dans la recherche écrit le fichier de préférences, sans debounce.
 
+152. **Concepteur — purge automatique des entrées anciennes** :
+  `FormTrash::purgeOlderThan()` supprime les entrées dont `deletedAt` dépasse la
+  rétention, 30 jours par défaut. La purge est appelée à la construction du
+  concepteur et à chaque ouverture du popover de corbeille. Une valeur de jours
+  nulle ou négative désactive la purge. Limitation : rétention fixe de 30 jours,
+  non configurable dans l’interface.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

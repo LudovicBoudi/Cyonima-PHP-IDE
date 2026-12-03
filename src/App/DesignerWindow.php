@@ -202,6 +202,7 @@ final class DesignerWindow
         $this->deletePrompt = new FormDeletePrompt();
         $this->duplicatePrompt = new FormDuplicatePrompt();
         $this->formTrash = new FormTrash($this->root);
+        $this->formTrash->purgeOlderThan();
         $this->trashPopover = new FormTrashPopover(
             $this->formTrash,
             fn (string $id): bool => $this->restoreForm($id),

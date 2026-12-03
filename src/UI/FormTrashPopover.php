@@ -187,6 +187,7 @@ final class FormTrashPopover
 
     public function open(): void
     {
+        $this->trash->purgeOlderThan();
         $this->refresh();
 
         if ($this->parented) {

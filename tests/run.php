@@ -1980,6 +1980,24 @@ T::ok(
 T::ok(!$spacingDesigner->restoreForms([]), 'concepteur formulaire : sélection vide refusée');
 T::ok(!$spacingDesigner->restoreAllForms(), 'concepteur formulaire : restauration en masse vide');
 T::ok(!$spacingDesigner->purgeTrash(), 'concepteur formulaire : corbeille déjà vide');
+file_put_contents($trashRoot . '/.cyonima/forms/old-form.form.json', json_encode([
+    'name' => 'Old Form',
+    'width' => 720,
+    'height' => 480,
+    'margin' => 16,
+    'widgets' => [],
+]));
+file_put_contents($trashRoot . '/src/Forms/OldForm.php', "<?php\n\nfinal class OldForm extends OldFormBase\n{\n}\n");
+file_put_contents($trashRoot . '/src/Forms/OldFormBase.php', "<?php\n\nclass OldFormBase\n{\n}\n");
+$oldEntry = $conflictTrash->trash('Old Form', 'OldForm');
+T::ok($oldEntry !== null, 'corbeille : entrée ancienne créée');
+$oldMetadata = $trashRoot . '/.cyonima/trash/forms/' . (string) $oldEntry['id'] . '/entry.json';
+$oldData = json_decode((string) file_get_contents($oldMetadata), true);
+$oldData['deletedAt'] = date(DATE_ATOM, time() - (31 * 86400));
+file_put_contents($oldMetadata, json_encode($oldData));
+T::same(1, $conflictTrash->purgeOlderThan(30), 'corbeille : purge automatique comptée');
+T::same([], $conflictTrash->all(), 'corbeille : entrée ancienne purgée');
+T::same(0, $conflictTrash->purgeOlderThan(0), 'corbeille : purge désactivée à zéro jour');
 $singleRoot = $formRoot . '/single-form';
 mkdir($singleRoot . '/.cyonima/forms', 0775, true);
 file_put_contents($singleRoot . '/.cyonima/forms/main-form.form.json', json_encode([

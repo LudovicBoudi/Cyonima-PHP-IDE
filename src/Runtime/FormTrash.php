@@ -20,6 +20,8 @@ final class FormTrash
 
     public const SORT_DESC = 'desc';
 
+    public const RETENTION_DAYS = 30;
+
     private string $directory;
 
     public function __construct(private readonly string $root)
@@ -325,6 +327,38 @@ final class FormTrash
             static fn (array $entry): string => (string) ($entry['id'] ?? ''),
             $this->all(),
         ));
+    }
+
+    public function purgeOlderThan(int $days = self::RETENTION_DAYS): int
+    {
+        if ($days <= 0 || !is_dir($this->directory)) {
+            return 0;
+        }
+
+        $cutoff = time() - ($days * 86400);
+        $count = 0;
+
+        foreach ($this->all() as $entry) {
+            $deletedAt = is_string($entry['deletedAt'] ?? null)
+                ? strtotime($entry['deletedAt'])
+                : false;
+            if ($deletedAt === false || $deletedAt >= $cutoff) {
+                continue;
+            }
+
+            $id = (string) ($entry['id'] ?? '');
+            if ($id === '' || basename($id) !== $id) {
+                continue;
+            }
+
+            $directory = $this->directory . '/' . $id;
+            if (is_dir($directory)) {
+                $this->removeDirectory($directory);
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     public function purge(?string $id = null): int
