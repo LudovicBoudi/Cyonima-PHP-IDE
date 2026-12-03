@@ -1474,8 +1474,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   **Restaurer**. La restauration vérifie les conflits avant de déplacer les
   fichiers vers leurs chemins d’origine, puis supprime l’entrée. En cas de
   conflit ou d’échec d’écriture, l’entrée reste dans la corbeille et un message
-  est affiché. Limitation : pas de purge automatique, de restauration en masse
-  ni de restauration sous un autre nom.
+  est affiché.
+
+144. **Concepteur — restauration sous un autre nom** : `FormTrash::restore()`
+  accepte un nom explicite. Sans nom, un conflit déclenche un repli automatique
+  sur `<nom>-restaure`, rendu unique par `FormDocument::uniqueFormName()`. Le
+  JSON restauré est réécrit avec le nouveau nom, et les classes PHP sont
+  renommées, y compris la classe de base et la sous-classe utilisateur. Le
+  résultat expose `renamed` pour informer l’interface. Limitation : le repli
+  automatique ne demande pas confirmation et le renommage textuel des classes
+  peut aussi modifier d’éventuelles chaînes de caractères.
 
 ## Références de version (machine de développement)
 

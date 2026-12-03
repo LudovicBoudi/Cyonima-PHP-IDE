@@ -1813,6 +1813,73 @@ T::ok(
     is_file($spacingRoot . '/.cyonima/forms/renamed-form.form.json'),
     'concepteur formulaire : JSON courant restauré',
 );
+$trashRoot = $formRoot . '/trash-conflict';
+mkdir($trashRoot . '/.cyonima/forms', 0775, true);
+mkdir($trashRoot . '/src/Forms', 0775, true);
+file_put_contents($trashRoot . '/.cyonima/forms/conflict-form.form.json', json_encode([
+    'name' => 'Conflict Form',
+    'width' => 720,
+    'height' => 480,
+    'margin' => 16,
+    'widgets' => [],
+]));
+file_put_contents($trashRoot . '/src/Forms/ConflictFormBase.php', <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Forms;
+
+class ConflictFormBase
+{
+}
+PHP);
+file_put_contents($trashRoot . '/src/Forms/ConflictForm.php', <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Forms;
+
+final class ConflictForm extends ConflictFormBase
+{
+    public function marker(): string
+    {
+        return 'conflict-marker';
+    }
+}
+PHP);
+$conflictTrash = new Cyonima\Runtime\FormTrash($trashRoot);
+$conflictEntry = $conflictTrash->trash('Conflict Form', 'ConflictForm');
+T::ok($conflictEntry !== null, 'corbeille : entrée de conflit créée');
+file_put_contents($trashRoot . '/.cyonima/forms/conflict-form.form.json', json_encode([
+    'name' => 'Conflict Form',
+    'width' => 720,
+    'height' => 480,
+    'widgets' => [],
+]));
+$conflictRestore = $conflictTrash->restore((string) $conflictEntry['id']);
+T::ok($conflictRestore['ok'], 'corbeille : restauration avec conflit');
+T::same('Conflict Form-restaure', $conflictRestore['name'] ?? null, 'corbeille : nom de repli');
+T::ok($conflictRestore['renamed'] ?? false, 'corbeille : renommage signalé');
+T::ok(
+    is_file($trashRoot . '/.cyonima/forms/conflict-form-restaure.form.json'),
+    'corbeille : JSON restauré sous un autre nom',
+);
+T::ok(
+    is_file($trashRoot . '/src/Forms/ConflictFormRestaure.php'),
+    'corbeille : sous-classe restaurée sous un autre nom',
+);
+$conflictUser = (string) file_get_contents($trashRoot . '/src/Forms/ConflictFormRestaure.php');
+T::ok(
+    str_contains($conflictUser, 'final class ConflictFormRestaure extends ConflictFormRestaureBase'),
+    'corbeille : classe renommée au conflit',
+);
+T::ok(str_contains($conflictUser, 'function marker'), 'corbeille : code conservé au conflit');
+T::ok(
+    is_file($trashRoot . '/.cyonima/forms/conflict-form.form.json'),
+    'corbeille : formulaire en conflit préservé',
+);
 $singleRoot = $formRoot . '/single-form';
 mkdir($singleRoot . '/.cyonima/forms', 0775, true);
 file_put_contents($singleRoot . '/.cyonima/forms/main-form.form.json', json_encode([

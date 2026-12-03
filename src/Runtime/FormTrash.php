@@ -115,8 +115,8 @@ final class FormTrash
         return $entries;
     }
 
-    /** @return array{ok: bool, message: string, name?: string} */
-    public function restore(string $id): array
+    /** @return array{ok: bool, message: string, name?: string, renamed?: bool, conflict?: bool} */
+    public function restore(string $id, ?string $newName = null): array
     {
         if ($id === '' || basename($id) !== $id) {
             return ['ok' => false, 'message' => 'Entrée de corbeille invalide.'];
@@ -142,22 +142,38 @@ final class FormTrash
             return ['ok' => false, 'message' => 'Aucun fichier à restaurer.'];
         }
 
+        $targetName = trim($newName ?? $data['name']);
+        if ($targetName === '') {
+            return ['ok' => false, 'message' => 'Le nom de restauration est requis.'];
+        }
+
+        $targetSlug = FormDocument::slug($targetName);
+        $targetClass = (new FormDocument($targetName))->className();
         $targets = [
-            'json' => $this->root . '/.cyonima/forms/' . $data['slug'] . '.form.json',
-            'php' => $this->root . '/src/Forms/' . $data['className'] . '.php',
-            'base' => $this->root . '/src/Forms/' . $data['className'] . 'Base.php',
+            'json' => $this->root . '/.cyonima/forms/' . $targetSlug . '.form.json',
+            'php' => $this->root . '/src/Forms/' . $targetClass . '.php',
+            'base' => $this->root . '/src/Forms/' . $targetClass . 'Base.php',
         ];
 
         foreach ($files as $key => $basename) {
             if (isset($targets[$key]) && is_file($targets[$key])) {
+                if ($newName === null) {
+                    $fallback = FormDocument::uniqueFormName(
+                        $this->root,
+                        $data['name'] . '-restaure',
+                    );
+                    return $this->restore($id, $fallback);
+                }
+
                 return [
                     'ok' => false,
-                    'message' => 'Un formulaire ou une classe porte déjà ce nom : ' . $data['name'],
+                    'message' => 'Un formulaire ou une classe porte déjà ce nom : ' . $targetName,
+                    'conflict' => true,
                 ];
             }
         }
 
-        $moved = [];
+        $written = [];
         foreach ($files as $key => $basename) {
             if (!isset($targets[$key])) {
                 continue;
@@ -168,38 +184,95 @@ final class FormTrash
                 continue;
             }
 
-            $directoryName = dirname($targets[$key]);
-            if (!is_dir($directoryName)
-                && !mkdir($directoryName, 0775, true)
-                && !is_dir($directoryName)
+            $contents = file_get_contents($source);
+            if ($contents === false) {
+                $this->removeFiles($written);
+                return ['ok' => false, 'message' => 'Lecture de la corbeille impossible.'];
+            }
+
+            if ($key === 'json') {
+                $json = json_decode($contents, true);
+                if (!is_array($json)) {
+                    $this->removeFiles($written);
+                    return ['ok' => false, 'message' => 'JSON de corbeille invalide.'];
+                }
+
+                $json['name'] = $targetName;
+                $contents = json_encode(
+                    $json,
+                    JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+                );
+                if ($contents === false) {
+                    $this->removeFiles($written);
+                    return ['ok' => false, 'message' => 'Restauration du JSON impossible.'];
+                }
+                $contents .= "\n";
+            } else {
+                $contents = $this->renameClass(
+                    $contents,
+                    (string) $data['className'],
+                    $targetClass,
+                );
+            }
+
+            $targetDirectory = dirname($targets[$key]);
+            if (!is_dir($targetDirectory)
+                && !mkdir($targetDirectory, 0775, true)
+                && !is_dir($targetDirectory)
             ) {
-                $this->rollback($moved);
+                $this->removeFiles($written);
                 return ['ok' => false, 'message' => 'Dossier de restauration impossible à créer.'];
             }
 
-            if (!@rename($source, $targets[$key])) {
-                $this->rollback($moved);
+            if (file_put_contents($targets[$key], $contents) === false) {
+                $this->removeFiles($written);
                 return ['ok' => false, 'message' => 'Restauration impossible.'];
             }
 
-            $moved[] = [$targets[$key], $source];
+            $written[] = $targets[$key];
         }
 
-        @unlink($metadataPath);
-        @rmdir($directory);
+        if ($written === []) {
+            return ['ok' => false, 'message' => 'Aucun fichier à restaurer.'];
+        }
+
+        $this->removeDirectory($directory);
 
         return [
             'ok' => true,
-            'message' => 'Formulaire restauré : ' . $data['name'],
-            'name' => $data['name'],
+            'message' => $targetName === $data['name']
+                ? 'Formulaire restauré : ' . $targetName
+                : 'Formulaire restauré sous un autre nom : ' . $targetName,
+            'name' => $targetName,
+            'renamed' => $targetName !== $data['name'],
         ];
     }
 
-    /** @param list<array{0: string, 1: string}> $moved */
-    private function rollback(array $moved): void
+    private function renameClass(string $contents, string $oldClass, string $newClass): string
     {
-        foreach (array_reverse($moved) as [$target, $source]) {
-            @rename($target, $source);
+        if ($oldClass === $newClass) {
+            return $contents;
+        }
+
+        $contents = preg_replace(
+            '/\b' . preg_quote($oldClass . 'Base', '/') . '\b/',
+            $newClass . 'Base',
+            $contents,
+        ) ?? $contents;
+        $contents = preg_replace(
+            '/\b' . preg_quote($oldClass, '/') . '\b/',
+            $newClass,
+            $contents,
+        ) ?? $contents;
+
+        return $contents;
+    }
+
+    /** @param list<string> $files */
+    private function removeFiles(array $files): void
+    {
+        foreach ($files as $file) {
+            @unlink($file);
         }
     }
 
