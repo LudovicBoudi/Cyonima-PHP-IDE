@@ -12,6 +12,10 @@ namespace Cyonima\Runtime;
  */
 final class FormTrash
 {
+    public const SORT_DATE = 'date';
+
+    public const SORT_NAME = 'name';
+
     private string $directory;
 
     public function __construct(private readonly string $root)
@@ -78,15 +82,15 @@ final class FormTrash
     }
 
     /** @return list<array<string, mixed>> */
-    public function search(string $query): array
+    public function search(string $query, string $sort = self::SORT_DATE): array
     {
         $query = trim($query);
         if ($query === '') {
-            return $this->all();
+            return $this->all($sort);
         }
 
         return array_values(array_filter(
-            $this->all(),
+            $this->all($sort),
             static function (array $entry) use ($query): bool {
                 foreach (['name', 'slug', 'className', 'deletedAt'] as $key) {
                     $value = $entry[$key] ?? null;
@@ -101,7 +105,7 @@ final class FormTrash
     }
 
     /** @return list<array<string, mixed>> */
-    public function all(): array
+    public function all(string $sort = self::SORT_DATE): array
     {
         if (!is_dir($this->directory)) {
             return [];
@@ -127,13 +131,26 @@ final class FormTrash
             $entries[] = $data;
         }
 
-        usort(
-            $entries,
-            static fn (array $a, array $b): int => strcmp(
+        usort($entries, static function (array $a, array $b) use ($sort): int {
+            if ($sort === self::SORT_NAME) {
+                $byName = strcasecmp(
+                    (string) ($a['name'] ?? ''),
+                    (string) ($b['name'] ?? ''),
+                );
+                return $byName !== 0
+                    ? $byName
+                    : strcmp((string) ($b['deletedAt'] ?? ''), (string) ($a['deletedAt'] ?? ''));
+            }
+
+            $byDate = strcmp(
                 (string) ($b['deletedAt'] ?? ''),
                 (string) ($a['deletedAt'] ?? ''),
-            ),
-        );
+            );
+
+            return $byDate !== 0
+                ? $byDate
+                : strcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+        });
 
         return $entries;
     }

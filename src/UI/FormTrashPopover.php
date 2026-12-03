@@ -19,6 +19,7 @@ final class FormTrashPopover
     private Box $list;
     private Box $content;
     private Entry $searchEntry;
+    private Button $sortButton;
     private Button $selectAllButton;
     private Button $restoreSelectionButton;
     private Button $restoreAllButton;
@@ -36,6 +37,8 @@ final class FormTrashPopover
     private bool $parented = false;
 
     private bool $confirmPurge = false;
+
+    private string $sort = FormTrash::SORT_DATE;
 
     /** @var \Closure(string): bool */
     private \Closure $onRestore;
@@ -72,7 +75,10 @@ final class FormTrashPopover
         $this->searchEntry = (new Entry('Rechercher…', ''))
             ->cssClass('designer-entry')
             ->onChanged(fn () => $this->refresh());
-        $this->searchEntry->raw()->setSizeRequest(240, -1);
+        $this->searchEntry->raw()->setSizeRequest(180, -1);
+        $this->sortButton = (new Button('Tri : date'))
+            ->cssClass('designer-grid-toggle')
+            ->onClicked(fn () => $this->toggleSort());
 
         $this->list = (new Box(Orientation::VERTICAL, 4))->cssClass('form-trash-list');
         $scroll = (new ScrolledWindow($this->list))->expand();
@@ -108,7 +114,10 @@ final class FormTrashPopover
             ->cssClass('form-trash')
             ->append(
                 (new Label('CORBEILLE DES FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
-                $this->searchEntry,
+                (new Box(Orientation::HORIZONTAL, 6))->append(
+                    $this->searchEntry->expand(true, false),
+                    $this->sortButton,
+                ),
                 $scroll,
                 $this->selectAllButton,
                 $this->restoreSelectionButton,
@@ -156,6 +165,21 @@ final class FormTrashPopover
         if ($this->parented) {
             $this->popover->unparent();
         }
+    }
+
+    private function toggleSort(): void
+    {
+        $this->sort = $this->sort === FormTrash::SORT_DATE
+            ? FormTrash::SORT_NAME
+            : FormTrash::SORT_DATE;
+        $this->refresh();
+    }
+
+    private function refreshSortButton(): void
+    {
+        $this->sortButton->label(
+            $this->sort === FormTrash::SORT_NAME ? 'Tri : nom' : 'Tri : date',
+        );
     }
 
     private function toggleSelectAll(): void
@@ -240,11 +264,12 @@ final class FormTrashPopover
         }
         $this->rows = [];
 
-        $allEntries = $this->trash->all();
+        $allEntries = $this->trash->all($this->sort);
         $query = trim($this->searchEntry->text());
-        $entries = $query === '' ? $allEntries : $this->trash->search($query);
+        $entries = $query === '' ? $allEntries : $this->trash->search($query, $this->sort);
 
         $this->trigger->label('Corbeille (' . count($allEntries) . ')');
+        $this->refreshSortButton();
         $this->selected = [];
         $this->selectionButtons = [];
         $this->refreshSelectionButton();

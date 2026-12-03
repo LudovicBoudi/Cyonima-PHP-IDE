@@ -1516,7 +1516,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   chaque frappe. Le compteur du bouton reste le total de la corbeille, tandis
   que la sélection, « tout sélectionner » et les restaurations portent sur les
   entrées visibles. Un message distingue une corbeille vide d’une recherche sans
-  résultat. Limitation : recherche textuelle simple, sans tokens ni tri.
+  résultat. Limitation : recherche textuelle simple, sans tokens.
+
+149. **Concepteur — tri de la corbeille** : `FormTrash::all()` et `search()`
+  acceptent `SORT_DATE` ou `SORT_NAME`. Le tri par date place les suppressions
+  les plus récentes en premier, avec repli sur le nom ; le tri par nom est
+  insensible à la casse, avec repli sur la date. Le bouton **Tri : date / nom**
+  du popover bascule entre les deux modes et reconstruit la liste filtrée.
+  Limitation : pas de tri décroissant par nom ni de tri par taille.
 
 ## Références de version (machine de développement)
 
