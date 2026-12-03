@@ -205,6 +205,7 @@ final class DesignerWindow
         $this->trashPopover = new FormTrashPopover(
             $this->formTrash,
             fn (string $id): bool => $this->restoreForm($id),
+            fn (): bool => $this->restoreAllForms(),
             fn (): bool => $this->purgeTrash(),
         );
 
@@ -1341,6 +1342,30 @@ final class DesignerWindow
         $this->trashPopover->refresh();
 
         return $result['ok'];
+    }
+
+    public function restoreAllForms(): bool
+    {
+        $result = $this->formTrash->restoreAll();
+        $restored = $result['restored'];
+        $failed = $result['failed'];
+
+        if ($restored === 0 && $failed === 0) {
+            $this->showMessage('La corbeille est déjà vide.', false);
+            return false;
+        }
+
+        $message = $restored . ' formulaire' . ($restored > 1 ? 's' : '') . ' restauré'
+            . ($restored > 1 ? 's' : '');
+        if ($failed > 0) {
+            $message .= ', ' . $failed . ' échec' . ($failed > 1 ? 's' : '');
+        }
+
+        $this->showMessage($message . '.', $failed === 0);
+        $this->refreshFormList();
+        $this->trashPopover->refresh();
+
+        return $restored > 0;
     }
 
     public function purgeTrash(): bool

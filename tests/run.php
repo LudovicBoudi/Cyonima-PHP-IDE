@@ -1897,6 +1897,37 @@ T::ok(
     !is_dir($trashRoot . '/.cyonima/trash/forms/' . (string) $purgeEntry['id']),
     'corbeille : dossier purgé',
 );
+foreach ([
+    ['Bulk One', 'BulkOne', 'bulk-one'],
+    ['Bulk Two', 'BulkTwo', 'bulk-two'],
+] as [$bulkName, $bulkClass, $bulkSlug]) {
+    file_put_contents($trashRoot . '/.cyonima/forms/' . $bulkSlug . '.form.json', json_encode([
+        'name' => $bulkName,
+        'width' => 720,
+        'height' => 480,
+        'margin' => 16,
+        'widgets' => [],
+    ]));
+    file_put_contents(
+        $trashRoot . '/src/Forms/' . $bulkClass . '.php',
+        "<?php\n\nfinal class {$bulkClass} extends {$bulkClass}Base\n{\n}\n",
+    );
+    file_put_contents(
+        $trashRoot . '/src/Forms/' . $bulkClass . 'Base.php',
+        "<?php\n\nclass {$bulkClass}Base\n{\n}\n",
+    );
+    T::ok($conflictTrash->trash($bulkName, $bulkClass) !== null, 'corbeille : entrée en masse');
+}
+$bulkRestore = $conflictTrash->restoreAll();
+T::same(2, $bulkRestore['restored'], 'corbeille : restauration en masse comptée');
+T::same(0, $bulkRestore['failed'], 'corbeille : restauration en masse sans échec');
+T::same([], $conflictTrash->all(), 'corbeille : restauration en masse vidée');
+T::ok(
+    is_file($trashRoot . '/.cyonima/forms/bulk-one.form.json')
+    && is_file($trashRoot . '/.cyonima/forms/bulk-two.form.json'),
+    'corbeille : formulaires restaurés en masse',
+);
+T::ok(!$spacingDesigner->restoreAllForms(), 'concepteur formulaire : restauration en masse vide');
 T::ok(!$spacingDesigner->purgeTrash(), 'concepteur formulaire : corbeille déjà vide');
 $singleRoot = $formRoot . '/single-form';
 mkdir($singleRoot . '/.cyonima/forms', 0775, true);

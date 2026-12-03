@@ -18,6 +18,7 @@ final class FormTrashPopover
     private Button $trigger;
     private Box $list;
     private Box $content;
+    private Button $restoreAllButton;
     private Button $purgeButton;
 
     /** @var list<Widget> */
@@ -31,14 +32,19 @@ final class FormTrashPopover
     private \Closure $onRestore;
 
     /** @var \Closure(): bool */
+    private \Closure $onRestoreAll;
+
+    /** @var \Closure(): bool */
     private \Closure $onPurge;
 
     public function __construct(
         private readonly FormTrash $trash,
         callable $onRestore,
+        callable $onRestoreAll,
         callable $onPurge,
     ) {
         $this->onRestore = $onRestore(...);
+        $this->onRestoreAll = $onRestoreAll(...);
         $this->onPurge = $onPurge(...);
 
         $this->trigger = (new Button('Corbeille'))
@@ -53,6 +59,14 @@ final class FormTrashPopover
         $scroll = (new ScrolledWindow($this->list))->expand();
         $scroll->raw()->setSizeRequest(260, 180);
 
+        $this->restoreAllButton = (new Button('Tout restaurer'))
+            ->cssClass('designer-form-new')
+            ->expand(true, false)
+            ->onClicked(function (): void {
+                if (($this->onRestoreAll)()) {
+                    $this->refresh();
+                }
+            });
         $this->purgeButton = (new Button('Vider la corbeille'))
             ->cssClass('designer-form-new')
             ->expand(true, false)
@@ -63,7 +77,10 @@ final class FormTrashPopover
             ->append(
                 (new Label('CORBEILLE DES FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
                 $scroll,
-                $this->purgeButton,
+                (new Box(Orientation::HORIZONTAL, 6))->homogeneous()->append(
+                    $this->restoreAllButton,
+                    $this->purgeButton,
+                ),
             );
 
         $this->popover->setChild($this->content->raw());
@@ -142,6 +159,7 @@ final class FormTrashPopover
         $this->trigger->label('Corbeille (' . count($entries) . ')');
         $this->confirmPurge = false;
         $this->resetPurgeButton();
+        $this->restoreAllButton->sensitive($entries !== []);
         $this->purgeButton->sensitive($entries !== []);
 
         if ($entries === []) {

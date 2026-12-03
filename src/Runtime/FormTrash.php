@@ -248,6 +248,24 @@ final class FormTrash
         ];
     }
 
+    /** @return array{restored: int, failed: int} */
+    public function restoreAll(): array
+    {
+        $restored = 0;
+        $failed = 0;
+
+        foreach ($this->all() as $entry) {
+            $result = $this->restore((string) ($entry['id'] ?? ''));
+            if ($result['ok']) {
+                $restored++;
+            } else {
+                $failed++;
+            }
+        }
+
+        return ['restored' => $restored, 'failed' => $failed];
+    }
+
     public function purge(?string $id = null): int
     {
         if ($id !== null) {

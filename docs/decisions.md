@@ -1474,7 +1474,7 @@ Trois écarts assumés par rapport au miroir strict du C :
   **Restaurer**. La restauration vérifie les conflits avant de déplacer les
   fichiers vers leurs chemins d’origine, puis supprime l’entrée. En cas de
   conflit ou d’échec d’écriture, l’entrée reste dans la corbeille et un message
-  est affiché.
+  est affiché. La restauration en masse et la purge sont ajoutées ensuite.
 
 144. **Concepteur — restauration sous un autre nom** : `FormTrash::restore()`
   accepte un nom explicite. Sans nom, un conflit déclenche un repli automatique
@@ -1492,6 +1492,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   définitivement les entrées. Le bouton est désactivé quand la corbeille est
   vide. `DesignerWindow::purgeTrash()` affiche le bilan et rafraîchit la liste.
   Limitation : action définitive, sans annulation ni sauvegarde intermédiaire.
+
+146. **Concepteur — restauration en masse** : `FormTrash::restoreAll()` parcourt
+  les entrées et appelle `restore()` pour chacune, en conservant les replis de
+  nom en cas de conflit. Il retourne le nombre restauré et le nombre d’échecs.
+  Le popover **Corbeille** expose **Tout restaurer** à côté de la purge, avec
+  sensibilité désactivée quand la corbeille est vide. `DesignerWindow` affiche
+  le bilan, rafraîchit la palette et la corbeille. Limitation : pas de sélection
+  partielle des entrées à restaurer.
 
 ## Références de version (machine de développement)
 
