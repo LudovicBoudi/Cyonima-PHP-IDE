@@ -1104,6 +1104,11 @@ scrollbar slider:hover {
     background-color: #2a2d2e;
 }
 
+.form-duplicate-prompt {
+    padding: 10px;
+    min-width: 260px;
+}
+
 .designer-palette-name {
     color: #ffffff;
     font-size: 12px;

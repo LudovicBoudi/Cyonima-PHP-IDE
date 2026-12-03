@@ -1705,6 +1705,13 @@ T::ok(
     is_file($spacingRoot . '/src/Forms/' . (string) $rowDuplicate?->className() . '.php'),
     'concepteur formulaire : classe de la copie de ligne',
 );
+$namedCopy = $spacingDesigner->duplicateForm('settings-form', 'Copie test');
+T::ok($namedCopy !== null, 'concepteur formulaire : duplication nommée');
+T::same('Copie test', $namedCopy?->name(), 'concepteur formulaire : nom choisi');
+T::ok(
+    is_file($spacingRoot . '/.cyonima/forms/copie-test.form.json'),
+    'concepteur formulaire : fichier du nom choisi',
+);
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';

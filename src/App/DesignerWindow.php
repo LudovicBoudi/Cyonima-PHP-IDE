@@ -26,6 +26,7 @@ use Cyonima\UI\Button;
 use Cyonima\UI\DistanceFilter;
 use Cyonima\UI\Entry;
 use Cyonima\UI\Fixed;
+use Cyonima\UI\FormDuplicatePrompt;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
@@ -84,6 +85,7 @@ final class DesignerWindow
     private Button $guideButton;
     private IconButton $resetButton;
     private DistanceFilter $distanceFilter;
+    private FormDuplicatePrompt $duplicatePrompt;
     private bool $showGuides = true;
     private int $gridSize = 8;
     private int $margin = 16;
@@ -191,6 +193,7 @@ final class DesignerWindow
                 $alignments,
             ),
         );
+        $this->duplicatePrompt = new FormDuplicatePrompt();
 
         $forms = FormDocument::listForms($this->root);
         $initialName = 'main-form';
@@ -233,6 +236,7 @@ final class DesignerWindow
             $this->captureWindowSize();
             $this->assetPicker->close();
             $this->distanceFilter->close();
+            $this->duplicatePrompt->close();
 
             if ($this->onClosed !== null) {
                 ($this->onClosed)();
@@ -1044,7 +1048,12 @@ final class DesignerWindow
             ->onClicked(fn () => $this->newForm());
         $this->duplicateFormButton = (new Button('Dupliquer le formulaire'))
             ->cssClass('designer-form-new')
-            ->onClicked(fn () => $this->duplicateForm());
+            ->onClicked(
+                fn () => $this->openDuplicatePrompt(
+                    $this->duplicateFormButton,
+                    $this->form->name(),
+                ),
+            );
 
         $formsScroll = new ScrolledWindow($this->formsBox);
         $formsScroll->raw()->setSizeRequest(198, 110);
@@ -1164,8 +1173,10 @@ final class DesignerWindow
             }
 
             $duplicate = (new IconButton('edit-copy-symbolic', 'Dupliquer ' . $form['name']))
-                ->cssClass('designer-form-duplicate')
-                ->onClicked(fn () => $this->duplicateForm($form['name']));
+                ->cssClass('designer-form-duplicate');
+            $duplicate->onClicked(
+                fn () => $this->openDuplicatePrompt($duplicate, $form['name']),
+            );
 
             $row = (new Box(Orientation::HORIZONTAL, 2))
                 ->append($button, $duplicate);
@@ -1232,7 +1243,19 @@ final class DesignerWindow
         $this->showMessage('Nouveau formulaire : ' . $name, true);
     }
 
-    public function duplicateForm(?string $sourceName = null): ?FormDocument
+    private function openDuplicatePrompt(Widget $anchor, string $sourceName): void
+    {
+        $this->duplicatePrompt->open(
+            $anchor,
+            $sourceName,
+            FormDocument::uniqueFormName($this->root, $sourceName . '-copie'),
+            function (string $source, string $name): void {
+                $this->duplicateForm($source, $name);
+            },
+        );
+    }
+
+    public function duplicateForm(?string $sourceName = null, ?string $name = null): ?FormDocument
     {
         $this->persistCurrent();
 
@@ -1255,7 +1278,8 @@ final class DesignerWindow
             $source = $this->form;
         }
 
-        $name = FormDocument::uniqueFormName($this->root, $source->name() . '-copie');
+        $baseName = trim($name ?? '') !== '' ? trim($name) : $source->name() . '-copie';
+        $name = FormDocument::uniqueFormName($this->root, $baseName);
         $copy = FormDocument::fromArray($source->toArray());
         $copy->setName($name);
 

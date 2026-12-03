@@ -1440,6 +1440,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   renommage remplace toutes les occurrences textuelles des noms de classes,
   y compris dans d’éventuelles chaînes de caractères.
 
+140. **Concepteur — nommage avant duplication** : `FormDuplicatePrompt` est un
+  popover ancré au bouton de duplication (global ou icône de ligne). Il
+  préremplit un nom unique `<source>-copie`, valide le champ et propose
+  **Annuler** / **Dupliquer** ; Entrée confirme. `duplicateForm()` accepte
+  désormais un nom explicite et le passe à `FormDocument::uniqueFormName()` pour
+  garantir l’unicité. Le popover est fermé à l’annulation, à la validation, à
+  la fermeture de la fenêtre ou par auto-hide. Limitation : pas de validation
+  avancée des caractères du nom au-delà du nom non vide et de l’unicité.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
