@@ -1539,6 +1539,26 @@ file_put_contents($spacingRoot . '/.cyonima/forms/main-form.form.json', json_enc
         ['id' => 'w3', 'name' => 'moving', 'type' => 'button', 'x' => 100, 'y' => 100, 'width' => 60, 'height' => 30, 'text' => 'M', 'events' => []],
     ],
 ]));
+file_put_contents($spacingRoot . '/.cyonima/forms/settings-form.form.json', json_encode([
+    'name' => 'settings-form',
+    'width' => 640,
+    'height' => 400,
+    'margin' => 40,
+    'snapThreshold' => 14,
+    'gridSize' => 12,
+    'gridEnabled' => false,
+    'guidesEnabled' => false,
+    'guideFilters' => [
+        'margins' => false,
+        'nearest' => false,
+        'spacing' => true,
+        'centers' => true,
+        'alignments' => false,
+    ],
+    'widgets' => [
+        ['id' => 'w1', 'name' => 'unique', 'type' => 'label', 'x' => 50, 'y' => 60, 'width' => 120, 'height' => 30, 'text' => 'Unique', 'events' => []],
+    ],
+]));
 $spacingDesigner = new Cyonima\App\DesignerWindow($adwApp, $spacingRoot);
 T::ok($spacingDesigner->selectControl('w3'), 'concepteur cotes : contrôle sélectionné');
 T::same(4, $spacingDesigner->distanceLabelCount(), 'concepteur cotes : cotes visibles au repos');
@@ -1624,6 +1644,20 @@ T::same(
     ['margins' => false, 'nearest' => true, 'spacing' => false, 'centers' => true, 'alignments' => false],
     $duplicatedForm?->guideFilters(),
     'concepteur formulaire : filtre copié',
+);
+$rowDuplicate = $spacingDesigner->duplicateForm('settings-form');
+T::ok($rowDuplicate !== null, 'concepteur formulaire : duplication depuis une ligne');
+T::same('settings-form-copie', $rowDuplicate?->name(), 'concepteur formulaire : nom unique depuis une ligne');
+T::same(1, count($rowDuplicate?->widgets() ?? []), 'concepteur formulaire : source de ligne copiée');
+T::same(40, $rowDuplicate?->margin(), 'concepteur formulaire : marge de la ligne source');
+T::same(14, $rowDuplicate?->snapThreshold(), 'concepteur formulaire : seuil de la ligne source');
+T::same(12, $rowDuplicate?->gridSize(), 'concepteur formulaire : pas de la ligne source');
+T::ok(!$rowDuplicate?->gridEnabled(), 'concepteur formulaire : grille de la ligne source');
+T::ok(!$rowDuplicate?->guidesEnabled(), 'concepteur formulaire : guides de la ligne source');
+T::same(
+    ['margins' => false, 'nearest' => false, 'spacing' => true, 'centers' => true, 'alignments' => false],
+    $rowDuplicate?->guideFilters(),
+    'concepteur formulaire : filtre de la ligne source',
 );
 $spacingDesigner->close();
 

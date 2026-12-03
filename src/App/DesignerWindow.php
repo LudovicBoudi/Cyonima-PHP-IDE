@@ -1163,8 +1163,15 @@ final class DesignerWindow
                 $button->cssClass('selected');
             }
 
-            $this->formsBox->append($button);
-            $this->formRows[] = $button;
+            $duplicate = (new IconButton('edit-copy-symbolic', 'Dupliquer ' . $form['name']))
+                ->cssClass('designer-form-duplicate')
+                ->onClicked(fn () => $this->duplicateForm($form['name']));
+
+            $row = (new Box(Orientation::HORIZONTAL, 2))
+                ->append($button, $duplicate);
+
+            $this->formsBox->append($row);
+            $this->formRows[] = $row;
         }
     }
 
@@ -1225,12 +1232,31 @@ final class DesignerWindow
         $this->showMessage('Nouveau formulaire : ' . $name, true);
     }
 
-    public function duplicateForm(): ?FormDocument
+    public function duplicateForm(?string $sourceName = null): ?FormDocument
     {
         $this->persistCurrent();
 
-        $name = FormDocument::uniqueFormName($this->root, $this->form->name() . '-copie');
-        $copy = FormDocument::fromArray($this->form->toArray());
+        if ($sourceName !== null
+            && FormDocument::slug($sourceName) !== FormDocument::slug($this->form->name())) {
+            $source = FormDocument::load(
+                $this->root,
+                $sourceName,
+                $this->settings->margin(),
+                $this->settings->snapThreshold(),
+                $this->settings->gridSize(),
+                $this->settings->snapToGrid(),
+                $this->settings->guides(),
+                $this->settings->guideFilters(),
+            );
+            if ($source === null) {
+                return null;
+            }
+        } else {
+            $source = $this->form;
+        }
+
+        $name = FormDocument::uniqueFormName($this->root, $source->name() . '-copie');
+        $copy = FormDocument::fromArray($source->toArray());
         $copy->setName($name);
 
         $this->form = $copy;

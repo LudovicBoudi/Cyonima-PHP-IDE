@@ -1091,6 +1091,19 @@ scrollbar slider:hover {
     border-color: #007acc;
 }
 
+.designer-form-duplicate {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+    min-height: 0;
+    padding: 2px;
+}
+
+.designer-form-duplicate:hover {
+    background-color: #2a2d2e;
+}
+
 .designer-palette-name {
     color: #ffffff;
     font-size: 12px;

@@ -324,7 +324,9 @@ La palette liste les formulaires déjà présents dans
 `.cyonima/forms/` et permet d’en créer d’autres. Changer de formulaire
 enregistre silencieusement le formulaire courant avant de charger le suivant.
 Le bouton **Dupliquer le formulaire** crée une copie `<nom>-copie` avec tous
-les contrôles et réglages du formulaire courant.
+les contrôles et réglages du formulaire courant. Chaque ligne de formulaire de
+la palette possède aussi une icône **Dupliquer** qui clone directement ce
+formulaire, même s’il n’est pas ouvert.
 Les images (`GtkImage`) et vidéos (`GtkVideo`) utilisent un chemin d’asset
 relatif au projet ; la vidéo nécessite les codecs GStreamer de la machine. Un
 bouton peut recevoir une image via **Image du bouton** ; le générateur compose

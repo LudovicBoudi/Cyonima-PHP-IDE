@@ -1416,6 +1416,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   contrôles sont conservés, ce qui est sans conséquence tant que chaque
   formulaire reste dans son propre fichier.
 
+137. **Concepteur — duplication depuis chaque ligne de formulaire** : chaque
+  ligne de la palette reçoit un bouton icône **Dupliquer**. Il appelle
+  `duplicateForm($nom)` : le formulaire courant est persisté, puis la source
+  demandée est chargée depuis le disque si elle diffère du formulaire courant.
+  La copie reprend les réglages de cette source, pas ceux du formulaire affiché,
+  et s’ouvre sous un nom unique `<source>-copie`. Limitation : une copie non
+  enregistrée reste en mémoire jusqu’à la sauvegarde ou au changement de
+  formulaire, comme les autres nouveaux formulaires.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
