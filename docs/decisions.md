@@ -1466,8 +1466,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   classe de base et sa sous-classe utilisateur. Si le formulaire courant est
   ciblé, le concepteur ouvre d’abord un autre formulaire sans persister celui
   qui va être supprimé. Le dernier formulaire ne peut pas être supprimé.
-  Limitation : la suppression est immédiate après confirmation, sans corbeille
-  ni annulation possible.
+
+143. **Concepteur — corbeille et restauration** : `FormTrash` déplace le JSON,
+  la classe de base et la sous-classe utilisateur dans
+  `.cyonima/trash/forms/<id>/`, avec un `entry.json` horodaté. Le bouton
+  **Corbeille (N)** ouvre `FormTrashPopover`, qui liste les entrées et propose
+  **Restaurer**. La restauration vérifie les conflits avant de déplacer les
+  fichiers vers leurs chemins d’origine, puis supprime l’entrée. En cas de
+  conflit ou d’échec d’écriture, l’entrée reste dans la corbeille et un message
+  est affiché. Limitation : pas de purge automatique, de restauration en masse
+  ni de restauration sous un autre nom.
 
 ## Références de version (machine de développement)
 

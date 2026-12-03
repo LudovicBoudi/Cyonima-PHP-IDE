@@ -17,6 +17,7 @@ use Cyonima\Runtime\AlignmentGuides;
 use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FormDocument;
+use Cyonima\Runtime\FormTrash;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\UndoStack;
 use Cyonima\UI\AdwWindow;
@@ -28,6 +29,7 @@ use Cyonima\UI\Entry;
 use Cyonima\UI\Fixed;
 use Cyonima\UI\FormDeletePrompt;
 use Cyonima\UI\FormDuplicatePrompt;
+use Cyonima\UI\FormTrashPopover;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
@@ -88,6 +90,8 @@ final class DesignerWindow
     private DistanceFilter $distanceFilter;
     private FormDeletePrompt $deletePrompt;
     private FormDuplicatePrompt $duplicatePrompt;
+    private FormTrash $formTrash;
+    private FormTrashPopover $trashPopover;
     private bool $showGuides = true;
     private int $gridSize = 8;
     private int $margin = 16;
@@ -197,6 +201,11 @@ final class DesignerWindow
         );
         $this->deletePrompt = new FormDeletePrompt();
         $this->duplicatePrompt = new FormDuplicatePrompt();
+        $this->formTrash = new FormTrash($this->root);
+        $this->trashPopover = new FormTrashPopover(
+            $this->formTrash,
+            fn (string $id): bool => $this->restoreForm($id),
+        );
 
         $forms = FormDocument::listForms($this->root);
         $initialName = 'main-form';
@@ -241,6 +250,7 @@ final class DesignerWindow
             $this->distanceFilter->close();
             $this->deletePrompt->close();
             $this->duplicatePrompt->close();
+            $this->trashPopover->close();
 
             if ($this->onClosed !== null) {
                 ($this->onClosed)();
@@ -1067,6 +1077,7 @@ final class DesignerWindow
             $formsScroll,
             $this->newFormButton,
             $this->duplicateFormButton,
+            $this->trashPopover->button(),
             (new Label('CONTRÔLES'))->cssClass('designer-section')->xalign(0.0),
             (new Label('Cliquez ou glissez sur le canevas. Flèches : déplacer, Maj+Flèches : 10 px, Ctrl+D : dupliquer, Suppr : effacer, Ctrl+Z / Ctrl+Maj+Z : annuler/rétablir.'))
                 ->cssClass('designer-hint')->xalign(0.0)->wrap(true),
@@ -1305,14 +1316,30 @@ final class DesignerWindow
             return false;
         }
 
-        @unlink($this->root . '/.cyonima/forms/' . $targetSlug . '.form.json');
-        @unlink($this->root . '/src/Forms/' . $className . '.php');
-        @unlink($this->root . '/src/Forms/' . $className . 'Base.php');
+        $trashed = $this->formTrash->trash($targetName, $className);
+        if ($trashed === null) {
+            $this->showMessage('Suppression impossible : corbeille indisponible.', false);
+            return false;
+        }
 
+        $this->trashPopover->refresh();
         $this->refreshFormList();
         $this->showMessage('Formulaire supprimé : ' . $targetName, true);
 
         return true;
+    }
+
+    public function restoreForm(string $id): bool
+    {
+        $result = $this->formTrash->restore($id);
+        $this->showMessage($result['message'], $result['ok']);
+
+        if ($result['ok']) {
+            $this->refreshFormList();
+        }
+        $this->trashPopover->refresh();
+
+        return $result['ok'];
     }
 
     private function openDuplicatePrompt(Widget $anchor, string $sourceName): void

@@ -1783,6 +1783,36 @@ T::ok(
     !is_file($spacingRoot . '/src/Forms/RenamedFormBase.php'),
     'concepteur formulaire : base courante supprimée',
 );
+$trash = new Cyonima\Runtime\FormTrash($spacingRoot);
+$trashEntries = $trash->all();
+T::ok(count($trashEntries) >= 2, 'concepteur formulaire : corbeille alimentée');
+$trashIds = [];
+foreach ($trashEntries as $trashEntry) {
+    $trashIds[(string) $trashEntry['name']] = (string) $trashEntry['id'];
+}
+T::ok(isset($trashIds['settings-form-copie']), 'concepteur formulaire : entrée de corbeille');
+T::ok(
+    $spacingDesigner->restoreForm($trashIds['settings-form-copie']),
+    'concepteur formulaire : restauration',
+);
+T::ok(
+    is_file($spacingRoot . '/.cyonima/forms/settings-form-copie.form.json'),
+    'concepteur formulaire : JSON restauré',
+);
+T::ok(
+    is_file($spacingRoot . '/src/Forms/SettingsFormCopie.php'),
+    'concepteur formulaire : sous-classe restaurée',
+);
+$restoredSettings = FormDocument::load($spacingRoot, 'settings-form-copie');
+T::same(40, $restoredSettings?->margin(), 'concepteur formulaire : réglages restaurés');
+T::ok(
+    $spacingDesigner->restoreForm($trashIds['Renamed Form']),
+    'concepteur formulaire : restauration du formulaire courant supprimé',
+);
+T::ok(
+    is_file($spacingRoot . '/.cyonima/forms/renamed-form.form.json'),
+    'concepteur formulaire : JSON courant restauré',
+);
 $singleRoot = $formRoot . '/single-form';
 mkdir($singleRoot . '/.cyonima/forms', 0775, true);
 file_put_contents($singleRoot . '/.cyonima/forms/main-form.form.json', json_encode([

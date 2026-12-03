@@ -1105,9 +1105,20 @@ scrollbar slider:hover {
 }
 
 .form-duplicate-prompt,
-.form-delete-prompt {
+.form-delete-prompt,
+.form-trash {
     padding: 10px;
     min-width: 260px;
+}
+
+.form-trash-row {
+    padding: 3px 0;
+}
+
+.form-trash-empty {
+    color: #8a8a8a;
+    font-size: 11px;
+    padding: 8px 0;
 }
 
 .designer-form-delete {
