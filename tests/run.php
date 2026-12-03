@@ -1050,8 +1050,14 @@ T::ok($form->gridEnabled(), 'formulaire : grille active par défaut');
 T::ok($form->guidesEnabled(), 'formulaire : guides actifs par défaut');
 $form->setGridEnabled(false);
 $form->setGuidesEnabled(false);
+$form->setGuideFilters(false, true, false, false, true);
 T::ok(!$form->gridEnabled(), 'formulaire : grille désactivable');
 T::ok(!$form->guidesEnabled(), 'formulaire : guides désactivables');
+T::same(
+    ['margins' => false, 'nearest' => true, 'spacing' => false, 'centers' => false, 'alignments' => true],
+    $form->guideFilters(),
+    'formulaire : filtre des repères configurable',
+);
 
 T::same(32, FormDocument::snap(30), 'concepteur : aimantation grillée');
 T::same(24, FormDocument::snap(25), 'concepteur : aimantation arrondie');
@@ -1091,6 +1097,11 @@ T::same(10, $roundTrip->snapThreshold(), 'formulaire : seuil sérialisé');
 T::same(10, $roundTrip->gridSize(), 'formulaire : pas de grille sérialisé');
 T::ok(!$roundTrip->gridEnabled(), 'formulaire : grille sérialisée');
 T::ok(!$roundTrip->guidesEnabled(), 'formulaire : guides sérialisés');
+T::same(
+    ['margins' => false, 'nearest' => true, 'spacing' => false, 'centers' => false, 'alignments' => true],
+    $roundTrip->guideFilters(),
+    'formulaire : filtre des repères sérialisé',
+);
 T::same('MainForm', $form->className(), 'formulaire : nom de classe');
 
 $legacyForm = FormDocument::fromArray([
@@ -1098,12 +1109,23 @@ $legacyForm = FormDocument::fromArray([
     'width' => 400,
     'height' => 300,
     'widgets' => [],
-], 32, 14, 12, false, false);
+], 32, 14, 12, false, false, [
+    'margins' => true,
+    'nearest' => false,
+    'spacing' => true,
+    'centers' => false,
+    'alignments' => true,
+]);
 T::same(32, $legacyForm->margin(), 'formulaire : marge héritée pour un ancien fichier');
 T::same(14, $legacyForm->snapThreshold(), 'formulaire : seuil hérité pour un ancien fichier');
 T::same(12, $legacyForm->gridSize(), 'formulaire : pas hérité pour un ancien fichier');
 T::ok(!$legacyForm->gridEnabled(), 'formulaire : grille héritée pour un ancien fichier');
 T::ok(!$legacyForm->guidesEnabled(), 'formulaire : guides hérités pour un ancien fichier');
+T::same(
+    ['margins' => true, 'nearest' => false, 'spacing' => true, 'centers' => false, 'alignments' => true],
+    $legacyForm->guideFilters(),
+    'formulaire : filtre des repères hérité pour un ancien fichier',
+);
 $explicitForm = FormDocument::fromArray([
     'name' => 'Explicit Form',
     'margin' => 40,
@@ -1111,13 +1133,31 @@ $explicitForm = FormDocument::fromArray([
     'gridSize' => 16,
     'gridEnabled' => true,
     'guidesEnabled' => true,
+    'guideFilters' => [
+        'margins' => false,
+        'nearest' => false,
+        'spacing' => true,
+        'centers' => true,
+        'alignments' => false,
+    ],
     'widgets' => [],
-], 32, 14, 12, false, false);
+], 32, 14, 12, false, false, [
+    'margins' => true,
+    'nearest' => true,
+    'spacing' => false,
+    'centers' => false,
+    'alignments' => true,
+]);
 T::same(40, $explicitForm->margin(), 'formulaire : marge explicite prioritaire');
 T::same(20, $explicitForm->snapThreshold(), 'formulaire : seuil explicite prioritaire');
 T::same(16, $explicitForm->gridSize(), 'formulaire : pas explicite prioritaire');
 T::ok($explicitForm->gridEnabled(), 'formulaire : grille explicite prioritaire');
 T::ok($explicitForm->guidesEnabled(), 'formulaire : guides explicites prioritaires');
+T::same(
+    ['margins' => false, 'nearest' => false, 'spacing' => true, 'centers' => true, 'alignments' => false],
+    $explicitForm->guideFilters(),
+    'formulaire : filtre des repères explicite prioritaire',
+);
 
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');
@@ -1558,6 +1598,13 @@ $spacingDesigner->setSnapToGrid(true);
 $spacingDesigner->setGuidesEnabled(false);
 T::ok(!$spacingDesigner->guidesEnabled(), 'concepteur formulaire : guides désactivables');
 $spacingDesigner->setGuidesEnabled(true);
+$spacingDesigner->setGuideFilters(false, false, false, false, false);
+T::ok($spacingDesigner->undo(), 'concepteur formulaire : filtre annulable');
+T::same(
+    ['margins' => true, 'nearest' => true, 'spacing' => true, 'centers' => true, 'alignments' => true],
+    $spacingDesigner->guideFilters(),
+    'concepteur formulaire : filtre annulé',
+);
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';
@@ -1637,6 +1684,7 @@ $namedForm->setSnapThreshold(14);
 $namedForm->setGridSize(12);
 $namedForm->setGridEnabled(false);
 $namedForm->setGuidesEnabled(false);
+$namedForm->setGuideFilters(false, true, false, true, false);
 $namedSave = $namedForm->save($namedRoot);
 T::ok($namedSave['ok'], 'formulaire nommé : sauvegarde');
 T::ok(is_file((string) $namedSave['basePath']), 'formulaire nommé : classe de base générée');
@@ -1647,11 +1695,21 @@ T::same(14, $namedData['snapThreshold'] ?? null, 'formulaire nommé : seuil dans
 T::same(12, $namedData['gridSize'] ?? null, 'formulaire nommé : pas dans le JSON');
 T::same(false, $namedData['gridEnabled'] ?? null, 'formulaire nommé : grille dans le JSON');
 T::same(false, $namedData['guidesEnabled'] ?? null, 'formulaire nommé : guides dans le JSON');
+T::same(
+    ['margins' => false, 'nearest' => true, 'spacing' => false, 'centers' => true, 'alignments' => false],
+    $namedData['guideFilters'] ?? null,
+    'formulaire nommé : filtre des repères dans le JSON',
+);
 T::same(32, FormDocument::load($namedRoot, 'Named Form')?->margin(), 'formulaire nommé : marge rechargée');
 T::same(14, FormDocument::load($namedRoot, 'Named Form')?->snapThreshold(), 'formulaire nommé : seuil rechargé');
 T::same(12, FormDocument::load($namedRoot, 'Named Form')?->gridSize(), 'formulaire nommé : pas rechargé');
 T::ok(!FormDocument::load($namedRoot, 'Named Form')?->gridEnabled(), 'formulaire nommé : grille rechargée');
 T::ok(!FormDocument::load($namedRoot, 'Named Form')?->guidesEnabled(), 'formulaire nommé : guides rechargés');
+T::same(
+    ['margins' => false, 'nearest' => true, 'spacing' => false, 'centers' => true, 'alignments' => false],
+    FormDocument::load($namedRoot, 'Named Form')?->guideFilters(),
+    'formulaire nommé : filtre des repères rechargé',
+);
 
 file_put_contents((string) $namedSave['phpPath'], (string) file_get_contents((string) $namedSave['phpPath']) . "\n// personnalisation\n");
 $namedForm->save($namedRoot);

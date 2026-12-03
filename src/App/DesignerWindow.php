@@ -204,6 +204,7 @@ final class DesignerWindow
             $this->gridSize,
             $this->snapToGrid,
             $this->showGuides,
+            $guideFilters,
         ) ?? new FormDocument(
             $initialName,
             720,
@@ -213,13 +214,27 @@ final class DesignerWindow
             $this->gridSize,
             $this->snapToGrid,
             $this->showGuides,
+            $guideFilters,
         );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
         $this->gridSize = $this->form->gridSize();
         $this->snapToGrid = $this->form->gridEnabled();
         $this->showGuides = $this->form->guidesEnabled();
+        $formGuideFilters = $this->form->guideFilters();
+        $this->showGuideMargins = $formGuideFilters['margins'];
+        $this->showGuideNearest = $formGuideFilters['nearest'];
+        $this->showGuideSpacing = $formGuideFilters['spacing'];
+        $this->showGuideCenters = $formGuideFilters['centers'];
+        $this->showGuideAlignments = $formGuideFilters['alignments'];
         $this->distanceFilter->setThreshold($this->snapThreshold);
+        $this->distanceFilter->setState(
+            $this->showGuideMargins,
+            $this->showGuideNearest,
+            $this->showGuideSpacing,
+            $this->showGuideCenters,
+            $this->showGuideAlignments,
+        );
         $this->history = new UndoStack($this->form->toArray());
         $projectName = ProjectFactory::projectName($this->root);
         $this->window = $app->window('Concepteur d\'interface', $projectName);
@@ -336,12 +351,19 @@ final class DesignerWindow
             $this->settings->gridSize(),
             $this->settings->snapToGrid(),
             $this->settings->guides(),
+            $this->settings->guideFilters(),
         );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
         $this->gridSize = $this->form->gridSize();
         $this->snapToGrid = $this->form->gridEnabled();
         $this->showGuides = $this->form->guidesEnabled();
+        $formGuideFilters = $this->form->guideFilters();
+        $this->showGuideMargins = $formGuideFilters['margins'];
+        $this->showGuideNearest = $formGuideFilters['nearest'];
+        $this->showGuideSpacing = $formGuideFilters['spacing'];
+        $this->showGuideCenters = $formGuideFilters['centers'];
+        $this->showGuideAlignments = $formGuideFilters['alignments'];
         $this->formNameEntry->setText($this->form->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -575,8 +597,10 @@ final class DesignerWindow
         $this->showGuideSpacing = $spacing;
         $this->showGuideCenters = $centers;
         $this->showGuideAlignments = $alignments;
+        $this->form->setGuideFilters($margins, $nearest, $spacing, $centers, $alignments);
         $this->distanceFilter->setState($margins, $nearest, $spacing, $centers, $alignments);
         $this->settings->setGuideFilters($margins, $nearest, $spacing, $centers, $alignments);
+        $this->commitState();
         $this->refreshSelectionGuides();
 
         return $this;
@@ -1182,6 +1206,7 @@ final class DesignerWindow
             $this->settings->gridSize(),
             $this->settings->snapToGrid(),
             $this->settings->guides(),
+            $this->settings->guideFilters(),
         );
         if ($loaded === null) {
             return;
@@ -1193,6 +1218,12 @@ final class DesignerWindow
         $this->gridSize = $loaded->gridSize();
         $this->snapToGrid = $loaded->gridEnabled();
         $this->showGuides = $loaded->guidesEnabled();
+        $formGuideFilters = $loaded->guideFilters();
+        $this->showGuideMargins = $formGuideFilters['margins'];
+        $this->showGuideNearest = $formGuideFilters['nearest'];
+        $this->showGuideSpacing = $formGuideFilters['spacing'];
+        $this->showGuideCenters = $formGuideFilters['centers'];
+        $this->showGuideAlignments = $formGuideFilters['alignments'];
         $this->formNameEntry->setText($loaded->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1216,12 +1247,19 @@ final class DesignerWindow
             $this->settings->gridSize(),
             $this->settings->snapToGrid(),
             $this->settings->guides(),
+            $this->settings->guideFilters(),
         );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
         $this->gridSize = $this->form->gridSize();
         $this->snapToGrid = $this->form->gridEnabled();
         $this->showGuides = $this->form->guidesEnabled();
+        $formGuideFilters = $this->form->guideFilters();
+        $this->showGuideMargins = $formGuideFilters['margins'];
+        $this->showGuideNearest = $formGuideFilters['nearest'];
+        $this->showGuideSpacing = $formGuideFilters['spacing'];
+        $this->showGuideCenters = $formGuideFilters['centers'];
+        $this->showGuideAlignments = $formGuideFilters['alignments'];
         $this->formNameEntry->setText($name);
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1257,6 +1295,13 @@ final class DesignerWindow
         $this->gridSizeEntry->setText((string) $this->gridSize);
         $this->marginEntry->setText((string) $this->margin);
         $this->distanceFilter->setThreshold($this->snapThreshold);
+        $this->distanceFilter->setState(
+            $this->showGuideMargins,
+            $this->showGuideNearest,
+            $this->showGuideSpacing,
+            $this->showGuideCenters,
+            $this->showGuideAlignments,
+        );
         $this->applySnapToGridUi($this->snapToGrid);
         $this->applyGuidesUi($this->showGuides);
         $this->canvas->size($this->form->width(), $this->form->height());

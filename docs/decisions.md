@@ -1394,6 +1394,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   la persistance. Limitation : ces états restent des propriétés du concepteur,
   ils ne changent pas le rendu des applications générées.
 
+135. **Concepteur — filtre des repères propre à chaque formulaire** :
+  `FormDocument` stocke `guideFilters` (marges, voisin, espacements, centre,
+  alignements) et le sérialise dans chaque `.form.json`. Les anciens fichiers
+  utilisent les préférences globales comme repli, et `newForm()` reprend ces
+  valeurs. `DesignerWindow` applique les filtres du formulaire chargé, les
+  réinitialise dans le popover au changement de formulaire ou lors d’une
+  annulation, et `setGuideFilters()` met à jour le formulaire, les préférences
+  de repli, le popover et l’historique. Limitation : ces filtres restent des
+  propriétés du concepteur, ils ne changent pas le rendu des applications
+  générées.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

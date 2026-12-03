@@ -24,6 +24,15 @@ final class FormDocument
 
     private int $nextId = 1;
 
+    /** @var array{margins: bool, nearest: bool, spacing: bool, centers: bool, alignments: bool} */
+    private array $guideFilters = [
+        'margins' => true,
+        'nearest' => true,
+        'spacing' => true,
+        'centers' => true,
+        'alignments' => true,
+    ];
+
     public function __construct(
         private string $name = 'main-form',
         private int $width = 720,
@@ -33,12 +42,20 @@ final class FormDocument
         private int $gridSize = 8,
         private bool $gridEnabled = true,
         private bool $guidesEnabled = true,
+        array $guideFilters = [],
     ) {
         $this->width = max(200, $width);
         $this->height = max(160, $height);
         $this->margin = max(0, min(96, $margin));
         $this->snapThreshold = max(0, min(24, $snapThreshold));
         $this->gridSize = max(4, min(32, $gridSize));
+        $this->guideFilters = [
+            'margins' => (bool) ($guideFilters['margins'] ?? true),
+            'nearest' => (bool) ($guideFilters['nearest'] ?? true),
+            'spacing' => (bool) ($guideFilters['spacing'] ?? true),
+            'centers' => (bool) ($guideFilters['centers'] ?? true),
+            'alignments' => (bool) ($guideFilters['alignments'] ?? true),
+        ];
     }
 
     /** @return array<string, array{name: string, defaultText: string, width: int, height: int}> */
@@ -145,6 +162,32 @@ final class FormDocument
     public function setGuidesEnabled(bool $enabled): static
     {
         $this->guidesEnabled = $enabled;
+
+        return $this;
+    }
+
+    /**
+     * @return array{margins: bool, nearest: bool, spacing: bool, centers: bool, alignments: bool}
+     */
+    public function guideFilters(): array
+    {
+        return $this->guideFilters;
+    }
+
+    public function setGuideFilters(
+        bool $margins,
+        bool $nearest,
+        bool $spacing,
+        bool $centers,
+        bool $alignments,
+    ): static {
+        $this->guideFilters = [
+            'margins' => $margins,
+            'nearest' => $nearest,
+            'spacing' => $spacing,
+            'centers' => $centers,
+            'alignments' => $alignments,
+        ];
 
         return $this;
     }
@@ -332,7 +375,7 @@ final class FormDocument
         return true;
     }
 
-    /** @return array{name: string, width: int, height: int, margin: int, snapThreshold: int, gridSize: int, gridEnabled: bool, guidesEnabled: bool, widgets: list<array<string, mixed>>} */
+    /** @return array{name: string, width: int, height: int, margin: int, snapThreshold: int, gridSize: int, gridEnabled: bool, guidesEnabled: bool, guideFilters: array{margins: bool, nearest: bool, spacing: bool, centers: bool, alignments: bool}, widgets: list<array<string, mixed>>} */
     public function toArray(): array
     {
         return [
@@ -344,6 +387,7 @@ final class FormDocument
             'gridSize' => $this->gridSize,
             'gridEnabled' => $this->gridEnabled,
             'guidesEnabled' => $this->guidesEnabled,
+            'guideFilters' => $this->guideFilters,
             'widgets' => $this->widgets(),
         ];
     }
@@ -356,7 +400,16 @@ final class FormDocument
         ?int $defaultGridSize = null,
         ?bool $defaultGridEnabled = null,
         ?bool $defaultGuidesEnabled = null,
+        array $defaultGuideFilters = [],
     ): self {
+        $rawGuideFilters = is_array($data['guideFilters'] ?? null) ? $data['guideFilters'] : [];
+        $guideFilters = [];
+        foreach (['margins', 'nearest', 'spacing', 'centers', 'alignments'] as $key) {
+            $guideFilters[$key] = is_bool($rawGuideFilters[$key] ?? null)
+                ? $rawGuideFilters[$key]
+                : (bool) ($defaultGuideFilters[$key] ?? true);
+        }
+
         $document = new self(
             is_string($data['name'] ?? null) ? $data['name'] : 'main-form',
             is_int($data['width'] ?? null) ? $data['width'] : 720,
@@ -372,6 +425,7 @@ final class FormDocument
             is_bool($data['guidesEnabled'] ?? null)
                 ? $data['guidesEnabled']
                 : ($defaultGuidesEnabled ?? true),
+            $guideFilters,
         );
 
         $types = self::types();
@@ -483,6 +537,7 @@ final class FormDocument
         ?int $defaultGridSize = null,
         ?bool $defaultGridEnabled = null,
         ?bool $defaultGuidesEnabled = null,
+        array $defaultGuideFilters = [],
     ): ?self {
         $path = rtrim($root, '/') . '/.cyonima/forms/' . self::slug($name) . '.form.json';
         if (!is_file($path)) {
@@ -499,6 +554,7 @@ final class FormDocument
                 $defaultGridSize,
                 $defaultGridEnabled,
                 $defaultGuidesEnabled,
+                $defaultGuideFilters,
             )
             : null;
     }
