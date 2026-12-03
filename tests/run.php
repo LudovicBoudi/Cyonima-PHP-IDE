@@ -1883,6 +1883,10 @@ file_put_contents($trashRoot . '/.cyonima/forms/conflict-form.form.json', json_e
     'height' => 480,
     'widgets' => [],
 ]));
+$conflictNoRename = $conflictTrash->restore((string) $conflictEntry['id'], null, false);
+T::ok(!$conflictNoRename['ok'], 'corbeille : conflit sans repli automatique');
+T::ok($conflictNoRename['conflict'] ?? false, 'corbeille : conflit signalé');
+T::same(1, count($conflictTrash->all()), 'corbeille : entrée conservée après conflit');
 $conflictRestore = $conflictTrash->restore((string) $conflictEntry['id']);
 T::ok($conflictRestore['ok'], 'corbeille : restauration avec conflit');
 T::same('Conflict Form-restaure', $conflictRestore['name'] ?? null, 'corbeille : nom de repli');

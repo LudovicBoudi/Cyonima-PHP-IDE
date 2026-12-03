@@ -166,8 +166,20 @@ final class FormTrash
         return $entries;
     }
 
+    /** @return null|array<string, mixed> */
+    public function find(string $id): ?array
+    {
+        foreach ($this->all() as $entry) {
+            if (($entry['id'] ?? null) === $id) {
+                return $entry;
+            }
+        }
+
+        return null;
+    }
+
     /** @return array{ok: bool, message: string, name?: string, renamed?: bool, conflict?: bool} */
-    public function restore(string $id, ?string $newName = null): array
+    public function restore(string $id, ?string $newName = null, bool $autoRename = true): array
     {
         if ($id === '' || basename($id) !== $id) {
             return ['ok' => false, 'message' => 'Entrée de corbeille invalide.'];
@@ -208,7 +220,7 @@ final class FormTrash
 
         foreach ($files as $key => $basename) {
             if (isset($targets[$key]) && is_file($targets[$key])) {
-                if ($newName === null) {
+                if ($newName === null && $autoRename) {
                     $fallback = FormDocument::uniqueFormName(
                         $this->root,
                         $data['name'] . '-restaure',

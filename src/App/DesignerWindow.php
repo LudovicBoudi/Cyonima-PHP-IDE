@@ -29,6 +29,7 @@ use Cyonima\UI\Entry;
 use Cyonima\UI\Fixed;
 use Cyonima\UI\FormDeletePrompt;
 use Cyonima\UI\FormDuplicatePrompt;
+use Cyonima\UI\FormRestorePrompt;
 use Cyonima\UI\FormTrashPopover;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
@@ -90,6 +91,7 @@ final class DesignerWindow
     private DistanceFilter $distanceFilter;
     private FormDeletePrompt $deletePrompt;
     private FormDuplicatePrompt $duplicatePrompt;
+    private FormRestorePrompt $restorePrompt;
     private FormTrash $formTrash;
     private FormTrashPopover $trashPopover;
     private bool $showGuides = true;
@@ -201,6 +203,7 @@ final class DesignerWindow
         );
         $this->deletePrompt = new FormDeletePrompt();
         $this->duplicatePrompt = new FormDuplicatePrompt();
+        $this->restorePrompt = new FormRestorePrompt();
         $this->formTrash = new FormTrash($this->root);
         $this->formTrash->purgeOlderThan($this->settings->trashRetentionDays());
         $trashState = $this->settings->trashState();
@@ -264,6 +267,7 @@ final class DesignerWindow
             $this->distanceFilter->close();
             $this->deletePrompt->close();
             $this->duplicatePrompt->close();
+            $this->restorePrompt->close();
             $this->trashPopover->close();
 
             if ($this->onClosed !== null) {
@@ -1349,9 +1353,31 @@ final class DesignerWindow
         return true;
     }
 
-    public function restoreForm(string $id): bool
+    public function restoreForm(string $id, ?string $newName = null): bool
     {
-        $result = $this->formTrash->restore($id);
+        $result = $this->formTrash->restore($id, $newName, false);
+
+        if (!$result['ok'] && ($result['conflict'] ?? false) && $newName === null) {
+            $entry = $this->formTrash->find($id);
+            if ($entry === null) {
+                $this->showMessage($result['message'], false);
+                return false;
+            }
+
+            $sourceName = (string) $entry['name'];
+            $this->restorePrompt->open(
+                $this->trashPopover->button(),
+                $id,
+                $sourceName,
+                FormDocument::uniqueFormName($this->root, $sourceName . '-restaure'),
+                function (string $restoreId, string $name): void {
+                    $this->restoreForm($restoreId, $name);
+                },
+            );
+
+            return false;
+        }
+
         $this->showMessage($result['message'], $result['ok']);
 
         if ($result['ok']) {

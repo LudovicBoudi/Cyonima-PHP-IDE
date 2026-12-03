@@ -1105,6 +1105,7 @@ scrollbar slider:hover {
 }
 
 .form-duplicate-prompt,
+.form-restore-prompt,
 .form-delete-prompt,
 .form-trash {
     padding: 10px;

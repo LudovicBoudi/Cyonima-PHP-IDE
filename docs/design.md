@@ -340,9 +340,9 @@ et le bouton **Tri : date / nom** change l’ordre d’affichage ; le bouton
 **↑/↓** inverse le sens du tri. La recherche, le tri et le sens sont mémorisés
 dans les préférences du concepteur. Les entrées de plus de 30 jours sont purgées
 automatiquement à l’ouverture ; le champ **Rétention (j)** permet de modifier
-ce délai (0 désactive la purge). Si son nom est déjà pris, la restauration bascule
-automatiquement
-sur un nom unique `<nom>-restaure` et renomme aussi les classes PHP. Une icône
+ce délai (0 désactive la purge). Si son nom est déjà pris lors d’une
+restauration unitaire, un popover demande un autre nom, prérempli avec
+`<nom>-restaure` ; les restaurations groupées conservent le repli automatique. Une icône
 par entrée permet de sélectionner plusieurs formulaires ; **Restaurer la
 sélection (N)** et **Supprimer la sélection (N)** ne traitent que ceux-là, cette
 dernière avec confirmation. **Tout sélectionner** bascule la sélection complète. Le bouton **Tout restaurer** restaure toutes les entrées en

@@ -1562,6 +1562,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   sélection. `DesignerWindow::purgeForms()` affiche le bilan et rafraîchit la
   corbeille. Limitation : action définitive, sans annulation.
 
+155. **Concepteur — nommage lors d’un conflit de restauration** :
+  `FormTrash::restore()` accepte `autoRename` (vrai par défaut pour les
+  restaurations en masse). `DesignerWindow::restoreForm()` l’appelle avec
+  `autoRename=false` : en cas de conflit, `FormRestorePrompt` s’ouvre avec un
+  nom suggéré `<nom>-restaure`. L’utilisateur peut annuler ou valider un autre
+  nom ; Entrée confirme. La restauration explicite conserve le renommage JSON
+  et PHP. Limitation : le prompt est ancré au bouton Corbeille et le service
+  garde son repli automatique pour les restaurations groupées.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
