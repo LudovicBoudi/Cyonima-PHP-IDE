@@ -1041,6 +1041,11 @@ T::same(12, $form->setSnapThreshold(12), 'formulaire : seuil modifié');
 T::same(24, $form->setSnapThreshold(100), 'formulaire : seuil borné haut');
 T::same(0, $form->setSnapThreshold(-4), 'formulaire : seuil borné bas');
 $form->setSnapThreshold(10);
+T::same(8, $form->gridSize(), 'formulaire : pas de grille par défaut');
+T::same(12, $form->setGridSize(12), 'formulaire : pas de grille modifié');
+T::same(32, $form->setGridSize(100), 'formulaire : pas de grille borné haut');
+T::same(4, $form->setGridSize(1), 'formulaire : pas de grille borné bas');
+$form->setGridSize(10);
 
 T::same(32, FormDocument::snap(30), 'concepteur : aimantation grillée');
 T::same(24, FormDocument::snap(25), 'concepteur : aimantation arrondie');
@@ -1077,6 +1082,7 @@ $roundTrip = FormDocument::fromArray($form->toArray());
 T::same(2, count($roundTrip->widgets()), 'formulaire : sérialisation aller-retour');
 T::same(24, $roundTrip->margin(), 'formulaire : marge sérialisée');
 T::same(10, $roundTrip->snapThreshold(), 'formulaire : seuil sérialisé');
+T::same(10, $roundTrip->gridSize(), 'formulaire : pas de grille sérialisé');
 T::same('MainForm', $form->className(), 'formulaire : nom de classe');
 
 $legacyForm = FormDocument::fromArray([
@@ -1084,17 +1090,20 @@ $legacyForm = FormDocument::fromArray([
     'width' => 400,
     'height' => 300,
     'widgets' => [],
-], 32, 14);
+], 32, 14, 12);
 T::same(32, $legacyForm->margin(), 'formulaire : marge héritée pour un ancien fichier');
 T::same(14, $legacyForm->snapThreshold(), 'formulaire : seuil hérité pour un ancien fichier');
+T::same(12, $legacyForm->gridSize(), 'formulaire : pas hérité pour un ancien fichier');
 $explicitForm = FormDocument::fromArray([
     'name' => 'Explicit Form',
     'margin' => 40,
     'snapThreshold' => 20,
+    'gridSize' => 16,
     'widgets' => [],
-], 32, 14);
+], 32, 14, 12);
 T::same(40, $explicitForm->margin(), 'formulaire : marge explicite prioritaire');
 T::same(20, $explicitForm->snapThreshold(), 'formulaire : seuil explicite prioritaire');
+T::same(16, $explicitForm->gridSize(), 'formulaire : pas explicite prioritaire');
 
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');
@@ -1605,6 +1614,7 @@ $namedRoot = $formRoot . '/named';
 mkdir($namedRoot, 0775, true);
 $namedForm->setMargin(32);
 $namedForm->setSnapThreshold(14);
+$namedForm->setGridSize(12);
 $namedSave = $namedForm->save($namedRoot);
 T::ok($namedSave['ok'], 'formulaire nommé : sauvegarde');
 T::ok(is_file((string) $namedSave['basePath']), 'formulaire nommé : classe de base générée');
@@ -1612,8 +1622,10 @@ T::ok(is_file((string) $namedSave['phpPath']), 'formulaire nommé : sous-classe 
 $namedData = json_decode((string) file_get_contents((string) $namedSave['jsonPath']), true);
 T::same(32, $namedData['margin'] ?? null, 'formulaire nommé : marge dans le JSON');
 T::same(14, $namedData['snapThreshold'] ?? null, 'formulaire nommé : seuil dans le JSON');
+T::same(12, $namedData['gridSize'] ?? null, 'formulaire nommé : pas dans le JSON');
 T::same(32, FormDocument::load($namedRoot, 'Named Form')?->margin(), 'formulaire nommé : marge rechargée');
 T::same(14, FormDocument::load($namedRoot, 'Named Form')?->snapThreshold(), 'formulaire nommé : seuil rechargé');
+T::same(12, FormDocument::load($namedRoot, 'Named Form')?->gridSize(), 'formulaire nommé : pas rechargé');
 
 file_put_contents((string) $namedSave['phpPath'], (string) file_get_contents((string) $namedSave['phpPath']) . "\n// personnalisation\n");
 $namedForm->save($namedRoot);

@@ -30,11 +30,13 @@ final class FormDocument
         private int $height = 480,
         private int $margin = 16,
         private int $snapThreshold = 6,
+        private int $gridSize = 8,
     ) {
         $this->width = max(200, $width);
         $this->height = max(160, $height);
         $this->margin = max(0, min(96, $margin));
         $this->snapThreshold = max(0, min(24, $snapThreshold));
+        $this->gridSize = max(4, min(32, $gridSize));
     }
 
     /** @return array<string, array{name: string, defaultText: string, width: int, height: int}> */
@@ -107,6 +109,18 @@ final class FormDocument
         $this->snapThreshold = max(0, min(24, $threshold));
 
         return $this->snapThreshold;
+    }
+
+    public function gridSize(): int
+    {
+        return $this->gridSize;
+    }
+
+    public function setGridSize(int $size): int
+    {
+        $this->gridSize = max(4, min(32, $size));
+
+        return $this->gridSize;
     }
 
     /**
@@ -292,7 +306,7 @@ final class FormDocument
         return true;
     }
 
-    /** @return array{name: string, width: int, height: int, margin: int, snapThreshold: int, widgets: list<array<string, mixed>>} */
+    /** @return array{name: string, width: int, height: int, margin: int, snapThreshold: int, gridSize: int, widgets: list<array<string, mixed>>} */
     public function toArray(): array
     {
         return [
@@ -301,6 +315,7 @@ final class FormDocument
             'height' => $this->height,
             'margin' => $this->margin,
             'snapThreshold' => $this->snapThreshold,
+            'gridSize' => $this->gridSize,
             'widgets' => $this->widgets(),
         ];
     }
@@ -310,6 +325,7 @@ final class FormDocument
         array $data,
         ?int $defaultMargin = null,
         ?int $defaultSnapThreshold = null,
+        ?int $defaultGridSize = null,
     ): self {
         $document = new self(
             is_string($data['name'] ?? null) ? $data['name'] : 'main-form',
@@ -319,6 +335,7 @@ final class FormDocument
             is_int($data['snapThreshold'] ?? null)
                 ? $data['snapThreshold']
                 : ($defaultSnapThreshold ?? 6),
+            is_int($data['gridSize'] ?? null) ? $data['gridSize'] : ($defaultGridSize ?? 8),
         );
 
         $types = self::types();
@@ -427,6 +444,7 @@ final class FormDocument
         string $name = 'main-form',
         ?int $defaultMargin = null,
         ?int $defaultSnapThreshold = null,
+        ?int $defaultGridSize = null,
     ): ?self {
         $path = rtrim($root, '/') . '/.cyonima/forms/' . self::slug($name) . '.form.json';
         if (!is_file($path)) {
@@ -436,7 +454,7 @@ final class FormDocument
         $data = json_decode((string) file_get_contents($path), true);
 
         return is_array($data)
-            ? self::fromArray($data, $defaultMargin, $defaultSnapThreshold)
+            ? self::fromArray($data, $defaultMargin, $defaultSnapThreshold, $defaultGridSize)
             : null;
     }
 

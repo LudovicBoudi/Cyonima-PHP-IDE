@@ -201,9 +201,18 @@ final class DesignerWindow
             $initialName,
             $this->margin,
             $this->snapThreshold,
-        ) ?? new FormDocument($initialName, 720, 480, $this->margin, $this->snapThreshold);
+            $this->gridSize,
+        ) ?? new FormDocument(
+            $initialName,
+            720,
+            480,
+            $this->margin,
+            $this->snapThreshold,
+            $this->gridSize,
+        );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
+        $this->gridSize = $this->form->gridSize();
         $this->distanceFilter->setThreshold($this->snapThreshold);
         $this->history = new UndoStack($this->form->toArray());
         $projectName = ProjectFactory::projectName($this->root);
@@ -318,9 +327,11 @@ final class DesignerWindow
             $snapshot,
             $this->settings->margin(),
             $this->settings->snapThreshold(),
+            $this->settings->gridSize(),
         );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
+        $this->gridSize = $this->form->gridSize();
         $this->formNameEntry->setText($this->form->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -456,9 +467,11 @@ final class DesignerWindow
         $this->gridSize = $size;
         $this->gridSizeEntry->setText((string) $size);
         $this->gridButton->label('Grille ' . $size . ' px : ' . ($this->snapToGrid ? 'activée' : 'désactivée'));
+        $this->form->setGridSize($size);
         $this->settings->setGridSize($size);
         $this->applyGridCss();
-        $this->showMessage('Pas de la grille : ' . $size . ' px.', true);
+        $this->showMessage('Pas du formulaire : ' . $size . ' px.', true);
+        $this->commitState();
 
         return true;
     }
@@ -1143,6 +1156,7 @@ final class DesignerWindow
             $name,
             $this->settings->margin(),
             $this->settings->snapThreshold(),
+            $this->settings->gridSize(),
         );
         if ($loaded === null) {
             return;
@@ -1151,6 +1165,7 @@ final class DesignerWindow
         $this->form = $loaded;
         $this->margin = $loaded->margin();
         $this->snapThreshold = $loaded->snapThreshold();
+        $this->gridSize = $loaded->gridSize();
         $this->formNameEntry->setText($loaded->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1171,9 +1186,11 @@ final class DesignerWindow
             480,
             $this->settings->margin(),
             $this->settings->snapThreshold(),
+            $this->settings->gridSize(),
         );
         $this->margin = $this->form->margin();
         $this->snapThreshold = $this->form->snapThreshold();
+        $this->gridSize = $this->form->gridSize();
         $this->formNameEntry->setText($name);
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1206,8 +1223,14 @@ final class DesignerWindow
     {
         $this->formWidthEntry->setText((string) $this->form->width());
         $this->formHeightEntry->setText((string) $this->form->height());
+        $this->gridSizeEntry->setText((string) $this->gridSize);
+        $this->gridButton->label(
+            'Grille ' . $this->gridSize . ' px : '
+            . ($this->snapToGrid ? 'activée' : 'désactivée'),
+        );
         $this->marginEntry->setText((string) $this->margin);
         $this->distanceFilter->setThreshold($this->snapThreshold);
+        $this->applyGridCss();
         $this->canvas->size($this->form->width(), $this->form->height());
         $this->canvasSizeLabel->text($this->form->width() . ' × ' . $this->form->height());
     }

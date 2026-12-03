@@ -1218,7 +1218,7 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 118. **Concepteur — préférences persistantes** : `DesignerSettings` lit et écrit
   `designer-settings.json` dans le profil `Config::dir()` (grille, guides, pas
-  du canevas, marge, seuil d’aimantation, filtre des repères, taille de la
+  de repli, marge, seuil d’aimantation, filtre des repères, taille de la
   fenêtre). Les valeurs sont bornées et un JSON
   invalide retombe sur les valeurs par défaut. `DesignerWindow` applique les
   réglages à l’ouverture, les met à jour dès la bascule des boutons et
@@ -1372,6 +1372,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   formulaire, les préférences, le champ du popover et l’historique ; la valeur
   est donc annulable et rétablie. Limitation : le seuil reste une propriété du
   concepteur, il n’est pas utilisé par le runtime des applications générées.
+
+133. **Concepteur — pas de grille propre à chaque formulaire** : `FormDocument`
+  porte `gridSize` (4–32 px, 8 px par défaut), sérialisé dans chaque
+  `.form.json`. `fromArray()` et `load()` acceptent un pas de repli pour les
+  fichiers antérieurs. `DesignerWindow` applique le pas du formulaire chargé,
+  l’actualise au changement de formulaire et lors d’une annulation, met à jour
+  le CSS de grille, le champ d’en-tête et l’historique. `newForm()` reprend le
+  pas global des préférences. La réinitialisation rétablit 8 px. Limitation : la
+  taille du pas reste une propriété du concepteur, elle n’est pas utilisée par
+  le runtime des applications générées.
 
 ## Références de version (machine de développement)
 
