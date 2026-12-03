@@ -205,6 +205,7 @@ final class DesignerWindow
         $this->trashPopover = new FormTrashPopover(
             $this->formTrash,
             fn (string $id): bool => $this->restoreForm($id),
+            fn (): bool => $this->purgeTrash(),
         );
 
         $forms = FormDocument::listForms($this->root);
@@ -1340,6 +1341,24 @@ final class DesignerWindow
         $this->trashPopover->refresh();
 
         return $result['ok'];
+    }
+
+    public function purgeTrash(): bool
+    {
+        $count = $this->formTrash->purge();
+        if ($count === 0) {
+            $this->showMessage('La corbeille est déjà vide.', false);
+            return false;
+        }
+
+        $this->showMessage(
+            $count . ' formulaire' . ($count > 1 ? 's' : '') . ' supprimé'
+            . ($count > 1 ? 's' : '') . ' définitivement.',
+            true,
+        );
+        $this->trashPopover->refresh();
+
+        return true;
     }
 
     private function openDuplicatePrompt(Widget $anchor, string $sourceName): void

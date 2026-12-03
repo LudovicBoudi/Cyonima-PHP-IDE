@@ -18,18 +18,28 @@ final class FormTrashPopover
     private Button $trigger;
     private Box $list;
     private Box $content;
+    private Button $purgeButton;
 
     /** @var list<Widget> */
     private array $rows = [];
 
     private bool $parented = false;
 
+    private bool $confirmPurge = false;
+
     /** @var \Closure(string): bool */
     private \Closure $onRestore;
 
-    public function __construct(private readonly FormTrash $trash, callable $onRestore)
-    {
+    /** @var \Closure(): bool */
+    private \Closure $onPurge;
+
+    public function __construct(
+        private readonly FormTrash $trash,
+        callable $onRestore,
+        callable $onPurge,
+    ) {
         $this->onRestore = $onRestore(...);
+        $this->onPurge = $onPurge(...);
 
         $this->trigger = (new Button('Corbeille'))
             ->cssClass('designer-form-new')
@@ -43,11 +53,17 @@ final class FormTrashPopover
         $scroll = (new ScrolledWindow($this->list))->expand();
         $scroll->raw()->setSizeRequest(260, 180);
 
+        $this->purgeButton = (new Button('Vider la corbeille'))
+            ->cssClass('designer-form-new')
+            ->expand(true, false)
+            ->onClicked(fn () => $this->handlePurge());
+
         $this->content = (new Box(Orientation::VERTICAL, 8))
             ->cssClass('form-trash')
             ->append(
                 (new Label('CORBEILLE DES FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
                 $scroll,
+                $this->purgeButton,
             );
 
         $this->popover->setChild($this->content->raw());
@@ -90,6 +106,31 @@ final class FormTrashPopover
         }
     }
 
+    private function handlePurge(): void
+    {
+        if (!$this->confirmPurge) {
+            $this->confirmPurge = true;
+            $this->purgeButton
+                ->label('Confirmer la purge')
+                ->cssClass('designer-delete');
+            return;
+        }
+
+        $this->confirmPurge = false;
+        if (($this->onPurge)()) {
+            $this->refresh();
+        } else {
+            $this->resetPurgeButton();
+        }
+    }
+
+    private function resetPurgeButton(): void
+    {
+        $this->purgeButton
+            ->removeCssClass('designer-delete')
+            ->label('Vider la corbeille');
+    }
+
     public function refresh(): void
     {
         foreach ($this->rows as $row) {
@@ -99,6 +140,9 @@ final class FormTrashPopover
 
         $entries = $this->trash->all();
         $this->trigger->label('Corbeille (' . count($entries) . ')');
+        $this->confirmPurge = false;
+        $this->resetPurgeButton();
+        $this->purgeButton->sensitive($entries !== []);
 
         if ($entries === []) {
             $empty = (new Label('Aucun formulaire supprimé.'))

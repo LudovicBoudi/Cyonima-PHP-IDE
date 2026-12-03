@@ -1880,6 +1880,24 @@ T::ok(
     is_file($trashRoot . '/.cyonima/forms/conflict-form.form.json'),
     'corbeille : formulaire en conflit préservé',
 );
+file_put_contents($trashRoot . '/.cyonima/forms/purge-me.form.json', json_encode([
+    'name' => 'Purge Me',
+    'width' => 720,
+    'height' => 480,
+    'margin' => 16,
+    'widgets' => [],
+]));
+file_put_contents($trashRoot . '/src/Forms/PurgeMe.php', "<?php\n\nfinal class PurgeMe extends PurgeMeBase\n{\n}\n");
+file_put_contents($trashRoot . '/src/Forms/PurgeMeBase.php', "<?php\n\nclass PurgeMeBase\n{\n}\n");
+$purgeEntry = $conflictTrash->trash('Purge Me', 'PurgeMe');
+T::ok($purgeEntry !== null, 'corbeille : entrée à purger');
+T::same(1, $conflictTrash->purge(), 'corbeille : purge comptée');
+T::same([], $conflictTrash->all(), 'corbeille : purge vidée');
+T::ok(
+    !is_dir($trashRoot . '/.cyonima/trash/forms/' . (string) $purgeEntry['id']),
+    'corbeille : dossier purgé',
+);
+T::ok(!$spacingDesigner->purgeTrash(), 'concepteur formulaire : corbeille déjà vide');
 $singleRoot = $formRoot . '/single-form';
 mkdir($singleRoot . '/.cyonima/forms', 0775, true);
 file_put_contents($singleRoot . '/.cyonima/forms/main-form.form.json', json_encode([

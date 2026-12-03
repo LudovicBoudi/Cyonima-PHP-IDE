@@ -1485,6 +1485,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   automatique ne demande pas confirmation et le renommage textuel des classes
   peut aussi modifier d’éventuelles chaînes de caractères.
 
+145. **Concepteur — purge de la corbeille** : `FormTrash::purge()` supprime
+  toutes les entrées, ou une entrée ciblée, et retourne le nombre purgé. Le
+  popover **Corbeille** propose **Vider la corbeille** avec une confirmation en
+  deux temps : le premier clic affiche **Confirmer la purge**, le second efface
+  définitivement les entrées. Le bouton est désactivé quand la corbeille est
+  vide. `DesignerWindow::purgeTrash()` affiche le bilan et rafraîchit la liste.
+  Limitation : action définitive, sans annulation ni sauvegarde intermédiaire.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -248,6 +248,35 @@ final class FormTrash
         ];
     }
 
+    public function purge(?string $id = null): int
+    {
+        if ($id !== null) {
+            if ($id === '' || basename($id) !== $id) {
+                return 0;
+            }
+
+            $directory = $this->directory . '/' . $id;
+            if (!is_dir($directory)) {
+                return 0;
+            }
+
+            $this->removeDirectory($directory);
+            return 1;
+        }
+
+        if (!is_dir($this->directory)) {
+            return 0;
+        }
+
+        $count = 0;
+        foreach (glob($this->directory . '/*', GLOB_ONLYDIR) ?: [] as $directory) {
+            $this->removeDirectory($directory);
+            $count++;
+        }
+
+        return $count;
+    }
+
     private function renameClass(string $contents, string $oldClass, string $newClass): string
     {
         if ($oldClass === $newClass) {
