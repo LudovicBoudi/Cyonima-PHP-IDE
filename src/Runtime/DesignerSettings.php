@@ -20,6 +20,10 @@ final class DesignerSettings
 
     public const THRESHOLD_MAX = 24;
 
+    public const TRASH_RETENTION_MIN = 0;
+
+    public const TRASH_RETENTION_MAX = 365;
+
     public function __construct(private readonly ?string $file = null)
     {
         $defaults = self::defaults();
@@ -38,6 +42,7 @@ final class DesignerSettings
         $this->trashSearch = $defaults['trashSearch'];
         $this->trashSort = $defaults['trashSort'];
         $this->trashDirection = $defaults['trashDirection'];
+        $this->trashRetentionDays = $defaults['trashRetentionDays'];
         $this->load();
     }
 
@@ -62,7 +67,8 @@ final class DesignerSettings
      *     guideAlignments: bool,
      *     trashSearch: string,
      *     trashSort: string,
-     *     trashDirection: string
+     *     trashDirection: string,
+     *     trashRetentionDays: int
      * }
      */
     public static function defaults(): array
@@ -83,6 +89,7 @@ final class DesignerSettings
             'trashSearch' => '',
             'trashSort' => FormTrash::SORT_DATE,
             'trashDirection' => FormTrash::SORT_DESC,
+            'trashRetentionDays' => FormTrash::RETENTION_DAYS,
         ];
     }
 
@@ -115,6 +122,8 @@ final class DesignerSettings
     private string $trashSort;
 
     private string $trashDirection;
+
+    private int $trashRetentionDays;
 
     public function file(): ?string
     {
@@ -235,6 +244,20 @@ final class DesignerSettings
         $this->save();
     }
 
+    public function trashRetentionDays(): int
+    {
+        return $this->trashRetentionDays;
+    }
+
+    public function setTrashRetentionDays(int $days): void
+    {
+        $this->trashRetentionDays = max(
+            self::TRASH_RETENTION_MIN,
+            min(self::TRASH_RETENTION_MAX, $days),
+        );
+        $this->save();
+    }
+
     public function setWindowSize(int $width, int $height): void
     {
         $this->windowWidth = max(800, min(3840, $width));
@@ -260,6 +283,7 @@ final class DesignerSettings
         $this->trashSearch = $defaults['trashSearch'];
         $this->trashSort = $defaults['trashSort'];
         $this->trashDirection = $defaults['trashDirection'];
+        $this->trashRetentionDays = $defaults['trashRetentionDays'];
         $this->save();
     }
 
@@ -282,6 +306,7 @@ final class DesignerSettings
             'trashSearch' => $this->trashSearch,
             'trashSort' => $this->trashSort,
             'trashDirection' => $this->trashDirection,
+            'trashRetentionDays' => $this->trashRetentionDays,
         ];
     }
 
@@ -347,6 +372,12 @@ final class DesignerSettings
             $this->trashDirection = $data['trashDirection'] === FormTrash::SORT_ASC
                 ? FormTrash::SORT_ASC
                 : FormTrash::SORT_DESC;
+        }
+        if (is_int($data['trashRetentionDays'] ?? null)) {
+            $this->trashRetentionDays = max(
+                self::TRASH_RETENTION_MIN,
+                min(self::TRASH_RETENTION_MAX, $data['trashRetentionDays']),
+            );
         }
     }
 

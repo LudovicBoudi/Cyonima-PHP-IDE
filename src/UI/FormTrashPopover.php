@@ -21,6 +21,7 @@ final class FormTrashPopover
     private Entry $searchEntry;
     private Button $sortButton;
     private Button $directionButton;
+    private Entry $retentionEntry;
     private Button $selectAllButton;
     private Button $restoreSelectionButton;
     private Button $restoreAllButton;
@@ -55,11 +56,18 @@ final class FormTrashPopover
     /** @var \Closure(): bool */
     private \Closure $onPurge;
 
+    private int $retentionDays;
+
     /** @var null|\Closure(string, string, string): void */
     private ?\Closure $onStateChange = null;
 
+    /** @var null|\Closure(int): void */
+    private ?\Closure $onRetentionChange = null;
+
     /**
-     * @param array{search?: string, sort?: string, direction?: string} $initialState
+     * @param array{
+     *     search?: string, sort?: string, direction?: string, retention?: int
+     * } $initialState
      */
     public function __construct(
         private readonly FormTrash $trash,
@@ -69,12 +77,14 @@ final class FormTrashPopover
         callable $onPurge,
         array $initialState = [],
         ?callable $onStateChange = null,
+        ?callable $onRetentionChange = null,
     ) {
         $this->onRestore = $onRestore(...);
         $this->onRestoreSelection = $onRestoreSelection(...);
         $this->onRestoreAll = $onRestoreAll(...);
         $this->onPurge = $onPurge(...);
         $this->onStateChange = $onStateChange === null ? null : $onStateChange(...);
+        $this->onRetentionChange = $onRetentionChange === null ? null : $onRetentionChange(...);
 
         $initialSearch = (string) ($initialState['search'] ?? '');
         $this->sort = ($initialState['sort'] ?? null) === FormTrash::SORT_NAME
@@ -83,6 +93,10 @@ final class FormTrashPopover
         $this->direction = ($initialState['direction'] ?? null) === FormTrash::SORT_ASC
             ? FormTrash::SORT_ASC
             : FormTrash::SORT_DESC;
+        $this->retentionDays = max(
+            0,
+            min(365, (int) ($initialState['retention'] ?? FormTrash::RETENTION_DAYS)),
+        );
 
         $this->trigger = (new Button('Corbeille'))
             ->cssClass('designer-form-new')
@@ -106,6 +120,10 @@ final class FormTrashPopover
             ->cssClass('designer-grid-toggle')
             ->onClicked(fn () => $this->toggleDirection());
         $this->directionButton->raw()->setTooltipText('Inverser le sens du tri');
+        $this->retentionEntry = (new Entry('', (string) $this->retentionDays))
+            ->cssClass('designer-entry')
+            ->onActivate(fn () => $this->applyRetention());
+        $this->retentionEntry->raw()->setSizeRequest(48, -1);
 
         $this->list = (new Box(Orientation::VERTICAL, 4))->cssClass('form-trash-list');
         $scroll = (new ScrolledWindow($this->list))->expand();
@@ -146,6 +164,13 @@ final class FormTrashPopover
                     $this->sortButton,
                     $this->directionButton,
                 ),
+                (new Box(Orientation::HORIZONTAL, 6))->append(
+                    (new Label('Rétention (j)'))->cssClass('designer-hint')->expand(true, false),
+                    $this->retentionEntry,
+                    (new Button('OK'))
+                        ->cssClass('designer-grid-toggle')
+                        ->onClicked(fn () => $this->applyRetention()),
+                ),
                 $scroll,
                 $this->selectAllButton,
                 $this->restoreSelectionButton,
@@ -185,9 +210,17 @@ final class FormTrashPopover
         $this->notifyState();
     }
 
+    public function setRetentionDays(int $days): void
+    {
+        $this->retentionDays = max(0, min(365, $days));
+        $this->retentionEntry->setText((string) $this->retentionDays);
+        $this->trash->purgeOlderThan($this->retentionDays);
+        $this->refresh();
+    }
+
     public function open(): void
     {
-        $this->trash->purgeOlderThan();
+        $this->trash->purgeOlderThan($this->retentionDays);
         $this->refresh();
 
         if ($this->parented) {
@@ -304,6 +337,20 @@ final class FormTrashPopover
         $this->restoreSelectionButton
             ->label('Restaurer la sélection' . ($count > 0 ? ' (' . $count . ')' : ''))
             ->sensitive($count > 0);
+    }
+
+    private function applyRetention(): void
+    {
+        $days = max(0, min(365, (int) $this->retentionEntry->text()));
+        $this->retentionDays = $days;
+        $this->retentionEntry->setText((string) $days);
+
+        if ($this->onRetentionChange !== null) {
+            ($this->onRetentionChange)($days);
+        }
+
+        $this->trash->purgeOlderThan($days);
+        $this->refresh();
     }
 
     private function handlePurge(): void

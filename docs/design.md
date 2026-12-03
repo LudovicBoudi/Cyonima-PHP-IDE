@@ -339,7 +339,8 @@ formulaire ; un champ de recherche filtre les entrées par nom, classe ou date
 et le bouton **Tri : date / nom** change l’ordre d’affichage ; le bouton
 **↑/↓** inverse le sens du tri. La recherche, le tri et le sens sont mémorisés
 dans les préférences du concepteur. Les entrées de plus de 30 jours sont purgées
-automatiquement à l’ouverture. Si son nom est déjà pris, la restauration bascule
+automatiquement à l’ouverture ; le champ **Rétention (j)** permet de modifier
+ce délai (0 désactive la purge). Si son nom est déjà pris, la restauration bascule
 automatiquement
 sur un nom unique `<nom>-restaure` et renomme aussi les classes PHP. Une icône
 par entrée permet de sélectionner plusieurs formulaires et **Restaurer la

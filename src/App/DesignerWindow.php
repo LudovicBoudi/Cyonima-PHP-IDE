@@ -202,16 +202,21 @@ final class DesignerWindow
         $this->deletePrompt = new FormDeletePrompt();
         $this->duplicatePrompt = new FormDuplicatePrompt();
         $this->formTrash = new FormTrash($this->root);
-        $this->formTrash->purgeOlderThan();
+        $this->formTrash->purgeOlderThan($this->settings->trashRetentionDays());
+        $trashState = $this->settings->trashState();
+        $trashState['retention'] = $this->settings->trashRetentionDays();
         $this->trashPopover = new FormTrashPopover(
             $this->formTrash,
             fn (string $id): bool => $this->restoreForm($id),
             fn (array $ids): bool => $this->restoreForms($ids),
             fn (): bool => $this->restoreAllForms(),
             fn (): bool => $this->purgeTrash(),
-            $this->settings->trashState(),
+            $trashState,
             function (string $search, string $sort, string $direction): void {
                 $this->settings->setTrashState($search, $sort, $direction);
+            },
+            function (int $days): void {
+                $this->settings->setTrashRetentionDays($days);
             },
         );
 
@@ -627,6 +632,7 @@ final class DesignerWindow
             $defaults['trashSort'],
             $defaults['trashDirection'],
         );
+        $this->trashPopover->setRetentionDays($defaults['trashRetentionDays']);
         $this->resizeWindow($defaults['windowWidth'], $defaults['windowHeight']);
 
         $this->showMessage('Préférences du concepteur réinitialisées.', true);

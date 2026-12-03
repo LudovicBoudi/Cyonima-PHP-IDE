@@ -1543,8 +1543,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   `FormTrash::purgeOlderThan()` supprime les entrées dont `deletedAt` dépasse la
   rétention, 30 jours par défaut. La purge est appelée à la construction du
   concepteur et à chaque ouverture du popover de corbeille. Une valeur de jours
-  nulle ou négative désactive la purge. Limitation : rétention fixe de 30 jours,
-  non configurable dans l’interface.
+  nulle ou négative désactive la purge.
+
+153. **Concepteur — rétention configurable de la corbeille** :
+  `DesignerSettings` stocke `trashRetentionDays` (30 par défaut, borné entre 0 et
+  365). Le popover **Corbeille** contient un champ **Rétention (j)** et un
+  bouton **OK** ; Entrée valide aussi. La valeur est persistée, appliquée
+  immédiatement via `FormTrash::purgeOlderThan()` puis relue à l’ouverture du
+  concepteur et du popover. Une valeur de 0 désactive la purge automatique.
+  La réinitialisation rétablit 30 jours. Limitation : rétention globale au
+  concepteur, pas par projet.
 
 ## Références de version (machine de développement)
 

@@ -1232,6 +1232,13 @@ T::same(
     (new DesignerSettings($settingsFile))->trashState(),
     'préférences concepteur : état de corbeille normalisé',
 );
+T::same(30, $settings->trashRetentionDays(), 'préférences concepteur : rétention par défaut');
+$settings->setTrashRetentionDays(7);
+T::same(7, (new DesignerSettings($settingsFile))->trashRetentionDays(), 'préférences concepteur : rétention persistée');
+$settings->setTrashRetentionDays(999);
+T::same(365, (new DesignerSettings($settingsFile))->trashRetentionDays(), 'préférences concepteur : rétention bornée haut');
+$settings->setTrashRetentionDays(-2);
+T::same(0, (new DesignerSettings($settingsFile))->trashRetentionDays(), 'préférences concepteur : rétention bornée bas');
 $settings->setGridSize(12);
 T::same(12, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas persisté');
 $settings->setGridSize(100);
@@ -1264,6 +1271,7 @@ T::ok($resetSettings->guides(), 'préférences concepteur : réinitialisation gu
 T::same(8, $resetSettings->gridSize(), 'préférences concepteur : réinitialisation pas');
 T::same(16, $resetSettings->margin(), 'préférences concepteur : réinitialisation marge');
 T::same(6, $resetSettings->snapThreshold(), 'préférences concepteur : réinitialisation seuil');
+T::same(30, $resetSettings->trashRetentionDays(), 'préférences concepteur : réinitialisation rétention');
 T::same(['width' => 1240, 'height' => 800], $resetSettings->windowSize(), 'préférences concepteur : réinitialisation taille');
 T::same(DesignerSettings::defaults(), $resetSettings->toArray(), 'préférences concepteur : réinitialisation complète');
 @unlink($settingsFile);
