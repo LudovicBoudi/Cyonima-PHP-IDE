@@ -18,11 +18,15 @@ final class FormTrashPopover
     private Button $trigger;
     private Box $list;
     private Box $content;
+    private Button $restoreSelectionButton;
     private Button $restoreAllButton;
     private Button $purgeButton;
 
     /** @var list<Widget> */
     private array $rows = [];
+
+    /** @var array<string, bool> */
+    private array $selected = [];
 
     private bool $parented = false;
 
@@ -30,6 +34,9 @@ final class FormTrashPopover
 
     /** @var \Closure(string): bool */
     private \Closure $onRestore;
+
+    /** @var \Closure(list<string>): bool */
+    private \Closure $onRestoreSelection;
 
     /** @var \Closure(): bool */
     private \Closure $onRestoreAll;
@@ -40,10 +47,12 @@ final class FormTrashPopover
     public function __construct(
         private readonly FormTrash $trash,
         callable $onRestore,
+        callable $onRestoreSelection,
         callable $onRestoreAll,
         callable $onPurge,
     ) {
         $this->onRestore = $onRestore(...);
+        $this->onRestoreSelection = $onRestoreSelection(...);
         $this->onRestoreAll = $onRestoreAll(...);
         $this->onPurge = $onPurge(...);
 
@@ -59,6 +68,15 @@ final class FormTrashPopover
         $scroll = (new ScrolledWindow($this->list))->expand();
         $scroll->raw()->setSizeRequest(260, 180);
 
+        $this->restoreSelectionButton = (new Button('Restaurer la sélection'))
+            ->cssClass('designer-form-new')
+            ->expand(true, false)
+            ->onClicked(function (): void {
+                $ids = array_keys($this->selected);
+                if ($ids !== [] && ($this->onRestoreSelection)($ids)) {
+                    $this->refresh();
+                }
+            });
         $this->restoreAllButton = (new Button('Tout restaurer'))
             ->cssClass('designer-form-new')
             ->expand(true, false)
@@ -77,6 +95,7 @@ final class FormTrashPopover
             ->append(
                 (new Label('CORBEILLE DES FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
                 $scroll,
+                $this->restoreSelectionButton,
                 (new Box(Orientation::HORIZONTAL, 6))->homogeneous()->append(
                     $this->restoreAllButton,
                     $this->purgeButton,
@@ -123,6 +142,27 @@ final class FormTrashPopover
         }
     }
 
+    private function toggleSelection(string $id, IconButton $button): void
+    {
+        if (isset($this->selected[$id])) {
+            unset($this->selected[$id]);
+            $button->removeCssClass('selected');
+        } else {
+            $this->selected[$id] = true;
+            $button->cssClass('selected');
+        }
+
+        $this->refreshSelectionButton();
+    }
+
+    private function refreshSelectionButton(): void
+    {
+        $count = count($this->selected);
+        $this->restoreSelectionButton
+            ->label('Restaurer la sélection' . ($count > 0 ? ' (' . $count . ')' : ''))
+            ->sensitive($count > 0);
+    }
+
     private function handlePurge(): void
     {
         if (!$this->confirmPurge) {
@@ -157,6 +197,8 @@ final class FormTrashPopover
 
         $entries = $this->trash->all();
         $this->trigger->label('Corbeille (' . count($entries) . ')');
+        $this->selected = [];
+        $this->refreshSelectionButton();
         $this->confirmPurge = false;
         $this->resetPurgeButton();
         $this->restoreAllButton->sensitive($entries !== []);
@@ -181,6 +223,10 @@ final class FormTrashPopover
                 (new Label($deletedAt))->cssClass('designer-hint')->xalign(0.0),
             );
 
+            $select = (new IconButton('object-select-symbolic', 'Sélectionner ' . $name))
+                ->cssClass('form-trash-select');
+            $select->onClicked(fn () => $this->toggleSelection($id, $select));
+
             $restore = (new Button('Restaurer'))
                 ->cssClass('designer-grid-toggle')
                 ->onClicked(function () use ($id): void {
@@ -191,7 +237,7 @@ final class FormTrashPopover
 
             $row = (new Box(Orientation::HORIZONTAL, 6))
                 ->cssClass('form-trash-row')
-                ->append($label->expand(true, false), $restore);
+                ->append($label->expand(true, false), $select, $restore);
 
             $this->list->append($row);
             $this->rows[] = $row;

@@ -1498,8 +1498,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   nom en cas de conflit. Il retourne le nombre restauré et le nombre d’échecs.
   Le popover **Corbeille** expose **Tout restaurer** à côté de la purge, avec
   sensibilité désactivée quand la corbeille est vide. `DesignerWindow` affiche
-  le bilan, rafraîchit la palette et la corbeille. Limitation : pas de sélection
-  partielle des entrées à restaurer.
+  le bilan, rafraîchit la palette et la corbeille.
+
+147. **Concepteur — restauration partielle** : chaque entrée de la corbeille
+  possède une icône de sélection. Le bouton **Restaurer la sélection (N)** est
+  désactivé sans sélection. `FormTrash::restoreMany()` restaure uniquement les
+  identifiants demandés, en réutilisant les replis de nom et les renommages de
+  classes. `restoreAll()` s’appuie sur `restoreMany()` pour éviter la
+  duplication de logique. La sélection est vidée à chaque rafraîchissement du
+  popover. Limitation : sélection stockée seulement en mémoire du popover, sans
+  « tout sélectionner » ni sélection persistante.
 
 ## Références de version (machine de développement)
 

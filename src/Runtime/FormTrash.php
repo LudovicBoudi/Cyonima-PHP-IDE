@@ -248,14 +248,17 @@ final class FormTrash
         ];
     }
 
-    /** @return array{restored: int, failed: int} */
-    public function restoreAll(): array
+    /**
+     * @param list<string> $ids
+     * @return array{restored: int, failed: int}
+     */
+    public function restoreMany(array $ids): array
     {
         $restored = 0;
         $failed = 0;
 
-        foreach ($this->all() as $entry) {
-            $result = $this->restore((string) ($entry['id'] ?? ''));
+        foreach (array_values(array_unique($ids)) as $id) {
+            $result = $this->restore($id);
             if ($result['ok']) {
                 $restored++;
             } else {
@@ -264,6 +267,15 @@ final class FormTrash
         }
 
         return ['restored' => $restored, 'failed' => $failed];
+    }
+
+    /** @return array{restored: int, failed: int} */
+    public function restoreAll(): array
+    {
+        return $this->restoreMany(array_map(
+            static fn (array $entry): string => (string) ($entry['id'] ?? ''),
+            $this->all(),
+        ));
     }
 
     public function purge(?string $id = null): int

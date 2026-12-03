@@ -1897,6 +1897,7 @@ T::ok(
     !is_dir($trashRoot . '/.cyonima/trash/forms/' . (string) $purgeEntry['id']),
     'corbeille : dossier purgé',
 );
+$bulkTrashIds = [];
 foreach ([
     ['Bulk One', 'BulkOne', 'bulk-one'],
     ['Bulk Two', 'BulkTwo', 'bulk-two'],
@@ -1916,10 +1917,23 @@ foreach ([
         $trashRoot . '/src/Forms/' . $bulkClass . 'Base.php',
         "<?php\n\nclass {$bulkClass}Base\n{\n}\n",
     );
-    T::ok($conflictTrash->trash($bulkName, $bulkClass) !== null, 'corbeille : entrée en masse');
+    $bulkEntry = $conflictTrash->trash($bulkName, $bulkClass);
+    T::ok($bulkEntry !== null, 'corbeille : entrée en masse');
+    $bulkTrashIds[] = (string) $bulkEntry['id'];
 }
+$partialRestore = $conflictTrash->restoreMany([$bulkTrashIds[0]]);
+T::same(1, $partialRestore['restored'], 'corbeille : restauration partielle comptée');
+T::same(1, count($conflictTrash->all()), 'corbeille : entrée non sélectionnée conservée');
+T::ok(
+    is_file($trashRoot . '/.cyonima/forms/bulk-one.form.json'),
+    'corbeille : entrée sélectionnée restaurée',
+);
+T::ok(
+    !is_file($trashRoot . '/.cyonima/forms/bulk-two.form.json'),
+    'corbeille : entrée non sélectionnée absente',
+);
 $bulkRestore = $conflictTrash->restoreAll();
-T::same(2, $bulkRestore['restored'], 'corbeille : restauration en masse comptée');
+T::same(1, $bulkRestore['restored'], 'corbeille : restauration en masse comptée');
 T::same(0, $bulkRestore['failed'], 'corbeille : restauration en masse sans échec');
 T::same([], $conflictTrash->all(), 'corbeille : restauration en masse vidée');
 T::ok(
@@ -1927,6 +1941,7 @@ T::ok(
     && is_file($trashRoot . '/.cyonima/forms/bulk-two.form.json'),
     'corbeille : formulaires restaurés en masse',
 );
+T::ok(!$spacingDesigner->restoreForms([]), 'concepteur formulaire : sélection vide refusée');
 T::ok(!$spacingDesigner->restoreAllForms(), 'concepteur formulaire : restauration en masse vide');
 T::ok(!$spacingDesigner->purgeTrash(), 'concepteur formulaire : corbeille déjà vide');
 $singleRoot = $formRoot . '/single-form';

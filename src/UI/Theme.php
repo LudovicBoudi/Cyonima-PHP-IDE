@@ -1121,6 +1121,20 @@ scrollbar slider:hover {
     padding: 8px 0;
 }
 
+.form-trash-select {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+    min-height: 0;
+    padding: 2px;
+}
+
+.form-trash-select:hover,
+.form-trash-select.selected {
+    background-color: #094771;
+}
+
 .designer-form-delete {
     background: transparent;
     border: 0;

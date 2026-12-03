@@ -336,10 +336,11 @@ déplace le JSON, la classe de base et la sous-classe utilisateur dans la
 corbeille ; le dernier formulaire ne peut pas être supprimé. Le bouton
 **Corbeille (N)** liste les suppressions et permet de restaurer chaque
 formulaire. Si son nom est déjà pris, la restauration bascule automatiquement
-sur un nom unique `<nom>-restaure` et renomme aussi les classes PHP. Le bouton
-**Tout restaurer** restaure toutes les entrées en une fois. Le bouton
-**Vider la corbeille** demande une confirmation en deux temps avant de purger
-définitivement les entrées.
+sur un nom unique `<nom>-restaure` et renomme aussi les classes PHP. Une icône
+par entrée permet de sélectionner plusieurs formulaires et **Restaurer la
+sélection (N)** ne traite que ceux-là. Le bouton **Tout restaurer** restaure
+toutes les entrées en une fois. Le bouton **Vider la corbeille** demande une
+confirmation en deux temps avant de purger définitivement les entrées.
 Les images (`GtkImage`) et vidéos (`GtkVideo`) utilisent un chemin d’asset
 relatif au projet ; la vidéo nécessite les codecs GStreamer de la machine. Un
 bouton peut recevoir une image via **Image du bouton** ; le générateur compose

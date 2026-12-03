@@ -205,6 +205,7 @@ final class DesignerWindow
         $this->trashPopover = new FormTrashPopover(
             $this->formTrash,
             fn (string $id): bool => $this->restoreForm($id),
+            fn (array $ids): bool => $this->restoreForms($ids),
             fn (): bool => $this->restoreAllForms(),
             fn (): bool => $this->purgeTrash(),
         );
@@ -1344,12 +1345,28 @@ final class DesignerWindow
         return $result['ok'];
     }
 
+    /** @param list<string> $ids */
+    public function restoreForms(array $ids): bool
+    {
+        if ($ids === []) {
+            $this->showMessage('Aucune entrée sélectionnée.', false);
+            return false;
+        }
+
+        $result = $this->formTrash->restoreMany($ids);
+
+        return $this->reportRestoreResult($result['restored'], $result['failed']);
+    }
+
     public function restoreAllForms(): bool
     {
         $result = $this->formTrash->restoreAll();
-        $restored = $result['restored'];
-        $failed = $result['failed'];
 
+        return $this->reportRestoreResult($result['restored'], $result['failed']);
+    }
+
+    private function reportRestoreResult(int $restored, int $failed): bool
+    {
         if ($restored === 0 && $failed === 0) {
             $this->showMessage('La corbeille est déjà vide.', false);
             return false;
