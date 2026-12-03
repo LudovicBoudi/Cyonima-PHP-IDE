@@ -74,6 +74,7 @@ final class DesignerWindow
 
     private Box $formsBox;
     private Button $newFormButton;
+    private Button $duplicateFormButton;
     private Label $canvasSizeLabel;
     private Button $gridButton;
     private Button $gridApplyButton;
@@ -216,25 +217,7 @@ final class DesignerWindow
             $this->showGuides,
             $guideFilters,
         );
-        $this->margin = $this->form->margin();
-        $this->snapThreshold = $this->form->snapThreshold();
-        $this->gridSize = $this->form->gridSize();
-        $this->snapToGrid = $this->form->gridEnabled();
-        $this->showGuides = $this->form->guidesEnabled();
-        $formGuideFilters = $this->form->guideFilters();
-        $this->showGuideMargins = $formGuideFilters['margins'];
-        $this->showGuideNearest = $formGuideFilters['nearest'];
-        $this->showGuideSpacing = $formGuideFilters['spacing'];
-        $this->showGuideCenters = $formGuideFilters['centers'];
-        $this->showGuideAlignments = $formGuideFilters['alignments'];
-        $this->distanceFilter->setThreshold($this->snapThreshold);
-        $this->distanceFilter->setState(
-            $this->showGuideMargins,
-            $this->showGuideNearest,
-            $this->showGuideSpacing,
-            $this->showGuideCenters,
-            $this->showGuideAlignments,
-        );
+        $this->syncFormSettingsFromDocument();
         $this->history = new UndoStack($this->form->toArray());
         $projectName = ProjectFactory::projectName($this->root);
         $this->window = $app->window('Concepteur d\'interface', $projectName);
@@ -353,17 +336,7 @@ final class DesignerWindow
             $this->settings->guides(),
             $this->settings->guideFilters(),
         );
-        $this->margin = $this->form->margin();
-        $this->snapThreshold = $this->form->snapThreshold();
-        $this->gridSize = $this->form->gridSize();
-        $this->snapToGrid = $this->form->gridEnabled();
-        $this->showGuides = $this->form->guidesEnabled();
-        $formGuideFilters = $this->form->guideFilters();
-        $this->showGuideMargins = $formGuideFilters['margins'];
-        $this->showGuideNearest = $formGuideFilters['nearest'];
-        $this->showGuideSpacing = $formGuideFilters['spacing'];
-        $this->showGuideCenters = $formGuideFilters['centers'];
-        $this->showGuideAlignments = $formGuideFilters['alignments'];
+        $this->syncFormSettingsFromDocument();
         $this->formNameEntry->setText($this->form->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1069,6 +1042,9 @@ final class DesignerWindow
         $this->newFormButton = (new Button('+ Nouveau formulaire'))
             ->cssClass('designer-form-new')
             ->onClicked(fn () => $this->newForm());
+        $this->duplicateFormButton = (new Button('Dupliquer le formulaire'))
+            ->cssClass('designer-form-new')
+            ->onClicked(fn () => $this->duplicateForm());
 
         $formsScroll = new ScrolledWindow($this->formsBox);
         $formsScroll->raw()->setSizeRequest(198, 110);
@@ -1077,6 +1053,7 @@ final class DesignerWindow
             (new Label('FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
             $formsScroll,
             $this->newFormButton,
+            $this->duplicateFormButton,
             (new Label('CONTRÔLES'))->cssClass('designer-section')->xalign(0.0),
             (new Label('Cliquez ou glissez sur le canevas. Flèches : déplacer, Maj+Flèches : 10 px, Ctrl+D : dupliquer, Suppr : effacer, Ctrl+Z / Ctrl+Maj+Z : annuler/rétablir.'))
                 ->cssClass('designer-hint')->xalign(0.0)->wrap(true),
@@ -1213,17 +1190,7 @@ final class DesignerWindow
         }
 
         $this->form = $loaded;
-        $this->margin = $loaded->margin();
-        $this->snapThreshold = $loaded->snapThreshold();
-        $this->gridSize = $loaded->gridSize();
-        $this->snapToGrid = $loaded->gridEnabled();
-        $this->showGuides = $loaded->guidesEnabled();
-        $formGuideFilters = $loaded->guideFilters();
-        $this->showGuideMargins = $formGuideFilters['margins'];
-        $this->showGuideNearest = $formGuideFilters['nearest'];
-        $this->showGuideSpacing = $formGuideFilters['spacing'];
-        $this->showGuideCenters = $formGuideFilters['centers'];
-        $this->showGuideAlignments = $formGuideFilters['alignments'];
+        $this->syncFormSettingsFromDocument();
         $this->formNameEntry->setText($loaded->name());
         $this->resetCanvas();
         $this->syncFormFields();
@@ -1249,23 +1216,34 @@ final class DesignerWindow
             $this->settings->guides(),
             $this->settings->guideFilters(),
         );
-        $this->margin = $this->form->margin();
-        $this->snapThreshold = $this->form->snapThreshold();
-        $this->gridSize = $this->form->gridSize();
-        $this->snapToGrid = $this->form->gridEnabled();
-        $this->showGuides = $this->form->guidesEnabled();
-        $formGuideFilters = $this->form->guideFilters();
-        $this->showGuideMargins = $formGuideFilters['margins'];
-        $this->showGuideNearest = $formGuideFilters['nearest'];
-        $this->showGuideSpacing = $formGuideFilters['spacing'];
-        $this->showGuideCenters = $formGuideFilters['centers'];
-        $this->showGuideAlignments = $formGuideFilters['alignments'];
+        $this->syncFormSettingsFromDocument();
         $this->formNameEntry->setText($name);
         $this->resetCanvas();
         $this->syncFormFields();
         $this->resetHistory();
         $this->refreshFormList();
         $this->showMessage('Nouveau formulaire : ' . $name, true);
+    }
+
+    public function duplicateForm(): ?FormDocument
+    {
+        $this->persistCurrent();
+
+        $name = FormDocument::uniqueFormName($this->root, $this->form->name() . '-copie');
+        $copy = FormDocument::fromArray($this->form->toArray());
+        $copy->setName($name);
+
+        $this->form = $copy;
+        $this->syncFormSettingsFromDocument();
+        $this->formNameEntry->setText($name);
+        $this->resetCanvas();
+        $this->syncFormFields();
+        $this->resetHistory();
+        $this->renderForm();
+        $this->refreshFormList();
+        $this->showMessage('Formulaire dupliqué : ' . $name, true);
+
+        return $copy;
     }
 
     /** @return array{0: int, 1: int} */
@@ -1286,6 +1264,31 @@ final class DesignerWindow
         }
 
         return $this->clampPoint($x, $y);
+    }
+
+    private function syncFormSettingsFromDocument(): void
+    {
+        $this->margin = $this->form->margin();
+        $this->snapThreshold = $this->form->snapThreshold();
+        $this->gridSize = $this->form->gridSize();
+        $this->snapToGrid = $this->form->gridEnabled();
+        $this->showGuides = $this->form->guidesEnabled();
+
+        $guideFilters = $this->form->guideFilters();
+        $this->showGuideMargins = $guideFilters['margins'];
+        $this->showGuideNearest = $guideFilters['nearest'];
+        $this->showGuideSpacing = $guideFilters['spacing'];
+        $this->showGuideCenters = $guideFilters['centers'];
+        $this->showGuideAlignments = $guideFilters['alignments'];
+
+        $this->distanceFilter->setThreshold($this->snapThreshold);
+        $this->distanceFilter->setState(
+            $this->showGuideMargins,
+            $this->showGuideNearest,
+            $this->showGuideSpacing,
+            $this->showGuideCenters,
+            $this->showGuideAlignments,
+        );
     }
 
     private function syncFormFields(): void

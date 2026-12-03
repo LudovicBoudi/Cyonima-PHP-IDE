@@ -1605,6 +1605,26 @@ T::same(
     $spacingDesigner->guideFilters(),
     'concepteur formulaire : filtre annulé',
 );
+$spacingDesigner->setMargin(24);
+$spacingDesigner->setSnapThreshold(12);
+$spacingDesigner->setGridSize(10);
+$spacingDesigner->setSnapToGrid(false);
+$spacingDesigner->setGuidesEnabled(false);
+$spacingDesigner->setGuideFilters(false, true, false, true, false);
+$duplicatedForm = $spacingDesigner->duplicateForm();
+T::ok($duplicatedForm !== null, 'concepteur formulaire : duplication');
+T::same('main-form-copie', $duplicatedForm?->name(), 'concepteur formulaire : nom de la copie');
+T::same(3, count($duplicatedForm?->widgets() ?? []), 'concepteur formulaire : contrôles copiés');
+T::same(24, $duplicatedForm?->margin(), 'concepteur formulaire : marge copiée');
+T::same(12, $duplicatedForm?->snapThreshold(), 'concepteur formulaire : seuil copié');
+T::same(10, $duplicatedForm?->gridSize(), 'concepteur formulaire : pas copié');
+T::ok(!$duplicatedForm?->gridEnabled(), 'concepteur formulaire : grille copiée');
+T::ok(!$duplicatedForm?->guidesEnabled(), 'concepteur formulaire : guides copiés');
+T::same(
+    ['margins' => false, 'nearest' => true, 'spacing' => false, 'centers' => true, 'alignments' => false],
+    $duplicatedForm?->guideFilters(),
+    'concepteur formulaire : filtre copié',
+);
 $spacingDesigner->close();
 
 $prefsFile = sys_get_temp_dir() . '/cyonima_designer_prefs_' . getmypid() . '.json';

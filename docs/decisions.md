@@ -1405,6 +1405,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   propriétés du concepteur, ils ne changent pas le rendu des applications
   générées.
 
+136. **Concepteur — duplication d’un formulaire** : le bouton **Dupliquer le
+  formulaire** de la palette persiste le formulaire courant, crée un nom unique
+  `<nom>-copie`, puis clone son `FormDocument` via `toArray()`/`fromArray()`.
+  La copie reprend les contrôles et tous les réglages : taille, marge, seuil,
+  pas de grille, activation de la grille et des guides, filtres des repères.
+  `DesignerWindow` bascule sur la copie, reconstruit le canevas et réinitialise
+  l’historique. La copie reste en mémoire tant qu’elle n’a pas été enregistrée,
+  comme un nouveau formulaire. Limitation : les identifiants internes des
+  contrôles sont conservés, ce qui est sans conséquence tant que chaque
+  formulaire reste dans son propre fichier.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
