@@ -1523,7 +1523,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   les plus récentes en premier, avec repli sur le nom ; le tri par nom est
   insensible à la casse, avec repli sur la date. Le bouton **Tri : date / nom**
   du popover bascule entre les deux modes et reconstruit la liste filtrée.
-  Limitation : pas de tri décroissant par nom ni de tri par taille.
+
+150. **Concepteur — sens du tri de la corbeille** : `SORT_ASC` et `SORT_DESC`
+  sont ajoutés à `FormTrash`. `all()` et `search()` acceptent une direction ;
+  sans direction explicite, la date reste décroissante et le nom croissant. Le
+  bouton **↑/↓** du popover inverse le sens courant et reconstruit la liste
+  filtrée. Le tri secondaire reste stable lors d’une égalité. Limitation : pas
+  de tri par taille ni de mémorisation du tri entre ouvertures.
 
 ## Références de version (machine de développement)
 

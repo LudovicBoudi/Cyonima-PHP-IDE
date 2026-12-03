@@ -16,6 +16,10 @@ final class FormTrash
 
     public const SORT_NAME = 'name';
 
+    public const SORT_ASC = 'asc';
+
+    public const SORT_DESC = 'desc';
+
     private string $directory;
 
     public function __construct(private readonly string $root)
@@ -82,15 +86,18 @@ final class FormTrash
     }
 
     /** @return list<array<string, mixed>> */
-    public function search(string $query, string $sort = self::SORT_DATE): array
-    {
+    public function search(
+        string $query,
+        string $sort = self::SORT_DATE,
+        string $direction = '',
+    ): array {
         $query = trim($query);
         if ($query === '') {
-            return $this->all($sort);
+            return $this->all($sort, $direction);
         }
 
         return array_values(array_filter(
-            $this->all($sort),
+            $this->all($sort, $direction),
             static function (array $entry) use ($query): bool {
                 foreach (['name', 'slug', 'className', 'deletedAt'] as $key) {
                     $value = $entry[$key] ?? null;
@@ -105,8 +112,12 @@ final class FormTrash
     }
 
     /** @return list<array<string, mixed>> */
-    public function all(string $sort = self::SORT_DATE): array
+    public function all(string $sort = self::SORT_DATE, string $direction = ''): array
     {
+        $direction = $direction === self::SORT_ASC || $direction === self::SORT_DESC
+            ? $direction
+            : ($sort === self::SORT_NAME ? self::SORT_ASC : self::SORT_DESC);
+
         if (!is_dir($this->directory)) {
             return [];
         }
@@ -131,25 +142,23 @@ final class FormTrash
             $entries[] = $data;
         }
 
-        usort($entries, static function (array $a, array $b) use ($sort): int {
-            if ($sort === self::SORT_NAME) {
-                $byName = strcasecmp(
-                    (string) ($a['name'] ?? ''),
-                    (string) ($b['name'] ?? ''),
-                );
-                return $byName !== 0
-                    ? $byName
-                    : strcmp((string) ($b['deletedAt'] ?? ''), (string) ($a['deletedAt'] ?? ''));
-            }
-
+        usort($entries, static function (array $a, array $b) use ($sort, $direction): int {
+            $byName = strcasecmp(
+                (string) ($a['name'] ?? ''),
+                (string) ($b['name'] ?? ''),
+            );
             $byDate = strcmp(
-                (string) ($b['deletedAt'] ?? ''),
                 (string) ($a['deletedAt'] ?? ''),
+                (string) ($b['deletedAt'] ?? ''),
             );
 
-            return $byDate !== 0
-                ? $byDate
-                : strcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+            if ($sort === self::SORT_NAME) {
+                $primary = $direction === self::SORT_DESC ? -$byName : $byName;
+                return $primary !== 0 ? $primary : -$byDate;
+            }
+
+            $primary = $direction === self::SORT_ASC ? $byDate : -$byDate;
+            return $primary !== 0 ? $primary : $byName;
         });
 
         return $entries;

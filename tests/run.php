@@ -1929,6 +1929,17 @@ T::same(
     array_column($conflictTrash->all(Cyonima\Runtime\FormTrash::SORT_NAME), 'name'),
     'corbeille : tri par nom',
 );
+T::same(
+    ['Bulk Two', 'Bulk One'],
+    array_column(
+        $conflictTrash->all(
+            Cyonima\Runtime\FormTrash::SORT_NAME,
+            Cyonima\Runtime\FormTrash::SORT_DESC,
+        ),
+        'name',
+    ),
+    'corbeille : tri par nom inversé',
+);
 $partialRestore = $conflictTrash->restoreMany([$bulkTrashIds[0]]);
 T::same(1, $partialRestore['restored'], 'corbeille : restauration partielle comptée');
 T::same(1, count($conflictTrash->all()), 'corbeille : entrée non sélectionnée conservée');

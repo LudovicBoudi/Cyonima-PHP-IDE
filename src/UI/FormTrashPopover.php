@@ -20,6 +20,7 @@ final class FormTrashPopover
     private Box $content;
     private Entry $searchEntry;
     private Button $sortButton;
+    private Button $directionButton;
     private Button $selectAllButton;
     private Button $restoreSelectionButton;
     private Button $restoreAllButton;
@@ -39,6 +40,8 @@ final class FormTrashPopover
     private bool $confirmPurge = false;
 
     private string $sort = FormTrash::SORT_DATE;
+
+    private string $direction = FormTrash::SORT_DESC;
 
     /** @var \Closure(string): bool */
     private \Closure $onRestore;
@@ -79,6 +82,10 @@ final class FormTrashPopover
         $this->sortButton = (new Button('Tri : date'))
             ->cssClass('designer-grid-toggle')
             ->onClicked(fn () => $this->toggleSort());
+        $this->directionButton = (new Button('↓'))
+            ->cssClass('designer-grid-toggle')
+            ->onClicked(fn () => $this->toggleDirection());
+        $this->directionButton->raw()->setTooltipText('Inverser le sens du tri');
 
         $this->list = (new Box(Orientation::VERTICAL, 4))->cssClass('form-trash-list');
         $scroll = (new ScrolledWindow($this->list))->expand();
@@ -117,6 +124,7 @@ final class FormTrashPopover
                 (new Box(Orientation::HORIZONTAL, 6))->append(
                     $this->searchEntry->expand(true, false),
                     $this->sortButton,
+                    $this->directionButton,
                 ),
                 $scroll,
                 $this->selectAllButton,
@@ -175,10 +183,21 @@ final class FormTrashPopover
         $this->refresh();
     }
 
+    private function toggleDirection(): void
+    {
+        $this->direction = $this->direction === FormTrash::SORT_ASC
+            ? FormTrash::SORT_DESC
+            : FormTrash::SORT_ASC;
+        $this->refresh();
+    }
+
     private function refreshSortButton(): void
     {
         $this->sortButton->label(
             $this->sort === FormTrash::SORT_NAME ? 'Tri : nom' : 'Tri : date',
+        );
+        $this->directionButton->label(
+            $this->direction === FormTrash::SORT_ASC ? '↑' : '↓',
         );
     }
 
@@ -264,9 +283,11 @@ final class FormTrashPopover
         }
         $this->rows = [];
 
-        $allEntries = $this->trash->all($this->sort);
+        $allEntries = $this->trash->all($this->sort, $this->direction);
         $query = trim($this->searchEntry->text());
-        $entries = $query === '' ? $allEntries : $this->trash->search($query, $this->sort);
+        $entries = $query === ''
+            ? $allEntries
+            : $this->trash->search($query, $this->sort, $this->direction);
 
         $this->trigger->label('Corbeille (' . count($allEntries) . ')');
         $this->refreshSortButton();
