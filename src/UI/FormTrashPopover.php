@@ -18,6 +18,7 @@ final class FormTrashPopover
     private Button $trigger;
     private Box $list;
     private Box $content;
+    private Button $selectAllButton;
     private Button $restoreSelectionButton;
     private Button $restoreAllButton;
     private Button $purgeButton;
@@ -27,6 +28,9 @@ final class FormTrashPopover
 
     /** @var array<string, bool> */
     private array $selected = [];
+
+    /** @var array<string, IconButton> */
+    private array $selectionButtons = [];
 
     private bool $parented = false;
 
@@ -68,6 +72,10 @@ final class FormTrashPopover
         $scroll = (new ScrolledWindow($this->list))->expand();
         $scroll->raw()->setSizeRequest(260, 180);
 
+        $this->selectAllButton = (new Button('Tout sélectionner'))
+            ->cssClass('designer-form-new')
+            ->expand(true, false)
+            ->onClicked(fn () => $this->toggleSelectAll());
         $this->restoreSelectionButton = (new Button('Restaurer la sélection'))
             ->cssClass('designer-form-new')
             ->expand(true, false)
@@ -95,6 +103,7 @@ final class FormTrashPopover
             ->append(
                 (new Label('CORBEILLE DES FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
                 $scroll,
+                $this->selectAllButton,
                 $this->restoreSelectionButton,
                 (new Box(Orientation::HORIZONTAL, 6))->homogeneous()->append(
                     $this->restoreAllButton,
@@ -142,6 +151,34 @@ final class FormTrashPopover
         }
     }
 
+    private function toggleSelectAll(): void
+    {
+        $selectAll = count($this->selected) !== count($this->selectionButtons);
+
+        $this->selected = [];
+        foreach ($this->selectionButtons as $id => $button) {
+            if ($selectAll) {
+                $this->selected[$id] = true;
+                $button->cssClass('selected');
+            } else {
+                $button->removeCssClass('selected');
+            }
+        }
+
+        $this->refreshSelectionButton();
+        $this->refreshSelectAllButton();
+    }
+
+    private function refreshSelectAllButton(): void
+    {
+        $total = count($this->selectionButtons);
+        $allSelected = $total > 0 && count($this->selected) === $total;
+
+        $this->selectAllButton
+            ->label($allSelected ? 'Tout désélectionner' : 'Tout sélectionner')
+            ->sensitive($total > 0);
+    }
+
     private function toggleSelection(string $id, IconButton $button): void
     {
         if (isset($this->selected[$id])) {
@@ -153,6 +190,7 @@ final class FormTrashPopover
         }
 
         $this->refreshSelectionButton();
+        $this->refreshSelectAllButton();
     }
 
     private function refreshSelectionButton(): void
@@ -198,7 +236,9 @@ final class FormTrashPopover
         $entries = $this->trash->all();
         $this->trigger->label('Corbeille (' . count($entries) . ')');
         $this->selected = [];
+        $this->selectionButtons = [];
         $this->refreshSelectionButton();
+        $this->refreshSelectAllButton();
         $this->confirmPurge = false;
         $this->resetPurgeButton();
         $this->restoreAllButton->sensitive($entries !== []);
@@ -226,6 +266,7 @@ final class FormTrashPopover
             $select = (new IconButton('object-select-symbolic', 'Sélectionner ' . $name))
                 ->cssClass('form-trash-select');
             $select->onClicked(fn () => $this->toggleSelection($id, $select));
+            $this->selectionButtons[$id] = $select;
 
             $restore = (new Button('Restaurer'))
                 ->cssClass('designer-grid-toggle')
@@ -242,5 +283,7 @@ final class FormTrashPopover
             $this->list->append($row);
             $this->rows[] = $row;
         }
+
+        $this->refreshSelectAllButton();
     }
 }

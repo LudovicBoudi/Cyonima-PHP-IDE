@@ -1506,8 +1506,9 @@ Trois écarts assumés par rapport au miroir strict du C :
   identifiants demandés, en réutilisant les replis de nom et les renommages de
   classes. `restoreAll()` s’appuie sur `restoreMany()` pour éviter la
   duplication de logique. La sélection est vidée à chaque rafraîchissement du
-  popover. Limitation : sélection stockée seulement en mémoire du popover, sans
-  « tout sélectionner » ni sélection persistante.
+  popover. Le bouton **Tout sélectionner** sélectionne ou désélectionne toutes
+  les entrées et synchronise les icônes de ligne. Limitation : sélection stockée
+  seulement en mémoire du popover, sans persistance entre ouvertures.
 
 ## Références de version (machine de développement)
 
