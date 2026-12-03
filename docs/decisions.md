@@ -1529,7 +1529,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   sans direction explicite, la date reste décroissante et le nom croissant. Le
   bouton **↑/↓** du popover inverse le sens courant et reconstruit la liste
   filtrée. Le tri secondaire reste stable lors d’une égalité. Limitation : pas
-  de tri par taille ni de mémorisation du tri entre ouvertures.
+  de tri par taille.
+
+151. **Concepteur — état persistant de la corbeille** : `DesignerSettings`
+  stocke `trashSearch`, `trashSort` et `trashDirection`, avec normalisation des
+  valeurs de tri. `FormTrashPopover` reçoit cet état à la construction et
+  notifie tout changement via `setTrashState()`. La recherche, le tri et le sens
+  sont donc restaurés entre sessions. La réinitialisation des préférences remet
+  la recherche vide, le tri par date et l’ordre décroissant. Limitation :
+  chaque frappe dans la recherche écrit le fichier de préférences, sans debounce.
 
 ## Références de version (machine de développement)
 

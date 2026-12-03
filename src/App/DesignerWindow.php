@@ -208,6 +208,10 @@ final class DesignerWindow
             fn (array $ids): bool => $this->restoreForms($ids),
             fn (): bool => $this->restoreAllForms(),
             fn (): bool => $this->purgeTrash(),
+            $this->settings->trashState(),
+            function (string $search, string $sort, string $direction): void {
+                $this->settings->setTrashState($search, $sort, $direction);
+            },
         );
 
         $forms = FormDocument::listForms($this->root);
@@ -616,6 +620,11 @@ final class DesignerWindow
             $defaults['distanceSpacing'],
             $defaults['guideCenters'],
             $defaults['guideAlignments'],
+        );
+        $this->trashPopover->setState(
+            $defaults['trashSearch'],
+            $defaults['trashSort'],
+            $defaults['trashDirection'],
         );
         $this->resizeWindow($defaults['windowWidth'], $defaults['windowHeight']);
 

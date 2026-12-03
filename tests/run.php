@@ -1215,6 +1215,23 @@ T::same(
     (new DesignerSettings($settingsFile))->guideFilters(),
     'préférences concepteur : filtre des repères persisté',
 );
+T::same(
+    ['search' => '', 'sort' => 'date', 'direction' => 'desc'],
+    $settings->trashState(),
+    'préférences concepteur : corbeille par défaut',
+);
+$settings->setTrashState('Bulk', 'name', 'asc');
+T::same(
+    ['search' => 'Bulk', 'sort' => 'name', 'direction' => 'asc'],
+    (new DesignerSettings($settingsFile))->trashState(),
+    'préférences concepteur : état de corbeille persisté',
+);
+$settings->setTrashState('Bulk', 'invalide', 'invalide');
+T::same(
+    ['search' => 'Bulk', 'sort' => 'date', 'direction' => 'desc'],
+    (new DesignerSettings($settingsFile))->trashState(),
+    'préférences concepteur : état de corbeille normalisé',
+);
 $settings->setGridSize(12);
 T::same(12, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas persisté');
 $settings->setGridSize(100);

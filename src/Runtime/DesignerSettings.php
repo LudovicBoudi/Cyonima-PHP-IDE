@@ -35,6 +35,9 @@ final class DesignerSettings
         $this->distanceSpacing = $defaults['distanceSpacing'];
         $this->guideCenters = $defaults['guideCenters'];
         $this->guideAlignments = $defaults['guideAlignments'];
+        $this->trashSearch = $defaults['trashSearch'];
+        $this->trashSort = $defaults['trashSort'];
+        $this->trashDirection = $defaults['trashDirection'];
         $this->load();
     }
 
@@ -56,7 +59,10 @@ final class DesignerSettings
      *     distanceNearest: bool,
      *     distanceSpacing: bool,
      *     guideCenters: bool,
-     *     guideAlignments: bool
+     *     guideAlignments: bool,
+     *     trashSearch: string,
+     *     trashSort: string,
+     *     trashDirection: string
      * }
      */
     public static function defaults(): array
@@ -74,6 +80,9 @@ final class DesignerSettings
             'distanceSpacing' => true,
             'guideCenters' => true,
             'guideAlignments' => true,
+            'trashSearch' => '',
+            'trashSort' => FormTrash::SORT_DATE,
+            'trashDirection' => FormTrash::SORT_DESC,
         ];
     }
 
@@ -100,6 +109,12 @@ final class DesignerSettings
     private bool $guideCenters;
 
     private bool $guideAlignments;
+
+    private string $trashSearch;
+
+    private string $trashSort;
+
+    private string $trashDirection;
 
     public function file(): ?string
     {
@@ -198,6 +213,28 @@ final class DesignerSettings
         $this->save();
     }
 
+    /** @return array{search: string, sort: string, direction: string} */
+    public function trashState(): array
+    {
+        return [
+            'search' => $this->trashSearch,
+            'sort' => $this->trashSort,
+            'direction' => $this->trashDirection,
+        ];
+    }
+
+    public function setTrashState(string $search, string $sort, string $direction): void
+    {
+        $this->trashSearch = trim($search);
+        $this->trashSort = $sort === FormTrash::SORT_NAME
+            ? FormTrash::SORT_NAME
+            : FormTrash::SORT_DATE;
+        $this->trashDirection = $direction === FormTrash::SORT_ASC
+            ? FormTrash::SORT_ASC
+            : FormTrash::SORT_DESC;
+        $this->save();
+    }
+
     public function setWindowSize(int $width, int $height): void
     {
         $this->windowWidth = max(800, min(3840, $width));
@@ -220,6 +257,9 @@ final class DesignerSettings
         $this->distanceSpacing = $defaults['distanceSpacing'];
         $this->guideCenters = $defaults['guideCenters'];
         $this->guideAlignments = $defaults['guideAlignments'];
+        $this->trashSearch = $defaults['trashSearch'];
+        $this->trashSort = $defaults['trashSort'];
+        $this->trashDirection = $defaults['trashDirection'];
         $this->save();
     }
 
@@ -239,6 +279,9 @@ final class DesignerSettings
             'distanceSpacing' => $this->distanceSpacing,
             'guideCenters' => $this->guideCenters,
             'guideAlignments' => $this->guideAlignments,
+            'trashSearch' => $this->trashSearch,
+            'trashSort' => $this->trashSort,
+            'trashDirection' => $this->trashDirection,
         ];
     }
 
@@ -291,6 +334,19 @@ final class DesignerSettings
         }
         if (is_bool($data['guideAlignments'] ?? null)) {
             $this->guideAlignments = $data['guideAlignments'];
+        }
+        if (is_string($data['trashSearch'] ?? null)) {
+            $this->trashSearch = trim($data['trashSearch']);
+        }
+        if (is_string($data['trashSort'] ?? null)) {
+            $this->trashSort = $data['trashSort'] === FormTrash::SORT_NAME
+                ? FormTrash::SORT_NAME
+                : FormTrash::SORT_DATE;
+        }
+        if (is_string($data['trashDirection'] ?? null)) {
+            $this->trashDirection = $data['trashDirection'] === FormTrash::SORT_ASC
+                ? FormTrash::SORT_ASC
+                : FormTrash::SORT_DESC;
         }
     }
 

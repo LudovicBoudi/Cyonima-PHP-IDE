@@ -55,17 +55,34 @@ final class FormTrashPopover
     /** @var \Closure(): bool */
     private \Closure $onPurge;
 
+    /** @var null|\Closure(string, string, string): void */
+    private ?\Closure $onStateChange = null;
+
+    /**
+     * @param array{search?: string, sort?: string, direction?: string} $initialState
+     */
     public function __construct(
         private readonly FormTrash $trash,
         callable $onRestore,
         callable $onRestoreSelection,
         callable $onRestoreAll,
         callable $onPurge,
+        array $initialState = [],
+        ?callable $onStateChange = null,
     ) {
         $this->onRestore = $onRestore(...);
         $this->onRestoreSelection = $onRestoreSelection(...);
         $this->onRestoreAll = $onRestoreAll(...);
         $this->onPurge = $onPurge(...);
+        $this->onStateChange = $onStateChange === null ? null : $onStateChange(...);
+
+        $initialSearch = (string) ($initialState['search'] ?? '');
+        $this->sort = ($initialState['sort'] ?? null) === FormTrash::SORT_NAME
+            ? FormTrash::SORT_NAME
+            : FormTrash::SORT_DATE;
+        $this->direction = ($initialState['direction'] ?? null) === FormTrash::SORT_ASC
+            ? FormTrash::SORT_ASC
+            : FormTrash::SORT_DESC;
 
         $this->trigger = (new Button('Corbeille'))
             ->cssClass('designer-form-new')
@@ -75,9 +92,12 @@ final class FormTrashPopover
         $this->popover->setHasArrow(false);
         $this->popover->setAutohide(true);
 
-        $this->searchEntry = (new Entry('Rechercher…', ''))
+        $this->searchEntry = (new Entry('Rechercher…', $initialSearch))
             ->cssClass('designer-entry')
-            ->onChanged(fn () => $this->refresh());
+            ->onChanged(function (): void {
+                $this->refresh();
+                $this->notifyState();
+            });
         $this->searchEntry->raw()->setSizeRequest(180, -1);
         $this->sortButton = (new Button('Tri : date'))
             ->cssClass('designer-grid-toggle')
@@ -144,6 +164,27 @@ final class FormTrashPopover
         return $this->trigger;
     }
 
+    /** @return array{search: string, sort: string, direction: string} */
+    public function state(): array
+    {
+        return [
+            'search' => trim($this->searchEntry->text()),
+            'sort' => $this->sort,
+            'direction' => $this->direction,
+        ];
+    }
+
+    public function setState(string $search, string $sort, string $direction): void
+    {
+        $this->sort = $sort === FormTrash::SORT_NAME ? FormTrash::SORT_NAME : FormTrash::SORT_DATE;
+        $this->direction = $direction === FormTrash::SORT_ASC
+            ? FormTrash::SORT_ASC
+            : FormTrash::SORT_DESC;
+        $this->searchEntry->setText($search);
+        $this->refresh();
+        $this->notifyState();
+    }
+
     public function open(): void
     {
         $this->refresh();
@@ -175,12 +216,24 @@ final class FormTrashPopover
         }
     }
 
+    private function notifyState(): void
+    {
+        if ($this->onStateChange !== null) {
+            ($this->onStateChange)(
+                trim($this->searchEntry->text()),
+                $this->sort,
+                $this->direction,
+            );
+        }
+    }
+
     private function toggleSort(): void
     {
         $this->sort = $this->sort === FormTrash::SORT_DATE
             ? FormTrash::SORT_NAME
             : FormTrash::SORT_DATE;
         $this->refresh();
+        $this->notifyState();
     }
 
     private function toggleDirection(): void
@@ -189,6 +242,7 @@ final class FormTrashPopover
             ? FormTrash::SORT_DESC
             : FormTrash::SORT_ASC;
         $this->refresh();
+        $this->notifyState();
     }
 
     private function refreshSortButton(): void
