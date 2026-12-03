@@ -361,6 +361,18 @@ final class FormTrash
         return $count;
     }
 
+    /** @param list<string> $ids */
+    public function purgeMany(array $ids): int
+    {
+        $count = 0;
+
+        foreach (array_values(array_unique($ids)) as $id) {
+            $count += $this->purge($id);
+        }
+
+        return $count;
+    }
+
     public function purge(?string $id = null): int
     {
         if ($id !== null) {

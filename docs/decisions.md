@@ -1554,6 +1554,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   La réinitialisation rétablit 30 jours. Limitation : rétention globale au
   concepteur, pas par projet.
 
+154. **Concepteur — purge des entrées sélectionnées** :
+  `FormTrash::purgeMany()` supprime uniquement une liste d’identifiants et
+  retourne le nombre purgé. Le popover **Corbeille** expose **Supprimer la
+  sélection (N)** avec confirmation en deux temps ; toute modification de
+  sélection réinitialise la confirmation. Le bouton est désactivé sans
+  sélection. `DesignerWindow::purgeForms()` affiche le bilan et rafraîchit la
+  corbeille. Limitation : action définitive, sans annulation.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

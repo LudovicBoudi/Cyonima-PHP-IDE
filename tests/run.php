@@ -1985,6 +1985,35 @@ T::ok(
     && is_file($trashRoot . '/.cyonima/forms/bulk-two.form.json'),
     'corbeille : formulaires restaurés en masse',
 );
+$purgeIds = [];
+foreach ([
+    ['Purge One', 'PurgeOne', 'purge-one'],
+    ['Purge Two', 'PurgeTwo', 'purge-two'],
+] as [$purgeName, $purgeClass, $purgeSlug]) {
+    file_put_contents($trashRoot . '/.cyonima/forms/' . $purgeSlug . '.form.json', json_encode([
+        'name' => $purgeName,
+        'width' => 720,
+        'height' => 480,
+        'margin' => 16,
+        'widgets' => [],
+    ]));
+    file_put_contents(
+        $trashRoot . '/src/Forms/' . $purgeClass . '.php',
+        "<?php\n\nfinal class {$purgeClass} extends {$purgeClass}Base\n{\n}\n",
+    );
+    file_put_contents(
+        $trashRoot . '/src/Forms/' . $purgeClass . 'Base.php',
+        "<?php\n\nclass {$purgeClass}Base\n{\n}\n",
+    );
+    $purgeEntry = $conflictTrash->trash($purgeName, $purgeClass);
+    T::ok($purgeEntry !== null, 'corbeille : entrée de purge sélective');
+    $purgeIds[] = (string) $purgeEntry['id'];
+}
+T::same(1, $conflictTrash->purgeMany([$purgeIds[0]]), 'corbeille : purge sélective comptée');
+T::same(1, count($conflictTrash->all()), 'corbeille : entrée non purgée conservée');
+T::same(1, $conflictTrash->purge(), 'corbeille : purge restante');
+T::same([], $conflictTrash->all(), 'corbeille : purge sélective vidée');
+T::ok(!$spacingDesigner->purgeForms([]), 'concepteur formulaire : purge sélection vide');
 T::ok(!$spacingDesigner->restoreForms([]), 'concepteur formulaire : sélection vide refusée');
 T::ok(!$spacingDesigner->restoreAllForms(), 'concepteur formulaire : restauration en masse vide');
 T::ok(!$spacingDesigner->purgeTrash(), 'concepteur formulaire : corbeille déjà vide');

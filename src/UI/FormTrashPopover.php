@@ -24,6 +24,7 @@ final class FormTrashPopover
     private Entry $retentionEntry;
     private Button $selectAllButton;
     private Button $restoreSelectionButton;
+    private Button $purgeSelectionButton;
     private Button $restoreAllButton;
     private Button $purgeButton;
 
@@ -40,6 +41,8 @@ final class FormTrashPopover
 
     private bool $confirmPurge = false;
 
+    private bool $confirmPurgeSelection = false;
+
     private string $sort = FormTrash::SORT_DATE;
 
     private string $direction = FormTrash::SORT_DESC;
@@ -55,6 +58,9 @@ final class FormTrashPopover
 
     /** @var \Closure(): bool */
     private \Closure $onPurge;
+
+    /** @var \Closure(list<string>): bool */
+    private \Closure $onPurgeSelection;
 
     private int $retentionDays;
 
@@ -75,6 +81,7 @@ final class FormTrashPopover
         callable $onRestoreSelection,
         callable $onRestoreAll,
         callable $onPurge,
+        callable $onPurgeSelection,
         array $initialState = [],
         ?callable $onStateChange = null,
         ?callable $onRetentionChange = null,
@@ -83,6 +90,7 @@ final class FormTrashPopover
         $this->onRestoreSelection = $onRestoreSelection(...);
         $this->onRestoreAll = $onRestoreAll(...);
         $this->onPurge = $onPurge(...);
+        $this->onPurgeSelection = $onPurgeSelection(...);
         $this->onStateChange = $onStateChange === null ? null : $onStateChange(...);
         $this->onRetentionChange = $onRetentionChange === null ? null : $onRetentionChange(...);
 
@@ -142,6 +150,10 @@ final class FormTrashPopover
                     $this->refresh();
                 }
             });
+        $this->purgeSelectionButton = (new Button('Supprimer la sélection'))
+            ->cssClass('designer-form-new')
+            ->expand(true, false)
+            ->onClicked(fn () => $this->handlePurgeSelection());
         $this->restoreAllButton = (new Button('Tout restaurer'))
             ->cssClass('designer-form-new')
             ->expand(true, false)
@@ -174,6 +186,7 @@ final class FormTrashPopover
                 $scroll,
                 $this->selectAllButton,
                 $this->restoreSelectionButton,
+                $this->purgeSelectionButton,
                 (new Box(Orientation::HORIZONTAL, 6))->homogeneous()->append(
                     $this->restoreAllButton,
                     $this->purgeButton,
@@ -292,6 +305,8 @@ final class FormTrashPopover
     private function toggleSelectAll(): void
     {
         $selectAll = count($this->selected) !== count($this->selectionButtons);
+        $this->confirmPurgeSelection = false;
+        $this->purgeSelectionButton->removeCssClass('designer-delete');
 
         $this->selected = [];
         foreach ($this->selectionButtons as $id => $button) {
@@ -319,6 +334,9 @@ final class FormTrashPopover
 
     private function toggleSelection(string $id, IconButton $button): void
     {
+        $this->confirmPurgeSelection = false;
+        $this->purgeSelectionButton->removeCssClass('designer-delete');
+
         if (isset($this->selected[$id])) {
             unset($this->selected[$id]);
             $button->removeCssClass('selected');
@@ -337,6 +355,19 @@ final class FormTrashPopover
         $this->restoreSelectionButton
             ->label('Restaurer la sélection' . ($count > 0 ? ' (' . $count . ')' : ''))
             ->sensitive($count > 0);
+        $this->refreshPurgeSelectionButton();
+    }
+
+    private function refreshPurgeSelectionButton(): void
+    {
+        $count = count($this->selected);
+        $label = $this->confirmPurgeSelection
+            ? 'Confirmer la suppression'
+            : 'Supprimer la sélection' . ($count > 0 ? ' (' . $count . ')' : '');
+
+        $this->purgeSelectionButton
+            ->label($label)
+            ->sensitive($count > 0);
     }
 
     private function applyRetention(): void
@@ -351,6 +382,30 @@ final class FormTrashPopover
 
         $this->trash->purgeOlderThan($days);
         $this->refresh();
+    }
+
+    private function handlePurgeSelection(): void
+    {
+        $ids = array_keys($this->selected);
+        if ($ids === []) {
+            return;
+        }
+
+        if (!$this->confirmPurgeSelection) {
+            $this->confirmPurgeSelection = true;
+            $this->purgeSelectionButton
+                ->label('Confirmer la suppression')
+                ->cssClass('designer-delete');
+            return;
+        }
+
+        $this->confirmPurgeSelection = false;
+        if (($this->onPurgeSelection)($ids)) {
+            $this->refresh();
+        } else {
+            $this->purgeSelectionButton->removeCssClass('designer-delete');
+            $this->refreshPurgeSelectionButton();
+        }
     }
 
     private function handlePurge(): void
@@ -395,6 +450,8 @@ final class FormTrashPopover
         $this->refreshSortButton();
         $this->selected = [];
         $this->selectionButtons = [];
+        $this->confirmPurgeSelection = false;
+        $this->purgeSelectionButton->removeCssClass('designer-delete');
         $this->refreshSelectionButton();
         $this->refreshSelectAllButton();
         $this->confirmPurge = false;

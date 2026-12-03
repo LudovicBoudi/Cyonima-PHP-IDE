@@ -343,9 +343,9 @@ automatiquement à l’ouverture ; le champ **Rétention (j)** permet de modifie
 ce délai (0 désactive la purge). Si son nom est déjà pris, la restauration bascule
 automatiquement
 sur un nom unique `<nom>-restaure` et renomme aussi les classes PHP. Une icône
-par entrée permet de sélectionner plusieurs formulaires et **Restaurer la
-sélection (N)** ne traite que ceux-là ; **Tout sélectionner** bascule la
-sélection complète. Le bouton **Tout restaurer** restaure toutes les entrées en
+par entrée permet de sélectionner plusieurs formulaires ; **Restaurer la
+sélection (N)** et **Supprimer la sélection (N)** ne traitent que ceux-là, cette
+dernière avec confirmation. **Tout sélectionner** bascule la sélection complète. Le bouton **Tout restaurer** restaure toutes les entrées en
 une fois. Le bouton **Vider la corbeille** demande une confirmation en deux
 temps avant de purger définitivement les entrées.
 Les images (`GtkImage`) et vidéos (`GtkVideo`) utilisent un chemin d’asset

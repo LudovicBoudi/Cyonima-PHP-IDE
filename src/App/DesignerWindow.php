@@ -211,6 +211,7 @@ final class DesignerWindow
             fn (array $ids): bool => $this->restoreForms($ids),
             fn (): bool => $this->restoreAllForms(),
             fn (): bool => $this->purgeTrash(),
+            fn (array $ids): bool => $this->purgeForms($ids),
             $trashState,
             function (string $search, string $sort, string $direction): void {
                 $this->settings->setTrashState($search, $sort, $direction);
@@ -1399,6 +1400,30 @@ final class DesignerWindow
         $this->trashPopover->refresh();
 
         return $restored > 0;
+    }
+
+    /** @param list<string> $ids */
+    public function purgeForms(array $ids): bool
+    {
+        if ($ids === []) {
+            $this->showMessage('Aucune entrée sélectionnée.', false);
+            return false;
+        }
+
+        $count = $this->formTrash->purgeMany($ids);
+        if ($count === 0) {
+            $this->showMessage('Aucune entrée de corbeille supprimée.', false);
+            return false;
+        }
+
+        $this->showMessage(
+            $count . ' formulaire' . ($count > 1 ? 's' : '') . ' supprimé'
+            . ($count > 1 ? 's' : '') . ' définitivement.',
+            true,
+        );
+        $this->trashPopover->refresh();
+
+        return true;
     }
 
     public function purgeTrash(): bool
