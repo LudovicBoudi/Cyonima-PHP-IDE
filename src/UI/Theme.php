@@ -1062,6 +1062,37 @@ scrollbar slider:hover {
     padding: 8px;
 }
 
+.form-checkbox {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: #cccccc;
+}
+
+.form-checkbox:hover {
+    background-color: #2a2d2e;
+}
+
+.form-select-popover {
+    padding: 4px;
+}
+
+.form-select-option {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: #cccccc;
+    padding: 4px 8px;
+}
+
+.form-select-option:hover {
+    background-color: #094771;
+}
+
+.form-menu {
+    background-color: transparent;
+}
+
 .form-thumbnail-settings {
     color: #8a8a8a;
     font-size: 10px;

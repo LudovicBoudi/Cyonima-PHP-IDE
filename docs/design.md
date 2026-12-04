@@ -312,7 +312,7 @@ trois zones :
 
 | Zone | Contenu |
 |---|---|
-| Palette | formulaires du projet + texte, bouton, champ, interrupteur, image, vidéo, séparateur |
+| Palette | formulaires du projet + texte, bouton, champ, interrupteur, case à cocher, liste déroulante, barre de menus, image, vidéo, séparateur |
 | Canevas | `GtkFixed` 720 × 480, dépôt et déplacement des contrôles |
 | Propriétés | nom, texte, image du bouton, position, taille, événements, suppression |
 
@@ -365,7 +365,11 @@ temps avant de purger définitivement les entrées.
 Les images (`GtkImage`) et vidéos (`GtkVideo`) utilisent un chemin d’asset
 relatif au projet ; la vidéo nécessite les codecs GStreamer de la machine. Un
 bouton peut recevoir une image via **Image du bouton** ; le générateur compose
-alors `Image` + `Label` dans un `Box` placé dans le bouton.
+alors `Image` + `Label` dans un `Box` placé dans le bouton. Une **case à cocher**
+utilise `Checkbox`, une **liste déroulante** utilise `Select` avec des options
+séparées par `|`, et une **barre de menus** utilise le format
+`Titre:Action1,Action2,-,Action3|Autre:...` (`-` insère un séparateur). Les
+actions de menu appellent `onMenuAction()` dans la classe de base.
 
 Petites améliorations d’usage : le canevas a le focus dès la sélection d’un
 contrôle ; les flèches déplacent la sélection de 1 px et `Maj+Flèches` de

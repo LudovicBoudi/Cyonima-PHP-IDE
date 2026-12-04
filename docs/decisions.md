@@ -1683,6 +1683,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   240 × 160. Limitation : largeur et hauteur sont bornées indépendamment, sans
   maintien strict du ratio lors d’un chargement manuel du JSON.
 
+172. **Concepteur — menus, listes déroulantes et cases à cocher** : trois types
+  sont ajoutés à `FormDocument`. `checkbox` utilise la façade `Checkbox`
+  (bouton plat ☐/☑ avec événement `changed`), `select` utilise `Select`
+  (bouton + popover d’options, événement `changed`), et `menu` utilise `MenuBar`.
+  Les options de liste sont séparées par `|`. Les menus suivent
+  `Titre:Action1,Action2,-,Action3|Autre:...`, le `-` produisant un séparateur.
+  Les actions générées appellent `onMenuAction(string $menu, string $item)` dans
+  la classe de base. Limitation : `Select` et `Checkbox` sont des composants
+  maison (pas `GtkDropDown`/`GtkCheckButton`), et les menus générés ne
+  mémorisent pas d’état coché/radio.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

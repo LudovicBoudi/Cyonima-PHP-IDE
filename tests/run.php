@@ -1024,7 +1024,7 @@ $removeTree($base);
 // ---------------------------------------------------------------------------
 T::section('13. Concepteur visuel et formulaires');
 
-T::same(7, count(FormDocument::types()), 'concepteur : sept types de contrôles');
+T::same(10, count(FormDocument::types()), 'concepteur : dix types de contrôles');
 
 $form = new FormDocument('Main Form', 720, 480);
 $labelItem = $form->add('label', 20, 30, 'Bonjour');
@@ -1247,6 +1247,37 @@ $mediaBase = $mediaForm->toBasePhp();
 T::ok(str_contains($mediaBase, 'new Image('), 'formulaire : contrôle image');
 T::ok(str_contains($mediaBase, 'new Video('), 'formulaire : contrôle vidéo');
 T::ok(str_contains($mediaBase, 'new Separator()'), 'formulaire : séparateur');
+
+T::same(
+    [
+        ['title' => 'Fichier', 'items' => ['Nouveau', 'Ouvrir', '-', 'Quitter']],
+        ['title' => 'Édition', 'items' => ['Copier', 'Coller']],
+    ],
+    FormDocument::menuDefinition('Fichier:Nouveau,Ouvrir,-,Quitter|Édition:Copier,Coller'),
+    'formulaire : définition des menus',
+);
+T::same(['A', 'B', 'C'], FormDocument::selectOptions('A|B|C'), 'formulaire : options déroulantes');
+
+$richForm = new FormDocument('Rich Form');
+$richForm->add('checkbox', 20, 20, 'Activer');
+$richForm->add('select', 20, 70, 'Rouge|Vert|Bleu');
+$richForm->add('menu', 20, 120, 'Fichier:Nouveau,Quitter|Aide:À propos');
+$richBase = $richForm->toBasePhp();
+T::ok(str_contains($richBase, 'new Checkbox('), 'formulaire : case à cocher générée');
+T::ok(str_contains($richBase, 'new Select('), 'formulaire : liste déroulante générée');
+T::ok(str_contains($richBase, 'new MenuBar()'), 'formulaire : barre de menus générée');
+T::ok(str_contains($richBase, '->addMenu('), 'formulaire : menus ajoutés');
+T::ok(str_contains($richBase, 'onMenuAction'), 'formulaire : action de menu générée');
+
+$checkboxWidget = new Cyonima\UI\Checkbox('Option', false);
+T::same('Option', $checkboxWidget->getLabel(), 'case à cocher : libellé');
+T::ok(!$checkboxWidget->active(), 'case à cocher : état initial');
+$checkboxWidget->toggle();
+T::ok($checkboxWidget->active(), 'case à cocher : bascule');
+$selectWidget = new Cyonima\UI\Select(['A', 'B'], 1);
+T::same('B', $selectWidget->value(), 'liste déroulante : valeur initiale');
+$selectWidget->setSelected(0);
+T::same('A', $selectWidget->value(), 'liste déroulante : sélection');
 
 $formRoot = sys_get_temp_dir() . '/cyonima_form_' . getmypid();
 $removeTree($formRoot);

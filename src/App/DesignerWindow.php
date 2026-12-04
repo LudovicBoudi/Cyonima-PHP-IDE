@@ -26,6 +26,7 @@ use Cyonima\UI\AdwWindow;
 use Cyonima\UI\AssetPicker;
 use Cyonima\UI\Box;
 use Cyonima\UI\Button;
+use Cyonima\UI\Checkbox;
 use Cyonima\UI\DistanceFilter;
 use Cyonima\UI\Entry;
 use Cyonima\UI\Fixed;
@@ -38,7 +39,9 @@ use Cyonima\UI\FormTrashPopover;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
+use Cyonima\UI\MenuBar;
 use Cyonima\UI\ScrolledWindow;
+use Cyonima\UI\Select;
 use Cyonima\UI\Separator;
 use Cyonima\UI\SwitchRow;
 use Cyonima\UI\Theme;
@@ -2215,6 +2218,9 @@ final class DesignerWindow
             'button' => $this->makeButton($item),
             'entry' => (new Entry($text))->cssClass('form-entry'),
             'switch' => (new SwitchRow($text, '', false))->cssClass('form-switch'),
+            'checkbox' => (new Checkbox($text, false))->cssClass('form-checkbox'),
+            'select' => new Select(FormDocument::selectOptions($text)),
+            'menu' => $this->makeMenu($text),
             'image' => (new Image($this->resolveAsset($text)))->cssClass('form-image'),
             'video' => (new Video($this->resolveAsset($text)))->cssClass('form-video'),
             'separator' => (new Separator())->cssClass('form-separator'),
@@ -2283,6 +2289,23 @@ final class DesignerWindow
         }
 
         return $path;
+    }
+
+    private function makeMenu(string $definition): MenuBar
+    {
+        $menuBar = (new MenuBar())->cssClass('form-menu');
+
+        foreach (FormDocument::menuDefinition($definition) as $menu) {
+            $items = [];
+            foreach ($menu['items'] as $item) {
+                $items[] = $item === '-'
+                    ? ['separator' => true]
+                    : ['label' => $item, 'action' => static fn (): null => null];
+            }
+            $menuBar->addMenu($menu['title'], $items);
+        }
+
+        return $menuBar;
     }
 
     private function makeButton(array $item): Button

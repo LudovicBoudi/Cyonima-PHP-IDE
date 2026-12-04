@@ -69,6 +69,9 @@ final class FormDocument
             'image' => ['name' => 'Image', 'defaultText' => 'assets/icon.svg', 'width' => 180, 'height' => 120],
             'video' => ['name' => 'Vidéo', 'defaultText' => 'assets/demo.mp4', 'width' => 320, 'height' => 180],
             'separator' => ['name' => 'Séparateur', 'defaultText' => '', 'width' => 240, 'height' => 2],
+            'checkbox' => ['name' => 'Case à cocher', 'defaultText' => 'Activer l’option', 'width' => 220, 'height' => 34],
+            'select' => ['name' => 'Liste déroulante', 'defaultText' => 'Option 1|Option 2|Option 3', 'width' => 220, 'height' => 38],
+            'menu' => ['name' => 'Barre de menus', 'defaultText' => 'Fichier:Nouveau,Ouvrir,-,Quitter|Édition:Copier,Coller', 'width' => 380, 'height' => 36],
         ];
     }
 
@@ -79,10 +82,51 @@ final class FormDocument
             'button' => ['click' => 'Sur clic', 'double-click' => 'Sur double-clic'],
             'entry' => ['changed' => 'Sur modification', 'activate' => 'Sur activation'],
             'switch' => ['changed' => 'Sur modification'],
+            'checkbox' => ['changed' => 'Sur modification'],
+            'select' => ['changed' => 'Sur changement'],
             'image', 'video' => ['click' => 'Sur clic', 'double-click' => 'Sur double-clic'],
-            'separator' => [],
+            'separator', 'menu' => [],
             default => ['click' => 'Sur clic', 'double-click' => 'Sur double-clic'],
         };
+    }
+
+    /**
+     * Format : `Titre:Action1,Action2,-,Action3|Autre:...`.
+     *
+     * @return list<array{title: string, items: list<string>}>
+     */
+    public static function menuDefinition(string $text): array
+    {
+        $menus = [];
+        foreach (explode('|', $text) as $menuText) {
+            $parts = explode(':', $menuText, 2);
+            $title = trim($parts[0]);
+            if ($title === '') {
+                continue;
+            }
+
+            $items = [];
+            foreach (explode(',', $parts[1] ?? '') as $item) {
+                $item = trim($item);
+                if ($item !== '') {
+                    $items[] = $item;
+                }
+            }
+            $menus[] = ['title' => $title, 'items' => $items];
+        }
+
+        return $menus;
+    }
+
+    /** @return list<string> */
+    public static function selectOptions(string $text): array
+    {
+        $options = array_values(array_filter(
+            array_map('trim', explode('|', $text)),
+            static fn (string $option): bool => $option !== '',
+        ));
+
+        return $options === [] ? ['Option'] : $options;
     }
 
     public function name(): string
@@ -734,10 +778,13 @@ final class FormDocument
             use Cyonima\\Gtk\\Raw\\Orientation;
             use Cyonima\\UI\\Box;
             use Cyonima\\UI\\Button;
+            use Cyonima\\UI\\Checkbox;
             use Cyonima\\UI\\Entry;
             use Cyonima\\UI\\Fixed;
             use Cyonima\\UI\\Image;
             use Cyonima\\UI\\Label;
+            use Cyonima\\UI\\MenuBar;
+            use Cyonima\\UI\\Select;
             use Cyonima\\UI\\Separator;
             use Cyonima\\UI\\SwitchRow;
             use Cyonima\\UI\\Video;
@@ -757,6 +804,10 @@ final class FormDocument
             {$build}
 
                     return \$form;
+                }
+
+                protected function onMenuAction(string \$menu, string \$item): void
+                {
                 }
             {$hooks}
             }
@@ -857,10 +908,43 @@ final class FormDocument
             'image' => "(new Image(" . $this->pathExpression($widget['text']) . "))->cssClass('{$class}')",
             'video' => "(new Video(" . $this->pathExpression($widget['text']) . "))->cssClass('{$class}')",
             'separator' => "(new Separator())->cssClass('{$class}')",
+            'checkbox' => "(new Checkbox({$text}, false))->cssClass('{$class}')",
+            'select' => $this->selectExpression($widget, $class),
+            'menu' => $this->menuExpression($widget, $class),
             default => "new Label({$text})",
         };
 
         return $expression . "->sizeRequest({$width}, {$height})";
+    }
+
+    private function selectExpression(array $widget, string $class): string
+    {
+        $options = var_export(self::selectOptions($widget['text']), true);
+
+        return "(new Select({$options}))->cssClass('{$class}')";
+    }
+
+    private function menuExpression(array $widget, string $class): string
+    {
+        $expression = "(new MenuBar())->cssClass('{$class}')";
+
+        foreach (self::menuDefinition($widget['text']) as $menu) {
+            $items = [];
+            foreach ($menu['items'] as $item) {
+                if ($item === '-') {
+                    $items[] = "['separator' => true]";
+                    continue;
+                }
+
+                $label = var_export($item, true);
+                $title = var_export($menu['title'], true);
+                $items[] = "['label' => {$label}, 'action' => fn () => \$this->onMenuAction({$title}, {$label})]";
+            }
+
+            $expression .= '->addMenu(' . var_export($menu['title'], true) . ', [' . implode(', ', $items) . '])';
+        }
+
+        return $expression;
     }
 
     /** @param array{text: string, icon: string} $widget */
@@ -901,6 +985,9 @@ final class FormDocument
             'button' => 'Button',
             'entry' => 'Entry',
             'switch' => 'SwitchRow',
+            'checkbox' => 'Checkbox',
+            'select' => 'Select',
+            'menu' => 'MenuBar',
             'image' => 'Image',
             'video' => 'Video',
             'separator' => 'Separator',
