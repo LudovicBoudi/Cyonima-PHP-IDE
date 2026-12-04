@@ -1898,6 +1898,8 @@ Input     : keyDown, mouseX, mouseY, mouseDown
 GameArea  : DrawingArea native
 Texture   : chargement et dimensions d’une image PNG/JPEG
 Sprite    : texture + position + taille + visibilité
+Audio     : init, play, loop, music, stop, pause, resume,
+            setVolume, setMasterVolume, isPlaying
 ```
 
 Exemple sprite :
@@ -1916,6 +1918,20 @@ $sprite->draw($canvas);
 `Canvas::imagePart()` permet de dessiner une sous-région d’une planche de
 sprites.
 
+Audio (miniaudio, WAV/MP3/FLAC) :
+
+```php
+use Cyonima\Game\Audio;
+
+$shot = Audio::play('assets/laser.wav', 0.7);
+$music = Audio::music('assets/theme.mp3', 0.4);
+Audio::setMasterVolume(0.8);
+Audio::stop($shot);
+```
+
+`Audio::play()` décode le son en mémoire (effets courts) ; `Audio::music()`
+utilise le streaming et boucle. `Audio::loop()` boucle un effet décodé.
+
 Conventions :
 
 - le `Canvas` n’est valide que pendant le callback `onDraw` ;
@@ -1926,11 +1942,14 @@ Conventions :
 - le rendu est du Cairo 2D vectoriel ;
 - les textures sont chargées via GdkPixbuf et mises en cache par chemin.
 
-Limites actuelles : pas d’audio, pas de manettes, pas de tilemaps ni de rendu
-3D/GLArea. Ces briques pourront être ajoutées sans changer l’API de base.
+Limites actuelles : pas de manettes, pas de tilemaps ni de rendu 3D/GLArea.
+Pour un jeu empaqueté en Flatpak avec audio, ajouter `--socket=pulseaudio` aux
+`finish-args`.
 
-Un exemple complet est fourni dans
-[`examples/native-game.php`](../examples/native-game.php).
+Exemples complets :
+[`examples/native-game.php`](../examples/native-game.php),
+[`examples/native-game-sprite.php`](../examples/native-game-sprite.php) et
+[`examples/native-game-audio.php`](../examples/native-game-audio.php).
 
 ### Modèle mémoire
 

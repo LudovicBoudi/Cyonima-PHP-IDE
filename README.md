@@ -1088,8 +1088,9 @@ $game->run();
 ```
 
 Les textures PNG/JPEG et les sprites sont disponibles via `Texture` et `Sprite`
-(`Canvas::image`, `Canvas::imagePart`). Pas encore d’audio, de manettes ni de
-3D/GLArea.
+(`Canvas::image`, `Canvas::imagePart`). L’audio passe par `Audio` (miniaudio,
+WAV/MP3/FLAC) : `play`, `loop`, `music`, `stop`, volume. Pas encore de
+manettes ni de 3D/GLArea.
 
 ```bash
 bin/cyonima-compile --project=./mon-projet \

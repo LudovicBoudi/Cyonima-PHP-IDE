@@ -23,6 +23,7 @@ final class NativeModuleRegistry
             'math' => new MathModule(),
             'talib' => new TalibModule(),
             'ops' => new OpsModule(),
+            'audio' => new AudioModule(),
             'curl' => new CurlModule(),
             'ssh2' => new Ssh2Module(),
         ];

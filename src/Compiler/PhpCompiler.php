@@ -275,6 +275,7 @@ final class PhpCompiler
         $usesMath = $this->usesMath($tokens);
         $usesOps = $this->usesOps($tokens);
         $usesGame = $this->usesGame($tokens);
+        $usesGameAudio = $this->usesGameAudio($tokens);
         $requestedModules = $this->moduleNames;
 
         if ($usesDatabase) {
@@ -293,6 +294,10 @@ final class PhpCompiler
 
         if ($usesGame) {
             $requestedModules[] = 'math';
+        }
+
+        if ($usesGameAudio) {
+            $requestedModules[] = 'audio';
         }
 
         $registry = new NativeModuleRegistry();
@@ -441,6 +446,19 @@ final class PhpCompiler
                 array_merge($game->functions, $program->functions),
                 array_merge($game->classes, $program->classes),
                 array_merge($game->interfaces, $program->interfaces),
+                $program->statements,
+                $program->line,
+            );
+        }
+
+        if ($usesGameAudio) {
+            $gameAudio = (new Parser(
+                (new Lexer(GameAudioPrelude::SOURCE))->tokenize(),
+            ))->parse();
+            $program = new Program(
+                array_merge($gameAudio->functions, $program->functions),
+                array_merge($gameAudio->classes, $program->classes),
+                array_merge($gameAudio->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
             );
@@ -994,6 +1012,27 @@ final class PhpCompiler
                 && $tokens[$index + 1]->type === TokenType::Backslash
                 && $tokens[$index + 2]->type === TokenType::Identifier
                 && $tokens[$index + 2]->literal === 'Game') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param list<\Cyonima\Compiler\Lexer\Token> $tokens */
+    private function usesGameAudio(array $tokens): bool
+    {
+        $count = count($tokens);
+
+        for ($index = 0; $index < $count - 4; $index++) {
+            if ($tokens[$index]->type === TokenType::Identifier
+                && $tokens[$index]->literal === 'Cyonima'
+                && $tokens[$index + 1]->type === TokenType::Backslash
+                && $tokens[$index + 2]->type === TokenType::Identifier
+                && $tokens[$index + 2]->literal === 'Game'
+                && $tokens[$index + 3]->type === TokenType::Backslash
+                && $tokens[$index + 4]->type === TokenType::Identifier
+                && $tokens[$index + 4]->literal === 'Audio') {
                 return true;
             }
         }

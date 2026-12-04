@@ -1855,6 +1855,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   d’audio, de manettes ni de 3D/GLArea ; `gdk_cairo_set_source_pixbuf` est
   déprécié dans GTK 4.20 mais reste fonctionnel.
 
+187. **Audio natif miniaudio** : le module `audio` vendorise `miniaudio.h`
+  0.11.26 (domaine public / MIT-0) et expose `audio_init`, `audio_play`,
+  `audio_stop`, `audio_pause`, `audio_resume`, `audio_set_volume`,
+  `audio_set_master_volume`, `audio_is_playing`. `Cyonima\Game\Audio` fournit
+  `play`, `loop`, `music`, `stop`, `pause`, `resume`, volumes et état. Les
+  effets courts sont décodés en mémoire, les musiques utilisent le streaming.
+  Le module est lié avec `-lpthread -ldl` ; aucune bibliothèque audio n’est
+  embarquée (ALSA/PulseAudio sont chargés dynamiquement). Le manifeste Flatpak
+  natif ajoute `--socket=pulseaudio`. Limites : WAV/MP3/FLAC selon miniaudio,
+  pas de mixer par bus ni d’effets DSP, pas encore de manettes/3D.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

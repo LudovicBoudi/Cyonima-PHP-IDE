@@ -12380,6 +12380,25 @@ T::ok(
     'jeu : asset sprite présent',
 );
 
+$gameAudioSource = (string) file_get_contents(
+    dirname(__DIR__) . '/examples/native-game-audio.php',
+);
+$gameAudioC = $compilePhp('native-game-audio', $gameAudioSource, 'c');
+$gameAudioCSource = (string) file_get_contents($gameAudioC['cPath']);
+T::ok(
+    str_contains($gameAudioCSource, 'MINIAUDIO_IMPLEMENTATION'),
+    'jeu : miniaudio intégré',
+);
+T::ok(str_contains($gameAudioCSource, 'fn_audio_play'), 'jeu : lecture audio native');
+T::ok(
+    str_contains($gameAudioCSource, 'Cyonima__Game__Audio'),
+    'jeu : classe Audio générée',
+);
+T::ok(
+    is_file(dirname(__DIR__) . '/examples/assets/beep.wav'),
+    'jeu : asset audio présent',
+);
+
 if (!$gtkPkg || !$hasGcc) {
     T::skip('GTK4 de développement absent : binaire de jeu non compilé');
 } else {

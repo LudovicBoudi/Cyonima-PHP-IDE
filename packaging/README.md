@@ -61,6 +61,11 @@ TA-Lib) afin que `pkg-config ta-lib` fonctionne. Le Flatpak natif embarque
 Pour `Cyonima\Ops` (SSH), installer `libssh2-dev` afin que `pkg-config libssh2`
 fonctionne. Les paquets natifs embarquent `libssh2.so.1` via le module `ssh2`.
 
+Les jeux natifs utilisant `Cyonima\Game\Audio` n’ont pas de bibliothèque à
+embarquer : miniaudio est un en-tête compilé dans le binaire et utilise
+ALSA/PulseAudio de l’hôte. Le manifeste Flatpak natif ajoute
+`--socket=pulseaudio`.
+
 ### Projet interprété
 
 Depuis l'environnement de développement, un projet Cyonima interprété peut être
