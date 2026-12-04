@@ -1879,6 +1879,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   (le dernier connecté), pas de mapping personnalisé ni de jeux de boutons
   multiples.
 
+189. **Tilemaps, animations et collisions** : `Tilemap` charge des lignes de
+  chiffres (`fromRows`), expose `at`/`set`/`isSolid`/`draw`/`rectCollides` et
+  dessine un tileset via `Canvas::imagePart`. `Animation` gère des frames
+  horizontales avec durée et boucle ; `AnimatedSprite` combine animation,
+  position et `bounds()`. `Collision` fournit AABB, point/rectangle,
+  cercle/rectangle, cercle/cercle et `resolveAabb()` (vecteur de séparation
+  minimal). Limites : tuiles `0-9`, animations horizontales, pas de moteur
+  physique, pas de tilemap éditable dans l’IDE.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -18,6 +18,7 @@ final class GamePrelude
         namespace Cyonima\Game;
 
         use Application;
+        use RuntimeException;
         use Widget;
         use Window;
 
@@ -93,6 +94,24 @@ final class GamePrelude
                     && $this->x + $this->width > $other->x
                     && $this->y < $other->y + $other->height
                     && $this->y + $this->height > $other->y;
+            }
+
+            public function right(): float
+            {
+                return $this->x + $this->width;
+            }
+
+            public function bottom(): float
+            {
+                return $this->y + $this->height;
+            }
+
+            public function center(): Vector2
+            {
+                return new Vector2(
+                    $this->x + ($this->width / 2.0),
+                    $this->y + ($this->height / 2.0)
+                );
             }
         }
 
@@ -398,6 +417,521 @@ final class GamePrelude
                         $this->height
                     );
                 }
+            }
+        }
+
+        final class Tilemap
+        {
+            private int $columns;
+            private int $rows;
+            private array<int> $tiles;
+            private int $tileWidth;
+            private int $tileHeight;
+
+            public function __construct(
+                int $columns,
+                int $rows,
+                array<int> $tiles,
+                int $tileWidth,
+                int $tileHeight
+            ) {
+                if ($columns <= 0 || $rows <= 0) {
+                    throw new RuntimeException('dimensions de tilemap invalides');
+                }
+
+                if ($tileWidth <= 0 || $tileHeight <= 0) {
+                    throw new RuntimeException('taille de tuile invalide');
+                }
+
+                if (count($tiles) !== $columns * $rows) {
+                    throw new RuntimeException('nombre de tuiles incohérent');
+                }
+
+                $this->columns = $columns;
+                $this->rows = $rows;
+                $this->tiles = $tiles;
+                $this->tileWidth = $tileWidth;
+                $this->tileHeight = $tileHeight;
+            }
+
+            public static function fromRows(
+                array<string> $rows,
+                int $tileWidth,
+                int $tileHeight
+            ): Tilemap {
+                if (count($rows) === 0) {
+                    throw new RuntimeException('tilemap vide');
+                }
+
+                $columns = strlen($rows[0]);
+
+                if ($columns === 0) {
+                    throw new RuntimeException('tilemap vide');
+                }
+
+                $tiles = [];
+
+                for ($row = 0; $row < count($rows); $row = $row + 1) {
+                    if (strlen($rows[$row]) !== $columns) {
+                        throw new RuntimeException('lignes de tilemap incohérentes');
+                    }
+
+                    for ($column = 0; $column < $columns; $column = $column + 1) {
+                        $character = substr_len($rows[$row], $column, 1);
+
+                        if (!str_contains('0123456789', $character)) {
+                            throw new RuntimeException('tuile invalide : ' . $character);
+                        }
+
+                        $tiles[] = intval($character);
+                    }
+                }
+
+                return new Tilemap(
+                    $columns,
+                    count($rows),
+                    $tiles,
+                    $tileWidth,
+                    $tileHeight
+                );
+            }
+
+            public static function filled(
+                int $columns,
+                int $rows,
+                int $tile,
+                int $tileWidth,
+                int $tileHeight
+            ): Tilemap {
+                $tiles = [];
+                $count = $columns * $rows;
+
+                for ($index = 0; $index < $count; $index = $index + 1) {
+                    $tiles[] = $tile;
+                }
+
+                return new Tilemap($columns, $rows, $tiles, $tileWidth, $tileHeight);
+            }
+
+            public function columns(): int
+            {
+                return $this->columns;
+            }
+
+            public function rows(): int
+            {
+                return $this->rows;
+            }
+
+            public function tileWidth(): int
+            {
+                return $this->tileWidth;
+            }
+
+            public function tileHeight(): int
+            {
+                return $this->tileHeight;
+            }
+
+            public function at(int $column, int $row): int
+            {
+                if ($column < 0
+                    || $column >= $this->columns
+                    || $row < 0
+                    || $row >= $this->rows) {
+                    return -1;
+                }
+
+                $tiles = $this->tiles;
+
+                return $tiles[$row * $this->columns + $column];
+            }
+
+            public function set(int $column, int $row, int $tile): void
+            {
+                if ($column >= 0
+                    && $column < $this->columns
+                    && $row >= 0
+                    && $row < $this->rows) {
+                    $tiles = $this->tiles;
+                    $tiles[$row * $this->columns + $column] = $tile;
+                    $this->tiles = $tiles;
+                }
+            }
+
+            public function isSolid(
+                int $column,
+                int $row,
+                array<int> $solidTiles
+            ): bool {
+                if ($column < 0
+                    || $column >= $this->columns
+                    || $row < 0
+                    || $row >= $this->rows) {
+                    return true;
+                }
+
+                $tile = $this->at($column, $row);
+
+                for ($index = 0; $index < count($solidTiles); $index = $index + 1) {
+                    if ($solidTiles[$index] === $tile) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            public function draw(
+                Canvas $canvas,
+                Texture $texture,
+                int $textureColumns,
+                float $scale
+            ): void {
+                if ($textureColumns <= 0 || $scale <= 0.0) {
+                    throw new RuntimeException('paramètres de tilemap invalides');
+                }
+
+                for ($row = 0; $row < $this->rows; $row = $row + 1) {
+                    for ($column = 0; $column < $this->columns; $column = $column + 1) {
+                        $tile = $this->at($column, $row);
+
+                        if ($tile >= 0) {
+                            $sourceX = ($tile % $textureColumns) * $this->tileWidth;
+                            $sourceY = intdiv($tile, $textureColumns) * $this->tileHeight;
+                            $x = floatval($column) * floatval($this->tileWidth) * $scale;
+                            $y = floatval($row) * floatval($this->tileHeight) * $scale;
+                            $width = floatval($this->tileWidth) * $scale;
+                            $height = floatval($this->tileHeight) * $scale;
+
+                            $canvas->imagePart(
+                                $texture->path(),
+                                floatval($sourceX),
+                                floatval($sourceY),
+                                floatval($this->tileWidth),
+                                floatval($this->tileHeight),
+                                $x,
+                                $y,
+                                $width,
+                                $height
+                            );
+                        }
+                    }
+                }
+            }
+
+            public function rectCollides(
+                Rect $rect,
+                array<int> $solidTiles,
+                float $scale
+            ): bool {
+                if ($scale <= 0.0) {
+                    return true;
+                }
+
+                $tileWidth = floatval($this->tileWidth) * $scale;
+                $tileHeight = floatval($this->tileHeight) * $scale;
+                $startColumn = intval(floor($rect->x / $tileWidth));
+                $endColumn = intval(floor(($rect->x + $rect->width) / $tileWidth));
+                $startRow = intval(floor($rect->y / $tileHeight));
+                $endRow = intval(floor(($rect->y + $rect->height) / $tileHeight));
+
+                for ($row = $startRow; $row <= $endRow; $row = $row + 1) {
+                    for ($column = $startColumn; $column <= $endColumn; $column = $column + 1) {
+                        if ($this->isSolid($column, $row, $solidTiles)) {
+                            return true;
+                        }
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        final class Animation
+        {
+            private Texture $texture;
+            private int $frameWidth;
+            private int $frameHeight;
+            private int $frameCount;
+            private float $frameDuration;
+            private bool $loop;
+            private int $currentFrame;
+            private float $elapsed;
+            private bool $playing;
+
+            public function __construct(
+                Texture $texture,
+                int $frameWidth,
+                int $frameHeight,
+                int $frameCount,
+                float $frameDuration,
+                bool $loop
+            ) {
+                if ($frameWidth <= 0 || $frameHeight <= 0 || $frameCount <= 0) {
+                    throw new RuntimeException('animation invalide');
+                }
+
+                if ($frameDuration <= 0.0) {
+                    throw new RuntimeException('durée de frame invalide');
+                }
+
+                $this->texture = $texture;
+                $this->frameWidth = $frameWidth;
+                $this->frameHeight = $frameHeight;
+                $this->frameCount = $frameCount;
+                $this->frameDuration = $frameDuration;
+                $this->loop = $loop;
+                $this->currentFrame = 0;
+                $this->elapsed = 0.0;
+                $this->playing = true;
+            }
+
+            public function update(float $delta): void
+            {
+                if (!$this->playing) {
+                    return;
+                }
+
+                $this->elapsed = $this->elapsed + $delta;
+
+                while ($this->elapsed >= $this->frameDuration) {
+                    $this->elapsed = $this->elapsed - $this->frameDuration;
+                    $this->currentFrame = $this->currentFrame + 1;
+
+                    if ($this->currentFrame >= $this->frameCount) {
+                        if ($this->loop) {
+                            $this->currentFrame = 0;
+                        } else {
+                            $this->currentFrame = $this->frameCount - 1;
+                            $this->playing = false;
+                        }
+                    }
+                }
+            }
+
+            public function frame(): int
+            {
+                return $this->currentFrame;
+            }
+
+            public function frameCount(): int
+            {
+                return $this->frameCount;
+            }
+
+            public function isPlaying(): bool
+            {
+                return $this->playing;
+            }
+
+            public function play(): void
+            {
+                $this->playing = true;
+            }
+
+            public function stop(): void
+            {
+                $this->playing = false;
+            }
+
+            public function reset(): void
+            {
+                $this->currentFrame = 0;
+                $this->elapsed = 0.0;
+            }
+
+            public function draw(
+                Canvas $canvas,
+                float $x,
+                float $y,
+                float $width,
+                float $height
+            ): void {
+                $sourceX = $this->currentFrame * $this->frameWidth;
+
+                $canvas->imagePart(
+                    $this->texture->path(),
+                    floatval($sourceX),
+                    0.0,
+                    floatval($this->frameWidth),
+                    floatval($this->frameHeight),
+                    $x,
+                    $y,
+                    $width,
+                    $height
+                );
+            }
+        }
+
+        final class AnimatedSprite
+        {
+            public Animation $animation;
+            public Vector2 $position;
+            public float $width;
+            public float $height;
+            public bool $visible;
+
+            public function __construct(
+                Animation $animation,
+                float $x,
+                float $y,
+                float $width,
+                float $height
+            ) {
+                $this->animation = $animation;
+                $this->position = new Vector2($x, $y);
+                $this->width = $width;
+                $this->height = $height;
+                $this->visible = true;
+            }
+
+            public function update(float $delta): void
+            {
+                $this->animation->update($delta);
+            }
+
+            public function draw(Canvas $canvas): void
+            {
+                if ($this->visible) {
+                    $this->animation->draw(
+                        $canvas,
+                        $this->position->x,
+                        $this->position->y,
+                        $this->width,
+                        $this->height
+                    );
+                }
+            }
+
+            public function bounds(): Rect
+            {
+                return new Rect(
+                    $this->position->x,
+                    $this->position->y,
+                    $this->width,
+                    $this->height
+                );
+            }
+        }
+
+        final class Collision
+        {
+            public static function aabb(Rect $a, Rect $b): bool
+            {
+                return $a->intersects($b);
+            }
+
+            public static function pointInRect(float $x, float $y, Rect $rect): bool
+            {
+                return $rect->contains($x, $y);
+            }
+
+            public static function circleRect(
+                float $x,
+                float $y,
+                float $radius,
+                Rect $rect
+            ): bool {
+                $nearestX = $x;
+
+                if ($nearestX < $rect->x) {
+                    $nearestX = $rect->x;
+                }
+
+                if ($nearestX > $rect->x + $rect->width) {
+                    $nearestX = $rect->x + $rect->width;
+                }
+
+                $nearestY = $y;
+
+                if ($nearestY < $rect->y) {
+                    $nearestY = $rect->y;
+                }
+
+                if ($nearestY > $rect->y + $rect->height) {
+                    $nearestY = $rect->y + $rect->height;
+                }
+
+                $dx = $x - $nearestX;
+                $dy = $y - $nearestY;
+
+                return ($dx * $dx + $dy * $dy) <= ($radius * $radius);
+            }
+
+            public static function circleCircle(
+                float $x1,
+                float $y1,
+                float $r1,
+                float $x2,
+                float $y2,
+                float $r2
+            ): bool {
+                $dx = $x1 - $x2;
+                $dy = $y1 - $y2;
+                $radius = $r1 + $r2;
+
+                return ($dx * $dx + $dy * $dy) <= ($radius * $radius);
+            }
+
+            public static function resolveAabb(Rect $a, Rect $b): Vector2
+            {
+                $aRight = $a->x + $a->width;
+                $bRight = $b->x + $b->width;
+                $right = $aRight;
+
+                if ($bRight < $right) {
+                    $right = $bRight;
+                }
+
+                $left = $a->x;
+
+                if ($b->x > $left) {
+                    $left = $b->x;
+                }
+
+                $aBottom = $a->y + $a->height;
+                $bBottom = $b->y + $b->height;
+                $bottom = $aBottom;
+
+                if ($bBottom < $bottom) {
+                    $bottom = $bBottom;
+                }
+
+                $top = $a->y;
+
+                if ($b->y > $top) {
+                    $top = $b->y;
+                }
+
+                $overlapX = $right - $left;
+                $overlapY = $bottom - $top;
+
+                if ($overlapX <= 0.0 || $overlapY <= 0.0) {
+                    return new Vector2(0.0, 0.0);
+                }
+
+                if ($overlapX < $overlapY) {
+                    $direction = 1.0;
+                    $aCenter = $a->x + ($a->width / 2.0);
+                    $bCenter = $b->x + ($b->width / 2.0);
+
+                    if ($aCenter < $bCenter) {
+                        $direction = -1.0;
+                    }
+
+                    return new Vector2($overlapX * $direction, 0.0);
+                }
+
+                $direction = 1.0;
+                $aCenter = $a->y + ($a->height / 2.0);
+                $bCenter = $b->y + ($b->height / 2.0);
+
+                if ($aCenter < $bCenter) {
+                    $direction = -1.0;
+                }
+
+                return new Vector2(0.0, $overlapY * $direction);
             }
         }
 

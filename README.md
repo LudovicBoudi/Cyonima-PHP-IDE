@@ -1090,8 +1090,9 @@ $game->run();
 Les textures PNG/JPEG et les sprites sont disponibles via `Texture` et `Sprite`
 (`Canvas::image`, `Canvas::imagePart`). L’audio passe par `Audio` (miniaudio,
 WAV/MP3/FLAC) : `play`, `loop`, `music`, `stop`, volume. Les manettes passent
-par `Gamepad` (libmanette, Linux) : boutons, axes, rumble, hotplug. Pas encore
-de tilemaps ni de 3D/GLArea.
+par `Gamepad` (libmanette, Linux) : boutons, axes, rumble, hotplug.
+`Tilemap`, `Animation`, `AnimatedSprite` et `Collision` couvrent les niveaux,
+les frames et les collisions AABB/cercles. Pas encore de 3D/GLArea.
 
 ```bash
 bin/cyonima-compile --project=./mon-projet \

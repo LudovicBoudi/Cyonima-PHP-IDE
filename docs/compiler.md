@@ -1903,6 +1903,10 @@ Audio     : init, play, loop, music, stop, pause, resume,
 Gamepad   : init, connected, name, button, axis, rumble,
             south/east/west/north, shoulders, sticks, start/select/mode,
             dpadUp/Down/Left/Right, leftX/Y, rightX/Y, triggers
+Tilemap   : fromRows, filled, at, set, isSolid, draw, rectCollides
+Animation : update, frame, play, stop, reset, draw
+AnimatedSprite : update, draw, bounds
+Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
 ```
 
 Exemple sprite :
@@ -1957,6 +1961,37 @@ Boutons nommés : `south`, `east`, `west`, `north`, `leftShoulder`,
 `rightStick`, `start`, `select`, `mode`, `dpadUp/Down/Left/Right`.
 Axes : `leftX`, `leftY`, `rightX`, `rightY`, `leftTrigger`, `rightTrigger`.
 
+Tilemap, animation et collisions :
+
+```php
+use Cyonima\Game\AnimatedSprite;
+use Cyonima\Game\Animation;
+use Cyonima\Game\Collision;
+use Cyonima\Game\Rect;
+use Cyonima\Game\Tilemap;
+
+$map = Tilemap::fromRows([
+    '000000',
+    '011110',
+    '010010',
+    '011110',
+], 32, 32);
+
+$animation = new Animation($sheet, 32, 32, 4, 0.12, true);
+$player = new AnimatedSprite($animation, 64.0, 64.0, 32.0, 32.0);
+$solid = [1];
+
+if (!$map->rectCollides(new Rect($x, $y, 32.0, 32.0), $solid, 1.0)) {
+    $player->position->x = $x;
+}
+
+$push = Collision::resolveAabb($player->bounds(), $wall);
+```
+
+`Tilemap::fromRows()` accepte des lignes de chiffres `0-9` (un chiffre par
+tuile). `Tilemap::draw()` découpe un tileset via `imagePart()`.
+`Collision::resolveAabb()` retourne le vecteur de séparation minimal.
+
 Conventions :
 
 - le `Canvas` n’est valide que pendant le callback `onDraw` ;
@@ -1967,15 +2002,18 @@ Conventions :
 - le rendu est du Cairo 2D vectoriel ;
 - les textures sont chargées via GdkPixbuf et mises en cache par chemin.
 
-Limites actuelles : pas de tilemaps ni de rendu 3D/GLArea. Pour un jeu empaqueté
-en Flatpak avec audio, ajouter `--socket=pulseaudio` ; pour les manettes,
-`--device=all`. libmanette est Linux-only.
+Limites actuelles : pas de rendu 3D/GLArea, animations horizontales uniquement,
+tilemaps limitées aux tuiles `0-9`, collisions AABB/cercles sans moteur
+physique. Pour un jeu empaqueté en Flatpak avec audio, ajouter
+`--socket=pulseaudio` ; pour les manettes, `--device=all`. libmanette est
+Linux-only.
 
 Exemples complets :
 [`examples/native-game.php`](../examples/native-game.php),
 [`examples/native-game-sprite.php`](../examples/native-game-sprite.php),
-[`examples/native-game-audio.php`](../examples/native-game-audio.php) et
-[`examples/native-game-gamepad.php`](../examples/native-game-gamepad.php).
+[`examples/native-game-audio.php`](../examples/native-game-audio.php),
+[`examples/native-game-gamepad.php`](../examples/native-game-gamepad.php) et
+[`examples/native-game-tilemap.php`](../examples/native-game-tilemap.php).
 
 ### Modèle mémoire
 

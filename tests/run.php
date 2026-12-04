@@ -12399,6 +12399,25 @@ T::ok(
     'jeu : asset audio présent',
 );
 
+$tilemapSource = (string) file_get_contents(
+    dirname(__DIR__) . '/examples/native-game-tilemap.php',
+);
+$tilemapC = $compilePhp('native-game-tilemap', $tilemapSource, 'c');
+$tilemapCSource = (string) file_get_contents($tilemapC['cPath']);
+T::ok(str_contains($tilemapCSource, 'Cyonima__Game__Tilemap'), 'jeu : classe Tilemap');
+T::ok(str_contains($tilemapCSource, 'Cyonima__Game__Animation'), 'jeu : classe Animation');
+T::ok(str_contains($tilemapCSource, 'Cyonima__Game__AnimatedSprite'), 'jeu : sprite animé');
+T::ok(str_contains($tilemapCSource, 'Cyonima__Game__Collision'), 'jeu : collisions');
+T::ok(str_contains($tilemapCSource, 'cy_game_draw_image_part'), 'jeu : rendu tilemap');
+T::ok(
+    is_file(dirname(__DIR__) . '/examples/assets/tileset.png'),
+    'jeu : asset tileset présent',
+);
+T::ok(
+    is_file(dirname(__DIR__) . '/examples/assets/spritesheet.png'),
+    'jeu : asset spritesheet présent',
+);
+
 $gamepadSource = (string) file_get_contents(
     dirname(__DIR__) . '/examples/native-game-gamepad.php',
 );
@@ -12429,6 +12448,12 @@ if (!$gtkPkg || !$hasGcc) {
     T::ok(
         is_file((string) $gameSpriteElf['binaryPath']),
         'jeu : binaire GTK avec sprite compilé',
+    );
+
+    $tilemapElf = $compilePhp('native-game-tilemap', $tilemapSource, 'elf');
+    T::ok(
+        is_file((string) $tilemapElf['binaryPath']),
+        'jeu : binaire GTK avec tilemap compilé',
     );
 
     if ($gamepadPkg) {
