@@ -138,6 +138,15 @@ if (!is_file($root . '/packaging/icon/com.cyonima.Ide.svg')) {
     $errors[] = 'icône SVG manquante';
 }
 
+foreach ([
+    'packaging/com.cyonima.Ide.metainfo.xml',
+    'packaging/flathub/README.md',
+] as $file) {
+    if (!is_file($root . '/' . $file)) {
+        $errors[] = "fichier manquant : {$file}";
+    }
+}
+
 if (!is_file($root . '/runtime/native/cyonima_runtime.h')) {
     $errors[] = 'runtime natif manquant : runtime/native/cyonima_runtime.h';
 }
@@ -159,6 +168,7 @@ foreach ([
     'packaging/appimage/build-appimage.sh',
     'packaging/appimage/bundle-gtk.sh',
     'packaging/test-appimage.sh',
+    'packaging/flathub/prepare.php',
 ] as $file) {
     if (!is_file($root . '/' . $file)) {
         $errors[] = "fichier manquant : {$file}";

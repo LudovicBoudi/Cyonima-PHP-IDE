@@ -894,8 +894,36 @@ $codeActionPicker = new QuickPick(
             static fn (string $label): bool => stripos($label, $query) !== false,
         ));
     },
-    function (array $item) use ($applyWorkspaceEdit): void {
-        $applyWorkspaceEdit($item['edits']);
+    function (array $item) use (
+        $applyWorkspaceEdit,
+        &$lsp,
+        &$lspReady,
+        $window,
+    ): void {
+        if (($item['edits'] ?? []) !== []) {
+            $applyWorkspaceEdit($item['edits']);
+            return;
+        }
+
+        $command = $item['command'] ?? null;
+
+        if (!is_array($command) || $lsp === null || !$lspReady) {
+            $window->toast('Code action sans édition applicable');
+            return;
+        }
+
+        $lsp->executeCommand(
+            (string) $command['command'],
+            (array) $command['arguments'],
+            function (mixed $result) use ($applyWorkspaceEdit, $window): void {
+                if (LspClient::looksLikeWorkspaceEdit($result)) {
+                    $applyWorkspaceEdit(LspClient::normalizeWorkspaceEdit($result));
+                    return;
+                }
+
+                $window->toast('Commande LSP exécutée');
+            },
+        );
     },
 );
 

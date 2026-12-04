@@ -33,7 +33,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: ffi
+          extensions: ffi, mbstring
           coverage: none
           tools: composer
 
@@ -89,6 +89,9 @@ jobs:
       - name: Valider composer.json
         run: composer validate --no-check-publish
 
+      - name: Installer les dépendances Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
       - name: Tests unitaires et UI
         run: dbus-run-session -- xvfb-run -a php -d ffi.enable=true tests/run.php
 
@@ -109,3 +112,58 @@ jobs:
       - name: Vérifier la version
         run: |
           ./bin/cyonima --version | grep -q "Cyonima IDE"
+
+  fedora:
+    name: Tests Fedora 41 / GTK 4.16
+    runs-on: ubuntu-24.04
+    container: fedora:41
+    timeout-minutes: 45
+
+    env:
+      GDK_BACKEND: x11
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
+
+    steps:
+      - name: Installer git pour le checkout
+        run: dnf install -y git tar gzip
+
+      - uses: actions/checkout@v4
+
+      - name: Installer PHP, GTK4 et les outils natifs
+        run: |
+          dnf install -y \
+            php-cli php-ffi php-mbstring php-process composer unzip \
+            gtk4-devel libadwaita-devel gtksourceview5-devel vte291-gtk4-devel \
+            sqlite-devel libcurl-devel libssh2-devel libmanette-devel libepoxy-devel \
+            appstream gcc gcc-c++ make pkgconf-pkg-config curl tar gzip which \
+            xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dbus-tools \
+            mesa-dri-drivers mesa-libGL libglvnd adwaita-icon-theme
+
+      - name: Construire TA-Lib
+        run: |
+          curl -fsSL -o /tmp/ta-lib.tar.gz \
+            https://github.com/TA-Lib/ta-lib/releases/download/v0.4.0/ta-lib-0.4.0-src.tar.gz
+          tar -xzf /tmp/ta-lib.tar.gz -C /tmp
+          cd /tmp/ta-lib
+          ./configure --prefix=/usr/local
+          make -j2
+          make install
+          ldconfig
+
+      - name: Installer les dépendances Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Vérifier la syntaxe PHP
+        run: |
+          find src examples bin tests packaging -name '*.php' -print0 \
+            | xargs -0 -n1 php -l >/dev/null
+
+      - name: Vérifier le packaging
+        run: php packaging/check.php
+
+      - name: Valider les métadonnées AppStream
+        run: appstreamcli validate --no-net packaging/com.cyonima.Ide.metainfo.xml
+
+      - name: Tests unitaires et UI (Fedora)
+        run: dbus-run-session -- xvfb-run -a php -d ffi.enable=true tests/run.php

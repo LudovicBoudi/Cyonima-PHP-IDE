@@ -136,6 +136,23 @@ final class LspClient
      * @param array<string, mixed>|object $params
      * @param null|callable(mixed $result): void $onResult
      */
+    /**
+     * Exécute une commande LSP (`workspace/executeCommand`).
+     *
+     * @param list<mixed> $arguments
+     * @param null|callable(mixed $result): void $onResult
+     */
+    public function executeCommand(
+        string $command,
+        array $arguments = [],
+        ?callable $onResult = null,
+    ): int {
+        return $this->request('workspace/executeCommand', [
+            'command' => $command,
+            'arguments' => $arguments,
+        ], $onResult);
+    }
+
     public function request(string $method, array|object $params, ?callable $onResult = null): int
     {
         $id = ++$this->nextId;
@@ -366,11 +383,17 @@ final class LspClient
     }
 
     /**
-     * Normalise `textDocument/codeAction`. Les actions sans `WorkspaceEdit`
-     * (commandes pures) sont ignorées : l’IDE ne sait pas encore exécuter les
-     * `Command` LSP.
+     * Normalise `textDocument/codeAction`.
      *
-     * @return list<array{title: string, kind: string, edits: array<string, list<array<string, mixed>>>}>
+     * Une action peut porter un `WorkspaceEdit`, une `Command`, ou les deux.
+     * Les actions sans édition ni commande sont ignorées.
+     *
+     * @return list<array{
+     *     title: string,
+     *     kind: string,
+     *     edits: array<string, list<array<string, mixed>>>,
+     *     command: null|array{command: string, arguments: list<mixed>}
+     * }>
      */
     public static function normalizeCodeActions(mixed $result): array
     {
@@ -386,8 +409,21 @@ final class LspClient
             }
 
             $edits = self::normalizeWorkspaceEdit($action['edit'] ?? null);
+            $command = $action['command'] ?? null;
+            $normalizedCommand = null;
 
-            if ($edits === []) {
+            if (is_array($command) && is_string($command['command'] ?? null)) {
+                $arguments = $command['arguments'] ?? [];
+
+                $normalizedCommand = [
+                    'command' => $command['command'],
+                    'arguments' => is_array($arguments)
+                        ? array_values($arguments)
+                        : [$arguments],
+                ];
+            }
+
+            if ($edits === [] && $normalizedCommand === null) {
                 continue;
             }
 
@@ -395,10 +431,19 @@ final class LspClient
                 'title' => $action['title'],
                 'kind' => (string) ($action['kind'] ?? ''),
                 'edits' => $edits,
+                'command' => $normalizedCommand,
             ];
         }
 
         return $actions;
+    }
+
+    /** Détecte si un résultat de commande est un `WorkspaceEdit` applicable. */
+    public static function looksLikeWorkspaceEdit(mixed $result): bool
+    {
+        return is_array($result)
+            && (is_array($result['changes'] ?? null)
+                || is_array($result['documentChanges'] ?? null));
     }
 
     /** @param mixed $change @return null|array{startLine: int, startCharacter: int, endLine: int, endCharacter: int, newText: string} */

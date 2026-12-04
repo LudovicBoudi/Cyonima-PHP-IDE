@@ -1950,8 +1950,9 @@ Trois écarts assumés par rapport au miroir strict du C :
   les bornes de sélection ; `LspClient` normalise `textDocument/codeAction`
   (uniquement les actions portant un `WorkspaceEdit`) et
   `textDocument/rangeFormatting`. L’IDE ouvre les code actions avec `Ctrl+.`
-  et applique le formatage de sélection avec `Ctrl+Alt+L`. Les `Command` LSP
-  pures restent ignorées.
+  et applique le formatage de sélection avec `Ctrl+Alt+L`. Les code actions
+  qui portent une `Command` sont exécutées via `workspace/executeCommand` ;
+  un `WorkspaceEdit` renvoyé par la commande est appliqué.
 
 197. **AppStream et CI native** : `packaging/com.cyonima.Ide.metainfo.xml`
   fournit les métadonnées Flathub/GNOME et est installé par les trois formats.
@@ -1960,6 +1961,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `libmanette-0.2-dev` et `libepoxy-dev` puis compilent TA-Lib 0.4.0 depuis
   les sources (`--prefix=/usr/local`), afin que les tests manette, 3D et
   TA-Lib ne soient plus ignorés.
+
+198. **Commandes LSP, Flathub et CI Fedora** : les code actions portant une
+  `Command` sont exécutées via `workspace/executeCommand` ; un `WorkspaceEdit`
+  renvoyé est appliqué. `packaging/flathub/prepare.php` transforme le manifeste
+  de développement en manifeste Flathub avec source `git` taguée/commit et
+  `--filesystem=home`. `packaging/flathub/README.md` décrit la soumission, les
+  permissions et les points de revue. La CI ajoute un job Fedora 41 (GTK 4.16)
+  qui installe les dépendances DNF, compile TA-Lib et exécute la suite de
+  tests.
 
 ## Références de version (machine de développement)
 

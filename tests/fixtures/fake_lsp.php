@@ -164,6 +164,33 @@ while (($message = readMessage()) !== null) {
                         'title' => 'Commande sans édition',
                         'kind' => 'refactor',
                     ],
+                    [
+                        'title' => 'Commande avec édition',
+                        'kind' => 'refactor.rewrite',
+                        'command' => [
+                            'title' => 'Appliquer',
+                            'command' => 'demo.apply',
+                            'arguments' => ['alpha'],
+                        ],
+                    ],
+                ],
+            ]);
+            break;
+
+        case 'workspace/executeCommand':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [
+                    'changes' => [
+                        'file:///tmp/cmd.php' => [[
+                            'range' => [
+                                'start' => ['line' => 0, 'character' => 0],
+                                'end' => ['line' => 0, 'character' => 1],
+                            ],
+                            'newText' => 'commande',
+                        ]],
+                    ],
                 ],
             ]);
             break;

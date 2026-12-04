@@ -14519,11 +14519,13 @@ $actionLsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
 $actionLsp->attach();
 $liveActions = null;
 $liveFormat = null;
+$liveCommand = null;
 
 $actionLsp->initialize('file://' . dirname(__DIR__), function () use (
     $actionLsp,
     &$liveActions,
     &$liveFormat,
+    &$liveCommand,
 ): void {
     $actionLsp->request('textDocument/codeAction', [
         'textDocument' => ['uri' => 'file:///tmp/a.php'],
@@ -14532,7 +14534,7 @@ $actionLsp->initialize('file://' . dirname(__DIR__), function () use (
             'end' => ['line' => 0, 'character' => 1],
         ],
         'context' => ['diagnostics' => []],
-    ], function (mixed $result) use ($actionLsp, &$liveActions, &$liveFormat): void {
+    ], function (mixed $result) use ($actionLsp, &$liveActions, &$liveFormat, &$liveCommand): void {
         $liveActions = LspClient::normalizeCodeActions($result);
         $actionLsp->request('textDocument/rangeFormatting', [
             'textDocument' => ['uri' => 'file:///tmp/a.php'],
@@ -14541,9 +14543,12 @@ $actionLsp->initialize('file://' . dirname(__DIR__), function () use (
                 'end' => ['line' => 0, 'character' => 5],
             ],
             'options' => ['tabSize' => 4, 'insertSpaces' => true],
-        ], function (mixed $format) use (&$liveFormat): void {
+        ], function (mixed $format) use ($actionLsp, &$liveFormat, &$liveCommand): void {
             $liveFormat = LspClient::normalizeTextEdits($format);
-            Loop::quit();
+            $actionLsp->executeCommand('demo.apply', ['alpha'], function (mixed $command) use (&$liveCommand): void {
+                $liveCommand = $command;
+                Loop::quit();
+            });
         });
     });
 });
@@ -14551,10 +14556,17 @@ $actionLsp->initialize('file://' . dirname(__DIR__), function () use (
 Loop::after(3000, fn () => Loop::quit());
 Loop::run();
 
-T::same(1, count($liveActions), 'LSP : code action serveur');
+T::same(2, count($liveActions), 'LSP : code actions serveur');
 T::same('fixed', $liveActions[0]['edits']['file:///tmp/a.php'][0]['newText'] ?? null, 'LSP : édition de la code action');
+T::same('demo.apply', $liveActions[1]['command']['command'] ?? null, 'LSP : commande de code action');
 T::same(1, count($liveFormat), 'LSP : formatage de sélection serveur');
 T::same('FORMATTED', $liveFormat[0]['newText'] ?? null, 'LSP : texte formaté');
+T::ok(LspClient::looksLikeWorkspaceEdit($liveCommand), 'LSP : résultat de commande applicable');
+T::same(
+    'commande',
+    LspClient::normalizeWorkspaceEdit($liveCommand)['file:///tmp/cmd.php'][0]['newText'] ?? null,
+    'LSP : édition renvoyée par la commande',
+);
 
 $actionLsp->stop();
 

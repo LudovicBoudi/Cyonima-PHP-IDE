@@ -227,9 +227,11 @@ Quand un serveur LSP est configuré via `CYONIMA_LSP`, l’éditeur expose :
 - **Ctrl+.** : code actions LSP ;
 - **Ctrl+Alt+L** : formater la sélection avec `textDocument/rangeFormatting`.
 
-Les modifications LSP sont appliquées aux buffers ouverts en mode modifié ;
-elles sont écrites au prochain enregistrement. Le client envoie aussi
-`didChange` (avec debounce) pour garder les positions à jour.
+Les code actions qui portent un `Command` sont exécutées via
+`workspace/executeCommand` ; si la commande renvoie un `WorkspaceEdit`, il est
+appliqué comme un renommage. Les modifications LSP sont appliquées aux buffers
+ouverts en mode modifié et écrites au prochain enregistrement. Le client envoie
+aussi `didChange` (avec debounce) pour garder les positions à jour.
 
 Le menu **Outils** ajoute :
 
@@ -1388,14 +1390,19 @@ Trois workflows sont fournis dans `.github/workflows/` :
 
 | Workflow | Déclencheur | Contenu |
 |---|---|---|
-| `ci.yml` | push `main`/`master`, pull request, manuel | lint PHP, packaging, `composer validate`, tests GTK sous Xvfb, bundle portable |
+| `ci.yml` | push `main`/`master`, pull request, manuel | lint PHP, packaging, AppStream, `composer install`, tests GTK sous Xvfb (Ubuntu 24.04 et Fedora 41), bundle portable |
 | `build.yml` | tags `v*`, manuel | Portable, AppImage et Flatpak autonomes, sommes SHA-256 |
 | `native-flatpak.yml` | manuel, hebdomadaire | tests complets avec packaging Flatpak natif |
 
 Le workflow `ci.yml` construit et teste aussi le bundle portable, puis publie
 l’artefact sur les pushes. Les workflows de tests installent
 `libmanette-0.2-dev` et `libepoxy-dev`, compilent TA-Lib 0.4.0 depuis les
-sources, et valident les métadonnées AppStream avec `appstreamcli`.
+sources, et valident les métadonnées AppStream avec `appstreamcli`. Un job
+Fedora 41 vérifie en plus la compilation et les tests sur GTK 4.16.
+
+Le dossier [`packaging/flathub/`](packaging/flathub/README.md) prépare une
+soumission Flathub : génération d’un manifeste avec source taguée, validation,
+checklist de revue et permissions à justifier.
 
 Le workflow de build publie trois artefacts :
 
