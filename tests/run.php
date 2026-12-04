@@ -1170,6 +1170,16 @@ T::same(1, count(FormDocument::filterForms($formFilterList, 'SECOND')), 'formula
 T::same(1, count(FormDocument::filterForms($formFilterList, 'AutreForm')), 'formulaires : filtre par classe');
 T::same(0, count(FormDocument::filterForms($formFilterList, 'introuvable')), 'formulaires : filtre sans résultat');
 
+$signatureFile = sys_get_temp_dir() . '/cyonima_signature_' . getmypid() . '.json';
+file_put_contents($signatureFile, 'AAAA');
+$signatureA = FormDocument::fileSignature($signatureFile);
+file_put_contents($signatureFile, 'BBBB');
+$signatureB = FormDocument::fileSignature($signatureFile);
+T::ok($signatureA !== $signatureB, 'formulaires : signature par contenu');
+file_put_contents($signatureFile, 'AAAA');
+T::same($signatureA, FormDocument::fileSignature($signatureFile), 'formulaires : signature stable');
+@unlink($signatureFile);
+
 $thumbnailLayout = Cyonima\UI\FormThumbnail::layout([
     'width' => 400,
     'height' => 200,

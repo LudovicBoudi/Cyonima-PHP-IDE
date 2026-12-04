@@ -1291,8 +1291,7 @@ final class DesignerWindow
             return ['width' => 720, 'height' => 480, 'widgets' => []];
         }
 
-        clearstatcache(true, $path);
-        $signature = (string) @filemtime($path) . ':' . (string) @filesize($path);
+        $signature = FormDocument::fileSignature($path);
         $key = FormDocument::slug($form['name']);
         $cached = $this->formPaletteCache[$key] ?? null;
         if (is_array($cached) && ($cached['signature'] ?? null) === $signature) {

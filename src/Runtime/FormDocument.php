@@ -511,6 +511,18 @@ final class FormDocument
         return $forms;
     }
 
+    public static function fileSignature(string $path): string
+    {
+        clearstatcache(true, $path);
+        $size = @filesize($path);
+        $hash = @sha1_file($path);
+        if ($hash === false) {
+            $hash = (string) @filemtime($path);
+        }
+
+        return (string) $size . ':' . $hash;
+    }
+
     /**
      * @param list<array{name: string, slug: string, className: string, path: string}> $forms
      * @return list<array{name: string, slug: string, className: string, path: string}>
