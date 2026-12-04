@@ -322,6 +322,17 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
             );
+
+            $decimal = (new Parser(
+                (new Lexer(DecimalPrelude::SOURCE))->tokenize(),
+            ))->parse();
+            $program = new Program(
+                array_merge($decimal->functions, $program->functions),
+                array_merge($decimal->classes, $program->classes),
+                array_merge($decimal->interfaces, $program->interfaces),
+                $program->statements,
+                $program->line,
+            );
         }
 
         $usesConsole = $this->usesConsole($tokens);

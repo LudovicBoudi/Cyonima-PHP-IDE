@@ -1742,6 +1742,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   exacts ni de calendriers de jours ; les montants monétaires doivent passer
   par des centimes entiers ou une future couche décimale.
 
+177. **Décimal et monnaie exacts** : `Cyonima\Math\Decimal` stocke
+  `units / 10^scale` dans des entiers 64 bits, avec arrondi demi-supérieur,
+  arithmétique alignée sur les échelles et garde-fous de dépassement.
+  `Cyonima\Math\Money` ajoute une devise, une échelle explicite, les opérations
+  de même devise, le pourcentage et l’allocation proportionnelle avec
+  distribution des restes. Aucune dépendance externe n’est nécessaire ;
+  `Decimal::fromString()` refuse la notation scientifique et les séparateurs.
+  Limites : unités 64 bits, pas de table de devises ni de conversion, pas de
+  précision arbitraire. GMP/libmpdec pourront remplacer le stockage interne
+  sans changer l’API ; leurs en-têtes ne sont pas requis pour cette version.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

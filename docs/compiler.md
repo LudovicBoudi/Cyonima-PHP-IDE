@@ -146,6 +146,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | ORM léger | `Cyonima\Database\Entity`, `Table`, `BelongsTo`, `HasMany`, `Repository::store()`, transactions |
 | Validation | `Cyonima\Validation\Validator`, règles typées |
 | Finance | `Cyonima\Math\Finance` (PMT, FV, PV, NPER, NPV, IRR, MIRR, XNPV, XIRR, RATE, intérêts) |
+| Montants exacts | `Cyonima\Math\Decimal`, `Cyonima\Math\Money` (échelle fixe, devises, allocation) |
 | UI native | `Application`, `Window`, `Box`, `Label`, `Button`, `Entry`, `CheckButton`, `ProgressBar`, `Separator`, `Popover`, `MenuButton`, `Menu`, `MenuBar`, `Image`, `ScrolledWindow`, `StringList`, `ObjectList`, `Listable`, `DropDown`, `ListBox`, `ListView`, `Binding`, CSS |
 | Templates | `.ui` compilés en `Cyonima\Templates\<Nom>::build()` |
 | Modules natifs | SQLite, fichiers, mathématiques, libcurl et libssh2 (`sqlite_*`, `fs_*`, `pow`, `sqrt`, `curl_*`, `ssh2_*`) |
@@ -1552,8 +1553,9 @@ période. Le sous-ensemble ne supportant pas les paramètres par défaut, les
 variantes simples existent pour les cas courants.
 
 Le module natif `math` ajoute `pow`, `sqrt`, `log`, `log10`, `exp`, `floor`,
-`ceil`, `round`, `round_to`, `fmod`, `fmin`, `fmax`, `is_nan` et `math_pi`.
-Il est activé automatiquement dès qu’une de ces fonctions est appelée.
+`ceil`, `round`, `round_to`, `fmod`, `intdiv`, `fmin`, `fmax`, `is_nan` et
+`math_pi`. Il est activé automatiquement dès qu’une de ces fonctions est
+appelée.
 
 Limites : les calculs utilisent des `float` ; pour des montants exacts,
 utiliser des centimes entiers ou une couche décimale dédiée. Les tableaux de
@@ -1563,6 +1565,63 @@ aucune n’est trouvée.
 
 Un exemple complet est fourni dans
 [`examples/native-finance.php`](../examples/native-finance.php).
+
+### Montants exacts : Decimal et Money
+
+Les calculs monétaires ne doivent pas utiliser `float`. `Decimal` stocke une
+valeur exacte sous la forme `units / 10^scale` avec des entiers 64 bits :
+
+```php
+use Cyonima\Math\Decimal;
+
+$price = Decimal::fromString('19.99');
+$quantity = Decimal::fromInt(3);
+$total = $price->multiply($quantity);
+
+echo $total->toString();          // 59.97
+echo $total->round(2)->toString();
+echo Decimal::fromInt(10)->divide(Decimal::fromInt(3), 4)->toString(); // 3.3333
+```
+
+`Money` ajoute une devise et une échelle :
+
+```php
+use Cyonima\Math\Decimal;
+use Cyonima\Math\Money;
+
+$unit = Money::of('19.99', 'EUR', 2);
+$total = $unit->multiply(Decimal::fromInt(3), 2);
+echo $total->format();            // 59.97 EUR
+
+$shares = Money::of('100.00', 'EUR', 2)->allocate([2, 1, 1]);
+foreach ($shares as $share) {
+    echo $share->format(), "\n";  // 50.00, 25.00, 25.00 EUR
+}
+```
+
+API principale :
+
+```text
+Decimal : fromString, fromInt, zero, add, subtract, multiply,
+          divide, negate, abs, round, compare, equals, toString, toFloat
+Money   : of, fromMinor, amount, add, subtract, multiply, percentage,
+          allocate, compare, equals, format
+```
+
+Règles :
+
+- arrondi demi-supérieur (hors de zéro) ;
+- `Money::add()`/`subtract()` exigent la même devise ;
+- l’échelle est explicite (`2` pour EUR/USD, `0` pour JPY, `3` pour certains
+  barèmes) ; aucune table de devises n’est embarquée ;
+- `Decimal::fromString()` refuse la notation scientifique, les séparateurs de
+  milliers et les caractères non numériques ;
+- les unités sont des entiers 64 bits : les dépassements lèvent une exception
+  explicite. Pour une précision arbitraire, GMP ou libmpdec pourront remplacer
+  le stockage interne sans changer l’API.
+
+Un exemple complet est fourni dans
+[`examples/native-decimal.php`](../examples/native-decimal.php).
 
 ### Modèle mémoire
 

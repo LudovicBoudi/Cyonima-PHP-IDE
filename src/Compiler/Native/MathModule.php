@@ -42,6 +42,11 @@ final class MathModule implements NativeModule
                 ['left' => 'float', 'right' => 'float'],
                 'float',
             ),
+            'intdiv' => new NativeFunction(
+                'intdiv',
+                ['left' => 'int', 'right' => 'int'],
+                'int',
+            ),
             'fmin' => new NativeFunction(
                 'fmin',
                 ['left' => 'float', 'right' => 'float'],
@@ -115,6 +120,16 @@ final class MathModule implements NativeModule
             static cy_float fn_fmod(cy_float left, cy_float right)
             {
                 return fmod(left, right);
+            }
+
+            static cy_int fn_intdiv(cy_int left, cy_int right)
+            {
+                if (right == 0) {
+                    fputs("cyonima: division entière par zéro\n", stderr);
+                    exit(1);
+                }
+
+                return left / right;
             }
 
             static cy_float fn_fmin(cy_float left, cy_float right)

@@ -938,6 +938,17 @@ echo Finance::npv(0.10, $flows);
 echo Finance::irr($flows);
 ```
 
+Les montants exacts passent par `Decimal` et `Money`, sans `float` :
+
+```php
+use Cyonima\Math\Decimal;
+use Cyonima\Math\Money;
+
+$total = Money::of('19.99', 'EUR', 2)->multiply(Decimal::fromInt(3), 2);
+echo $total->format();                        // 59.97 EUR
+$shares = Money::of('100.00', 'EUR', 2)->allocate([2, 1, 1]);
+```
+
 ```bash
 bin/cyonima-compile --project=./mon-projet \
   --php=examples/native-sqlite.php --emit=elf --module=sqlite

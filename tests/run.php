@@ -11098,6 +11098,153 @@ if ($hasGcc) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('60d. Decimal et Money — montants exacts');
+
+$decimalSource = <<<'PHP'
+<?php
+use Cyonima\Math\Decimal;
+use Cyonima\Math\Money;
+use RuntimeException;
+
+$value = Decimal::fromString('12.34');
+
+if ($value->toString() === '12.34') {
+    echo "parse=ok\n";
+}
+
+if ($value->units() === 1234 && $value->scale() === 2) {
+    echo "units=ok\n";
+}
+
+if ($value->add(Decimal::fromString('0.66'))->toString() === '13.00') {
+    echo "add=ok\n";
+}
+
+if ($value->subtract(Decimal::fromString('0.66'))->toString() === '11.68') {
+    echo "sub=ok\n";
+}
+
+if ($value->multiply(Decimal::fromString('2.5'))->toString() === '30.850') {
+    echo "mul=ok\n";
+}
+
+if ($value->multiply(Decimal::fromString('2.5'))->round(2)->toString() === '30.85') {
+    echo "round=ok\n";
+}
+
+if (Decimal::fromInt(10)->divide(Decimal::fromInt(3), 4)->toString() === '3.3333') {
+    echo "div=ok\n";
+}
+
+if (Decimal::fromString('-2.345')->round(2)->toString() === '-2.35') {
+    echo "neg-round=ok\n";
+}
+
+if (Decimal::fromString('1.20')->compare(Decimal::fromString('1.2')) === 0) {
+    echo "compare=ok\n";
+}
+
+if (Decimal::fromString('-0.05')->toString() === '-0.05') {
+    echo "sign=ok\n";
+}
+
+if (abs($value->toFloat() - 12.34) < 0.0001) {
+    echo "float=ok\n";
+}
+
+$money = Money::of('1234.56', 'EUR', 2);
+
+if ($money->format() === '1234.56 EUR') {
+    echo "money=ok\n";
+}
+
+if ($money->minorUnits() === 123456) {
+    echo "minor=ok\n";
+}
+
+if ($money->add(Money::of('10.00', 'EUR', 2))->format() === '1244.56 EUR') {
+    echo "money-add=ok\n";
+}
+
+if ($money->multiply(Decimal::fromString('1.2'), 2)->format() === '1481.47 EUR') {
+    echo "money-mul=ok\n";
+}
+
+if ($money->percentage(Decimal::fromInt(20), 2)->format() === '246.91 EUR') {
+    echo "money-pct=ok\n";
+}
+
+$parts = Money::of('100.00', 'EUR', 2)->allocate([1, 1, 1]);
+
+if ($parts[0]->format() === '33.34 EUR'
+    && $parts[1]->format() === '33.33 EUR'
+    && $parts[2]->format() === '33.33 EUR') {
+    echo "alloc=ok\n";
+}
+
+$guards = 0;
+
+try {
+    Decimal::fromString('1e3');
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+try {
+    Decimal::fromString('1.2.3');
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+try {
+    Decimal::fromInt(9223372036854775807)->add(Decimal::fromInt(1));
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+try {
+    Decimal::fromInt(3037000500)->multiply(Decimal::fromInt(3037000500));
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+try {
+    Decimal::fromInt(1)->divide(Decimal::fromInt(0), 2);
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+try {
+    Money::of('10.00', 'EUR', 2)->add(Money::of('10.00', 'USD', 2));
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+echo 'guards=', $guards, "\n";
+PHP;
+
+$decimalC = $compilePhp('decimal', $decimalSource, 'c');
+$decimalCSource = (string) file_get_contents($decimalC['cPath']);
+T::ok(str_contains($decimalCSource, 'Cyonima__Math__Decimal'), 'decimal : classe générée');
+T::ok(str_contains($decimalCSource, 'Cyonima__Math__Money'), 'decimal : monnaie générée');
+T::ok(str_contains($decimalCSource, 'fn_intdiv'), 'decimal : division entière native');
+
+if (!$hasGcc) {
+    T::skip('gcc absent : exécution Decimal non testée');
+} else {
+    $decimalElf = $compilePhp('decimal', $decimalSource, 'elf');
+    $decimalExpected = "parse=ok\nunits=ok\nadd=ok\nsub=ok\nmul=ok\nround=ok\n"
+        . "div=ok\nneg-round=ok\ncompare=ok\nsign=ok\nfloat=ok\n"
+        . "money=ok\nminor=ok\nmoney-add=ok\nmoney-mul=ok\nmoney-pct=ok\n"
+        . "alloc=ok\nguards=6\n";
+    T::same(
+        $decimalExpected,
+        shell_exec(escapeshellarg((string) $decimalElf['binaryPath']) . ' 2>&1'),
+        'decimal : arithmétique et monnaie exactes',
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 
 $eagerC = (new PhpCompiler($phpRoot))->compile(
