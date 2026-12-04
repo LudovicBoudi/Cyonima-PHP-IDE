@@ -11656,6 +11656,252 @@ PHP;
 }
 
 // ---------------------------------------------------------------------------
+T::section('60h. Ops — SSH et gestion Linux native');
+
+if (!$hasGcc || !$hasSsh2) {
+    T::skip('gcc ou libssh2 de développement absent : Ops non testé');
+} else {
+    $ssh2LibDir = trim((string) shell_exec(
+        'pkg-config --variable=libdir libssh2 2>/dev/null',
+    ));
+    $ssh2LdPath = $ssh2LibDir;
+    $existingSsh2LdPath = getenv('LD_LIBRARY_PATH');
+
+    if ($ssh2LdPath !== '' && is_string($existingSsh2LdPath) && $existingSsh2LdPath !== '') {
+        $ssh2LdPath = $ssh2LdPath . ':' . $existingSsh2LdPath;
+    }
+
+    $ssh2RunPrefix = $ssh2LdPath !== ''
+        ? 'LD_LIBRARY_PATH=' . escapeshellarg($ssh2LdPath) . ' '
+        : '';
+
+    $opsSource = <<<'PHP'
+<?php
+use Cyonima\Ops\ExecutionException;
+use Cyonima\Ops\RemoteCommandOutput;
+use Cyonima\Ops\SystemOps;
+use Cyonima\Ops\UbuntuOps;
+
+final class FakeUbuntuOps extends UbuntuOps
+{
+    public array<string> $commands;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->commands = [];
+    }
+
+    public function remoteExec(string $command): RemoteCommandOutput
+    {
+        $commands = $this->commands;
+        $commands[] = $command;
+        $this->commands = $commands;
+        return new RemoteCommandOutput('', '', 0);
+    }
+}
+
+final class FakeSystemOps extends SystemOps
+{
+    public array<string> $commands;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->commands = [];
+    }
+
+    public function remoteExec(string $command): RemoteCommandOutput
+    {
+        $commands = $this->commands;
+        $commands[] = $command;
+        $this->commands = $commands;
+        return new RemoteCommandOutput('', '', 0);
+    }
+}
+
+$ops = new FakeUbuntuOps();
+$ops->installPackage('nginx');
+$ops->upgradePackages();
+$ops->readFile('/etc/hosts');
+$ops->writeFile('/tmp/x.txt', 'hello');
+$ops->makeDirectoryDefault('/tmp/x');
+$ops->copyFile('/tmp/a', '/tmp/b');
+$ops->moveFile('/tmp/b', '/tmp/c');
+$ops->removeFile('/tmp/c');
+$ops->changeOwnerUser('/tmp/x', 'www-data');
+$ops->listProcesses();
+$ops->listProcessesFiltered('nginx');
+$ops->killProcess(42);
+$ops->systemctl('nginx', 'restart');
+$ops->readLogFile('/var/log/syslog', 50);
+$ops->readJournalLog('nginx', 50);
+$ops->getNetworkInterfaces();
+$ops->getFirewallStatus();
+$ops->addFirewallRule('443', 'tcp');
+$ops->getSelinuxStatus();
+$ops->deleteUser('alice');
+$commands = $ops->commands;
+
+if (count($commands) === 20) {
+    echo "ops-count=ok\n";
+}
+
+if ($commands[0] === "apt install -y 'nginx'") {
+    echo "ops-install=ok\n";
+}
+
+if ($commands[1] === 'apt update && apt upgrade -y') {
+    echo "ops-upgrade=ok\n";
+}
+
+if ($commands[2] === "cat '/etc/hosts'") {
+    echo "ops-read=ok\n";
+}
+
+if (str_contains($commands[3], 'base64 --decode')
+    && str_contains($commands[3], 'aGVsbG8=')) {
+    echo "ops-write=ok\n";
+}
+
+if ($commands[4] === "mkdir -p -m '0755' '/tmp/x'") {
+    echo "ops-mkdir=ok\n";
+}
+
+if ($commands[8] === "chown 'www-data' '/tmp/x'") {
+    echo "ops-chown=ok\n";
+}
+
+if ($commands[10] === "ps -ef | grep -E 'nginx' | grep -v grep || true") {
+    echo "ops-grep=ok\n";
+}
+
+if ($commands[11] === "kill -15 '42'") {
+    echo "ops-kill=ok\n";
+}
+
+if ($commands[12] === "systemctl 'restart' 'nginx'") {
+    echo "ops-systemctl=ok\n";
+}
+
+if ($commands[14] === "journalctl -u 'nginx' -n '50' --no-pager") {
+    echo "ops-journal=ok\n";
+}
+
+if ($commands[15] === 'ip addr show || ifconfig -a') {
+    echo "ops-network=ok\n";
+}
+
+if (str_contains($commands[16], 'ufw status verbose')) {
+    echo "ops-firewall=ok\n";
+}
+
+if (str_contains($commands[17], 'ufw allow')
+    && str_contains($commands[17], '443/tcp')) {
+    echo "ops-firewall-rule=ok\n";
+}
+
+if ($commands[18] === 'getenforce || true') {
+    echo "ops-selinux=ok\n";
+}
+
+if (str_contains($commands[19], 'userdel -r')
+    && str_contains($commands[19], 'sudo -n bash -lc')) {
+    echo "ops-sudo=ok\n";
+}
+
+$sys = new FakeSystemOps();
+$sys->getOsInfo();
+$sys->getKernelVersion();
+$sys->getInstalledPackages(20);
+$sys->getDnsResolution('example.com');
+$sys->getListeningPorts();
+$systemCommands = $sys->commands;
+
+if (str_contains($systemCommands[0], '/etc/os-release')) {
+    echo "sys-os=ok\n";
+}
+
+if ($systemCommands[1] === 'uname -r') {
+    echo "sys-kernel=ok\n";
+}
+
+if (str_contains($systemCommands[2], "tail -n '20'")) {
+    echo "sys-packages=ok\n";
+}
+
+if (str_contains($systemCommands[3], "dig 'example.com' +short")) {
+    echo "sys-dns=ok\n";
+}
+
+if ($systemCommands[4] === 'ss -tlnp') {
+    echo "sys-ports=ok\n";
+}
+
+$out = new RemoteCommandOutput('  hello  ', 'oops', 0);
+
+if ($out->isSuccessful() && $out->contains('oops')) {
+    echo "output-ok=1\n";
+}
+
+if ($out->getTrimmedOutput() === 'hello') {
+    echo "output-trim=ok\n";
+}
+
+$failed = new RemoteCommandOutput('', 'boom', 2);
+
+if ($failed->failed() && $failed->getExitCode() === 2) {
+    echo "output-failed=ok\n";
+}
+
+$guard = false;
+
+try {
+    $failed->throwIfFailed();
+} catch (ExecutionException $error) {
+    $guard = str_contains($error->getMessage(), 'boom');
+}
+
+if ($guard) {
+    echo "output-throw=ok\n";
+}
+
+if (shell_escape("a'b") === "'a'\\''b'") {
+    echo "escape=ok\n";
+}
+
+if (base64_encode('hello') === 'aGVsbG8=') {
+    echo "base64=ok\n";
+}
+PHP;
+
+    $opsC = $compilePhp('ops', $opsSource, 'c');
+    $opsCSource = (string) file_get_contents($opsC['cPath']);
+    T::ok(str_contains($opsCSource, 'Cyonima__Ops__UbuntuOps'), 'ops : UbuntuOps généré');
+    T::ok(str_contains($opsCSource, 'Cyonima__Ops__SystemOps'), 'ops : SystemOps généré');
+    T::ok(str_contains($opsCSource, 'fn_shell_escape'), 'ops : échappement shell');
+    T::ok(str_contains($opsCSource, 'fn_ssh2_exec_result'), 'ops : résultat SSH structuré');
+
+    $opsElf = $compilePhp('ops', $opsSource, 'elf');
+    $opsExpected = "ops-count=ok\nops-install=ok\nops-upgrade=ok\nops-read=ok\n"
+        . "ops-write=ok\nops-mkdir=ok\nops-chown=ok\nops-grep=ok\n"
+        . "ops-kill=ok\nops-systemctl=ok\nops-journal=ok\nops-network=ok\n"
+        . "ops-firewall=ok\nops-firewall-rule=ok\nops-selinux=ok\nops-sudo=ok\n"
+        . "sys-os=ok\nsys-kernel=ok\nsys-packages=ok\nsys-dns=ok\nsys-ports=ok\n"
+        . "output-ok=1\noutput-trim=ok\noutput-failed=ok\noutput-throw=ok\n"
+        . "escape=ok\nbase64=ok\n";
+    T::same(
+        $opsExpected,
+        shell_exec(
+            $ssh2RunPrefix
+            . escapeshellarg((string) $opsElf['binaryPath'])
+            . ' 2>&1',
+        ),
+        'ops : commandes Linux et inventaire',
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 
 $eagerC = (new PhpCompiler($phpRoot))->compile(

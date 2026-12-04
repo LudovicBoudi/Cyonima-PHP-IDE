@@ -58,6 +58,9 @@ Pour compiler du code utilisant TA-Lib, installer `libta-lib-dev` (ou compiler
 TA-Lib) afin que `pkg-config ta-lib` fonctionne. Le Flatpak natif embarque
 `libta-lib.so.1` ; l'AppImage native collecte la bibliothèque via `ldd`.
 
+Pour `Cyonima\Ops` (SSH), installer `libssh2-dev` afin que `pkg-config libssh2`
+fonctionne. Les paquets natifs embarquent `libssh2.so.1` via le module `ssh2`.
+
 ### Projet interprété
 
 Depuis l'environnement de développement, un projet Cyonima interprété peut être

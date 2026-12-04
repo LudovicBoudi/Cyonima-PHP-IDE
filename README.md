@@ -661,8 +661,8 @@ les signatures annotées via PHPDoc avec
 copie à l’appel, l’interpolation
 de chaînes, `echo`, les opérateurs usuels, les natives `strlen`, `intval`,
 `floatval`, `strval`, `abs`, `count`, le prélude financier
-`Cyonima\Math\Finance` et les modules natifs SQLite, fichiers, mathématiques,
-TA-Lib, libcurl et libssh2.
+`Cyonima\Math\Finance`, le prélude système `Cyonima\Ops` et les modules natifs
+SQLite, fichiers, mathématiques, TA-Lib, Ops, libcurl et libssh2.
 
 L’analyse vérifie les types, l’affectation définie sur tous les chemins et les
 retours exhaustifs. Les clés associatives entières, `static::`, `parent::`
@@ -952,7 +952,7 @@ préconstruits, SQLite, ORM, relations, validation, menus, raccourcis et
 `ListView`. Voir son `README.md`.
 
 Les modules natifs **SQLite**, **fichiers**, **mathématiques**, **TA-Lib**,
-**libcurl** et **libssh2** sont disponibles dans le code compilé. Le prélude
+**Ops**, **libcurl** et **libssh2** sont disponibles dans le code compilé. Le prélude
 `Cyonima\Math\Finance` couvre les calculs de prêt, de rendement et de flux
 actualisés :
 
@@ -1004,6 +1004,24 @@ $atr = ta_atr($high, $low, $close, 14);
 
 Les sorties ne contiennent que les valeurs valides ; utilisez
 `ta_sma_lookback(5)`, `ta_rsi_lookback(14)`, etc. pour les réaligner.
+
+La gestion système distante est portée par `Cyonima\Ops` :
+
+```php
+use Cyonima\Ops\UbuntuOps;
+
+$ops = (new UbuntuOps())
+    ->setHost('192.0.2.10')
+    ->setCredentials('deploy', 'secret');
+
+$ops->openConnection();
+echo $ops->installPackageWithPrivilegeNoPwd('nginx')->getStdout();
+$ops->closeConnection();
+```
+
+Les classes `Network`, cloud, Docker, Kubernetes, bases de données et serveurs
+web de la bibliothèque d’origine ne sont pas incluses. `libssh2` de
+développement est requis pour compiler.
 
 ```bash
 bin/cyonima-compile --project=./mon-projet \

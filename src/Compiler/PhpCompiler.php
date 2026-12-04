@@ -273,6 +273,7 @@ final class PhpCompiler
 
         $usesDatabase = $this->usesDatabase($tokens);
         $usesMath = $this->usesMath($tokens);
+        $usesOps = $this->usesOps($tokens);
         $requestedModules = $this->moduleNames;
 
         if ($usesDatabase) {
@@ -282,6 +283,11 @@ final class PhpCompiler
 
         if ($usesMath) {
             $requestedModules[] = 'math';
+        }
+
+        if ($usesOps) {
+            $requestedModules[] = 'ops';
+            $requestedModules[] = 'ssh2';
         }
 
         $registry = new NativeModuleRegistry();
@@ -341,6 +347,19 @@ final class PhpCompiler
                 array_merge($dates->functions, $program->functions),
                 array_merge($dates->classes, $program->classes),
                 array_merge($dates->interfaces, $program->interfaces),
+                $program->statements,
+                $program->line,
+            );
+        }
+
+        if ($usesOps) {
+            $ops = (new Parser(
+                (new Lexer(OpsPrelude::SOURCE))->tokenize(),
+            ))->parse();
+            $program = new Program(
+                array_merge($ops->functions, $program->functions),
+                array_merge($ops->classes, $program->classes),
+                array_merge($ops->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
             );
@@ -895,6 +914,24 @@ final class PhpCompiler
                 && $tokens[$index + 1]->type === TokenType::Backslash
                 && $tokens[$index + 2]->type === TokenType::Identifier
                 && $tokens[$index + 2]->literal === 'Math') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param list<\Cyonima\Compiler\Lexer\Token> $tokens */
+    private function usesOps(array $tokens): bool
+    {
+        $count = count($tokens);
+
+        for ($index = 0; $index < $count - 2; $index++) {
+            if ($tokens[$index]->type === TokenType::Identifier
+                && $tokens[$index]->literal === 'Cyonima'
+                && $tokens[$index + 1]->type === TokenType::Backslash
+                && $tokens[$index + 2]->type === TokenType::Identifier
+                && $tokens[$index + 2]->literal === 'Ops') {
                 return true;
             }
         }

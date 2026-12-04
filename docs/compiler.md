@@ -150,7 +150,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Dates financières | `Cyonima\Math\FinancialDate`, `BusinessCalendar`, `DayCount`, `Schedule` |
 | UI native | `Application`, `Window`, `Box`, `Label`, `Button`, `Entry`, `CheckButton`, `ProgressBar`, `Separator`, `Popover`, `MenuButton`, `Menu`, `MenuBar`, `Image`, `ScrolledWindow`, `StringList`, `ObjectList`, `Listable`, `DropDown`, `ListBox`, `ListView`, `Binding`, CSS |
 | Templates | `.ui` compilés en `Cyonima\Templates\<Nom>::build()` |
-| Modules natifs | SQLite, fichiers, mathématiques, TA-Lib, libcurl et libssh2 (`sqlite_*`, `fs_*`, `pow`, `ta_*`, `curl_*`, `ssh2_*`) |
+| Modules natifs | SQLite, fichiers, mathématiques, TA-Lib, Ops, libcurl et libssh2 (`sqlite_*`, `fs_*`, `pow`, `ta_*`, `shell_escape`, `ssh2_*`, `curl_*`) |
 | Packaging natif | `--package=appimage\|flatpak` |
 | Analyse | types, portée, affectation définie sur tous les chemins, retours exhaustifs |
 
@@ -512,12 +512,13 @@ Un exemple complet est fourni dans
 ### Modules natifs
 
 Un module natif fournit des fonctions C liées au binaire, avec une signature
-PHP typée. Six modules sont disponibles : `sqlite`, `fs`, `math`, `talib`,
-`curl` et `ssh2`.
+PHP typée. Sept modules sont disponibles : `sqlite`, `fs`, `math`, `talib`,
+`ops`, `curl` et `ssh2`.
 
 - activation automatique dès qu’une fonction du module est appelée ;
 - activation explicite via `--module=sqlite`, `--module=fs`, `--module=math`,
-  `--module=talib`, `--module=curl`, `--module=ssh2` (répétable) ;
+  `--module=talib`, `--module=ops`, `--module=curl`, `--module=ssh2`
+  (répétable) ;
 - handles opaques de type `int`, `0` en cas d’échec ;
 - résultats texte copiés dans le tas managé ;
 - conflit avec une fonction utilisateur refusé ;
@@ -1761,6 +1762,73 @@ séparées qui recalculent l’indicateur.
 Un exemple complet est fourni dans
 [`examples/native-talib.php`](../examples/native-talib.php).
 
+### Ops — gestion système distante
+
+Le prélude `Cyonima\Ops` porte la partie système de la bibliothèque
+`Cyonima.ops.php.lib` en natif. Les classes `Network`, cloud, Docker,
+Kubernetes, bases de données et serveurs web ne sont pas incluses.
+
+```php
+use Cyonima\Ops\UbuntuOps;
+
+$ops = (new UbuntuOps())
+    ->setHost('192.0.2.10')
+    ->setSshPort(22)
+    ->setCredentials('deploy', 'secret');
+
+$ops->openConnection();
+
+$output = $ops->installPackageWithPrivilegeNoPwd('nginx');
+echo $output->getStdout();
+
+$ops->closeConnection();
+```
+
+Classes Linux fournies :
+
+```text
+AptOps : UbuntuOps, DebianOps, LinuxMintOps, ZorinOps
+YumOps : RedhatOps, CentosOps
+DnfOps : RockyOps, FedoraOps
+ZypperOps : SuseOps
+SystemOps
+```
+
+Gestion disponible :
+
+- fichiers : `readFile`, `writeFile`, `copyFile`, `moveFile`, `removeFile`,
+  `makeDirectory`, `changePermissions`, `changeOwner` ;
+- processus : `listProcesses`, `listProcessesFiltered`, `killProcess`,
+  `killProcessByName`, `getTopProcesses` ;
+- logs : `readLogFile`, `readJournalLog` ;
+- services : `systemctl` (démarrer, arrêter, redémarrer, activer, désactiver) ;
+- utilisateurs : `addUser`, `addUserInGroup`, `deleteUser`, `changePassword` ;
+- réseau : interfaces, routes, `addNetworkRoute` ;
+- pare-feu : `getFirewallStatus`, `enableFirewall`, `disableFirewall`,
+  `addFirewallRule` (ufw/firewalld) ;
+- SELinux et AppArmor ;
+- inventaire : CPU, mémoire, disque, OS, noyau, uptime, services, paquets,
+  connexions, DNS, processus, ports, partitions, load average.
+
+Notes :
+
+- les variantes `WithPrivilege` prennent un mot de passe sudo et passent par un
+  fichier temporaire `chmod 400` ; les variantes `WithPrivilegeNoPwd` utilisent
+  `sudo -n` ;
+- `ssh2_exec_result()` renvoie `stdout`, `stderr` et `exit_code` ;
+- l’authentification par mot de passe et par clé RSA est disponible ;
+- `shell_escape` reproduit `escapeshellarg` pour construire les commandes ;
+- les classes sont dans `Cyonima\Ops` (pas `Cyonima\Ops\Linux\...`) pour cette
+  première version native ;
+- les transferts SCP/SFTP et WinRM ne sont pas encore portés.
+
+Limite : `ssh2_exec_result()` lit stdout puis stderr ; une commande produisant
+un très gros stderr avant la fin de stdout peut bloquer. Les commandes
+d’administration usuelles restent en dessous de cette limite.
+
+Un exemple complet est fourni dans
+[`examples/native-ops.php`](../examples/native-ops.php).
+
 ### Modèle mémoire
 
 Le runtime natif (`runtime/native/cyonima_runtime.h`) centralise toutes les
@@ -2670,7 +2738,7 @@ Options :
 | `--php=FILE` | fichier PHP du sous-ensemble compilable |
 | `--emit=c\|elf` | code C seul, ou binaire natif |
 | `--output=PATH` | sortie du binaire |
-| `--module=NAME` | active un module natif (`sqlite`, `fs`, `math`, `talib`, `curl`, `ssh2`), répétable |
+| `--module=NAME` | active un module natif (`sqlite`, `fs`, `math`, `talib`, `ops`, `curl`, `ssh2`), répétable |
 | `--sources=PATH` | fichier ou dossier source supplémentaire, répétable |
 | `--templates=PATH` | fichier `.ui` ou dossier de templates, répétable |
 | `--package=appimage\|flatpak` | compile puis empaquette directement l’application |

@@ -27,10 +27,26 @@ final class Ssh2Module implements NativeModule
                 ['handle' => 'int', 'user' => 'string', 'password' => 'string'],
                 'bool',
             ),
+            'ssh2_auth_pubkey_file' => new NativeFunction(
+                'ssh2_auth_pubkey_file',
+                [
+                    'handle' => 'int',
+                    'user' => 'string',
+                    'publicKey' => 'string',
+                    'privateKey' => 'string',
+                    'passphrase' => 'string',
+                ],
+                'bool',
+            ),
             'ssh2_exec' => new NativeFunction(
                 'ssh2_exec',
                 ['handle' => 'int', 'command' => 'string'],
                 'string',
+            ),
+            'ssh2_exec_result' => new NativeFunction(
+                'ssh2_exec_result',
+                ['handle' => 'int', 'command' => 'string'],
+                'array<string,string>',
             ),
             'ssh2_exit_status' => new NativeFunction(
                 'ssh2_exit_status',
@@ -213,6 +229,171 @@ final class Ssh2Module implements NativeModule
                 cy_ssh_set_error(handle, "");
 
                 return true;
+            }
+
+            static bool fn_ssh2_auth_pubkey_file(
+                cy_int raw,
+                const char *user,
+                const char *publicKey,
+                const char *privateKey,
+                const char *passphrase
+            ) {
+                CySshHandle *handle = cy_ssh_handle(raw);
+
+                if (handle == NULL || handle->session == NULL) {
+                    return false;
+                }
+
+                const char *secret = passphrase;
+
+                if (secret != NULL && secret[0] == '\0') {
+                    secret = NULL;
+                }
+
+                if (libssh2_userauth_publickey_fromfile(
+                    handle->session,
+                    user,
+                    publicKey,
+                    privateKey,
+                    secret
+                ) != 0) {
+                    cy_ssh_session_error(handle, "authentification par clé refusée");
+                    return false;
+                }
+
+                cy_ssh_set_error(handle, "");
+
+                return true;
+            }
+
+            static bool cy_ssh_append(char **buffer, size_t *length, const char *data, size_t count)
+            {
+                char *next = (char *) realloc(*buffer, *length + count + 1);
+
+                if (next == NULL) {
+                    return false;
+                }
+
+                memcpy(next + *length, data, count);
+                *length += count;
+                next[*length] = '\0';
+                *buffer = next;
+
+                return true;
+            }
+
+            static CyMap *fn_ssh2_exec_result(cy_int raw, const char *command)
+            {
+                CyMap *result = cy_map_new();
+                CySshHandle *handle = cy_ssh_handle(raw);
+
+                if (handle == NULL || handle->session == NULL) {
+                    cy_map_set_string_string(result, cy_strdup("stdout"), cy_strdup(""));
+                    cy_map_set_string_string(result, cy_strdup("stderr"), cy_strdup("erreur SSH"));
+                    cy_map_set_string_string(result, cy_strdup("exit_code"), cy_strdup("1"));
+                    return result;
+                }
+
+                LIBSSH2_CHANNEL *channel = libssh2_channel_open_session(handle->session);
+
+                if (channel == NULL) {
+                    cy_ssh_session_error(handle, "ouverture du canal impossible");
+                    cy_map_set_string_string(result, cy_strdup("stdout"), cy_strdup(""));
+                    cy_map_set_string_string(
+                        result,
+                        cy_strdup("stderr"),
+                        cy_strdup(handle->error)
+                    );
+                    cy_map_set_string_string(result, cy_strdup("exit_code"), cy_strdup("1"));
+                    return result;
+                }
+
+                if (libssh2_channel_exec(channel, command) != 0) {
+                    cy_ssh_session_error(handle, "exécution de la commande impossible");
+                    libssh2_channel_free(channel);
+                    cy_map_set_string_string(result, cy_strdup("stdout"), cy_strdup(""));
+                    cy_map_set_string_string(
+                        result,
+                        cy_strdup("stderr"),
+                        cy_strdup(handle->error)
+                    );
+                    cy_map_set_string_string(result, cy_strdup("exit_code"), cy_strdup("1"));
+                    return result;
+                }
+
+                char *stdoutBuffer = NULL;
+                char *stderrBuffer = NULL;
+                size_t stdoutLength = 0;
+                size_t stderrLength = 0;
+                char buffer[4096];
+
+                for (;;) {
+                    ssize_t count = libssh2_channel_read(channel, buffer, sizeof buffer);
+
+                    if (count > 0) {
+                        if (!cy_ssh_append(&stdoutBuffer, &stdoutLength, buffer, (size_t) count)) {
+                            break;
+                        }
+
+                        continue;
+                    }
+
+                    if (count == 0) {
+                        break;
+                    }
+
+                    if (count == LIBSSH2_ERROR_EAGAIN) {
+                        continue;
+                    }
+
+                    cy_ssh_session_error(handle, "lecture de la sortie impossible");
+                    break;
+                }
+
+                for (;;) {
+                    ssize_t count = libssh2_channel_read_stderr(channel, buffer, sizeof buffer);
+
+                    if (count > 0) {
+                        if (!cy_ssh_append(&stderrBuffer, &stderrLength, buffer, (size_t) count)) {
+                            break;
+                        }
+
+                        continue;
+                    }
+
+                    if (count == 0) {
+                        break;
+                    }
+
+                    if (count == LIBSSH2_ERROR_EAGAIN) {
+                        continue;
+                    }
+
+                    break;
+                }
+
+                handle->exit_status = (cy_int) libssh2_channel_get_exit_status(channel);
+                libssh2_channel_free(channel);
+
+                char exitBuffer[32];
+                snprintf(exitBuffer, sizeof exitBuffer, "%lld", (long long) handle->exit_status);
+
+                cy_map_set_string_string(
+                    result,
+                    cy_strdup("stdout"),
+                    cy_strdup(stdoutBuffer == NULL ? "" : stdoutBuffer)
+                );
+                cy_map_set_string_string(
+                    result,
+                    cy_strdup("stderr"),
+                    cy_strdup(stderrBuffer == NULL ? "" : stderrBuffer)
+                );
+                cy_map_set_string_string(result, cy_strdup("exit_code"), cy_strdup(exitBuffer));
+
+                free(stdoutBuffer);
+                free(stderrBuffer);
+
+                return result;
             }
 
             static const char *fn_ssh2_exec(cy_int raw, const char *command)

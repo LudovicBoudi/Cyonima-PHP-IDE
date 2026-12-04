@@ -1790,6 +1790,20 @@ Trois écarts assumés par rapport au miroir strict du C :
   sélection partielle des indicateurs TA-Lib ; pas d’exposition des types de
   moyennes mobiles ni des autres réglages avancés.
 
+181. **Prélude Ops natif — SSH et Linux** : la partie système de
+  `Cyonima.ops.php.lib` est portée dans `Cyonima\Ops`, à l’exclusion des
+  équipements réseau, du cloud, de Docker/Kubernetes, des bases de données et
+  des serveurs web. `AbstractOps` gère mot de passe et clé RSA via le module
+  `ssh2` ; `ssh2_exec_result()` renvoie stdout, stderr et exit code.
+  `AbstractLinuxOps` fournit fichiers, processus, logs, services, utilisateurs,
+  réseau, pare-feu, SELinux et AppArmor ; `AptOps`, `YumOps`, `DnfOps` et
+  `ZypperOps` couvrent les distributions. `SystemOps` fournit l’inventaire.
+  Le module `ops` ajoute `shell_escape`, `base64_encode` et `ops_token` pour
+  construire des commandes sûres et le sudo par fichier temporaire. Limites :
+  pas encore de SCP/SFTP, WinRM, BSD, macOS ni Windows ; les classes sont
+  aplaties dans `Cyonima\Ops` au lieu de `Cyonima\Ops\Linux\...` ; lecture
+  stdout puis stderr (risque de blocage sur un très gros stderr).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
