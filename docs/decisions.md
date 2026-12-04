@@ -1648,6 +1648,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   absentes reprennent les défauts du formulaire. Limitation : résumé textuel,
   sans édition directe depuis l’aperçu.
 
+167. **Concepteur — édition rapide depuis l’aperçu** : l’aperçu agrandi expose
+  trois champs **Marge**, **Seuil** et **Pas** avec un bouton **OK**.
+  `DesignerWindow::updateFormSettings()` applique les bornes, met à jour le
+  formulaire courant via les setters existants, ou charge et sauvegarde un autre
+  formulaire avant de rafraîchir la palette. Le cache de vignette est invalidé.
+  L’aperçu se ferme après succès. Limitation : seuls ces trois réglages sont
+  modifiables, sans édition des filtres ni des activations.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -229,6 +229,12 @@ final class DesignerWindow
             function (string $name): void {
                 $this->switchForm($name);
             },
+            fn (string $name, int $margin, int $threshold, int $grid): bool => $this->updateFormSettings(
+                $name,
+                $margin,
+                $threshold,
+                $grid,
+            ),
         );
         $previewMotion = RawEventControllerMotion::new();
         $previewMotion->connectSignal(
@@ -1513,6 +1519,62 @@ final class DesignerWindow
         $this->resetHistory();
         $this->refreshFormList();
         $this->showMessage('Nouveau formulaire : ' . $name, true);
+    }
+
+    public function updateFormSettings(
+        string $name,
+        int $margin,
+        int $threshold,
+        int $gridSize,
+    ): bool {
+        $margin = max(
+            DesignerSettings::MARGIN_MIN,
+            min(DesignerSettings::MARGIN_MAX, $margin),
+        );
+        $threshold = max(
+            DesignerSettings::THRESHOLD_MIN,
+            min(DesignerSettings::THRESHOLD_MAX, $threshold),
+        );
+        $gridSize = max(4, min(32, $gridSize));
+
+        if (FormDocument::slug($name) === FormDocument::slug($this->form->name())) {
+            $this->setMargin($margin);
+            $this->setSnapThreshold($threshold);
+            $this->setGridSize($gridSize);
+            $this->refreshFormList();
+            $this->showMessage('Réglages mis à jour : ' . $this->form->name(), true);
+            return true;
+        }
+
+        $form = FormDocument::load(
+            $this->root,
+            $name,
+            $this->settings->margin(),
+            $this->settings->snapThreshold(),
+            $this->settings->gridSize(),
+            $this->settings->snapToGrid(),
+            $this->settings->guides(),
+            $this->settings->guideFilters(),
+        );
+        if ($form === null) {
+            $this->showMessage('Formulaire introuvable : ' . $name, false);
+            return false;
+        }
+
+        $form->setMargin($margin);
+        $form->setSnapThreshold($threshold);
+        $form->setGridSize($gridSize);
+        $result = $form->save($this->root);
+        if (!$result['ok']) {
+            $this->showMessage($result['message'], false);
+            return false;
+        }
+
+        unset($this->formPaletteCache[FormDocument::slug($name)]);
+        $this->refreshFormList();
+        $this->showMessage('Réglages mis à jour : ' . $form->name(), true);
+
+        return true;
     }
 
     private function openDeletePrompt(Widget $anchor, string $formName): void

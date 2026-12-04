@@ -16,6 +16,9 @@ final class FormThumbnailPreview
     private Box $content;
     private Label $title;
     private Label $settings;
+    private Entry $marginEntry;
+    private Entry $thresholdEntry;
+    private Entry $gridEntry;
     private ?Box $previewBox = null;
 
     private bool $parented = false;
@@ -25,9 +28,13 @@ final class FormThumbnailPreview
     /** @var null|\Closure(string): void */
     private ?\Closure $onOpen = null;
 
-    public function __construct(?callable $onOpen = null)
+    /** @var null|\Closure(string, int, int, int): bool */
+    private ?\Closure $onSettingsUpdate = null;
+
+    public function __construct(?callable $onOpen = null, ?callable $onSettingsUpdate = null)
     {
         $this->onOpen = $onOpen === null ? null : $onOpen(...);
+        $this->onSettingsUpdate = $onSettingsUpdate === null ? null : $onSettingsUpdate(...);
 
         $this->popover = RawPopover::new();
         $this->popover->setHasArrow(false);
@@ -38,11 +45,52 @@ final class FormThumbnailPreview
             ->cssClass('form-thumbnail-settings')
             ->xalign(0.0)
             ->wrap(true);
+        $this->marginEntry = $this->settingEntry('16');
+        $this->thresholdEntry = $this->settingEntry('6');
+        $this->gridEntry = $this->settingEntry('8');
+        $settingsRow = (new Box(Orientation::HORIZONTAL, 4))
+            ->cssClass('form-thumbnail-settings-row')
+            ->append(
+                (new Label('Marge'))->cssClass('form-thumbnail-settings'),
+                $this->marginEntry,
+                (new Label('Seuil'))->cssClass('form-thumbnail-settings'),
+                $this->thresholdEntry,
+                (new Label('Pas'))->cssClass('form-thumbnail-settings'),
+                $this->gridEntry,
+                (new Button('OK'))
+                    ->cssClass('designer-grid-toggle')
+                    ->onClicked(fn () => $this->applySettings()),
+            );
         $this->content = (new Box(Orientation::VERTICAL, 6))
             ->cssClass('form-thumbnail-preview')
-            ->append($this->title, $this->settings);
+            ->append($this->title, $this->settings, $settingsRow);
 
         $this->popover->setChild($this->content->raw());
+    }
+
+    private function settingEntry(string $value): Entry
+    {
+        $entry = (new Entry('', $value))->cssClass('designer-entry');
+        $entry->raw()->setSizeRequest(34, -1);
+        return $entry;
+    }
+
+    private function applySettings(): void
+    {
+        if ($this->formName === '' || $this->onSettingsUpdate === null) {
+            return;
+        }
+
+        $updated = ($this->onSettingsUpdate)(
+            $this->formName,
+            (int) $this->marginEntry->text(),
+            (int) $this->thresholdEntry->text(),
+            (int) $this->gridEntry->text(),
+        );
+
+        if ($updated) {
+            $this->hide();
+        }
     }
 
     /** @param array<string, mixed> $form */
@@ -75,6 +123,9 @@ final class FormThumbnailPreview
         $this->formName = $name;
         $this->title->text($name);
         $this->settings->text(self::summary($form));
+        $this->marginEntry->setText((string) (int) ($form['margin'] ?? 16));
+        $this->thresholdEntry->setText((string) (int) ($form['snapThreshold'] ?? 6));
+        $this->gridEntry->setText((string) (int) ($form['gridSize'] ?? 8));
 
         if ($this->previewBox !== null) {
             $this->content->remove($this->previewBox);

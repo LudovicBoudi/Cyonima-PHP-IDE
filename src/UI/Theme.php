@@ -1067,6 +1067,10 @@ scrollbar slider:hover {
     font-size: 10px;
 }
 
+.form-thumbnail-settings-row {
+    margin-top: 2px;
+}
+
 .form-thumbnail-control {
     background-color: #569cd6;
     border-radius: 1px;

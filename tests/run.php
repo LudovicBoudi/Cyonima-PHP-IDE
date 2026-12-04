@@ -2111,6 +2111,21 @@ file_put_contents($singleRoot . '/.cyonima/forms/main-form.form.json', json_enco
     'margin' => 16,
     'widgets' => [],
 ]));
+file_put_contents($spacingRoot . '/.cyonima/forms/preview-settings-form.form.json', json_encode([
+    'name' => 'Preview Settings Form',
+    'width' => 720,
+    'height' => 480,
+    'margin' => 16,
+    'widgets' => [],
+]));
+T::ok(
+    $spacingDesigner->updateFormSettings('Preview Settings Form', 28, 9, 14),
+    'concepteur aperçu : réglages appliqués',
+);
+$previewSettingsForm = FormDocument::load($spacingRoot, 'Preview Settings Form');
+T::same(28, $previewSettingsForm?->margin(), 'concepteur aperçu : marge enregistrée');
+T::same(9, $previewSettingsForm?->snapThreshold(), 'concepteur aperçu : seuil enregistré');
+T::same(14, $previewSettingsForm?->gridSize(), 'concepteur aperçu : pas enregistré');
 $singleDesigner = new Cyonima\App\DesignerWindow($adwApp, $singleRoot);
 T::ok(!$singleDesigner->deleteForm('main-form'), 'concepteur formulaire : dernier formulaire protégé');
 $singleDesigner->close();

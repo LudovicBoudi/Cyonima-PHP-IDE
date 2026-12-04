@@ -324,7 +324,8 @@ La palette liste les formulaires déjà présents dans
 `.cyonima/forms/`, avec une vignette schématique de chaque formulaire et un
 champ de recherche par nom, slug ou classe. Un survol de 300 ms agrandit la
 vignette dans un popover, avec un bouton **Ouvrir** pour charger le formulaire
-et un résumé de ses réglages (marge, seuil, grille, guides, filtres). Les
+et un résumé de ses réglages (marge, seuil, grille, guides, filtres). Les champs
+**Marge**, **Seuil** et **Pas** avec **OK** permettent une édition rapide. Les
 données des vignettes sont mises en cache avec une signature taille + SHA-1 du
 fichier. Haut/Bas
 parcourent les résultats, Entrée ouvre le formulaire surligné et Échap vide la
