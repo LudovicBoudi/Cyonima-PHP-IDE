@@ -105,6 +105,8 @@ $metainfoPath = $root . '/packaging/com.cyonima.Ide.metainfo.xml';
 
 if (!is_file($metainfoPath)) {
     $errors[] = 'métadonnées AppStream manquantes';
+} elseif (!function_exists('simplexml_load_file')) {
+    $errors[] = 'extension SimpleXML requise pour valider AppStream';
 } else {
     $xml = @simplexml_load_file($metainfoPath);
 
