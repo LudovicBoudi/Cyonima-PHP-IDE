@@ -539,10 +539,39 @@ echo sqlite_query_string($db, 'SELECT name FROM items WHERE id = 1');
 sqlite_close($db);
 ```
 
-Fonctions : `sqlite_open`, `sqlite_close`, `sqlite_exec`, `sqlite_error`,
-`sqlite_last_id`, `sqlite_changes`, `sqlite_query_int`,
+Fonctions : `sqlite_open`, `sqlite_data_path`, `sqlite_close`, `sqlite_exec`,
+`sqlite_error`, `sqlite_last_id`, `sqlite_changes`, `sqlite_query_int`,
 `sqlite_query_float`, `sqlite_query_string`, `sqlite_query_bool`.
 Liaison : `pkg-config sqlite3`.
+
+#### Base intégrée par défaut
+
+`Cyonima\Database\Database` fournit une ouverture prête à l’emploi :
+
+```php
+use Cyonima\Database\Database;
+
+$db = Database::open();
+Database::migrate(
+    $db,
+    '001_create_users',
+    'CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);'
+);
+$db->exec("INSERT INTO users (name) VALUES ('Alice')");
+echo $db->queryString('SELECT name FROM users WHERE id = 1');
+$db->close();
+```
+
+`Database::open()` crée `data/app.sqlite` si nécessaire, active
+`foreign_keys`, `journal_mode=WAL` et `busy_timeout=5000`, puis crée la table
+`cyonima_migrations`. `Database::migrate()` applique une migration une seule
+fois et l’enregistre. `Database::openFile('autre.sqlite')` et
+`Database::pathFor('autre.sqlite')` permettent de choisir un autre fichier.
+La variable d’environnement `CYONIMA_DATA_DIR` remplace le dossier `data/`
+(utile pour les paquets et les tests).
+
+Les nouveaux projets contiennent un dossier `data/` et ignorent les fichiers
+SQLite dans Git. Le module Flatpak embarque explicitement `libsqlite3.so.0`.
 
 #### libcurl
 

@@ -149,6 +149,7 @@ final class ProjectFactory
             self::writeFile($target . '/assets/icon.svg', self::iconSvg($name, $accent));
             self::writeFile($target . '/assets/theme.css', self::THEME_CSS);
             self::writeFile($target . '/assets/README.md', self::ASSETS_README);
+            self::writeFile($target . '/data/.gitkeep', '');
 
             match ($template) {
                 self::TEMPLATE_CONSOLE => self::writeFile(
@@ -799,6 +800,8 @@ final class ProjectFactory
     private const GITIGNORE = <<<'TXT'
         /vendor/
         .cyonima/*.local.json
+        /data/*.sqlite
+        /data/*.sqlite-*
         *.log
         *.tmp
         TXT;

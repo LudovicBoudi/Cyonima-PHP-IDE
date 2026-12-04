@@ -20,6 +20,11 @@ final class SqliteModule implements NativeModule
     {
         return [
             'sqlite_open' => new NativeFunction('sqlite_open', ['path' => 'string'], 'int'),
+            'sqlite_data_path' => new NativeFunction(
+                'sqlite_data_path',
+                ['file' => 'string'],
+                'string',
+            ),
             'sqlite_close' => new NativeFunction('sqlite_close', ['handle' => 'int'], 'bool'),
             'sqlite_exec' => new NativeFunction(
                 'sqlite_exec',
@@ -144,12 +149,41 @@ final class SqliteModule implements NativeModule
 
     public function includes(): array
     {
-        return ['#include <sqlite3.h>'];
+        return ['#include <sqlite3.h>', '#include <sys/stat.h>'];
     }
 
     public function source(): string
     {
         return <<<'C'
+            static char *fn_sqlite_data_path(const char *file)
+            {
+                const char *directory = getenv("CYONIMA_DATA_DIR");
+
+                if (directory == NULL || *directory == '\0') {
+                    directory = "data";
+                }
+
+                struct stat info;
+                if (stat(directory, &info) != 0) {
+                    mkdir(directory, 0755);
+                }
+
+                char buffer[4096];
+                if (file != NULL && file[0] == '/') {
+                    snprintf(buffer, sizeof(buffer), "%s", file);
+                } else {
+                    snprintf(
+                        buffer,
+                        sizeof(buffer),
+                        "%s/%s",
+                        directory,
+                        file == NULL || *file == '\0' ? "app.sqlite" : file
+                    );
+                }
+
+                return (char *) cy_strdup(buffer);
+            }
+
             static sqlite3 *cy_native_sqlite_db(cy_int handle)
             {
                 return (sqlite3 *) (intptr_t) handle;
@@ -698,6 +732,6 @@ final class SqliteModule implements NativeModule
 
     public function flatpakLibraries(): array
     {
-        return [];
+        return ['libsqlite3.so.0'];
     }
 }

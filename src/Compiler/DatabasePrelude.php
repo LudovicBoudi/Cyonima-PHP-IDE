@@ -17,6 +17,83 @@ final class DatabasePrelude
         use Exception;
         use RuntimeException;
 
+        final class Database
+        {
+            public static string $file;
+
+            public static function path(): string
+            {
+                return self::pathFor('');
+            }
+
+            public static function pathFor(string $file): string
+            {
+                $name = $file;
+
+                if ($name === '') {
+                    $name = self::$file;
+                }
+
+                if ($name === '') {
+                    $name = 'app.sqlite';
+                }
+
+                return sqlite_data_path($name);
+            }
+
+            public static function open(): Connection
+            {
+                return self::openFile('');
+            }
+
+            public static function openFile(string $file): Connection
+            {
+                $connection = new Connection(self::pathFor($file));
+                $connection->exec('PRAGMA foreign_keys = ON');
+                $connection->exec('PRAGMA journal_mode = WAL');
+                $connection->exec('PRAGMA busy_timeout = 5000');
+                $connection->exec(
+                    'CREATE TABLE IF NOT EXISTS cyonima_migrations ('
+                    . 'version TEXT PRIMARY KEY, '
+                    . 'applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
+                );
+
+                return $connection;
+            }
+
+            public static function migrate(
+                Connection $connection,
+                string $version,
+                string $sql
+            ): bool {
+                $count = $connection->queryInt(
+                    'SELECT COUNT(*) FROM cyonima_migrations WHERE version = '
+                    . $connection->quote($version)
+                );
+
+                if ($count > 0) {
+                    return false;
+                }
+
+                $connection->begin();
+
+                try {
+                    $connection->exec($sql);
+                    $connection->exec(
+                        'INSERT INTO cyonima_migrations (version) VALUES ('
+                        . $connection->quote($version)
+                        . ')'
+                    );
+                    $connection->commit();
+                } catch (Exception $error) {
+                    $connection->rollback();
+                    throw $error;
+                }
+
+                return true;
+            }
+        }
+
         final class Connection
         {
             public int $handle;

@@ -1694,6 +1694,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   maison (pas `GtkDropDown`/`GtkCheckButton`), et les menus générés ne
   mémorisent pas d’état coché/radio.
 
+173. **SQLite intégré par défaut aux applications natives** : `Database::open()`
+  ouvre `data/app.sqlite` via `sqlite_data_path`, avec `CYONIMA_DATA_DIR` comme
+  surcharge. `openFile()`/`pathFor()` permettent un autre fichier. L’ouverture
+  applique `foreign_keys`, `journal_mode=WAL`, `busy_timeout=5000` et crée
+  `cyonima_migrations`. `Database::migrate()` exécute et enregistre une migration
+  une seule fois, avec rollback en cas d’échec. Les nouveaux projets créent
+  `data/.gitkeep` et ignorent les fichiers SQLite ; le Flatpak embarque
+  `libsqlite3.so.0`. Limitation : le chemin par défaut est relatif au dossier de
+  travail sauf si `CYONIMA_DATA_DIR` est défini.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -10664,6 +10664,59 @@ TXT;
     );
 }
 
+$databaseSource = <<<'PHP'
+<?php
+use Cyonima\Database\Database;
+
+$db = Database::openFile('demo.sqlite');
+$created = Database::migrate(
+    $db,
+    '001_todos',
+    'CREATE TABLE todos (id INTEGER PRIMARY KEY, title TEXT);'
+    . "INSERT INTO todos (title) VALUES ('Première');"
+);
+$again = Database::migrate($db, '001_todos', 'CREATE TABLE ignored (id INTEGER)');
+
+echo $db->queryInt('SELECT COUNT(*) FROM todos'), "\n";
+echo $db->queryString('SELECT title FROM todos WHERE id = 1'), "\n";
+
+if ($created) {
+    echo "migration=1\n";
+} else {
+    echo "migration=0\n";
+}
+
+if ($again) {
+    echo "again=1\n";
+} else {
+    echo "again=0\n";
+}
+
+echo Database::pathFor('demo.sqlite'), "\n";
+$db->close();
+PHP;
+
+$databaseC = $compilePhp('database-default', $databaseSource, 'c');
+$databaseCSource = (string) file_get_contents($databaseC['cPath']);
+T::ok(str_contains($databaseCSource, 'fn_sqlite_data_path'), 'Database : chemin de données natif');
+T::ok(str_contains($databaseCSource, 'Cyonima__Database__Database'), 'Database : classe par défaut');
+
+if (!$hasGcc || !$hasSqlite) {
+    T::skip('gcc ou SQLite absent : base par défaut non testée');
+} else {
+    $databaseElf = $compilePhp('database-default', $databaseSource, 'elf');
+    $databaseDir = sys_get_temp_dir() . '/cyonima_db_' . getmypid();
+    @mkdir($databaseDir, 0775, true);
+    $databaseOutput = shell_exec(
+        'CYONIMA_DATA_DIR=' . escapeshellarg($databaseDir) . ' '
+        . escapeshellarg((string) $databaseElf['binaryPath']) . ' 2>&1',
+    );
+    $databaseExpected = "1\nPremière\nmigration=1\nagain=0\n"
+        . $databaseDir . "/demo.sqlite\n";
+    T::same($databaseExpected, $databaseOutput, 'Database : ouverture, migration et PRAGMA');
+    T::ok(is_file($databaseDir . '/demo.sqlite'), 'Database : fichier créé');
+}
+
 // ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 
