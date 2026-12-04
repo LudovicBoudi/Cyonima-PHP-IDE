@@ -511,6 +511,32 @@ final class FormDocument
         return $forms;
     }
 
+    /**
+     * @param list<array{name: string, slug: string, className: string, path: string}> $forms
+     * @return list<array{name: string, slug: string, className: string, path: string}>
+     */
+    public static function filterForms(array $forms, string $query): array
+    {
+        $query = trim($query);
+        if ($query === '') {
+            return $forms;
+        }
+
+        return array_values(array_filter(
+            $forms,
+            static function (array $form) use ($query): bool {
+                foreach (['name', 'slug', 'className'] as $key) {
+                    $value = $form[$key] ?? null;
+                    if (is_string($value) && stripos($value, $query) !== false) {
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+        ));
+    }
+
     public static function uniqueFormName(string $root, string $base = 'form'): string
     {
         $existing = [];

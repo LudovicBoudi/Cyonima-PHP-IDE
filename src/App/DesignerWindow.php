@@ -78,6 +78,7 @@ final class DesignerWindow
     private array $formRows = [];
 
     private Box $formsBox;
+    private Entry $formSearchEntry;
     private Button $newFormButton;
     private Button $duplicateFormButton;
     private Label $canvasSizeLabel;
@@ -1081,6 +1082,10 @@ final class DesignerWindow
         $panel->raw()->setSizeRequest(220, -1);
 
         $this->formsBox = new Box(Orientation::VERTICAL, 2);
+        $this->formSearchEntry = (new Entry('Rechercher un formulaire…', ''))
+            ->cssClass('designer-entry')
+            ->onChanged(fn () => $this->refreshFormList());
+        $this->formSearchEntry->raw()->setSizeRequest(198, -1);
         $this->newFormButton = (new Button('+ Nouveau formulaire'))
             ->cssClass('designer-form-new')
             ->onClicked(fn () => $this->newForm());
@@ -1098,6 +1103,7 @@ final class DesignerWindow
 
         $panel->append(
             (new Label('FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
+            $this->formSearchEntry,
             $formsScroll,
             $this->newFormButton,
             $this->duplicateFormButton,
@@ -1197,6 +1203,17 @@ final class DesignerWindow
                 'path' => '',
             ];
             usort($forms, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
+        }
+
+        $forms = FormDocument::filterForms($forms, $this->formSearchEntry->text());
+        if ($forms === []) {
+            $empty = (new Label('Aucun formulaire correspondant.'))
+                ->cssClass('designer-hint')
+                ->xalign(0.0)
+                ->wrap(true);
+            $this->formsBox->append($empty);
+            $this->formRows[] = $empty;
+            return;
         }
 
         $currentSlug = FormDocument::slug($this->form->name());

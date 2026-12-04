@@ -1577,6 +1577,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   changements de tri et de sens restent persistés sans délai. Limitation : le
   délai est fixe et non configurable.
 
+157. **Concepteur — recherche des formulaires** : un champ **Rechercher un
+  formulaire…** filtre la palette. `FormDocument::filterForms()` compare la
+  requête, sans casse, au nom, au slug et à la classe. Le formulaire courant est
+  inclus dans la source avant filtrage et peut donc être masqué par la
+  recherche. La liste affiche « Aucun formulaire correspondant. » si rien ne
+  correspond. Limitation : filtre local non persistant et sans navigation
+  clavier dédiée.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

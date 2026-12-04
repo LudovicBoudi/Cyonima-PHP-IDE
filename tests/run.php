@@ -1159,6 +1159,17 @@ T::same(
     'formulaire : filtre des repères explicite prioritaire',
 );
 
+$formFilterList = [
+    ['name' => 'Main Form', 'slug' => 'main-form', 'className' => 'MainForm', 'path' => ''],
+    ['name' => 'Second Form', 'slug' => 'second-form', 'className' => 'SecondForm', 'path' => ''],
+    ['name' => 'Autre', 'slug' => 'autre', 'className' => 'AutreForm', 'path' => ''],
+];
+T::same(3, count(FormDocument::filterForms($formFilterList, '')), 'formulaires : filtre vide');
+T::same(1, count(FormDocument::filterForms($formFilterList, 'second')), 'formulaires : filtre par nom');
+T::same(1, count(FormDocument::filterForms($formFilterList, 'SECOND')), 'formulaires : filtre insensible à la casse');
+T::same(1, count(FormDocument::filterForms($formFilterList, 'AutreForm')), 'formulaires : filtre par classe');
+T::same(0, count(FormDocument::filterForms($formFilterList, 'introuvable')), 'formulaires : filtre sans résultat');
+
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');
 T::ok(str_contains($php, "new Button('Valider')"), 'formulaire : code PHP du bouton');
