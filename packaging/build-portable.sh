@@ -27,6 +27,14 @@ cp -r \
     "$ROOT/LICENSE" \
     "$DEST/"
 
+if [ -d "$ROOT/vendor" ]; then
+    cp -r "$ROOT/vendor" "$DEST/"
+fi
+
+if [ -f "$ROOT/composer.lock" ]; then
+    cp "$ROOT/composer.lock" "$DEST/"
+fi
+
 mkdir -p "$DEST/share/applications" "$DEST/share/icons/hicolor/scalable/apps"
 cp "$ROOT/packaging/com.cyonima.Ide.desktop" "$DEST/share/applications/"
 cp "$ROOT/packaging/icon/com.cyonima.Ide.svg" "$DEST/share/icons/hicolor/scalable/apps/"

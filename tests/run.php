@@ -11470,6 +11470,31 @@ if (!$hasGcc) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('60f. MathPHP — statistiques et algèbre interprétées');
+
+if (!class_exists(\MathPHP\Statistics\Average::class)) {
+    T::skip('MathPHP absent : statistiques interprétées non testées');
+} else {
+    T::same(
+        2.5,
+        \MathPHP\Statistics\Average::mean([1, 2, 3, 4]),
+        'MathPHP : moyenne',
+    );
+
+    $matrix = \MathPHP\LinearAlgebra\MatrixFactory::create([[1, 2], [3, 4]]);
+    T::same(5.0, (float) $matrix->trace(), 'MathPHP : trace de matrice');
+    T::ok(
+        abs(\MathPHP\Finance::npv(0.10, [-1000.0, 500.0, 500.0, 500.0]) - 243.42599549211) < 0.001,
+        'MathPHP : NPV interprété',
+    );
+    T::ok(
+        class_exists(\MathPHP\Statistics\Descriptive::class)
+        && class_exists(\MathPHP\LinearAlgebra\MatrixFactory::class),
+        'MathPHP : classes statistiques et algèbre',
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 
 $eagerC = (new PhpCompiler($phpRoot))->compile(

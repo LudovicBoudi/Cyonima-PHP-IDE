@@ -21,3 +21,12 @@ spl_autoload_register(static function (string $class): void {
         require $path;
     }
 });
+
+// Dépendances Composer optionnelles (MathPHP, etc.). Le cœur de Cyonima
+// reste utilisable sans vendor/ ; les classes externes sont simplement
+// indisponibles tant que `composer install` n’a pas été exécuté.
+$vendorAutoload = __DIR__ . '/vendor/autoload.php';
+
+if (is_file($vendorAutoload)) {
+    require_once $vendorAutoload;
+}

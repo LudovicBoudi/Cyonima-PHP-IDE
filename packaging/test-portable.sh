@@ -27,6 +27,15 @@ EXPECTED="Fichier : $TMP/tmp/cyonima_ide_demo.php"
     exit 1
 }
 
+BUNDLE="$(cd "$(dirname "$BIN")/.." && pwd)"
+MATH_OUTPUT="$(CYONIMA_AUTOLOAD="$BUNDLE/autoload.php" \
+    php -r 'require getenv("CYONIMA_AUTOLOAD"); echo \MathPHP\Statistics\Average::mean([1, 2, 3, 4]);' 2>&1)"
+
+if [ "$MATH_OUTPUT" != "2.5" ]; then
+    echo "ÉCHEC : MathPHP portable → ${MATH_OUTPUT:-<vide>}" >&2
+    exit 1
+fi
+
 DB_PROJECT="$TMP/dbproject"
 mkdir -p "$DB_PROJECT/migrations"
 printf 'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);' \

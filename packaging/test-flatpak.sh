@@ -12,6 +12,12 @@ fi
 
 DB_PROJECT="$(mktemp -d "${HOME}/.cyonima-db-test-XXXXXX")"
 trap 'rm -rf "$DB_PROJECT"' EXIT
+
+if ! timeout 60 flatpak run --user --command=sh com.cyonima.Ide -c \
+    'test -d /app/share/cyonima/vendor/markrogoyski/math-php'; then
+    echo "ÉCHEC : MathPHP absent du Flatpak" >&2
+    exit 1
+fi
 mkdir -p "$DB_PROJECT/migrations"
 printf 'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);' \
     > "$DB_PROJECT/migrations/001_notes.sql"

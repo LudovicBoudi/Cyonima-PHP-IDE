@@ -133,6 +133,8 @@
             "build-commands": [
                 "install -d /app/share/cyonima /app/bin /app/share/cyonima/packaging/appimage /app/share/cyonima/packaging/icon /app/share/cyonima/packaging/flatpak /app/share/cyonima/tools",
                 "cp -r autoload.php bin src runtime examples spec composer.json /app/share/cyonima/",
+                "if [ -d vendor ]; then cp -r vendor /app/share/cyonima/; fi",
+                "if [ -f composer.lock ]; then cp composer.lock /app/share/cyonima/; fi",
                 "install -Dm755 packaging/appimage/build-project-bundle.sh /app/share/cyonima/packaging/appimage/build-project-bundle.sh",
                 "install -Dm755 packaging/appimage/build-native-project.sh /app/share/cyonima/packaging/appimage/build-native-project.sh",
                 "install -Dm755 packaging/appimage/bundle-gtk.sh /app/share/cyonima/packaging/appimage/bundle-gtk.sh",

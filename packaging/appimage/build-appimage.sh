@@ -73,6 +73,14 @@ cp -r \
     "$ROOT/spec" \
     "$APPDIR/usr/share/cyonima/"
 
+if [ -d "$ROOT/vendor" ]; then
+    cp -r "$ROOT/vendor" "$APPDIR/usr/share/cyonima/"
+fi
+
+if [ -f "$ROOT/composer.lock" ]; then
+    cp "$ROOT/composer.lock" "$APPDIR/usr/share/cyonima/"
+fi
+
 mkdir -p "$APPDIR/usr/share/cyonima/bin" "$APPDIR/usr/share/cyonima/packaging/appimage" "$APPDIR/usr/share/cyonima/packaging/flatpak" "$APPDIR/usr/share/cyonima/packaging/icon"
 install -m 0644 "$ROOT/bin/cyonima.php" "$APPDIR/usr/share/cyonima/bin/cyonima.php"
 install -m 0755 "$ROOT/bin/cyonima-compile" "$APPDIR/usr/share/cyonima/bin/cyonima-compile"

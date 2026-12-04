@@ -31,6 +31,9 @@ Aucune dépendance PHP externe : un autoloader PSR-4 suffit. Composer reste
 optionnel pour le développement.
 
 ```bash
+# Dépendances interprétées optionnelles (MathPHP, etc.)
+composer install
+
 # Fenêtre de démarrage (création / ouverture de projet)
 ./bin/cyonima
 ./bin/cyonima --project=/chemin/du/projet
@@ -345,6 +348,34 @@ ssh2_auth_password($connection, 'user', 'secret');
 ```
 
 Le pack réseau/Linux est désormais complet pour ce premier périmètre.
+
+## Calculs avancés (mode interprété)
+
+Cyonima charge automatiquement `vendor/autoload.php` lorsqu’il existe. Les
+projets interprétés peuvent donc utiliser Composer, notamment **MathPHP** pour
+les statistiques, les probabilités, les matrices et l’analyse numérique :
+
+```bash
+composer require markrogoyski/math-php
+```
+
+```php
+use MathPHP\Statistics\Average;
+use MathPHP\LinearAlgebra\MatrixFactory;
+
+echo Average::mean([12, 15, 11, 18]);        // 14
+echo Average::median([12, 15, 11, 18]);
+
+$matrix = MatrixFactory::create([[1, 2], [3, 4]]);
+echo $matrix->det();                         // -2
+echo $matrix->trace();                       // 5
+```
+
+MathPHP n’est **pas** compilable par le pipeline natif : il reste réservé au
+mode interprété. Pour les applications compilées, utiliser les préludes natifs
+`Cyonima\Math\Finance`, `Decimal`, `Money`, `FinancialDate` et `DayCount`.
+Exécuter `composer install` avant de construire un paquet afin que `vendor/`
+soit inclus.
 
 ## Compilateur natif
 

@@ -25,9 +25,21 @@ if [ "$VERSION_OUTPUT" != "Cyonima IDE 0.1.0" ]; then
     exit 1
 fi
 
-# 2) Migrations SQLite avec le PHP embarqué (FFI + libsqlite3).
+# 2) MathPHP embarqué dans l’AppImage.
+EXTRACT_DIR="$(mktemp -d)"
+if ! (cd "$EXTRACT_DIR" && "$APPIMAGE" --appimage-extract >/dev/null 2>&1); then
+    echo "ÉCHEC : extraction de l’AppImage" >&2
+    exit 1
+fi
+
+if [ ! -d "$EXTRACT_DIR/squashfs-root/usr/share/cyonima/vendor/markrogoyski/math-php" ]; then
+    echo "ÉCHEC : MathPHP absent de l’AppImage" >&2
+    exit 1
+fi
+
+# 3) Migrations SQLite avec le PHP embarqué (FFI + libsqlite3).
 DB_PROJECT="$(mktemp -d)"
-trap 'rm -rf "$DB_PROJECT"' EXIT
+trap 'rm -rf "$DB_PROJECT" "$EXTRACT_DIR"' EXIT
 mkdir -p "$DB_PROJECT/migrations"
 printf 'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);' \
     > "$DB_PROJECT/migrations/001_notes.sql"
@@ -58,7 +70,7 @@ case "$DB_MIGRATE" in
         ;;
 esac
 
-# 3) Scénario automatique complet (GTK système requis).
+# 4) Scénario automatique complet (GTK système requis).
 OUTPUT="$(APPIMAGE_EXTRACT_AND_RUN=1 timeout 60 "$APPIMAGE" --auto 2>&1 | tail -1)"
 
 case "$OUTPUT" in

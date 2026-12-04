@@ -536,6 +536,12 @@ final class ProjectFactory
                 require \$cyonimaAutoload;
             }
 
+            // Dépendances Composer du projet (MathPHP, etc.).
+            \$projectVendor = __DIR__ . '/vendor/autoload.php';
+            if (is_file(\$projectVendor)) {
+                require \$projectVendor;
+            }
+
             // Classes du projet : App\\Foo -> src/Foo.php
             spl_autoload_register(static function (string \$class): void {
                 if (!str_starts_with(\$class, 'App\\\\')) {

@@ -21,6 +21,10 @@ Le bundle contient `bin/`, `src/`, `examples/`, `spec/`, l'autoloader, le
 `.desktop` et l'icône. Il n'embarque ni PHP ni GTK : il faut PHP 8.3+ avec
 `ext-ffi` et les bibliothèques GTK4/Adw/GtkSourceView/VTE.
 
+Les paquets incluent `vendor/` et `composer.lock` lorsqu'ils existent. Pour
+activer MathPHP en mode interprété dans un paquet, exécuter `composer install`
+avant `build-portable.sh`, `build-appimage.sh` ou `flatpak-builder`.
+
 Vérification de bout en bout :
 
 ```bash

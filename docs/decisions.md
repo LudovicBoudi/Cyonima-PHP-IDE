@@ -1768,6 +1768,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   calendrier de fériés embarqué, pas de `ACT/ACT` ISDA ni de règle avancée de
   fin de mois pour `30/360`.
 
+179. **MathPHP en mode interprété** : `markrogoyski/math-php` (MIT, v2.13) est
+  ajouté aux dépendances Composer. `autoload.php` charge
+  `vendor/autoload.php` s’il existe ; le cœur de Cyonima reste utilisable sans
+  vendor. Le template `autoload.php` des nouveaux projets charge aussi leur
+  propre `vendor/autoload.php`, ce qui permet d’ajouter MathPHP à un projet
+  interprété. Les scripts Portable, AppImage et Flatpak copient `vendor/` et
+  `composer.lock` quand ils sont présents. MathPHP reste réservé au mode
+  interprété et n’est pas compilable par le pipeline natif ; les paquets
+  doivent être construits après `composer install`. Limitation : sans
+  `composer install`, les classes MathPHP sont simplement indisponibles.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
