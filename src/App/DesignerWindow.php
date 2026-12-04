@@ -229,11 +229,22 @@ final class DesignerWindow
             function (string $name): void {
                 $this->switchForm($name);
             },
-            fn (string $name, int $margin, int $threshold, int $grid): bool => $this->updateFormSettings(
+            fn (
+                string $name,
+                int $margin,
+                int $threshold,
+                int $grid,
+                bool $gridEnabled,
+                bool $guidesEnabled,
+                array $guideFilters,
+            ): bool => $this->updateFormSettings(
                 $name,
                 $margin,
                 $threshold,
                 $grid,
+                $gridEnabled,
+                $guidesEnabled,
+                $guideFilters,
             ),
         );
         $previewMotion = RawEventControllerMotion::new();
@@ -1521,11 +1532,15 @@ final class DesignerWindow
         $this->showMessage('Nouveau formulaire : ' . $name, true);
     }
 
+    /** @param null|array<string, bool> $guideFilters */
     public function updateFormSettings(
         string $name,
         int $margin,
         int $threshold,
         int $gridSize,
+        ?bool $gridEnabled = null,
+        ?bool $guidesEnabled = null,
+        ?array $guideFilters = null,
     ): bool {
         $margin = max(
             DesignerSettings::MARGIN_MIN,
@@ -1536,11 +1551,33 @@ final class DesignerWindow
             min(DesignerSettings::THRESHOLD_MAX, $threshold),
         );
         $gridSize = max(4, min(32, $gridSize));
+        $filters = null;
+        if ($guideFilters !== null) {
+            $filters = [];
+            foreach (['margins', 'nearest', 'spacing', 'centers', 'alignments'] as $key) {
+                $filters[$key] = (bool) ($guideFilters[$key] ?? true);
+            }
+        }
 
         if (FormDocument::slug($name) === FormDocument::slug($this->form->name())) {
             $this->setMargin($margin);
             $this->setSnapThreshold($threshold);
             $this->setGridSize($gridSize);
+            if ($gridEnabled !== null) {
+                $this->setSnapToGrid($gridEnabled);
+            }
+            if ($guidesEnabled !== null) {
+                $this->setGuidesEnabled($guidesEnabled);
+            }
+            if ($filters !== null) {
+                $this->setGuideFilters(
+                    $filters['margins'],
+                    $filters['nearest'],
+                    $filters['spacing'],
+                    $filters['centers'],
+                    $filters['alignments'],
+                );
+            }
             $this->refreshFormList();
             $this->showMessage('Réglages mis à jour : ' . $this->form->name(), true);
             return true;
@@ -1564,6 +1601,21 @@ final class DesignerWindow
         $form->setMargin($margin);
         $form->setSnapThreshold($threshold);
         $form->setGridSize($gridSize);
+        if ($gridEnabled !== null) {
+            $form->setGridEnabled($gridEnabled);
+        }
+        if ($guidesEnabled !== null) {
+            $form->setGuidesEnabled($guidesEnabled);
+        }
+        if ($filters !== null) {
+            $form->setGuideFilters(
+                $filters['margins'],
+                $filters['nearest'],
+                $filters['spacing'],
+                $filters['centers'],
+                $filters['alignments'],
+            );
+        }
         $result = $form->save($this->root);
         if (!$result['ok']) {
             $this->showMessage($result['message'], false);

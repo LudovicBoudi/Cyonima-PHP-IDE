@@ -325,9 +325,10 @@ La palette liste les formulaires déjà présents dans
 champ de recherche par nom, slug ou classe. Un survol de 300 ms agrandit la
 vignette dans un popover, avec un bouton **Ouvrir** pour charger le formulaire
 et un résumé de ses réglages (marge, seuil, grille, guides, filtres). Les champs
-**Marge**, **Seuil** et **Pas** avec **OK** permettent une édition rapide. Les
-données des vignettes sont mises en cache avec une signature taille + SHA-1 du
-fichier. Haut/Bas
+**Marge**, **Seuil** et **Pas** avec **OK** permettent une édition rapide, avec
+des bascules **Grille**, **Guides** et les cinq filtres de repères. Les données
+des vignettes sont mises en cache avec une signature taille + SHA-1 du fichier.
+Haut/Bas
 parcourent les résultats, Entrée ouvre le formulaire surligné et Échap vide la
 recherche. `Ctrl+D` duplique le résultat courant et `Ctrl+Suppr` le supprime.
 La requête est mémorisée avec un débounce de 150 ms. La palette

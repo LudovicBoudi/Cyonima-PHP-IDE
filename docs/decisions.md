@@ -1653,8 +1653,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `DesignerWindow::updateFormSettings()` applique les bornes, met à jour le
   formulaire courant via les setters existants, ou charge et sauvegarde un autre
   formulaire avant de rafraîchir la palette. Le cache de vignette est invalidé.
-  L’aperçu se ferme après succès. Limitation : seuls ces trois réglages sont
-  modifiables, sans édition des filtres ni des activations.
+  L’aperçu se ferme après succès.
+
+168. **Concepteur — activations et filtres dans l’aperçu** : l’aperçu ajoute
+  deux bascules **Grille** et **Guides**, ainsi que cinq boutons compacts
+  (marges, voisin, espacements, centre, alignements). `updateFormSettings()`
+  accepte les activations et le tableau de filtres, les borne/normalise et les
+  applique au formulaire courant ou à un autre formulaire avant sauvegarde.
+  Limitation : les bascules n’ont pas de libellé complet, seulement une
+  infobulle.
 
 ## Références de version (machine de développement)
 

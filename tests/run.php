@@ -2126,6 +2126,32 @@ $previewSettingsForm = FormDocument::load($spacingRoot, 'Preview Settings Form')
 T::same(28, $previewSettingsForm?->margin(), 'concepteur aperçu : marge enregistrée');
 T::same(9, $previewSettingsForm?->snapThreshold(), 'concepteur aperçu : seuil enregistré');
 T::same(14, $previewSettingsForm?->gridSize(), 'concepteur aperçu : pas enregistré');
+T::ok(
+    $spacingDesigner->updateFormSettings(
+        'Preview Settings Form',
+        28,
+        9,
+        14,
+        false,
+        false,
+        [
+            'margins' => false,
+            'nearest' => true,
+            'spacing' => false,
+            'centers' => true,
+            'alignments' => false,
+        ],
+    ),
+    'concepteur aperçu : activations appliquées',
+);
+$previewSettingsForm = FormDocument::load($spacingRoot, 'Preview Settings Form');
+T::ok(!$previewSettingsForm?->gridEnabled(), 'concepteur aperçu : grille désactivée');
+T::ok(!$previewSettingsForm?->guidesEnabled(), 'concepteur aperçu : guides désactivés');
+T::same(
+    ['margins' => false, 'nearest' => true, 'spacing' => false, 'centers' => true, 'alignments' => false],
+    $previewSettingsForm?->guideFilters(),
+    'concepteur aperçu : filtres enregistrés',
+);
 $singleDesigner = new Cyonima\App\DesignerWindow($adwApp, $singleRoot);
 T::ok(!$singleDesigner->deleteForm('main-form'), 'concepteur formulaire : dernier formulaire protégé');
 $singleDesigner->close();

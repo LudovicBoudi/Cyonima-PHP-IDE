@@ -19,6 +19,25 @@ final class FormThumbnailPreview
     private Entry $marginEntry;
     private Entry $thresholdEntry;
     private Entry $gridEntry;
+    private Button $gridToggle;
+    private Button $guidesToggle;
+
+    /** @var array<string, Button> */
+    private array $filterToggles = [];
+
+    private bool $gridEnabled = true;
+
+    private bool $guidesEnabled = true;
+
+    /** @var array<string, bool> */
+    private array $filterState = [
+        'margins' => true,
+        'nearest' => true,
+        'spacing' => true,
+        'centers' => true,
+        'alignments' => true,
+    ];
+
     private ?Box $previewBox = null;
 
     private bool $parented = false;
@@ -28,7 +47,7 @@ final class FormThumbnailPreview
     /** @var null|\Closure(string): void */
     private ?\Closure $onOpen = null;
 
-    /** @var null|\Closure(string, int, int, int): bool */
+    /** @var null|\Closure(string, int, int, int, bool, bool, array<string, bool>): bool */
     private ?\Closure $onSettingsUpdate = null;
 
     public function __construct(?callable $onOpen = null, ?callable $onSettingsUpdate = null)
@@ -61,9 +80,42 @@ final class FormThumbnailPreview
                     ->cssClass('designer-grid-toggle')
                     ->onClicked(fn () => $this->applySettings()),
             );
+
+        $this->gridToggle = (new Button('Grille'))
+            ->cssClass('designer-grid-toggle')
+            ->onClicked(fn () => $this->toggleGrid());
+        $this->guidesToggle = (new Button('Guides'))
+            ->cssClass('designer-grid-toggle')
+            ->onClicked(fn () => $this->toggleGuides());
+
+        $filterRow = new Box(Orientation::HORIZONTAL, 3);
+        foreach ([
+            'margins' => 'Marges',
+            'nearest' => 'Voisin',
+            'spacing' => 'Espacements',
+            'centers' => 'Centre',
+            'alignments' => 'Alignements',
+        ] as $key => $label) {
+            $toggle = (new Button(substr($label, 0, 1)))
+                ->cssClass('designer-grid-toggle')
+                ->onClicked(fn () => $this->toggleFilter($key));
+            $toggle->raw()->setTooltipText($label);
+            $this->filterToggles[$key] = $toggle;
+            $filterRow->append($toggle);
+        }
+
         $this->content = (new Box(Orientation::VERTICAL, 6))
             ->cssClass('form-thumbnail-preview')
-            ->append($this->title, $this->settings, $settingsRow);
+            ->append(
+                $this->title,
+                $this->settings,
+                $settingsRow,
+                (new Box(Orientation::HORIZONTAL, 4))->append(
+                    $this->gridToggle,
+                    $this->guidesToggle,
+                    $filterRow,
+                ),
+            );
 
         $this->popover->setChild($this->content->raw());
     }
@@ -86,10 +138,43 @@ final class FormThumbnailPreview
             (int) $this->marginEntry->text(),
             (int) $this->thresholdEntry->text(),
             (int) $this->gridEntry->text(),
+            $this->gridEnabled,
+            $this->guidesEnabled,
+            $this->filterState,
         );
 
         if ($updated) {
             $this->hide();
+        }
+    }
+
+    private function toggleGrid(): void
+    {
+        $this->gridEnabled = !$this->gridEnabled;
+        $this->refreshToggle($this->gridToggle, $this->gridEnabled);
+    }
+
+    private function toggleGuides(): void
+    {
+        $this->guidesEnabled = !$this->guidesEnabled;
+        $this->refreshToggle($this->guidesToggle, $this->guidesEnabled);
+    }
+
+    private function toggleFilter(string $key): void
+    {
+        if (!isset($this->filterToggles[$key])) {
+            return;
+        }
+
+        $this->filterState[$key] = !($this->filterState[$key] ?? true);
+        $this->refreshToggle($this->filterToggles[$key], $this->filterState[$key]);
+    }
+
+    private function refreshToggle(Button $button, bool $enabled): void
+    {
+        $button->removeCssClass('selected');
+        if ($enabled) {
+            $button->cssClass('selected');
         }
     }
 
@@ -126,6 +211,15 @@ final class FormThumbnailPreview
         $this->marginEntry->setText((string) (int) ($form['margin'] ?? 16));
         $this->thresholdEntry->setText((string) (int) ($form['snapThreshold'] ?? 6));
         $this->gridEntry->setText((string) (int) ($form['gridSize'] ?? 8));
+        $this->gridEnabled = (bool) ($form['gridEnabled'] ?? true);
+        $this->guidesEnabled = (bool) ($form['guidesEnabled'] ?? true);
+        $filters = is_array($form['guideFilters'] ?? null) ? $form['guideFilters'] : [];
+        $this->refreshToggle($this->gridToggle, $this->gridEnabled);
+        $this->refreshToggle($this->guidesToggle, $this->guidesEnabled);
+        foreach ($this->filterToggles as $key => $toggle) {
+            $this->filterState[$key] = (bool) ($filters[$key] ?? true);
+            $this->refreshToggle($toggle, $this->filterState[$key]);
+        }
 
         if ($this->previewBox !== null) {
             $this->content->remove($this->previewBox);
