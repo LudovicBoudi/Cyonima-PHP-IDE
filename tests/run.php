@@ -10717,6 +10717,64 @@ if (!$hasGcc || !$hasSqlite) {
     T::ok(is_file($databaseDir . '/demo.sqlite'), 'Database : fichier créé');
 }
 
+$migrationsSource = <<<'PHP'
+<?php
+use Cyonima\Database\Database;
+
+$db = Database::openFile('runner.sqlite');
+$first = Database::migrateDirectory($db, __MIGRATIONS__);
+$second = Database::migrateDirectory($db, __MIGRATIONS__);
+
+echo 'applied=', $first, "\n";
+echo 'again=', $second, "\n";
+echo 'versions=', $db->queryInt('SELECT COUNT(*) FROM cyonima_migrations'), "\n";
+echo 'rows=', $db->queryInt('SELECT COUNT(*) FROM events'), "\n";
+echo 'first=', $db->queryString('SELECT name FROM events WHERE id = 1'), "\n";
+echo 'second=', $db->queryString('SELECT name FROM events WHERE id = 2'), "\n";
+$db->close();
+PHP;
+
+$migrationsDir = sys_get_temp_dir() . '/cyonima_migrations_' . getmypid();
+$removeTree($migrationsDir);
+mkdir($migrationsDir, 0775, true);
+file_put_contents(
+    $migrationsDir . '/001_create_events.sql',
+    'CREATE TABLE events (id INTEGER PRIMARY KEY, name TEXT);',
+);
+file_put_contents(
+    $migrationsDir . '/002_seed_events.sql',
+    "INSERT INTO events (name) VALUES ('premier');"
+    . "INSERT INTO events (name) VALUES ('second');",
+);
+file_put_contents($migrationsDir . '/README.txt', 'ignoré');
+
+$migrationsSource = str_replace(
+    '__MIGRATIONS__',
+    var_export($migrationsDir, true),
+    $migrationsSource,
+);
+$migrationsC = $compilePhp('database-migrations', $migrationsSource, 'c');
+$migrationsCSource = (string) file_get_contents($migrationsC['cPath']);
+T::ok(str_contains($migrationsCSource, 'fn_fs_list'), 'migrations : listage natif');
+T::ok(str_contains($migrationsCSource, 'fn_fs_read'), 'migrations : lecture native');
+
+if (!$hasGcc || !$hasSqlite) {
+    T::skip('gcc ou SQLite absent : runner de migrations non testé');
+} else {
+    $migrationsElf = $compilePhp('database-migrations', $migrationsSource, 'elf');
+    $migrationsData = sys_get_temp_dir() . '/cyonima_db_migrations_' . getmypid();
+    $removeTree($migrationsData);
+    mkdir($migrationsData, 0775, true);
+    $migrationsOutput = shell_exec(
+        'CYONIMA_DATA_DIR=' . escapeshellarg($migrationsData) . ' '
+        . escapeshellarg((string) $migrationsElf['binaryPath']) . ' 2>&1',
+    );
+    $migrationsExpected = "applied=2\nagain=0\nversions=2\nrows=2\n"
+        . "first=premier\nsecond=second\n";
+    T::same($migrationsExpected, $migrationsOutput, 'migrations : ordre, versions et idempotence');
+    T::ok(is_file($migrationsData . '/runner.sqlite'), 'migrations : base créée');
+}
+
 // ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 

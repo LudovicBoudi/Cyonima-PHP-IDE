@@ -147,7 +147,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Validation | `Cyonima\Validation\Validator`, règles typées |
 | UI native | `Application`, `Window`, `Box`, `Label`, `Button`, `Entry`, `CheckButton`, `ProgressBar`, `Separator`, `Popover`, `MenuButton`, `Menu`, `MenuBar`, `Image`, `ScrolledWindow`, `StringList`, `ObjectList`, `Listable`, `DropDown`, `ListBox`, `ListView`, `Binding`, CSS |
 | Templates | `.ui` compilés en `Cyonima\Templates\<Nom>::build()` |
-| Modules natifs | SQLite, libcurl et libssh2 (`sqlite_*`, `curl_*`, `ssh2_*`) |
+| Modules natifs | SQLite, fichiers, libcurl et libssh2 (`sqlite_*`, `fs_*`, `curl_*`, `ssh2_*`) |
 | Packaging natif | `--package=appimage\|flatpak` |
 | Analyse | types, portée, affectation définie sur tous les chemins, retours exhaustifs |
 
@@ -509,10 +509,11 @@ Un exemple complet est fourni dans
 ### Modules natifs
 
 Un module natif fournit des fonctions C liées au binaire, avec une signature
-PHP typée. Trois modules sont disponibles : `sqlite`, `curl` et `ssh2`.
+PHP typée. Quatre modules sont disponibles : `sqlite`, `fs`, `curl` et
+`ssh2`.
 
 - activation automatique dès qu’une fonction du module est appelée ;
-- activation explicite via `--module=sqlite`, `--module=curl`,
+- activation explicite via `--module=sqlite`, `--module=fs`, `--module=curl`,
   `--module=ssh2` (répétable) ;
 - handles opaques de type `int`, `0` en cas d’échec ;
 - résultats texte copiés dans le tas managé ;
@@ -570,8 +571,27 @@ fois et l’enregistre. `Database::openFile('autre.sqlite')` et
 La variable d’environnement `CYONIMA_DATA_DIR` remplace le dossier `data/`
 (utile pour les paquets et les tests).
 
-Les nouveaux projets contiennent un dossier `data/` et ignorent les fichiers
-SQLite dans Git. Le module Flatpak embarque explicitement `libsqlite3.so.0`.
+#### Runner de migrations
+
+`Database::migrateDirectory($db, 'migrations')` applique dans l’ordre
+alphabétique les fichiers `*.sql` d’un dossier et renvoie le nombre de
+migrations appliquées :
+
+```php
+$db = Database::open();
+$applied = Database::migrateDirectory($db, 'migrations');
+echo $applied, " migration(s) appliquée(s)\n";
+```
+
+Chaque fichier est identifié par son nom (`001_create_users.sql`) et n’est
+exécuté qu’une seule fois. Les fichiers non `.sql` sont ignorés. Le listage
+passe par le module natif `fs` (`fs_list`, `fs_read`, `fs_exists`), activé
+automatiquement avec la base de données. Une migration est exécutée dans une
+transaction ; en cas d’erreur, elle est annulée et n’est pas enregistrée.
+
+Les nouveaux projets contiennent un dossier `data/` et un dossier
+`migrations/`, et ignorent les fichiers SQLite dans Git. Le module Flatpak
+embarque explicitement `libsqlite3.so.0`.
 
 #### libcurl
 
@@ -2376,7 +2396,7 @@ Options :
 | `--php=FILE` | fichier PHP du sous-ensemble compilable |
 | `--emit=c\|elf` | code C seul, ou binaire natif |
 | `--output=PATH` | sortie du binaire |
-| `--module=NAME` | active un module natif (`sqlite`, `curl`, `ssh2`), répétable |
+| `--module=NAME` | active un module natif (`sqlite`, `fs`, `curl`, `ssh2`), répétable |
 | `--sources=PATH` | fichier ou dossier source supplémentaire, répétable |
 | `--templates=PATH` | fichier `.ui` ou dossier de templates, répétable |
 | `--package=appimage\|flatpak` | compile puis empaquette directement l’application |

@@ -150,6 +150,7 @@ final class ProjectFactory
             self::writeFile($target . '/assets/theme.css', self::THEME_CSS);
             self::writeFile($target . '/assets/README.md', self::ASSETS_README);
             self::writeFile($target . '/data/.gitkeep', '');
+            self::writeFile($target . '/migrations/.gitkeep', '');
 
             match ($template) {
                 self::TEMPLATE_CONSOLE => self::writeFile(

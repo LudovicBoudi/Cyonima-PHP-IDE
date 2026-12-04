@@ -276,6 +276,7 @@ final class PhpCompiler
 
         if ($usesDatabase) {
             $requestedModules[] = 'sqlite';
+            $requestedModules[] = 'fs';
         }
 
         $registry = new NativeModuleRegistry();

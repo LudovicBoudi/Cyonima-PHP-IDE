@@ -92,6 +92,27 @@ final class DatabasePrelude
 
                 return true;
             }
+
+            public static function migrateDirectory(
+                Connection $connection,
+                string $directory
+            ): int {
+                $applied = 0;
+
+                foreach (fs_list($directory) as $file) {
+                    if (str_contains($file, '.sql')) {
+                        $sql = fs_read($directory . '/' . $file);
+
+                        if ($sql !== '') {
+                            if (self::migrate($connection, $file, $sql)) {
+                                $applied = $applied + 1;
+                            }
+                        }
+                    }
+                }
+
+                return $applied;
+            }
         }
 
         final class Connection

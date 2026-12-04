@@ -1704,6 +1704,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   `libsqlite3.so.0`. Limitation : le chemin par défaut est relatif au dossier de
   travail sauf si `CYONIMA_DATA_DIR` est défini.
 
+174. **Runner de migrations versionnées** : `Database::migrateDirectory($db,
+  'migrations')` liste les fichiers du dossier via le module natif `fs`
+  (`fs_list`, `fs_read`, `fs_exists`), retient les `*.sql`, les applique par
+  ordre alphabétique et renvoie le nombre appliqué. Chaque nom de fichier sert
+  de version ; une migration déjà enregistrée n’est pas rejouée. Les fichiers
+  non `.sql` sont ignorés et une erreur annule la transaction. Les nouveaux
+  projets contiennent un dossier `migrations/`. Limitation : pas de détection
+  de doublons de numéro, pas de migration « down », et le tri est
+  lexicographique (préfixes numériques à largeur fixe recommandés).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
