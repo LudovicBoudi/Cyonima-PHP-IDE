@@ -7,6 +7,7 @@ namespace Cyonima\UI;
 use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Gtk\Raw\Popover as RawPopover;
 use Cyonima\Runtime\FormTrash;
+use Cyonima\Runtime\Loop;
 
 /**
  * Popover de corbeille : liste les formulaires supprimés et permet de les
@@ -42,6 +43,8 @@ final class FormTrashPopover
     private bool $confirmPurge = false;
 
     private bool $confirmPurgeSelection = false;
+
+    private ?int $searchTimer = null;
 
     private string $sort = FormTrash::SORT_DATE;
 
@@ -118,7 +121,7 @@ final class FormTrashPopover
             ->cssClass('designer-entry')
             ->onChanged(function (): void {
                 $this->refresh();
-                $this->notifyState();
+                $this->scheduleStateChange();
             });
         $this->searchEntry->raw()->setSizeRequest(180, -1);
         $this->sortButton = (new Button('Tri : date'))
@@ -219,6 +222,10 @@ final class FormTrashPopover
             ? FormTrash::SORT_ASC
             : FormTrash::SORT_DESC;
         $this->searchEntry->setText($search);
+        if ($this->searchTimer !== null) {
+            Loop::cancelTimer($this->searchTimer);
+            $this->searchTimer = null;
+        }
         $this->refresh();
         $this->notifyState();
     }
@@ -248,6 +255,12 @@ final class FormTrashPopover
 
     public function close(): void
     {
+        if ($this->searchTimer !== null) {
+            Loop::cancelTimer($this->searchTimer);
+            $this->searchTimer = null;
+            $this->notifyState();
+        }
+
         $this->popover->popdown();
 
         if ($this->parented) {
@@ -261,6 +274,18 @@ final class FormTrashPopover
         if ($this->parented) {
             $this->popover->unparent();
         }
+    }
+
+    private function scheduleStateChange(): void
+    {
+        if ($this->searchTimer !== null) {
+            Loop::cancelTimer($this->searchTimer);
+        }
+
+        $this->searchTimer = Loop::after(150, function (): void {
+            $this->searchTimer = null;
+            $this->notifyState();
+        });
     }
 
     private function notifyState(): void

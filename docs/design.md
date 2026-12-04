@@ -338,7 +338,8 @@ corbeille ; le dernier formulaire ne peut pas être supprimé. Le bouton
 formulaire ; un champ de recherche filtre les entrées par nom, classe ou date
 et le bouton **Tri : date / nom** change l’ordre d’affichage ; le bouton
 **↑/↓** inverse le sens du tri. La recherche, le tri et le sens sont mémorisés
-dans les préférences du concepteur. Les entrées de plus de 30 jours sont purgées
+dans les préférences du concepteur ; la recherche est débouncée de 150 ms avant
+écriture. Les entrées de plus de 30 jours sont purgées
 automatiquement à l’ouverture ; le champ **Rétention (j)** permet de modifier
 ce délai (0 désactive la purge). Si son nom est déjà pris lors d’une
 restauration unitaire, un popover demande un autre nom, prérempli avec

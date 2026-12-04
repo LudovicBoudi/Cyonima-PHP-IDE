@@ -1536,8 +1536,7 @@ Trois écarts assumés par rapport au miroir strict du C :
   valeurs de tri. `FormTrashPopover` reçoit cet état à la construction et
   notifie tout changement via `setTrashState()`. La recherche, le tri et le sens
   sont donc restaurés entre sessions. La réinitialisation des préférences remet
-  la recherche vide, le tri par date et l’ordre décroissant. Limitation :
-  chaque frappe dans la recherche écrit le fichier de préférences, sans debounce.
+  la recherche vide, le tri par date et l’ordre décroissant.
 
 152. **Concepteur — purge automatique des entrées anciennes** :
   `FormTrash::purgeOlderThan()` supprime les entrées dont `deletedAt` dépasse la
@@ -1570,6 +1569,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   nom ; Entrée confirme. La restauration explicite conserve le renommage JSON
   et PHP. Limitation : le prompt est ancré au bouton Corbeille et le service
   garde son repli automatique pour les restaurations groupées.
+
+156. **Concepteur — débounce de la recherche de corbeille** : la saisie filtre
+  immédiatement la liste, mais l’écriture de `trashSearch` est retardée de
+  150 ms via `Loop::after()`. Chaque nouvelle frappe annule le timer précédent.
+  La fermeture du popover annule le timer et force l’écriture immédiate. Les
+  changements de tri et de sens restent persistés sans délai. Limitation : le
+  délai est fixe et non configurable.
 
 ## Références de version (machine de développement)
 
