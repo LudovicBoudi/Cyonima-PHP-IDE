@@ -1582,8 +1582,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   requête, sans casse, au nom, au slug et à la classe. Le formulaire courant est
   inclus dans la source avant filtrage et peut donc être masqué par la
   recherche. La liste affiche « Aucun formulaire correspondant. » si rien ne
-  correspond. Limitation : filtre local non persistant et sans navigation
-  clavier dédiée.
+  correspond. Limitation : filtre local non persistant.
+
+158. **Concepteur — navigation clavier des formulaires** : le champ de recherche
+  capture Haut/Bas pour parcourir les résultats avec bouclage, Entrée pour ouvrir
+  le résultat surligné (ou le premier), et Échap pour vider le filtre. Le focus
+  reste dans le champ ; la ligne courante reçoit la classe
+  `keyboard-selected`. La navigation est reconstruite à chaque frappe et inclut
+  les résultats filtrés. Limitation : pas de raccourci pour dupliquer ou
+  supprimer depuis la recherche.
 
 ## Références de version (machine de développement)
 

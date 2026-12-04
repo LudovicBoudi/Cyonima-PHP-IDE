@@ -1074,6 +1074,12 @@ scrollbar slider:hover {
     color: #ffffff;
 }
 
+.designer-form-item.keyboard-selected {
+    background-color: #2a2d2e;
+    border-color: #e5a50a;
+    color: #ffffff;
+}
+
 .designer-form-new {
     background-color: #2d2d30;
     background-image: none;

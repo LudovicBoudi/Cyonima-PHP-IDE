@@ -77,6 +77,11 @@ final class DesignerWindow
     /** @var list<Widget> */
     private array $formRows = [];
 
+    /** @var list<array{name: string, button: Button}> */
+    private array $formSearchMatches = [];
+
+    private int $formSearchIndex = -1;
+
     private Box $formsBox;
     private Entry $formSearchEntry;
     private Button $newFormButton;
@@ -1086,6 +1091,12 @@ final class DesignerWindow
             ->cssClass('designer-entry')
             ->onChanged(fn () => $this->refreshFormList());
         $this->formSearchEntry->raw()->setSizeRequest(198, -1);
+        $formKeys = RawEventControllerKey::new();
+        $formKeys->onKeyPressed(
+            fn ($controller, int $keyval, int $keycode, int $state): bool => $this->onFormSearchKey($keyval),
+        );
+        $this->formSearchEntry->raw()->addController($formKeys);
+        $this->controllers[] = $formKeys;
         $this->newFormButton = (new Button('+ Nouveau formulaire'))
             ->cssClass('designer-form-new')
             ->onClicked(fn () => $this->newForm());
@@ -1191,6 +1202,8 @@ final class DesignerWindow
             $this->formsBox->remove($row);
         }
         $this->formRows = [];
+        $this->formSearchMatches = [];
+        $this->formSearchIndex = -1;
 
         $forms = FormDocument::listForms($this->root);
         $names = array_column($forms, 'name');
@@ -1245,6 +1258,7 @@ final class DesignerWindow
 
             $this->formsBox->append($row);
             $this->formRows[] = $row;
+            $this->formSearchMatches[] = ['name' => $form['name'], 'button' => $button];
         }
     }
 
@@ -2181,6 +2195,62 @@ final class DesignerWindow
         $this->hEntry->setText('');
         $this->setPropertiesEnabled(false);
         $this->clearGuides();
+    }
+
+    private function onFormSearchKey(int $keyval): bool
+    {
+        if ($keyval === 0xff52 || $keyval === 0xff54) { // Haut / Bas
+            $count = count($this->formSearchMatches);
+            if ($count === 0) {
+                return false;
+            }
+
+            if ($keyval === 0xff52) {
+                $this->formSearchIndex = $this->formSearchIndex <= 0
+                    ? $count - 1
+                    : $this->formSearchIndex - 1;
+            } else {
+                $this->formSearchIndex = $this->formSearchIndex >= $count - 1
+                    ? 0
+                    : $this->formSearchIndex + 1;
+            }
+
+            $this->highlightFormMatch();
+            return true;
+        }
+
+        if ($keyval === 0xff0d || $keyval === 0xff8d) { // Entrée
+            if ($this->formSearchMatches === []) {
+                return false;
+            }
+
+            $index = $this->formSearchIndex >= 0 ? $this->formSearchIndex : 0;
+            $name = $this->formSearchMatches[$index]['name'] ?? null;
+            if ($name !== null) {
+                $this->switchForm($name);
+                $this->formSearchEntry->grabFocus();
+            }
+            return true;
+        }
+
+        if ($keyval === 0xff1b) { // Échap
+            $this->formSearchEntry->setText('');
+            $this->refreshFormList();
+            return true;
+        }
+
+        return false;
+    }
+
+    private function highlightFormMatch(): void
+    {
+        foreach ($this->formSearchMatches as $index => $match) {
+            if ($index === $this->formSearchIndex) {
+                $match['button']->cssClass('keyboard-selected');
+            } else {
+                $match['button']->removeCssClass('keyboard-selected');
+            }
+        }
     }
 
     private function onCanvasKey(int $keyval, int $state): bool

@@ -321,8 +321,9 @@ de palette vers le canevas avec `gtk_widget_compute_point()`. Les contrôles
 placés reçoivent un cadre de sélection ; un glissement met à jour leur position.
 
 La palette liste les formulaires déjà présents dans
-`.cyonima/forms/`, avec un champ de recherche par nom, slug ou classe, et permet
-d’en créer d’autres. Changer de formulaire
+`.cyonima/forms/`, avec un champ de recherche par nom, slug ou classe. Haut/Bas
+parcourent les résultats, Entrée ouvre le formulaire surligné et Échap vide la
+recherche. La palette permet aussi d’en créer d’autres. Changer de formulaire
 enregistre silencieusement le formulaire courant avant de charger le suivant.
 Le bouton **Dupliquer le formulaire** crée une copie `<nom>-copie` avec tous
 les contrôles et réglages du formulaire courant. Chaque ligne de formulaire de
