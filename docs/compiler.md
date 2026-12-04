@@ -1890,13 +1890,31 @@ Classes :
 ```text
 Game      : fenêtre, boucle à ~60 Hz, onUpdate(float $dt), onDraw(Canvas), run, stop
 Canvas    : clear, rect, outline, circle, line, text, push/pop,
-            translate, scale, rotate
+            translate, scale, rotate, image, imagePart
 Color     : rgb, rgba, white, black
 Vector2   : add, subtract, multiply, length, normalized
 Rect      : contains, intersects
 Input     : keyDown, mouseX, mouseY, mouseDown
 GameArea  : DrawingArea native
+Texture   : chargement et dimensions d’une image PNG/JPEG
+Sprite    : texture + position + taille + visibilité
 ```
+
+Exemple sprite :
+
+```php
+use Cyonima\Game\Sprite;
+use Cyonima\Game\Texture;
+
+$texture = new Texture('assets/sprite.png');
+$sprite = new Sprite($texture, 368.0, 268.0, 64.0, 64.0);
+
+$sprite->position->x = $sprite->position->x + 120.0 * $dt;
+$sprite->draw($canvas);
+```
+
+`Canvas::imagePart()` permet de dessiner une sous-région d’une planche de
+sprites.
 
 Conventions :
 
@@ -1905,11 +1923,11 @@ Conventions :
 - les noms de touches sont ceux de `gdk_keyval_name` : `Left`, `Right`, `Up`,
   `Down`, `space`, `a`, `Escape`, etc. ;
 - les couleurs sont des composantes `float` entre 0 et 1 ;
-- le rendu est du Cairo 2D vectoriel.
+- le rendu est du Cairo 2D vectoriel ;
+- les textures sont chargées via GdkPixbuf et mises en cache par chemin.
 
-Limites actuelles : pas de textures/sprites, pas d’audio, pas de manettes, pas
-de tilemaps ni de rendu 3D/GLArea. Ces briques pourront être ajoutées sans
-changer l’API de base.
+Limites actuelles : pas d’audio, pas de manettes, pas de tilemaps ni de rendu
+3D/GLArea. Ces briques pourront être ajoutées sans changer l’API de base.
 
 Un exemple complet est fourni dans
 [`examples/native-game.php`](../examples/native-game.php).

@@ -282,6 +282,123 @@ final class GamePrelude
             {
                 game_rotate($this->handle, $radians);
             }
+
+            public function image(
+                string $path,
+                float $x,
+                float $y,
+                float $width,
+                float $height
+            ): bool {
+                return game_draw_image(
+                    $this->handle,
+                    $path,
+                    $x,
+                    $y,
+                    $width,
+                    $height
+                );
+            }
+
+            public function imagePart(
+                string $path,
+                float $sourceX,
+                float $sourceY,
+                float $sourceWidth,
+                float $sourceHeight,
+                float $x,
+                float $y,
+                float $width,
+                float $height
+            ): bool {
+                return game_draw_image_part(
+                    $this->handle,
+                    $path,
+                    $sourceX,
+                    $sourceY,
+                    $sourceWidth,
+                    $sourceHeight,
+                    $x,
+                    $y,
+                    $width,
+                    $height
+                );
+            }
+        }
+
+        final class Texture
+        {
+            private string $path;
+            private int $width;
+            private int $height;
+
+            public function __construct(string $path)
+            {
+                $this->path = $path;
+                $this->width = game_image_width($path);
+                $this->height = game_image_height($path);
+            }
+
+            public function path(): string
+            {
+                return $this->path;
+            }
+
+            public function width(): int
+            {
+                return $this->width;
+            }
+
+            public function height(): int
+            {
+                return $this->height;
+            }
+
+            public function draw(
+                Canvas $canvas,
+                float $x,
+                float $y,
+                float $width,
+                float $height
+            ): bool {
+                return $canvas->image($this->path, $x, $y, $width, $height);
+            }
+        }
+
+        final class Sprite
+        {
+            public Texture $texture;
+            public Vector2 $position;
+            public float $width;
+            public float $height;
+            public bool $visible;
+
+            public function __construct(
+                Texture $texture,
+                float $x,
+                float $y,
+                float $width,
+                float $height
+            ) {
+                $this->texture = $texture;
+                $this->position = new Vector2($x, $y);
+                $this->width = $width;
+                $this->height = $height;
+                $this->visible = true;
+            }
+
+            public function draw(Canvas $canvas): void
+            {
+                if ($this->visible) {
+                    $canvas->image(
+                        $this->texture->path(),
+                        $this->position->x,
+                        $this->position->y,
+                        $this->width,
+                        $this->height
+                    );
+                }
+            }
         }
 
         final class Input

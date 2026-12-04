@@ -174,6 +174,10 @@ final class PhpCGenerator
         'game_translate',
         'game_scale',
         'game_rotate',
+        'game_draw_image',
+        'game_draw_image_part',
+        'game_image_width',
+        'game_image_height',
         'ui_quit',
         'ui_run',
     ];
@@ -1857,6 +1861,14 @@ final class PhpCGenerator
             'game_scale' => 'cy_game_scale(' . implode(', ', $arguments) . ')',
             'game_rotate' => 'cy_game_rotate('
                 . ($arguments[0] ?? '0') . ', ' . ($arguments[1] ?? '0') . ')',
+            'game_draw_image' => 'cy_game_draw_image('
+                . implode(', ', $arguments) . ')',
+            'game_draw_image_part' => 'cy_game_draw_image_part('
+                . implode(', ', $arguments) . ')',
+            'game_image_width' => 'cy_game_image_width('
+                . ($arguments[0] ?? '""') . ')',
+            'game_image_height' => 'cy_game_image_height('
+                . ($arguments[0] ?? '""') . ')',
             'ui_quit' => 'cy_ui_quit()',
             'ui_run' => 'cy_ui_run()',
             default => $this->functionName($instruction->name)

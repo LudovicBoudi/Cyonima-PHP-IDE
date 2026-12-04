@@ -507,7 +507,9 @@ final class PhpCompiler
         $gtkFlags = '';
 
         if ($ui) {
-            $gtkFlags = trim((string) shell_exec('pkg-config --cflags --libs gtk4 2>/dev/null'));
+            $gtkFlags = trim((string) shell_exec(
+                'pkg-config --cflags --libs gtk4 gdk-pixbuf-2.0 2>/dev/null',
+            ));
 
             if ($gtkFlags === '') {
                 throw new CompilerException(

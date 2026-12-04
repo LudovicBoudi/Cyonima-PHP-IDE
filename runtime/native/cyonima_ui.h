@@ -14,6 +14,7 @@
 
 #include <gtk/gtk.h>
 #include <gio/gio.h>
+#include <gdk-pixbuf/gdk-pixbuf.h>
 
 #define CY_UI_MIN_WIDGETS 32
 
@@ -1907,6 +1908,172 @@ static inline void cy_game_rotate(cy_int handle, cy_float radians)
     if (canvas != NULL) {
         cairo_rotate(canvas->cr, radians);
     }
+}
+
+static GHashTable *cy_game_images = NULL;
+
+static inline GdkPixbuf *cy_game_pixbuf(const char *path)
+{
+    if (path == NULL || path[0] == '\0') {
+        return NULL;
+    }
+
+    if (cy_game_images == NULL) {
+        cy_game_images = g_hash_table_new_full(
+            g_str_hash,
+            g_str_equal,
+            g_free,
+            g_object_unref
+        );
+    }
+
+    GdkPixbuf *pixbuf = g_hash_table_lookup(cy_game_images, path);
+
+    if (pixbuf != NULL) {
+        return pixbuf;
+    }
+
+    GError *error = NULL;
+    pixbuf = gdk_pixbuf_new_from_file(path, &error);
+
+    if (pixbuf == NULL) {
+        if (error != NULL) {
+            g_error_free(error);
+        }
+
+        return NULL;
+    }
+
+    g_hash_table_insert(cy_game_images, g_strdup(path), pixbuf);
+
+    return pixbuf;
+}
+
+static inline bool cy_game_draw_image(
+    cy_int handle,
+    const char *path,
+    cy_float x,
+    cy_float y,
+    cy_float width,
+    cy_float height
+) {
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+    GdkPixbuf *pixbuf = cy_game_pixbuf(path);
+
+    if (canvas == NULL || pixbuf == NULL) {
+        return false;
+    }
+
+    int pixbufWidth = gdk_pixbuf_get_width(pixbuf);
+    int pixbufHeight = gdk_pixbuf_get_height(pixbuf);
+
+    if (pixbufWidth <= 0 || pixbufHeight <= 0) {
+        return false;
+    }
+
+    cairo_save(canvas->cr);
+    cairo_translate(canvas->cr, x, y);
+    cairo_scale(
+        canvas->cr,
+        width / (cy_float) pixbufWidth,
+        height / (cy_float) pixbufHeight
+    );
+    gdk_cairo_set_source_pixbuf(canvas->cr, pixbuf, 0.0, 0.0);
+    cairo_paint(canvas->cr);
+    cairo_restore(canvas->cr);
+
+    return true;
+}
+
+static inline bool cy_game_draw_image_part(
+    cy_int handle,
+    const char *path,
+    cy_float sourceX,
+    cy_float sourceY,
+    cy_float sourceWidth,
+    cy_float sourceHeight,
+    cy_float x,
+    cy_float y,
+    cy_float width,
+    cy_float height
+) {
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+    GdkPixbuf *pixbuf = cy_game_pixbuf(path);
+
+    if (canvas == NULL || pixbuf == NULL) {
+        return false;
+    }
+
+    int pixbufWidth = gdk_pixbuf_get_width(pixbuf);
+    int pixbufHeight = gdk_pixbuf_get_height(pixbuf);
+    int left = (int) sourceX;
+    int top = (int) sourceY;
+    int partWidth = (int) sourceWidth;
+    int partHeight = (int) sourceHeight;
+
+    if (left < 0) {
+        left = 0;
+    }
+
+    if (top < 0) {
+        top = 0;
+    }
+
+    if (partWidth <= 0 || partHeight <= 0) {
+        return false;
+    }
+
+    if (left + partWidth > pixbufWidth) {
+        partWidth = pixbufWidth - left;
+    }
+
+    if (top + partHeight > pixbufHeight) {
+        partHeight = pixbufHeight - top;
+    }
+
+    if (partWidth <= 0 || partHeight <= 0) {
+        return false;
+    }
+
+    GdkPixbuf *sub = gdk_pixbuf_new_subpixbuf(
+        pixbuf,
+        left,
+        top,
+        partWidth,
+        partHeight
+    );
+
+    if (sub == NULL) {
+        return false;
+    }
+
+    cairo_save(canvas->cr);
+    cairo_translate(canvas->cr, x, y);
+    cairo_scale(
+        canvas->cr,
+        width / (cy_float) partWidth,
+        height / (cy_float) partHeight
+    );
+    gdk_cairo_set_source_pixbuf(canvas->cr, sub, 0.0, 0.0);
+    cairo_paint(canvas->cr);
+    cairo_restore(canvas->cr);
+    g_object_unref(sub);
+
+    return true;
+}
+
+static inline cy_int cy_game_image_width(const char *path)
+{
+    GdkPixbuf *pixbuf = cy_game_pixbuf(path);
+
+    return pixbuf == NULL ? 0 : (cy_int) gdk_pixbuf_get_width(pixbuf);
+}
+
+static inline cy_int cy_game_image_height(const char *path)
+{
+    GdkPixbuf *pixbuf = cy_game_pixbuf(path);
+
+    return pixbuf == NULL ? 0 : (cy_int) gdk_pixbuf_get_height(pixbuf);
 }
 
 static inline bool cy_game_key_down(const char *key)

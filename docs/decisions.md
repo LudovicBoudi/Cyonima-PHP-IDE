@@ -1846,6 +1846,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   tilemaps ni de GLArea/3D ; les noms de touches sont ceux de
   `gdk_keyval_name` (`Left`, `Right`, `space`, `a`…).
 
+186. **Textures et sprites 2D** : `Canvas::image()` et `Canvas::imagePart()`
+  dessinent des PNG/JPEG via GdkPixbuf dans le contexte Cairo, avec cache par
+  chemin. `game_image_width()`/`game_image_height()` exposent les dimensions.
+  `Texture` encapsule le chemin et les dimensions ; `Sprite` combine texture,
+  position, taille et visibilité. Le compilateur UI lie désormais
+  `gdk-pixbuf-2.0` en plus de GTK4. Limites : pas encore d’animation de frames,
+  d’audio, de manettes ni de 3D/GLArea ; `gdk_cairo_set_source_pixbuf` est
+  déprécié dans GTK 4.20 mais reste fonctionnel.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

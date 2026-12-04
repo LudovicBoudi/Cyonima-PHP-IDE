@@ -1087,7 +1087,9 @@ $game->onDraw(function (Canvas $canvas) use (&$pos): void {
 $game->run();
 ```
 
-Pas encore de textures, d’audio, de manettes ni de 3D/GLArea.
+Les textures PNG/JPEG et les sprites sont disponibles via `Texture` et `Sprite`
+(`Canvas::image`, `Canvas::imagePart`). Pas encore d’audio, de manettes ni de
+3D/GLArea.
 
 ```bash
 bin/cyonima-compile --project=./mon-projet \
