@@ -1582,7 +1582,7 @@ Trois écarts assumés par rapport au miroir strict du C :
   requête, sans casse, au nom, au slug et à la classe. Le formulaire courant est
   inclus dans la source avant filtrage et peut donc être masqué par la
   recherche. La liste affiche « Aucun formulaire correspondant. » si rien ne
-  correspond. Limitation : filtre local non persistant.
+  correspond.
 
 158. **Concepteur — navigation clavier des formulaires** : le champ de recherche
   capture Haut/Bas pour parcourir les résultats avec bouclage, Entrée pour ouvrir
@@ -1591,6 +1591,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `keyboard-selected`. La navigation est reconstruite à chaque frappe et inclut
   les résultats filtrés. Limitation : pas de raccourci pour dupliquer ou
   supprimer depuis la recherche.
+
+159. **Concepteur — recherche de formulaires persistante** :
+  `DesignerSettings` stocke `formSearch`, initialisé dans le champ de palette
+  et réappliqué à l’ouverture. La saisie filtre immédiatement, mais l’écriture
+  est débouncée de 150 ms. La fermeture du concepteur annule le timer et force
+  l’écriture. La réinitialisation des préférences vide la recherche. Limitation :
+  délai fixe de 150 ms.
 
 ## Références de version (machine de développement)
 

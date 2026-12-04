@@ -43,6 +43,7 @@ final class DesignerSettings
         $this->trashSort = $defaults['trashSort'];
         $this->trashDirection = $defaults['trashDirection'];
         $this->trashRetentionDays = $defaults['trashRetentionDays'];
+        $this->formSearch = $defaults['formSearch'];
         $this->load();
     }
 
@@ -68,7 +69,8 @@ final class DesignerSettings
      *     trashSearch: string,
      *     trashSort: string,
      *     trashDirection: string,
-     *     trashRetentionDays: int
+     *     trashRetentionDays: int,
+     *     formSearch: string
      * }
      */
     public static function defaults(): array
@@ -90,6 +92,7 @@ final class DesignerSettings
             'trashSort' => FormTrash::SORT_DATE,
             'trashDirection' => FormTrash::SORT_DESC,
             'trashRetentionDays' => FormTrash::RETENTION_DAYS,
+            'formSearch' => '',
         ];
     }
 
@@ -124,6 +127,8 @@ final class DesignerSettings
     private string $trashDirection;
 
     private int $trashRetentionDays;
+
+    private string $formSearch;
 
     public function file(): ?string
     {
@@ -258,6 +263,17 @@ final class DesignerSettings
         $this->save();
     }
 
+    public function formSearch(): string
+    {
+        return $this->formSearch;
+    }
+
+    public function setFormSearch(string $query): void
+    {
+        $this->formSearch = trim($query);
+        $this->save();
+    }
+
     public function setWindowSize(int $width, int $height): void
     {
         $this->windowWidth = max(800, min(3840, $width));
@@ -284,6 +300,7 @@ final class DesignerSettings
         $this->trashSort = $defaults['trashSort'];
         $this->trashDirection = $defaults['trashDirection'];
         $this->trashRetentionDays = $defaults['trashRetentionDays'];
+        $this->formSearch = $defaults['formSearch'];
         $this->save();
     }
 
@@ -307,6 +324,7 @@ final class DesignerSettings
             'trashSort' => $this->trashSort,
             'trashDirection' => $this->trashDirection,
             'trashRetentionDays' => $this->trashRetentionDays,
+            'formSearch' => $this->formSearch,
         ];
     }
 
@@ -378,6 +396,9 @@ final class DesignerSettings
                 self::TRASH_RETENTION_MIN,
                 min(self::TRASH_RETENTION_MAX, $data['trashRetentionDays']),
             );
+        }
+        if (is_string($data['formSearch'] ?? null)) {
+            $this->formSearch = trim($data['formSearch']);
         }
     }
 

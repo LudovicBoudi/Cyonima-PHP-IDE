@@ -18,6 +18,7 @@ use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FormDocument;
 use Cyonima\Runtime\FormTrash;
+use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\UndoStack;
 use Cyonima\UI\AdwWindow;
@@ -81,6 +82,8 @@ final class DesignerWindow
     private array $formSearchMatches = [];
 
     private int $formSearchIndex = -1;
+
+    private ?int $formSearchTimer = null;
 
     private Box $formsBox;
     private Entry $formSearchEntry;
@@ -269,6 +272,7 @@ final class DesignerWindow
 
         $this->window->onCloseRequest(function (): void {
             $this->captureWindowSize();
+            $this->flushFormSearchPersistence();
             $this->assetPicker->close();
             $this->distanceFilter->close();
             $this->deletePrompt->close();
@@ -644,6 +648,16 @@ final class DesignerWindow
             $defaults['trashDirection'],
         );
         $this->trashPopover->setRetentionDays($defaults['trashRetentionDays']);
+        if ($this->formSearchTimer !== null) {
+            Loop::cancelTimer($this->formSearchTimer);
+            $this->formSearchTimer = null;
+        }
+        $this->formSearchEntry->setText($defaults['formSearch']);
+        if ($this->formSearchTimer !== null) {
+            Loop::cancelTimer($this->formSearchTimer);
+            $this->formSearchTimer = null;
+        }
+        $this->refreshFormList();
         $this->resizeWindow($defaults['windowWidth'], $defaults['windowHeight']);
 
         $this->showMessage('Préférences du concepteur réinitialisées.', true);
@@ -1087,9 +1101,15 @@ final class DesignerWindow
         $panel->raw()->setSizeRequest(220, -1);
 
         $this->formsBox = new Box(Orientation::VERTICAL, 2);
-        $this->formSearchEntry = (new Entry('Rechercher un formulaire…', ''))
+        $this->formSearchEntry = (new Entry(
+            'Rechercher un formulaire…',
+            $this->settings->formSearch(),
+        ))
             ->cssClass('designer-entry')
-            ->onChanged(fn () => $this->refreshFormList());
+            ->onChanged(function (): void {
+                $this->refreshFormList();
+                $this->scheduleFormSearchPersistence();
+            });
         $this->formSearchEntry->raw()->setSizeRequest(198, -1);
         $formKeys = RawEventControllerKey::new();
         $formKeys->onKeyPressed(
@@ -1194,6 +1214,28 @@ final class DesignerWindow
 
         $item->raw()->addController($drag);
         $this->controllers[] = $drag;
+    }
+
+    private function scheduleFormSearchPersistence(): void
+    {
+        if ($this->formSearchTimer !== null) {
+            Loop::cancelTimer($this->formSearchTimer);
+        }
+
+        $this->formSearchTimer = Loop::after(150, function (): void {
+            $this->formSearchTimer = null;
+            $this->settings->setFormSearch($this->formSearchEntry->text());
+        });
+    }
+
+    private function flushFormSearchPersistence(): void
+    {
+        if ($this->formSearchTimer !== null) {
+            Loop::cancelTimer($this->formSearchTimer);
+            $this->formSearchTimer = null;
+        }
+
+        $this->settings->setFormSearch($this->formSearchEntry->text());
     }
 
     private function refreshFormList(): void
