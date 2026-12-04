@@ -15,12 +15,19 @@ final class FormThumbnailPreview
     private RawPopover $popover;
     private Box $content;
     private Label $title;
-    private ?Widget $preview = null;
+    private ?Box $previewBox = null;
 
     private bool $parented = false;
 
-    public function __construct()
+    private string $formName = '';
+
+    /** @var null|\Closure(string): void */
+    private ?\Closure $onOpen = null;
+
+    public function __construct(?callable $onOpen = null)
     {
+        $this->onOpen = $onOpen === null ? null : $onOpen(...);
+
         $this->popover = RawPopover::new();
         $this->popover->setHasArrow(false);
         $this->popover->setAutohide(true);
@@ -33,18 +40,40 @@ final class FormThumbnailPreview
         $this->popover->setChild($this->content->raw());
     }
 
+    public function widget(): Widget
+    {
+        return $this->content;
+    }
+
     /** @param array<string, mixed> $form */
     public function show(Widget $anchor, string $name, array $form): void
     {
+        $this->formName = $name;
         $this->title->text($name);
 
-        if ($this->preview !== null) {
-            $this->content->remove($this->preview);
-            $this->preview = null;
+        if ($this->previewBox !== null) {
+            $this->content->remove($this->previewBox);
+            $this->previewBox = null;
         }
 
-        $this->preview = FormThumbnail::render($form, 240, 160);
-        $this->content->append($this->preview);
+        $openButton = (new Button('Ouvrir'))
+            ->cssClass('designer-grid-toggle selected')
+            ->expand(true, false)
+            ->onClicked(function (): void {
+                $name = $this->formName;
+                $callback = $this->onOpen;
+                $this->hide();
+
+                if ($callback !== null && $name !== '') {
+                    $callback($name);
+                }
+            });
+
+        $this->previewBox = (new Box(Orientation::VERTICAL, 6))->append(
+            FormThumbnail::render($form, 240, 160),
+            $openButton,
+        );
+        $this->content->append($this->previewBox);
 
         if ($this->parented) {
             $this->popover->popdown();

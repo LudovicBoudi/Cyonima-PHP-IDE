@@ -93,6 +93,8 @@ final class DesignerWindow
 
     private ?int $thumbnailTimer = null;
 
+    private ?int $thumbnailHideTimer = null;
+
     private FormThumbnailPreview $thumbnailPreview;
 
     private Box $formsBox;
@@ -223,7 +225,26 @@ final class DesignerWindow
         $this->deletePrompt = new FormDeletePrompt();
         $this->duplicatePrompt = new FormDuplicatePrompt();
         $this->restorePrompt = new FormRestorePrompt();
-        $this->thumbnailPreview = new FormThumbnailPreview();
+        $this->thumbnailPreview = new FormThumbnailPreview(
+            function (string $name): void {
+                $this->switchForm($name);
+            },
+        );
+        $previewMotion = RawEventControllerMotion::new();
+        $previewMotion->connectSignal(
+            RawEventControllerMotion::SIGNAL_ENTER,
+            fn () => $this->cancelThumbnailHide(),
+            ['double', 'double'],
+            false,
+        );
+        $previewMotion->connectSignal(
+            RawEventControllerMotion::SIGNAL_LEAVE,
+            fn () => $this->scheduleThumbnailHide(),
+            [],
+            false,
+        );
+        $this->thumbnailPreview->widget()->raw()->addController($previewMotion);
+        $this->controllers[] = $previewMotion;
         $this->formTrash = new FormTrash($this->root);
         $this->formTrash->purgeOlderThan($this->settings->trashRetentionDays());
         $trashState = $this->settings->trashState();
@@ -1259,10 +1280,32 @@ final class DesignerWindow
         if ($this->thumbnailTimer !== null) {
             Loop::cancelTimer($this->thumbnailTimer);
         }
+        $this->cancelThumbnailHide();
 
         $this->thumbnailTimer = Loop::after(300, function () use ($thumbnail, $name, $form): void {
             $this->thumbnailTimer = null;
             $this->thumbnailPreview->show($thumbnail, $name, $form);
+        });
+    }
+
+    private function cancelThumbnailHide(): void
+    {
+        if ($this->thumbnailHideTimer !== null) {
+            Loop::cancelTimer($this->thumbnailHideTimer);
+            $this->thumbnailHideTimer = null;
+        }
+    }
+
+    private function scheduleThumbnailHide(): void
+    {
+        if ($this->thumbnailTimer !== null) {
+            Loop::cancelTimer($this->thumbnailTimer);
+            $this->thumbnailTimer = null;
+        }
+        $this->cancelThumbnailHide();
+        $this->thumbnailHideTimer = Loop::after(600, function (): void {
+            $this->thumbnailHideTimer = null;
+            $this->thumbnailPreview->hide();
         });
     }
 
@@ -1272,6 +1315,7 @@ final class DesignerWindow
             Loop::cancelTimer($this->thumbnailTimer);
             $this->thumbnailTimer = null;
         }
+        $this->cancelThumbnailHide();
 
         $this->thumbnailPreview->hide();
     }
@@ -1372,7 +1416,7 @@ final class DesignerWindow
             );
             $motion->connectSignal(
                 RawEventControllerMotion::SIGNAL_LEAVE,
-                fn () => $this->clearThumbnailPreview(),
+                fn () => $this->scheduleThumbnailHide(),
                 [],
                 false,
             );

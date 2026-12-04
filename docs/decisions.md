@@ -1618,8 +1618,7 @@ Trois écarts assumés par rapport au miroir strict du C :
   `GtkEventControllerMotion` sur chaque vignette déclenche l’aperçu après
   300 ms ; la sortie annule le timer et ferme le popover. Le cache de vignette
   est reconstruit à chaque affichage, et l’aperçu est fermé lors d’un
-  rafraîchissement de palette ou de la fenêtre. Limitation : aperçu non
-  interactif et sans cache.
+  rafraîchissement de palette ou de la fenêtre.
 
 163. **Concepteur — cache des vignettes** : `DesignerWindow` conserve les
   données de formulaire par slug. `thumbnailDataForForm()` réutilise le cache
@@ -1634,6 +1633,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   utilise cette signature : une modification externe de même taille est
   désormais détectée. Limitation : le hash relit le fichier à chaque
   rafraîchissement, ce qui coûte davantage que `filemtime` seul.
+
+165. **Concepteur — ouverture depuis l’aperçu agrandi** :
+  `FormThumbnailPreview` ajoute un bouton **Ouvrir** sous la vignette. Le
+  popover reste interactif : sa sortie programme une fermeture différée de
+  600 ms, annulée si le pointeur entre dans l’aperçu. Le clic appelle
+  `switchForm()` puis ferme l’aperçu. Limitation : la fermeture différée peut
+  laisser l’aperçu visible brièvement après la sortie.
 
 ## Références de version (machine de développement)
 
