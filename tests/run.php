@@ -1218,6 +1218,21 @@ T::same(
     ]),
     'vignette : résumé des réglages',
 );
+T::same(
+    ['width' => 280, 'height' => 187],
+    Cyonima\UI\FormThumbnailPreview::resize(240, 160, 40),
+    'vignette : agrandissement',
+);
+T::same(
+    ['width' => 180, 'height' => 120],
+    Cyonima\UI\FormThumbnailPreview::resize(200, 133, -40),
+    'vignette : taille minimale',
+);
+T::same(
+    ['width' => 480, 'height' => 320],
+    Cyonima\UI\FormThumbnailPreview::resize(460, 307, 40),
+    'vignette : taille maximale',
+);
 
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');

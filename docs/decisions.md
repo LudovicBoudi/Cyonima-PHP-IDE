@@ -1670,6 +1670,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’aperçu commence par `Canevas L × H`. Limitation : bornes 200–4096 en largeur
   et 160–4096 en hauteur, imposées par le modèle.
 
+170. **Concepteur — aperçu redimensionnable** : l’aperçu agrandi expose des
+  boutons **−/+** et un indicateur de taille. `FormThumbnailPreview::resize()`
+  ajuste la largeur par pas de 40 px, avec un ratio 3:2 et des bornes
+  180–480 × 120–320. Le rendu est refait immédiatement pour le formulaire
+  courant. Limitation : taille non persistée et pas de redimensionnement à la
+  souris.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

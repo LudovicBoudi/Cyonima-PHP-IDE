@@ -15,7 +15,14 @@ final class FormThumbnailPreview
     private RawPopover $popover;
     private Box $content;
     private Label $title;
+    private Label $sizeLabel;
     private Label $settings;
+    private int $previewWidth = 240;
+    private int $previewHeight = 160;
+
+    /** @var null|array<string, mixed> */
+    private ?array $currentForm = null;
+
     private Entry $marginEntry;
     private Entry $thresholdEntry;
     private Entry $gridEntry;
@@ -62,6 +69,18 @@ final class FormThumbnailPreview
         $this->popover->setAutohide(true);
 
         $this->title = (new Label(''))->cssClass('designer-section')->xalign(0.0);
+        $this->sizeLabel = (new Label($this->previewWidth . '×' . $this->previewHeight))
+            ->cssClass('form-thumbnail-settings');
+        $titleRow = (new Box(Orientation::HORIZONTAL, 4))->append(
+            $this->title->expand(true, false),
+            $this->sizeLabel,
+            (new Button('−'))
+                ->cssClass('designer-grid-toggle')
+                ->onClicked(fn () => $this->adjustPreview(-40)),
+            (new Button('+'))
+                ->cssClass('designer-grid-toggle')
+                ->onClicked(fn () => $this->adjustPreview(40)),
+        );
         $this->settings = (new Label(''))
             ->cssClass('form-thumbnail-settings')
             ->xalign(0.0)
@@ -113,7 +132,7 @@ final class FormThumbnailPreview
         $this->content = (new Box(Orientation::VERTICAL, 6))
             ->cssClass('form-thumbnail-preview')
             ->append(
-                $this->title,
+                $titleRow,
                 $this->settings,
                 $settingsRow,
                 (new Box(Orientation::HORIZONTAL, 4))->append(
@@ -192,6 +211,55 @@ final class FormThumbnailPreview
         }
     }
 
+    private function adjustPreview(int $delta): void
+    {
+        $size = self::resize($this->previewWidth, $this->previewHeight, $delta);
+        $this->previewWidth = $size['width'];
+        $this->previewHeight = $size['height'];
+        $this->sizeLabel->text($this->previewWidth . '×' . $this->previewHeight);
+
+        if ($this->currentForm !== null) {
+            $this->renderPreview($this->currentForm);
+        }
+    }
+
+    /** @param array<string, mixed> $form */
+    private function renderPreview(array $form): void
+    {
+        if ($this->previewBox !== null) {
+            $this->content->remove($this->previewBox);
+            $this->previewBox = null;
+        }
+
+        $openButton = (new Button('Ouvrir'))
+            ->cssClass('designer-grid-toggle selected')
+            ->expand(true, false)
+            ->onClicked(function (): void {
+                $name = $this->formName;
+                $callback = $this->onOpen;
+                $this->hide();
+
+                if ($callback !== null && $name !== '') {
+                    $callback($name);
+                }
+            });
+
+        $this->previewBox = (new Box(Orientation::VERTICAL, 6))->append(
+            FormThumbnail::render($form, $this->previewWidth, $this->previewHeight),
+            $openButton,
+        );
+        $this->content->append($this->previewBox);
+    }
+
+    /** @return array{width: int, height: int} */
+    public static function resize(int $width, int $height, int $delta): array
+    {
+        $width = max(180, min(480, $width + $delta));
+        $height = max(120, min(320, (int) round($width * 2 / 3)));
+
+        return ['width' => $width, 'height' => $height];
+    }
+
     /** @param array<string, mixed> $form */
     public static function summary(array $form): string
     {
@@ -221,6 +289,7 @@ final class FormThumbnailPreview
     public function show(Widget $anchor, string $name, array $form): void
     {
         $this->formName = $name;
+        $this->currentForm = $form;
         $this->title->text($name);
         $this->settings->text(self::summary($form));
         $this->marginEntry->setText((string) (int) ($form['margin'] ?? 16));
@@ -238,29 +307,7 @@ final class FormThumbnailPreview
             $this->refreshToggle($toggle, $this->filterState[$key]);
         }
 
-        if ($this->previewBox !== null) {
-            $this->content->remove($this->previewBox);
-            $this->previewBox = null;
-        }
-
-        $openButton = (new Button('Ouvrir'))
-            ->cssClass('designer-grid-toggle selected')
-            ->expand(true, false)
-            ->onClicked(function (): void {
-                $name = $this->formName;
-                $callback = $this->onOpen;
-                $this->hide();
-
-                if ($callback !== null && $name !== '') {
-                    $callback($name);
-                }
-            });
-
-        $this->previewBox = (new Box(Orientation::VERTICAL, 6))->append(
-            FormThumbnail::render($form, 240, 160),
-            $openButton,
-        );
-        $this->content->append($this->previewBox);
+        $this->renderPreview($form);
 
         if ($this->parented) {
             $this->popover->popdown();
