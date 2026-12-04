@@ -1317,6 +1317,29 @@ T::same(0, (new DesignerSettings($settingsFile))->trashRetentionDays(), 'préfé
 T::same('', $settings->formSearch(), 'préférences concepteur : recherche de formulaire vide');
 $settings->setFormSearch('  Main  ');
 T::same('Main', (new DesignerSettings($settingsFile))->formSearch(), 'préférences concepteur : recherche de formulaire persistée');
+T::same(
+    ['width' => 240, 'height' => 160],
+    $settings->thumbnailSize(),
+    'préférences concepteur : taille d’aperçu par défaut',
+);
+$settings->setThumbnailSize(320, 220);
+T::same(
+    ['width' => 320, 'height' => 220],
+    (new DesignerSettings($settingsFile))->thumbnailSize(),
+    'préférences concepteur : taille d’aperçu persistée',
+);
+$settings->setThumbnailSize(999, 999);
+T::same(
+    ['width' => 480, 'height' => 320],
+    (new DesignerSettings($settingsFile))->thumbnailSize(),
+    'préférences concepteur : taille d’aperçu bornée haut',
+);
+$settings->setThumbnailSize(10, 10);
+T::same(
+    ['width' => 180, 'height' => 120],
+    (new DesignerSettings($settingsFile))->thumbnailSize(),
+    'préférences concepteur : taille d’aperçu bornée bas',
+);
 $settings->setGridSize(12);
 T::same(12, (new DesignerSettings($settingsFile))->gridSize(), 'préférences concepteur : pas persisté');
 $settings->setGridSize(100);
@@ -1350,6 +1373,7 @@ T::same(8, $resetSettings->gridSize(), 'préférences concepteur : réinitialisa
 T::same(16, $resetSettings->margin(), 'préférences concepteur : réinitialisation marge');
 T::same(6, $resetSettings->snapThreshold(), 'préférences concepteur : réinitialisation seuil');
 T::same(30, $resetSettings->trashRetentionDays(), 'préférences concepteur : réinitialisation rétention');
+T::same(['width' => 240, 'height' => 160], $resetSettings->thumbnailSize(), 'préférences concepteur : réinitialisation aperçu');
 T::same(['width' => 1240, 'height' => 800], $resetSettings->windowSize(), 'préférences concepteur : réinitialisation taille');
 T::same(DesignerSettings::defaults(), $resetSettings->toArray(), 'préférences concepteur : réinitialisation complète');
 @unlink($settingsFile);

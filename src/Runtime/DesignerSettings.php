@@ -24,6 +24,14 @@ final class DesignerSettings
 
     public const TRASH_RETENTION_MAX = 365;
 
+    public const THUMBNAIL_WIDTH_MIN = 180;
+
+    public const THUMBNAIL_WIDTH_MAX = 480;
+
+    public const THUMBNAIL_HEIGHT_MIN = 120;
+
+    public const THUMBNAIL_HEIGHT_MAX = 320;
+
     public function __construct(private readonly ?string $file = null)
     {
         $defaults = self::defaults();
@@ -44,6 +52,8 @@ final class DesignerSettings
         $this->trashDirection = $defaults['trashDirection'];
         $this->trashRetentionDays = $defaults['trashRetentionDays'];
         $this->formSearch = $defaults['formSearch'];
+        $this->thumbnailWidth = $defaults['thumbnailWidth'];
+        $this->thumbnailHeight = $defaults['thumbnailHeight'];
         $this->load();
     }
 
@@ -70,7 +80,9 @@ final class DesignerSettings
      *     trashSort: string,
      *     trashDirection: string,
      *     trashRetentionDays: int,
-     *     formSearch: string
+     *     formSearch: string,
+     *     thumbnailWidth: int,
+     *     thumbnailHeight: int
      * }
      */
     public static function defaults(): array
@@ -93,6 +105,8 @@ final class DesignerSettings
             'trashDirection' => FormTrash::SORT_DESC,
             'trashRetentionDays' => FormTrash::RETENTION_DAYS,
             'formSearch' => '',
+            'thumbnailWidth' => 240,
+            'thumbnailHeight' => 160,
         ];
     }
 
@@ -129,6 +143,10 @@ final class DesignerSettings
     private int $trashRetentionDays;
 
     private string $formSearch;
+
+    private int $thumbnailWidth;
+
+    private int $thumbnailHeight;
 
     public function file(): ?string
     {
@@ -274,6 +292,25 @@ final class DesignerSettings
         $this->save();
     }
 
+    /** @return array{width: int, height: int} */
+    public function thumbnailSize(): array
+    {
+        return ['width' => $this->thumbnailWidth, 'height' => $this->thumbnailHeight];
+    }
+
+    public function setThumbnailSize(int $width, int $height): void
+    {
+        $this->thumbnailWidth = max(
+            self::THUMBNAIL_WIDTH_MIN,
+            min(self::THUMBNAIL_WIDTH_MAX, $width),
+        );
+        $this->thumbnailHeight = max(
+            self::THUMBNAIL_HEIGHT_MIN,
+            min(self::THUMBNAIL_HEIGHT_MAX, $height),
+        );
+        $this->save();
+    }
+
     public function setWindowSize(int $width, int $height): void
     {
         $this->windowWidth = max(800, min(3840, $width));
@@ -301,6 +338,8 @@ final class DesignerSettings
         $this->trashDirection = $defaults['trashDirection'];
         $this->trashRetentionDays = $defaults['trashRetentionDays'];
         $this->formSearch = $defaults['formSearch'];
+        $this->thumbnailWidth = $defaults['thumbnailWidth'];
+        $this->thumbnailHeight = $defaults['thumbnailHeight'];
         $this->save();
     }
 
@@ -325,6 +364,8 @@ final class DesignerSettings
             'trashDirection' => $this->trashDirection,
             'trashRetentionDays' => $this->trashRetentionDays,
             'formSearch' => $this->formSearch,
+            'thumbnailWidth' => $this->thumbnailWidth,
+            'thumbnailHeight' => $this->thumbnailHeight,
         ];
     }
 
@@ -399,6 +440,18 @@ final class DesignerSettings
         }
         if (is_string($data['formSearch'] ?? null)) {
             $this->formSearch = trim($data['formSearch']);
+        }
+        if (is_int($data['thumbnailWidth'] ?? null)) {
+            $this->thumbnailWidth = max(
+                self::THUMBNAIL_WIDTH_MIN,
+                min(self::THUMBNAIL_WIDTH_MAX, $data['thumbnailWidth']),
+            );
+        }
+        if (is_int($data['thumbnailHeight'] ?? null)) {
+            $this->thumbnailHeight = max(
+                self::THUMBNAIL_HEIGHT_MIN,
+                min(self::THUMBNAIL_HEIGHT_MAX, $data['thumbnailHeight']),
+            );
         }
     }
 

@@ -225,6 +225,7 @@ final class DesignerWindow
         $this->deletePrompt = new FormDeletePrompt();
         $this->duplicatePrompt = new FormDuplicatePrompt();
         $this->restorePrompt = new FormRestorePrompt();
+        $thumbnailSize = $this->settings->thumbnailSize();
         $this->thumbnailPreview = new FormThumbnailPreview(
             function (string $name): void {
                 $this->switchForm($name);
@@ -250,6 +251,11 @@ final class DesignerWindow
                 $width,
                 $height,
             ),
+            $thumbnailSize['width'],
+            $thumbnailSize['height'],
+            function (int $width, int $height): void {
+                $this->settings->setThumbnailSize($width, $height);
+            },
         );
         $previewMotion = RawEventControllerMotion::new();
         $previewMotion->connectSignal(
@@ -702,6 +708,10 @@ final class DesignerWindow
             $defaults['trashDirection'],
         );
         $this->trashPopover->setRetentionDays($defaults['trashRetentionDays']);
+        $this->thumbnailPreview->setSize(
+            $defaults['thumbnailWidth'],
+            $defaults['thumbnailHeight'],
+        );
         if ($this->formSearchTimer !== null) {
             Loop::cancelTimer($this->formSearchTimer);
             $this->formSearchTimer = null;

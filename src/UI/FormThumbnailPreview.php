@@ -59,10 +59,21 @@ final class FormThumbnailPreview
     /** @var null|\Closure(string, int, int, int, int, int, bool, bool, array<string, bool>): bool */
     private ?\Closure $onSettingsUpdate = null;
 
-    public function __construct(?callable $onOpen = null, ?callable $onSettingsUpdate = null)
-    {
+    /** @var null|\Closure(int, int): void */
+    private ?\Closure $onResize = null;
+
+    public function __construct(
+        ?callable $onOpen = null,
+        ?callable $onSettingsUpdate = null,
+        int $width = 240,
+        int $height = 160,
+        ?callable $onResize = null,
+    ) {
         $this->onOpen = $onOpen === null ? null : $onOpen(...);
         $this->onSettingsUpdate = $onSettingsUpdate === null ? null : $onSettingsUpdate(...);
+        $this->onResize = $onResize === null ? null : $onResize(...);
+        $this->previewWidth = max(180, min(480, $width));
+        $this->previewHeight = max(120, min(320, $height));
 
         $this->popover = RawPopover::new();
         $this->popover->setHasArrow(false);
@@ -216,6 +227,21 @@ final class FormThumbnailPreview
         $size = self::resize($this->previewWidth, $this->previewHeight, $delta);
         $this->previewWidth = $size['width'];
         $this->previewHeight = $size['height'];
+        $this->sizeLabel->text($this->previewWidth . '×' . $this->previewHeight);
+
+        if ($this->onResize !== null) {
+            ($this->onResize)($this->previewWidth, $this->previewHeight);
+        }
+
+        if ($this->currentForm !== null) {
+            $this->renderPreview($this->currentForm);
+        }
+    }
+
+    public function setSize(int $width, int $height): void
+    {
+        $this->previewWidth = max(180, min(480, $width));
+        $this->previewHeight = max(120, min(320, $height));
         $this->sizeLabel->text($this->previewWidth . '×' . $this->previewHeight);
 
         if ($this->currentForm !== null) {

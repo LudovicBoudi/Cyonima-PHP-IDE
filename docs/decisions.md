@@ -1674,8 +1674,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   boutons **−/+** et un indicateur de taille. `FormThumbnailPreview::resize()`
   ajuste la largeur par pas de 40 px, avec un ratio 3:2 et des bornes
   180–480 × 120–320. Le rendu est refait immédiatement pour le formulaire
-  courant. Limitation : taille non persistée et pas de redimensionnement à la
-  souris.
+  courant. Limitation : pas de redimensionnement à la souris.
+
+171. **Concepteur — taille d’aperçu persistante** : `DesignerSettings` stocke
+  `thumbnailWidth` et `thumbnailHeight`, bornés séparément à 180–480 et
+  120–320. Les boutons **−/+** notifient le réglage après chaque changement, et
+  l’aperçu démarre avec la taille mémorisée. La réinitialisation rétablit
+  240 × 160. Limitation : largeur et hauteur sont bornées indépendamment, sans
+  maintien strict du ratio lors d’un chargement manuel du JSON.
 
 ## Références de version (machine de développement)
 

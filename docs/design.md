@@ -327,7 +327,8 @@ vignette dans un popover, avec un bouton **Ouvrir** pour charger le formulaire
 et un résumé de ses réglages (marge, seuil, grille, guides, filtres). Les champs
 **Marge**, **Seuil**, **Pas**, **L** et **H** avec **OK** permettent une édition
 rapide, avec des bascules **Grille**, **Guides** et les cinq filtres de repères. Les boutons
-**−/+** redimensionnent l’aperçu (180–480 × 120–320). Les données
+**−/+** redimensionnent l’aperçu (180–480 × 120–320), taille mémorisée dans
+les préférences. Les données
 des vignettes sont mises en cache avec une signature taille + SHA-1 du fichier.
 Haut/Bas
 parcourent les résultats, Entrée ouvre le formulaire surligné et Échap vide la
