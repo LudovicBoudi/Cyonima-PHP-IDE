@@ -1784,14 +1784,14 @@ echo $output->getStdout();
 $ops->closeConnection();
 ```
 
-Classes Linux fournies :
+Classes fournies :
 
 ```text
-AptOps : UbuntuOps, DebianOps, LinuxMintOps, ZorinOps
-YumOps : RedhatOps, CentosOps
-DnfOps : RockyOps, FedoraOps
-ZypperOps : SuseOps
-SystemOps
+Linux : UbuntuOps, DebianOps, LinuxMintOps, ZorinOps,
+        RedhatOps, CentosOps, RockyOps, FedoraOps, SuseOps
+BSD   : FreeBsdOps, OpenBsdOps
+macOS : MacOsOps
+Système : SystemOps
 ```
 
 Gestion disponible :
@@ -1810,6 +1810,21 @@ Gestion disponible :
 - inventaire : CPU, mémoire, disque, OS, noyau, uptime, services, paquets,
   connexions, DNS, processus, ports, partitions, load average.
 
+BSD (`FreeBsdOps`, `OpenBsdOps`) :
+
+- paquets `pkg` (FreeBSD) ou `pkg_add`/`pkg_delete` (OpenBSD) ;
+- services via `service` ;
+- fichiers (`UnixFileTrait` aplati) ;
+- utilisateurs via `pw` ou `useradd` ;
+- réseau avec `ifconfig`, `netstat`, `route` ;
+- pare-feu `pfctl`.
+
+macOS (`MacOsOps`) :
+
+- version avec `sw_vers` ;
+- paquets et services Homebrew (`brew`, `brew services`) ;
+- utilisateurs avec `sysadminctl` et `dscl`.
+
 Notes :
 
 - les variantes `WithPrivilege` prennent un mot de passe sudo et passent par un
@@ -1818,16 +1833,19 @@ Notes :
 - `ssh2_exec_result()` renvoie `stdout`, `stderr` et `exit_code` ;
 - l’authentification par mot de passe et par clé RSA est disponible ;
 - `shell_escape` reproduit `escapeshellarg` pour construire les commandes ;
+- `strtolower` est fourni par le module `ops` pour normaliser les actions ;
 - les classes sont dans `Cyonima\Ops` (pas `Cyonima\Ops\Linux\...`) pour cette
-  première version native ;
-- les transferts SCP/SFTP et WinRM ne sont pas encore portés.
+  version native ;
+- les transferts SCP/SFTP et WinRM ne sont pas encore portés ;
+- Windows n’est pas encore porté.
 
 Limite : `ssh2_exec_result()` lit stdout puis stderr ; une commande produisant
 un très gros stderr avant la fin de stdout peut bloquer. Les commandes
 d’administration usuelles restent en dessous de cette limite.
 
-Un exemple complet est fourni dans
-[`examples/native-ops.php`](../examples/native-ops.php).
+Exemples complets :
+[`examples/native-ops.php`](../examples/native-ops.php) et
+[`examples/native-ops-unix.php`](../examples/native-ops-unix.php).
 
 ### Modèle mémoire
 

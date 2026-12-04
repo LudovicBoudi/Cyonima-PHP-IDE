@@ -363,6 +363,17 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
             );
+
+            $opsUnix = (new Parser(
+                (new Lexer(OpsUnixPrelude::SOURCE))->tokenize(),
+            ))->parse();
+            $program = new Program(
+                array_merge($opsUnix->functions, $program->functions),
+                array_merge($opsUnix->classes, $program->classes),
+                array_merge($opsUnix->interfaces, $program->interfaces),
+                $program->statements,
+                $program->line,
+            );
         }
 
         $usesConsole = $this->usesConsole($tokens);

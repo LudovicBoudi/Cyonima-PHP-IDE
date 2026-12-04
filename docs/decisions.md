@@ -1804,6 +1804,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   aplaties dans `Cyonima\Ops` au lieu de `Cyonima\Ops\Linux\...` ; lecture
   stdout puis stderr (risque de blocage sur un très gros stderr).
 
+182. **Ops BSD et macOS natifs** : `AbstractBsdOps`, `FreeBsdOps`,
+  `OpenBsdOps` et `AbstractMacOsOps`/`MacOsOps` sont ajoutés. BSD couvre
+  `pkg`/`pkg_add`, `service`, fichiers, utilisateurs (`pw`/`useradd`),
+  `ifconfig`/`netstat`/`route` et `pfctl`, avec `sudo sh -lc`. macOS couvre
+  `sw_vers`, Homebrew (`brew`, `brew services`), `sysadminctl` et `dscl`.
+  Le module `ops` gagne `strtolower` pour normaliser les actions de service.
+  Les traits de la bibliothèque sont aplatis en méthodes de classe. Limites :
+  Windows et WinRM non portés, classes toujours dans `Cyonima\Ops`, pas de
+  SCP/SFTP.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -11658,23 +11658,23 @@ PHP;
 // ---------------------------------------------------------------------------
 T::section('60h. Ops — SSH et gestion Linux native');
 
+$ssh2LibDir = $hasSsh2
+    ? trim((string) shell_exec('pkg-config --variable=libdir libssh2 2>/dev/null'))
+    : '';
+$ssh2LdPath = $ssh2LibDir;
+$existingSsh2LdPath = getenv('LD_LIBRARY_PATH');
+
+if ($ssh2LdPath !== '' && is_string($existingSsh2LdPath) && $existingSsh2LdPath !== '') {
+    $ssh2LdPath = $ssh2LdPath . ':' . $existingSsh2LdPath;
+}
+
+$ssh2RunPrefix = $ssh2LdPath !== ''
+    ? 'LD_LIBRARY_PATH=' . escapeshellarg($ssh2LdPath) . ' '
+    : '';
+
 if (!$hasGcc || !$hasSsh2) {
     T::skip('gcc ou libssh2 de développement absent : Ops non testé');
 } else {
-    $ssh2LibDir = trim((string) shell_exec(
-        'pkg-config --variable=libdir libssh2 2>/dev/null',
-    ));
-    $ssh2LdPath = $ssh2LibDir;
-    $existingSsh2LdPath = getenv('LD_LIBRARY_PATH');
-
-    if ($ssh2LdPath !== '' && is_string($existingSsh2LdPath) && $existingSsh2LdPath !== '') {
-        $ssh2LdPath = $ssh2LdPath . ':' . $existingSsh2LdPath;
-    }
-
-    $ssh2RunPrefix = $ssh2LdPath !== ''
-        ? 'LD_LIBRARY_PATH=' . escapeshellarg($ssh2LdPath) . ' '
-        : '';
-
     $opsSource = <<<'PHP'
 <?php
 use Cyonima\Ops\ExecutionException;
@@ -11898,6 +11898,246 @@ PHP;
             . ' 2>&1',
         ),
         'ops : commandes Linux et inventaire',
+    );
+}
+
+// ---------------------------------------------------------------------------
+T::section('60i. Ops — BSD et macOS natifs');
+
+if (!$hasGcc || !$hasSsh2) {
+    T::skip('gcc ou libssh2 de développement absent : Ops BSD/macOS non testé');
+} else {
+    $opsUnixSource = <<<'PHP'
+<?php
+use Cyonima\Ops\FreeBsdOps;
+use Cyonima\Ops\MacOsOps;
+use Cyonima\Ops\OpenBsdOps;
+use Cyonima\Ops\RemoteCommandOutput;
+
+final class FakeFreeBsdOps extends FreeBsdOps
+{
+    public array<string> $commands;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->commands = [];
+    }
+
+    public function remoteExec(string $command): RemoteCommandOutput
+    {
+        $commands = $this->commands;
+        $commands[] = $command;
+        $this->commands = $commands;
+        return new RemoteCommandOutput('', '', 0);
+    }
+}
+
+final class FakeOpenBsdOps extends OpenBsdOps
+{
+    public array<string> $commands;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->commands = [];
+    }
+
+    public function remoteExec(string $command): RemoteCommandOutput
+    {
+        $commands = $this->commands;
+        $commands[] = $command;
+        $this->commands = $commands;
+        return new RemoteCommandOutput('', '', 0);
+    }
+}
+
+final class FakeMacOsOps extends MacOsOps
+{
+    public array<string> $commands;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->commands = [];
+    }
+
+    public function remoteExec(string $command): RemoteCommandOutput
+    {
+        $commands = $this->commands;
+        $commands[] = $command;
+        $this->commands = $commands;
+        return new RemoteCommandOutput('', '', 0);
+    }
+}
+
+$free = new FakeFreeBsdOps();
+$free->installPackage('nginx');
+$free->uninstallPackage('nginx');
+$free->upgradePackages();
+$free->getService('nginx');
+$free->manageService('nginx', 'RESTART');
+$free->getNetworkInterfaces();
+$free->getFirewallStatus();
+$free->enableFirewall();
+$free->addFirewallRule('pass in on em0 proto tcp to port 443');
+$free->getBsdVersion();
+$freeCommands = $free->commands;
+
+if (count($freeCommands) === 10) {
+    echo "free-count=ok\n";
+}
+
+if ($freeCommands[0] === "pkg install -y 'nginx'") {
+    echo "free-install=ok\n";
+}
+
+if ($freeCommands[1] === "pkg delete -y 'nginx'") {
+    echo "free-uninstall=ok\n";
+}
+
+if ($freeCommands[2] === 'pkg update && pkg upgrade -y') {
+    echo "free-upgrade=ok\n";
+}
+
+if ($freeCommands[3] === "service 'nginx' status") {
+    echo "free-service=ok\n";
+}
+
+if ($freeCommands[4] === "service 'nginx' 'restart'") {
+    echo "free-manage=ok\n";
+}
+
+if ($freeCommands[5] === 'ifconfig -a') {
+    echo "free-network=ok\n";
+}
+
+if ($freeCommands[6] === 'pfctl -s info || true') {
+    echo "free-firewall=ok\n";
+}
+
+if ($freeCommands[7] === "sudo -n sh -lc 'pfctl -e'") {
+    echo "free-enable=ok\n";
+}
+
+if (str_contains($freeCommands[8], 'pfctl -f -')) {
+    echo "free-rule=ok\n";
+}
+
+if ($freeCommands[9] === 'uname -sr') {
+    echo "free-version=ok\n";
+}
+
+$open = new FakeOpenBsdOps();
+$open->installPackage('nginx');
+$open->uninstallPackage('nginx');
+$open->upgradePackages();
+$openCommands = $open->commands;
+
+if (count($openCommands) === 3) {
+    echo "open-count=ok\n";
+}
+
+if ($openCommands[0] === "pkg_add 'nginx'") {
+    echo "open-install=ok\n";
+}
+
+if ($openCommands[1] === "pkg_delete 'nginx'") {
+    echo "open-uninstall=ok\n";
+}
+
+if ($openCommands[2] === 'pkg_add -u') {
+    echo "open-upgrade=ok\n";
+}
+
+$mac = new FakeMacOsOps();
+$mac->getMacOsVersion();
+$mac->installPackage('wget');
+$mac->uninstallPackage('wget');
+$mac->upgradePackages();
+$mac->getService('nginx');
+$mac->manageService('nginx', 'START');
+$mac->addUser('alice', 'secret');
+$mac->deleteUser('alice');
+$mac->changePassword('alice', 'newsecret');
+$macCommands = $mac->commands;
+
+if (count($macCommands) === 9) {
+    echo "mac-count=ok\n";
+}
+
+if ($macCommands[0] === 'sw_vers -productVersion') {
+    echo "mac-version=ok\n";
+}
+
+if ($macCommands[1] === "brew install 'wget'") {
+    echo "mac-install=ok\n";
+}
+
+if ($macCommands[2] === "brew uninstall 'wget'") {
+    echo "mac-uninstall=ok\n";
+}
+
+if ($macCommands[3] === 'brew update && brew upgrade') {
+    echo "mac-upgrade=ok\n";
+}
+
+if ($macCommands[4] === "brew services list | grep -E '^nginx[[:space:]]' || true") {
+    echo "mac-service=ok\n";
+}
+
+if ($macCommands[5] === "brew services 'start' 'nginx'") {
+    echo "mac-manage=ok\n";
+}
+
+if (str_contains($macCommands[6], 'sysadminctl -addUser')
+    && str_contains($macCommands[6], '-admin')) {
+    echo "mac-user=ok\n";
+}
+
+if (str_contains($macCommands[7], 'sysadminctl -deleteUser')) {
+    echo "mac-delete=ok\n";
+}
+
+if (str_contains($macCommands[8], '-resetPasswordFor')) {
+    echo "mac-password=ok\n";
+}
+
+$guard = false;
+
+try {
+    $free->manageService('nginx', 'invalid');
+} catch (InvalidArgumentException $error) {
+    $guard = true;
+}
+
+if ($guard) {
+    echo "guard=ok\n";
+}
+PHP;
+
+    $opsUnixC = $compilePhp('ops-unix', $opsUnixSource, 'c');
+    $opsUnixCSource = (string) file_get_contents($opsUnixC['cPath']);
+    T::ok(str_contains($opsUnixCSource, 'Cyonima__Ops__FreeBsdOps'), 'ops Unix : FreeBSD généré');
+    T::ok(str_contains($opsUnixCSource, 'Cyonima__Ops__OpenBsdOps'), 'ops Unix : OpenBSD généré');
+    T::ok(str_contains($opsUnixCSource, 'Cyonima__Ops__MacOsOps'), 'ops Unix : macOS généré');
+
+    $opsUnixElf = $compilePhp('ops-unix', $opsUnixSource, 'elf');
+    $opsUnixExpected = "free-count=ok\nfree-install=ok\nfree-uninstall=ok\nfree-upgrade=ok\n"
+        . "free-service=ok\nfree-manage=ok\nfree-network=ok\nfree-firewall=ok\n"
+        . "free-enable=ok\nfree-rule=ok\nfree-version=ok\n"
+        . "open-count=ok\nopen-install=ok\nopen-uninstall=ok\nopen-upgrade=ok\n"
+        . "mac-count=ok\nmac-version=ok\nmac-install=ok\nmac-uninstall=ok\n"
+        . "mac-upgrade=ok\nmac-service=ok\nmac-manage=ok\nmac-user=ok\n"
+        . "mac-delete=ok\nmac-password=ok\nguard=ok\n";
+    T::same(
+        $opsUnixExpected,
+        shell_exec(
+            $ssh2RunPrefix
+            . escapeshellarg((string) $opsUnixElf['binaryPath'])
+            . ' 2>&1',
+        ),
+        'ops Unix : commandes BSD et macOS',
     );
 }
 

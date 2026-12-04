@@ -31,6 +31,11 @@ final class OpsModule implements NativeModule
                 'string',
             ),
             'ops_token' => new NativeFunction('ops_token', [], 'string'),
+            'strtolower' => new NativeFunction(
+                'strtolower',
+                ['value' => 'string'],
+                'string',
+            ),
         ];
     }
 
@@ -145,6 +150,37 @@ final class OpsModule implements NativeModule
                 snprintf(buffer, sizeof buffer, "%ld-%lu", (long) getpid(), counter);
 
                 return (char *) cy_strdup(buffer);
+            }
+
+            static char *fn_strtolower(const char *value)
+            {
+                if (value == NULL) {
+                    return (char *) cy_strdup("");
+                }
+
+                size_t length = strlen(value);
+                char *buffer = (char *) malloc(length + 1);
+
+                if (buffer == NULL) {
+                    return (char *) cy_strdup("");
+                }
+
+                for (size_t index = 0; index < length; index++) {
+                    char character = value[index];
+
+                    if (character >= 'A' && character <= 'Z') {
+                        character = (char) (character - 'A' + 'a');
+                    }
+
+                    buffer[index] = character;
+                }
+
+                buffer[length] = '\0';
+
+                char *result = (char *) cy_strdup(buffer);
+                free(buffer);
+
+                return result;
             }
             C;
     }
