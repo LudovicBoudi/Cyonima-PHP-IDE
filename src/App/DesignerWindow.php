@@ -1111,9 +1111,12 @@ final class DesignerWindow
                 $this->scheduleFormSearchPersistence();
             });
         $this->formSearchEntry->raw()->setSizeRequest(198, -1);
+        $this->formSearchEntry->raw()->setTooltipText(
+            '↑↓ parcourir, Entrée ouvrir, Ctrl+D dupliquer, Ctrl+Suppr supprimer',
+        );
         $formKeys = RawEventControllerKey::new();
         $formKeys->onKeyPressed(
-            fn ($controller, int $keyval, int $keycode, int $state): bool => $this->onFormSearchKey($keyval),
+            fn ($controller, int $keyval, int $keycode, int $state): bool => $this->onFormSearchKey($keyval, $state),
         );
         $this->formSearchEntry->raw()->addController($formKeys);
         $this->controllers[] = $formKeys;
@@ -2239,8 +2242,30 @@ final class DesignerWindow
         $this->clearGuides();
     }
 
-    private function onFormSearchKey(int $keyval): bool
+    private function onFormSearchKey(int $keyval, int $state): bool
     {
+        $control = ($state & 4) !== 0; // GDK_CONTROL_MASK
+
+        if ($control && ($keyval === 0x64 || $keyval === 0xffff)) { // Ctrl+D / Ctrl+Suppr
+            if ($this->formSearchMatches === []) {
+                return false;
+            }
+
+            $index = $this->formSearchIndex >= 0 ? $this->formSearchIndex : 0;
+            $match = $this->formSearchMatches[$index] ?? null;
+            if ($match === null) {
+                return false;
+            }
+
+            if ($keyval === 0x64) {
+                $this->openDuplicatePrompt($match['button'], $match['name']);
+            } else {
+                $this->openDeletePrompt($match['button'], $match['name']);
+            }
+
+            return true;
+        }
+
         if ($keyval === 0xff52 || $keyval === 0xff54) { // Haut / Bas
             $count = count($this->formSearchMatches);
             if ($count === 0) {

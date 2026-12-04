@@ -1589,8 +1589,7 @@ Trois écarts assumés par rapport au miroir strict du C :
   le résultat surligné (ou le premier), et Échap pour vider le filtre. Le focus
   reste dans le champ ; la ligne courante reçoit la classe
   `keyboard-selected`. La navigation est reconstruite à chaque frappe et inclut
-  les résultats filtrés. Limitation : pas de raccourci pour dupliquer ou
-  supprimer depuis la recherche.
+  les résultats filtrés.
 
 159. **Concepteur — recherche de formulaires persistante** :
   `DesignerSettings` stocke `formSearch`, initialisé dans le champ de palette
@@ -1598,6 +1597,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   est débouncée de 150 ms. La fermeture du concepteur annule le timer et force
   l’écriture. La réinitialisation des préférences vide la recherche. Limitation :
   délai fixe de 150 ms.
+
+160. **Concepteur — raccourcis dans la recherche de formulaires** : `Ctrl+D`
+  ouvre le prompt de duplication sur le résultat surligné (ou le premier), et
+  `Ctrl+Suppr` ouvre la confirmation de suppression. Les raccourcis réutilisent
+  les popovers existants et restent dans le champ de recherche. Un tooltip
+  rappelle les touches disponibles. Limitation : les raccourcis agissent
+  toujours sur le résultat courant ou le premier, sans sélection multiple.
 
 ## Références de version (machine de développement)
 
