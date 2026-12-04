@@ -1663,6 +1663,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   Limitation : les bascules n’ont pas de libellé complet, seulement une
   infobulle.
 
+169. **Concepteur — taille du canevas dans l’aperçu** : deux champs **L** et
+  **H** permettent d’éditer la largeur et la hauteur. `updateFormSettings()`
+  accepte ces valeurs, les applique via `setCanvasSize()` pour le formulaire
+  courant ou `FormDocument::setSize()` pour un autre formulaire. Le résumé de
+  l’aperçu commence par `Canevas L × H`. Limitation : bornes 200–4096 en largeur
+  et 160–4096 en hauteur, imposées par le modèle.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

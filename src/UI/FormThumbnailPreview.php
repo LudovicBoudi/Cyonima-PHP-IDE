@@ -19,6 +19,8 @@ final class FormThumbnailPreview
     private Entry $marginEntry;
     private Entry $thresholdEntry;
     private Entry $gridEntry;
+    private Entry $widthEntry;
+    private Entry $heightEntry;
     private Button $gridToggle;
     private Button $guidesToggle;
 
@@ -47,7 +49,7 @@ final class FormThumbnailPreview
     /** @var null|\Closure(string): void */
     private ?\Closure $onOpen = null;
 
-    /** @var null|\Closure(string, int, int, int, bool, bool, array<string, bool>): bool */
+    /** @var null|\Closure(string, int, int, int, int, int, bool, bool, array<string, bool>): bool */
     private ?\Closure $onSettingsUpdate = null;
 
     public function __construct(?callable $onOpen = null, ?callable $onSettingsUpdate = null)
@@ -67,6 +69,10 @@ final class FormThumbnailPreview
         $this->marginEntry = $this->settingEntry('16');
         $this->thresholdEntry = $this->settingEntry('6');
         $this->gridEntry = $this->settingEntry('8');
+        $this->widthEntry = $this->settingEntry('720');
+        $this->heightEntry = $this->settingEntry('480');
+        $this->widthEntry->raw()->setTooltipText('Largeur du canevas');
+        $this->heightEntry->raw()->setTooltipText('Hauteur du canevas');
         $settingsRow = (new Box(Orientation::HORIZONTAL, 4))
             ->cssClass('form-thumbnail-settings-row')
             ->append(
@@ -111,6 +117,12 @@ final class FormThumbnailPreview
                 $this->settings,
                 $settingsRow,
                 (new Box(Orientation::HORIZONTAL, 4))->append(
+                    (new Label('L'))->cssClass('form-thumbnail-settings'),
+                    $this->widthEntry,
+                    (new Label('H'))->cssClass('form-thumbnail-settings'),
+                    $this->heightEntry,
+                ),
+                (new Box(Orientation::HORIZONTAL, 4))->append(
                     $this->gridToggle,
                     $this->guidesToggle,
                     $filterRow,
@@ -138,6 +150,8 @@ final class FormThumbnailPreview
             (int) $this->marginEntry->text(),
             (int) $this->thresholdEntry->text(),
             (int) $this->gridEntry->text(),
+            (int) $this->widthEntry->text(),
+            (int) $this->heightEntry->text(),
             $this->gridEnabled,
             $this->guidesEnabled,
             $this->filterState,
@@ -189,7 +203,8 @@ final class FormThumbnailPreview
             }
         }
 
-        return 'Marge ' . (int) ($form['margin'] ?? 16) . ' px'
+        return 'Canevas ' . (int) ($form['width'] ?? 720) . ' × ' . (int) ($form['height'] ?? 480)
+            . ' · Marge ' . (int) ($form['margin'] ?? 16) . ' px'
             . ' · Seuil ' . (int) ($form['snapThreshold'] ?? 6) . ' px'
             . ' · Grille ' . (int) ($form['gridSize'] ?? 8) . ' px'
             . ' · Grille ' . (($form['gridEnabled'] ?? true) ? 'activée' : 'désactivée')
@@ -211,6 +226,8 @@ final class FormThumbnailPreview
         $this->marginEntry->setText((string) (int) ($form['margin'] ?? 16));
         $this->thresholdEntry->setText((string) (int) ($form['snapThreshold'] ?? 6));
         $this->gridEntry->setText((string) (int) ($form['gridSize'] ?? 8));
+        $this->widthEntry->setText((string) (int) ($form['width'] ?? 720));
+        $this->heightEntry->setText((string) (int) ($form['height'] ?? 480));
         $this->gridEnabled = (bool) ($form['gridEnabled'] ?? true);
         $this->guidesEnabled = (bool) ($form['guidesEnabled'] ?? true);
         $filters = is_array($form['guideFilters'] ?? null) ? $form['guideFilters'] : [];

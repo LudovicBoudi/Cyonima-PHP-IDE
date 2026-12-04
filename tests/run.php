@@ -1201,7 +1201,7 @@ T::same(
     'vignette : contrôle borné',
 );
 T::same(
-    'Marge 24 px · Seuil 12 px · Grille 10 px · Grille désactivée · Guides activés · Repères 3/5',
+    'Canevas 720 × 480 · Marge 24 px · Seuil 12 px · Grille 10 px · Grille désactivée · Guides activés · Repères 3/5',
     Cyonima\UI\FormThumbnailPreview::summary([
         'margin' => 24,
         'snapThreshold' => 12,
@@ -2141,10 +2141,14 @@ T::ok(
             'centers' => true,
             'alignments' => false,
         ],
+        640,
+        360,
     ),
     'concepteur aperçu : activations appliquées',
 );
 $previewSettingsForm = FormDocument::load($spacingRoot, 'Preview Settings Form');
+T::same(640, $previewSettingsForm?->width(), 'concepteur aperçu : largeur enregistrée');
+T::same(360, $previewSettingsForm?->height(), 'concepteur aperçu : hauteur enregistrée');
 T::ok(!$previewSettingsForm?->gridEnabled(), 'concepteur aperçu : grille désactivée');
 T::ok(!$previewSettingsForm?->guidesEnabled(), 'concepteur aperçu : guides désactivés');
 T::same(

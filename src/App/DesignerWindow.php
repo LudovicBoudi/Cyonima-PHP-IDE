@@ -234,6 +234,8 @@ final class DesignerWindow
                 int $margin,
                 int $threshold,
                 int $grid,
+                int $width,
+                int $height,
                 bool $gridEnabled,
                 bool $guidesEnabled,
                 array $guideFilters,
@@ -245,6 +247,8 @@ final class DesignerWindow
                 $gridEnabled,
                 $guidesEnabled,
                 $guideFilters,
+                $width,
+                $height,
             ),
         );
         $previewMotion = RawEventControllerMotion::new();
@@ -1541,6 +1545,8 @@ final class DesignerWindow
         ?bool $gridEnabled = null,
         ?bool $guidesEnabled = null,
         ?array $guideFilters = null,
+        ?int $width = null,
+        ?int $height = null,
     ): bool {
         $margin = max(
             DesignerSettings::MARGIN_MIN,
@@ -1563,6 +1569,9 @@ final class DesignerWindow
             $this->setMargin($margin);
             $this->setSnapThreshold($threshold);
             $this->setGridSize($gridSize);
+            if ($width !== null && $height !== null) {
+                $this->setCanvasSize($width, $height);
+            }
             if ($gridEnabled !== null) {
                 $this->setSnapToGrid($gridEnabled);
             }
@@ -1601,6 +1610,9 @@ final class DesignerWindow
         $form->setMargin($margin);
         $form->setSnapThreshold($threshold);
         $form->setGridSize($gridSize);
+        if ($width !== null && $height !== null) {
+            $form->setSize($width, $height);
+        }
         if ($gridEnabled !== null) {
             $form->setGridEnabled($gridEnabled);
         }
