@@ -1,0 +1,556 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cyonima\Runtime;
+
+use InvalidArgumentException;
+use RuntimeException;
+
+/**
+ * Modèle d’une scène de jeu 2D.
+ *
+ * Une scène contient des entités typées (`sprite`, `rect`, `text`, `tilemap`)
+ * sérialisées dans `scenes/<slug>.scene.json`. Le modèle reste indépendant de
+ * GTK et du compilateur natif : l’éditeur et le runtime de jeu peuvent le lire.
+ */
+final class SceneDocument
+{
+    public const TYPES = ['sprite', 'rect', 'text', 'tilemap'];
+
+    private const BACKGROUND = '#101418';
+
+    private string $name;
+
+    private int $width;
+
+    private int $height;
+
+    private string $background;
+
+    /** @var list<array<string, mixed>> */
+    private array $entities = [];
+
+    private int $nextEntity = 1;
+
+    public function __construct(
+        string $name = 'Main Scene',
+        int $width = 800,
+        int $height = 600,
+        string $background = self::BACKGROUND,
+    ) {
+        $this->name = trim($name) !== '' ? $name : 'Main Scene';
+        $this->width = max(1, $width);
+        $this->height = max(1, $height);
+        $this->background = self::normalizeColor($background);
+    }
+
+    public static function default(string $name = 'Main Scene'): self
+    {
+        return new self($name);
+    }
+
+    public function name(): string
+    {
+        return $this->name;
+    }
+
+    public function width(): int
+    {
+        return $this->width;
+    }
+
+    public function height(): int
+    {
+        return $this->height;
+    }
+
+    public function background(): string
+    {
+        return $this->background;
+    }
+
+    public function setName(string $name): void
+    {
+        $this->name = trim($name) !== '' ? $name : $this->name;
+    }
+
+    public function setSize(int $width, int $height): void
+    {
+        $this->width = max(1, $width);
+        $this->height = max(1, $height);
+    }
+
+    public function setBackground(string $background): void
+    {
+        $this->background = self::normalizeColor($background);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function entities(): array
+    {
+        return $this->entities;
+    }
+
+    public function entityCount(): int
+    {
+        return count($this->entities);
+    }
+
+    /** @return null|array<string, mixed> */
+    public function entity(string $id): ?array
+    {
+        foreach ($this->entities as $entity) {
+            if (($entity['id'] ?? null) === $id) {
+                return $entity;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<string, mixed> */
+    public function add(string $type, int $x = 32, int $y = 32): array
+    {
+        $defaults = self::defaults($type);
+        $count = $this->countOfType($type) + 1;
+        $entity = array_merge($defaults, [
+            'id' => $this->nextId(),
+            'type' => $type,
+            'name' => self::defaultName($type) . ' ' . $count,
+            'x' => $x,
+            'y' => $y,
+        ]);
+
+        if ($type === 'tilemap') {
+            $entity['width'] = strlen($entity['tiles'][0]) * $entity['tileSize'];
+            $entity['height'] = count($entity['tiles']) * $entity['tileSize'];
+        }
+
+        $entity = self::normalizeEntity($entity);
+        $this->entities[] = $entity;
+
+        return $entity;
+    }
+
+    /** @param array<string, mixed> $changes */
+    public function update(string $id, array $changes): ?array
+    {
+        foreach ($this->entities as $index => $entity) {
+            if (($entity['id'] ?? null) !== $id) {
+                continue;
+            }
+
+            $updated = array_merge($entity, $changes);
+            $updated['id'] = $id;
+            $updated['type'] = $entity['type'];
+            $updated = self::normalizeEntity($updated);
+            $this->entities[$index] = $updated;
+
+            return $updated;
+        }
+
+        return null;
+    }
+
+    public function remove(string $id): bool
+    {
+        foreach ($this->entities as $index => $entity) {
+            if (($entity['id'] ?? null) === $id) {
+                array_splice($this->entities, $index, 1);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return null|array<string, mixed> */
+    public function duplicate(string $id): ?array
+    {
+        $entity = $this->entity($id);
+
+        if ($entity === null) {
+            return null;
+        }
+
+        $copy = $entity;
+        $copy['id'] = $this->nextId();
+        $copy['name'] = 'Copie de ' . (string) $entity['name'];
+        $copy['x'] = (int) $entity['x'] + 16;
+        $copy['y'] = (int) $entity['y'] + 16;
+        $copy = self::normalizeEntity($copy);
+        $this->entities[] = $copy;
+
+        return $copy;
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'width' => $this->width,
+            'height' => $this->height,
+            'background' => $this->background,
+            'entities' => array_values($this->entities),
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public static function fromArray(array $data): self
+    {
+        $scene = new self(
+            (string) ($data['name'] ?? 'Main Scene'),
+            (int) ($data['width'] ?? 800),
+            (int) ($data['height'] ?? 600),
+            (string) ($data['background'] ?? self::BACKGROUND),
+        );
+
+        $entities = $data['entities'] ?? [];
+
+        if (!is_array($entities)) {
+            throw new RuntimeException('liste d’entités invalide');
+        }
+
+        foreach ($entities as $entity) {
+            if (!is_array($entity)) {
+                continue;
+            }
+
+            $scene->entities[] = self::normalizeEntity($entity);
+        }
+
+        $scene->nextEntity = count($scene->entities) + 1;
+        $scene->ensureUniqueCounter();
+
+        return $scene;
+    }
+
+    public function toJson(): string
+    {
+        $json = json_encode(
+            $this->toArray(),
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
+
+        if ($json === false) {
+            throw new RuntimeException('encodage JSON impossible');
+        }
+
+        return $json . "\n";
+    }
+
+    public static function fromJson(string $json): self
+    {
+        $data = json_decode($json, true);
+
+        if (!is_array($data)) {
+            throw new RuntimeException('JSON de scène invalide');
+        }
+
+        return self::fromArray($data);
+    }
+
+    /** @return array{ok: bool, message: string, path: null|string} */
+    public function save(string $root): array
+    {
+        return $this->saveTo(self::path($root, $this->name));
+    }
+
+    /** @return array{ok: bool, message: string, path: null|string} */
+    public function saveTo(string $path): array
+    {
+        $directory = dirname($path);
+
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            return [
+                'ok' => false,
+                'message' => 'Impossible de créer : ' . $directory,
+                'path' => null,
+            ];
+        }
+
+        if (file_put_contents($path, $this->toJson()) === false) {
+            return [
+                'ok' => false,
+                'message' => 'Impossible d’écrire : ' . $path,
+                'path' => null,
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'message' => 'Scène enregistrée : ' . basename($path),
+            'path' => $path,
+        ];
+    }
+
+    public static function open(string $path): self
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            throw new RuntimeException('Scène introuvable : ' . $path);
+        }
+
+        $json = file_get_contents($path);
+
+        if ($json === false) {
+            throw new RuntimeException('Lecture impossible : ' . $path);
+        }
+
+        return self::fromJson($json);
+    }
+
+    public static function path(string $root, string $name): string
+    {
+        return rtrim(realpath($root) ?: $root, '/')
+            . '/scenes/' . self::slug($name) . '.scene.json';
+    }
+
+    /**
+     * Liste les scènes enregistrées du projet.
+     *
+     * @return list<array{name: string, path: string}>
+     */
+    public static function listScenes(string $root): array
+    {
+        $directory = rtrim(realpath($root) ?: $root, '/') . '/scenes';
+
+        if (!is_dir($directory)) {
+            return [];
+        }
+
+        $paths = glob($directory . '/*.scene.json');
+
+        if ($paths === false) {
+            return [];
+        }
+
+        sort($paths);
+        $scenes = [];
+
+        foreach ($paths as $path) {
+            $json = @file_get_contents($path);
+
+            if (!is_string($json)) {
+                continue;
+            }
+
+            $data = json_decode($json, true);
+
+            if (!is_array($data)) {
+                continue;
+            }
+
+            $name = trim((string) ($data['name'] ?? ''));
+
+            if ($name === '') {
+                $name = basename($path, '.scene.json');
+            }
+
+            $scenes[] = ['name' => $name, 'path' => $path];
+        }
+
+        return $scenes;
+    }
+
+    public static function slug(string $name): string
+    {
+        $ascii = $name;
+
+        if (function_exists('iconv')) {
+            $converted = @iconv('UTF-8', 'ASCII//TRANSLIT', $name);
+
+            if (is_string($converted) && $converted !== '') {
+                $ascii = $converted;
+            }
+        }
+
+        $slug = strtolower($ascii);
+        $slug = (string) preg_replace('/[^a-z0-9]+/', '-', $slug);
+        $slug = trim($slug, '-');
+
+        return $slug !== '' ? $slug : 'scene';
+    }
+
+    /** @return array<string, mixed> */
+    private static function defaults(string $type): array
+    {
+        return match ($type) {
+            'sprite' => [
+                'width' => 64,
+                'height' => 64,
+                'texture' => 'assets/icon.svg',
+                'text' => '',
+                'color' => '#3ddc97',
+                'fontSize' => 18,
+                'tileSize' => 32,
+                'tileColumns' => 2,
+                'tiles' => [],
+            ],
+            'rect' => [
+                'width' => 120,
+                'height' => 60,
+                'texture' => '',
+                'text' => '',
+                'color' => '#3ddc97',
+                'fontSize' => 18,
+                'tileSize' => 32,
+                'tileColumns' => 2,
+                'tiles' => [],
+            ],
+            'text' => [
+                'width' => 240,
+                'height' => 32,
+                'texture' => '',
+                'text' => 'Texte',
+                'color' => '#ffffff',
+                'fontSize' => 18,
+                'tileSize' => 32,
+                'tileColumns' => 2,
+                'tiles' => [],
+            ],
+            'tilemap' => [
+                'width' => 320,
+                'height' => 256,
+                'texture' => 'assets/tileset.png',
+                'text' => '',
+                'color' => '#3ddc97',
+                'fontSize' => 18,
+                'tileSize' => 32,
+                'tileColumns' => 2,
+                'tiles' => array_fill(0, 8, str_repeat('0', 10)),
+            ],
+            default => throw new InvalidArgumentException(
+                'type de contrôle de scène inconnu : ' . $type,
+            ),
+        };
+    }
+
+    /** @param array<string, mixed> $entity */
+    /** @return array<string, mixed> */
+    private static function normalizeEntity(array $entity): array
+    {
+        $type = (string) ($entity['type'] ?? '');
+
+        if (!in_array($type, self::TYPES, true)) {
+            throw new InvalidArgumentException(
+                'type de contrôle de scène inconnu : ' . $type,
+            );
+        }
+
+        $data = array_merge(self::defaults($type), $entity);
+        $data['type'] = $type;
+        $data['id'] = isset($entity['id']) && (string) $entity['id'] !== ''
+            ? (string) $entity['id']
+            : 'entity';
+        $data['name'] = trim((string) ($data['name'] ?? '')) !== ''
+            ? (string) $data['name']
+            : self::defaultName($type);
+        $data['x'] = (int) ($data['x'] ?? 0);
+        $data['y'] = (int) ($data['y'] ?? 0);
+        $data['width'] = max(1, (int) ($data['width'] ?? 1));
+        $data['height'] = max(1, (int) ($data['height'] ?? 1));
+        $data['texture'] = (string) ($data['texture'] ?? '');
+        $data['text'] = (string) ($data['text'] ?? '');
+        $data['color'] = self::normalizeColor((string) ($data['color'] ?? '#ffffff'));
+        $data['fontSize'] = max(1, (int) ($data['fontSize'] ?? 18));
+        $data['tileSize'] = max(1, (int) ($data['tileSize'] ?? 32));
+        $data['tileColumns'] = max(1, (int) ($data['tileColumns'] ?? 2));
+        $data['tiles'] = self::normalizeTiles($data['tiles'] ?? [], $type);
+
+        if ($type === 'tilemap') {
+            $data['width'] = strlen($data['tiles'][0]) * $data['tileSize'];
+            $data['height'] = count($data['tiles']) * $data['tileSize'];
+        }
+
+        return $data;
+    }
+
+    /** @param mixed $tiles */
+    /** @return list<string> */
+    private static function normalizeTiles(mixed $tiles, string $type): array
+    {
+        if ($type !== 'tilemap') {
+            return [];
+        }
+
+        if (!is_array($tiles) || $tiles === []) {
+            throw new InvalidArgumentException('tuiles de tilemap invalides');
+        }
+
+        $rows = [];
+        $columns = null;
+
+        foreach ($tiles as $row) {
+            if (!is_string($row) || $row === '') {
+                throw new InvalidArgumentException('ligne de tilemap invalide');
+            }
+
+            if (!preg_match('/^[0-9]+$/', $row)) {
+                throw new InvalidArgumentException('tuile invalide : ' . $row);
+            }
+
+            if ($columns === null) {
+                $columns = strlen($row);
+            } elseif (strlen($row) !== $columns) {
+                throw new InvalidArgumentException('lignes de tilemap incohérentes');
+            }
+
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    private static function normalizeColor(string $color): string
+    {
+        $color = trim($color);
+
+        if (preg_match('/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/', $color) === 1) {
+            return strtolower($color);
+        }
+
+        return self::BACKGROUND;
+    }
+
+    private static function defaultName(string $type): string
+    {
+        return match ($type) {
+            'sprite' => 'Sprite',
+            'rect' => 'Rectangle',
+            'text' => 'Texte',
+            'tilemap' => 'Tilemap',
+            default => 'Entité',
+        };
+    }
+
+    private function countOfType(string $type): int
+    {
+        $count = 0;
+
+        foreach ($this->entities as $entity) {
+            if (($entity['type'] ?? null) === $type) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    private function nextId(): string
+    {
+        do {
+            $id = 'entity-' . $this->nextEntity++;
+        } while ($this->entity($id) !== null);
+
+        return $id;
+    }
+
+    private function ensureUniqueCounter(): void
+    {
+        while ($this->entity('entity-' . $this->nextEntity) !== null) {
+            $this->nextEntity++;
+        }
+    }
+}

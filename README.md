@@ -148,6 +148,24 @@ ouvre un sélecteur des assets du projet ; **Parcourir le système…** ouvre le
 sélecteur natif pour un fichier extérieur. La lecture vidéo dépend des plugins
 GStreamer disponibles sur le système.
 
+### Éditeur de scènes de jeu
+
+La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou menu
+**Affichage**) compose des niveaux 2D pour `Cyonima\Game` :
+
+- canevas à taille et couleur de fond réglables ;
+- entités **sprite**, **rectangle**, **texte** et **tilemap** ;
+- sélection au clic, déplacement à la souris ou aux flèches (`Maj` ×10) ;
+- panneau de propriétés : nom, position, taille, texture, couleur, police,
+  tuile et colonnes de tileset ;
+- duplication (`Ctrl+D`), suppression (`Suppr`), annulation/rétablissement ;
+- sauvegarde dans `scenes/<slug>.scene.json` ;
+- export d’un fichier PHP exécutable dans `scenes/<slug>.php`, ouvrable puis
+  compilable en binaire natif.
+
+Le JSON est la source de vérité ; le PHP exporté est un point de départ que
+vous pouvez enrichir (entrées, collisions, animations).
+
 ![Sélecteur d'assets](docs/screenshot-asset-picker.png)
 
 Chaque contrôle nommé devient une propriété publique de la classe de base :
@@ -1092,7 +1110,8 @@ Les textures PNG/JPEG et les sprites sont disponibles via `Texture` et `Sprite`
 WAV/MP3/FLAC) : `play`, `loop`, `music`, `stop`, volume. Les manettes passent
 par `Gamepad` (libmanette, Linux) : boutons, axes, rumble, hotplug.
 `Tilemap`, `Animation`, `AnimatedSprite` et `Collision` couvrent les niveaux,
-les frames et les collisions AABB/cercles. Pas encore de 3D/GLArea.
+les frames et les collisions AABB/cercles. L’**éditeur de scènes** de l’IDE
+génère ces mêmes éléments en PHP prêt à compiler. Pas encore de 3D/GLArea.
 
 ```bash
 bin/cyonima-compile --project=./mon-projet \

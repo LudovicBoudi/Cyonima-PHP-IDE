@@ -37,12 +37,14 @@ use Cyonima\Runtime\FileWatcher;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
 use Cyonima\Compiler\FormCompiler;
+use Cyonima\Compiler\SceneCompiler;
 use Cyonima\Compiler\Lexer\Lexer;
 use Cyonima\Compiler\Lexer\TokenType;
 use Cyonima\Compiler\Parser\Parser;
 use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Compiler\Template\TemplateCompiler;
 use Cyonima\Runtime\FormDocument;
+use Cyonima\Runtime\SceneDocument;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ProjectSearch;
 use Cyonima\Runtime\QuickOpenMatcher;
@@ -13943,6 +13945,130 @@ if ($syncKeep instanceof ScrollSync) {
 }
 
 $syncWindow->raw()->close();
+
+T::section('77. Éditeur de scènes et export PHP');
+
+$sceneRoot = sys_get_temp_dir() . '/cyonima_scene_' . getmypid();
+@mkdir($sceneRoot . '/scenes', 0775, true);
+
+$scene = new SceneDocument('Niveau Un', 640, 360, '#101418');
+T::same('Niveau Un', $scene->name(), 'scène : nom');
+T::same(640, $scene->width(), 'scène : largeur');
+T::same(360, $scene->height(), 'scène : hauteur');
+T::same('#101418', $scene->background(), 'scène : fond');
+
+$sceneRect = $scene->add('rect', 20, 30);
+$sceneSprite = $scene->add('sprite', 80, 90);
+$sceneText = $scene->add('text', 10, 10);
+$sceneMap = $scene->add('tilemap', 40, 120);
+T::same('entity-1', $sceneRect['id'], 'scène : premier identifiant');
+T::same(4, $scene->entityCount(), 'scène : quatre entités');
+T::same('Rectangle 1', $sceneRect['name'], 'scène : nom par défaut');
+T::same(20, $scene->entity('entity-1')['x'], 'scène : position enregistrée');
+T::same(null, $scene->entity('absente'), 'scène : entité introuvable');
+T::same(320, $sceneMap['width'], 'scène : largeur tilemap (10 × 32)');
+T::same(256, $sceneMap['height'], 'scène : hauteur tilemap (8 × 32)');
+T::same(2, $sceneMap['tileColumns'], 'scène : colonnes de tileset');
+
+$sceneRect = (array) $scene->update('entity-1', ['x' => 44, 'y' => 52, 'width' => 200]);
+T::same(44, $sceneRect['x'], 'scène : mise à jour X');
+T::same(52, $sceneRect['y'], 'scène : mise à jour Y');
+T::same(200, $sceneRect['width'], 'scène : mise à jour largeur');
+
+$sceneCopy = $scene->duplicate('entity-1');
+T::ok($sceneCopy !== null, 'scène : duplication');
+T::same(5, $scene->entityCount(), 'scène : copie ajoutée');
+T::ok(str_contains((string) $sceneCopy['name'], 'Copie'), 'scène : nom de la copie');
+T::ok($scene->remove((string) $sceneCopy['id']), 'scène : suppression');
+T::same(4, $scene->entityCount(), 'scène : entité supprimée');
+
+$savedScene = $scene->save($sceneRoot);
+T::ok($savedScene['ok'], 'scène : enregistrement');
+T::ok(is_file($savedScene['path'] ?? ''), 'scène : fichier JSON créé');
+T::same('niveau-un.scene.json', basename((string) $savedScene['path']), 'scène : nom de fichier');
+
+$reloadedScene = SceneDocument::open((string) $savedScene['path']);
+T::same('Niveau Un', $reloadedScene->name(), 'scène : relecture du nom');
+T::same(4, $reloadedScene->entityCount(), 'scène : relecture des entités');
+T::same(2, $reloadedScene->entity('entity-4')['tileColumns'], 'scène : relecture tileColumns');
+
+$listedScenes = SceneDocument::listScenes($sceneRoot);
+T::same(1, count($listedScenes), 'scène : liste des fichiers');
+T::same('Niveau Un', $listedScenes[0]['name'], 'scène : nom listé');
+
+$sceneJson = $scene->toJson();
+$sceneFromJson = SceneDocument::fromJson($sceneJson);
+T::same($scene->entityCount(), $sceneFromJson->entityCount(), 'scène : aller-retour JSON');
+
+$invalidScene = false;
+try {
+    SceneDocument::fromArray([
+        'name' => 'Invalide',
+        'entities' => [['type' => 'inconnu']],
+    ]);
+} catch (InvalidArgumentException) {
+    $invalidScene = true;
+}
+T::ok($invalidScene, 'scène : type inconnu rejeté');
+
+$invalidTiles = false;
+try {
+    SceneDocument::fromArray([
+        'name' => 'Tuiles',
+        'entities' => [[
+            'type' => 'tilemap',
+            'tiles' => ['00', '0'],
+        ]],
+    ]);
+} catch (InvalidArgumentException) {
+    $invalidTiles = true;
+}
+T::ok($invalidTiles, 'scène : lignes de tuiles incohérentes rejetées');
+
+$sceneExport = (new SceneCompiler($sceneRoot))->compile(
+    $scene,
+    $phpRoot . '/scenes/niveau-un.php',
+);
+T::ok($sceneExport['ok'], 'scène : export PHP');
+T::ok(is_file($sceneExport['path']), 'scène : fichier PHP créé');
+T::ok(
+    str_contains($sceneExport['source'], "use Cyonima\\Game\\Canvas;"),
+    'scène : import du runtime jeu',
+);
+T::ok(
+    str_contains($sceneExport['source'], "new Game("),
+    'scène : constructeur Game',
+);
+T::ok(
+    str_contains($sceneExport['source'], "Tilemap::fromRows("),
+    'scène : tilemap exportée',
+);
+T::ok(
+    str_contains($sceneExport['source'], '$canvas->image('),
+    'scène : sprite exporté',
+);
+T::ok(
+    str_contains($sceneExport['source'], '$canvas->rect('),
+    'scène : rectangle exporté',
+);
+T::ok(
+    str_contains($sceneExport['source'], "scene.niveau.un"),
+    'scène : identifiant d’application',
+);
+
+$sceneCompiled = (new PhpCompiler($phpRoot))->compile($sceneExport['path'], null, 'c');
+T::ok($sceneCompiled['ok'], 'scène : export compilé en C');
+$sceneCSource = (string) file_get_contents($sceneCompiled['cPath']);
+T::ok(
+    str_contains($sceneCSource, 'Cyonima__Game__Tilemap'),
+    'scène : classe Tilemap dans le C',
+);
+T::ok(
+    str_contains($sceneCSource, 'cy_game_draw_image'),
+    'scène : rendu image dans le C',
+);
+
+$removeTree($sceneRoot);
 
 $removeTree($templateRoot);
 

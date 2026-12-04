@@ -1888,6 +1888,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   minimal). Limites : tuiles `0-9`, animations horizontales, pas de moteur
   physique, pas de tilemap éditable dans l’IDE.
 
+190. **Éditeur de scènes GTK** : `SceneDocument` sérialise une scène dans
+  `scenes/<slug>.scene.json` (taille, fond, entités `sprite`/`rect`/`text`/
+  `tilemap`, tuiles `0-9`, colonnes de tileset). `SceneEditorWindow` fournit
+  canevas `GtkFixed`, sélection, déplacement souris/clavier, duplication,
+  suppression, historique, réglages de scène et panneau de propriétés.
+  `SceneCompiler` exporte un fichier PHP `scenes/<slug>.php` utilisant
+  `Cyonima\Game`, compilable en binaire natif. Le JSON reste la source de
+  vérité ; l’export ne contient pas de logique de jeu et l’aperçu des tuiles
+  reste schématique.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

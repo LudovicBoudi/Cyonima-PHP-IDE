@@ -1,0 +1,1103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cyonima\App;
+
+use Cyonima\Compiler\CompilerException;
+use Cyonima\Compiler\SceneCompiler;
+use Cyonima\Gtk\Raw\CssProvider as RawCssProvider;
+use Cyonima\Gtk\Raw\EventControllerKey as RawEventControllerKey;
+use Cyonima\Gtk\Raw\GestureClick as RawGestureClick;
+use Cyonima\Gtk\Raw\GestureDrag as RawGestureDrag;
+use Cyonima\Gtk\Raw\Orientation;
+use Cyonima\Gtk\Raw\StyleContext;
+use Cyonima\Runtime\AdwApplication;
+use Cyonima\Runtime\SceneDocument;
+use Cyonima\Runtime\UndoStack;
+use Cyonima\UI\AdwWindow;
+use Cyonima\UI\Box;
+use Cyonima\UI\Button;
+use Cyonima\UI\Entry;
+use Cyonima\UI\Fixed;
+use Cyonima\UI\IconButton;
+use Cyonima\UI\Image;
+use Cyonima\UI\Label;
+use Cyonima\UI\ScrolledWindow;
+use Cyonima\UI\Theme;
+use Cyonima\UI\Widget;
+
+/**
+ * Éditeur de scènes de jeu 2D.
+ *
+ * La scène est un document JSON (`scenes/<slug>.scene.json`) indépendant de
+ * GTK. L’aperçu est un `GtkFixed` de widgets colorés, sans moteur de rendu :
+ * il montre la disposition exacte que produira `SceneCompiler`.
+ */
+final class SceneEditorWindow
+{
+    private AdwWindow $window;
+
+    private SceneDocument $scene;
+
+    private string $scenePath = '';
+
+    private string $root;
+
+    private UndoStack $history;
+
+    private Fixed $canvas;
+
+    private Box $sceneList;
+
+    private Box $entityList;
+
+    private Box $properties;
+
+    private Label $status;
+
+    private Label $sceneTitle;
+
+    private Entry $sceneNameEntry;
+
+    private Entry $widthEntry;
+
+    private Entry $heightEntry;
+
+    private Entry $backgroundEntry;
+
+    private Entry $nameEntry;
+
+    private Entry $xEntry;
+
+    private Entry $yEntry;
+
+    private Entry $entityWidthEntry;
+
+    private Entry $entityHeightEntry;
+
+    private Entry $textEntry;
+
+    private Entry $textureEntry;
+
+    private Entry $colorEntry;
+
+    private Entry $fontSizeEntry;
+
+    private Entry $tileSizeEntry;
+
+    private Entry $tileColumnsEntry;
+
+    private Button $applyButton;
+
+    private Button $duplicateButton;
+
+    private Button $deleteButton;
+
+    private IconButton $undoButton;
+
+    private IconButton $redoButton;
+
+    private ?RawCssProvider $css = null;
+
+    private ?string $selectedId = null;
+
+    /** @var list<Widget> */
+    private array $previewWidgets = [];
+
+    /** @var list<Widget> */
+    private array $entityListWidgets = [];
+
+    /** @var array<string, Button> */
+    private array $entityButtons = [];
+
+    /** @var array<string, array{wrapper: Box, drag: array{0: int, 1: int}}> */
+    private array $items = [];
+
+    /** @var list<object> */
+    private array $controllers = [];
+
+    /** @var list<Widget> */
+    private array $sceneListWidgets = [];
+
+    /** @var null|\Closure(string): void */
+    private ?\Closure $onExported;
+
+    /** @var null|\Closure(): void */
+    private ?\Closure $onClosed;
+
+    private bool $dirty = false;
+
+    private int $cascade = 16;
+
+    public function __construct(
+        AdwApplication $app,
+        string $root,
+        ?callable $onExported = null,
+        ?callable $onClosed = null,
+    ) {
+        $this->root = rtrim(realpath($root) ?: $root, '/');
+        $this->onExported = $onExported === null ? null : $onExported(...);
+        $this->onClosed = $onClosed === null ? null : $onClosed(...);
+
+        $scenes = SceneDocument::listScenes($this->root);
+        $this->scene = $scenes === []
+            ? SceneDocument::default()
+            : SceneDocument::open($scenes[0]['path']);
+        $this->scenePath = $scenes === [] ? '' : $scenes[0]['path'];
+        $this->history = new UndoStack($this->scene->toArray());
+
+        $this->window = $app->window('Éditeur de scènes', basename($this->root));
+        $this->window->raw()->setDefaultSize(1240, 780);
+        Theme::apply($this->window);
+        $this->window->addCss(self::css());
+
+        $this->window->onCloseRequest(function (): void {
+            if ($this->onClosed !== null) {
+                ($this->onClosed)();
+            }
+        });
+
+        $this->build();
+        $this->renderScene();
+        $this->refreshSceneList();
+        $this->syncHistoryButtons();
+    }
+
+    public static function css(): string
+    {
+        return <<<'CSS'
+            .scene-panel { background-color: rgba(255, 255, 255, 0.025); padding: 10px; }
+            .scene-section { font-size: 11px; font-weight: 700; letter-spacing: 1px; opacity: 0.55; margin: 12px 0 4px 0; }
+            .scene-canvas { background-color: #101418; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; }
+            .scene-item { border-radius: 3px; }
+            .scene-item.selected { box-shadow: 0 0 0 2px #3ddc97; }
+            .scene-item-label { color: #ffffff; background-color: rgba(0, 0, 0, 0.45); border-radius: 3px; padding: 2px 5px; font-size: 11px; }
+            .scene-tile { background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.05); }
+            .scene-tile-solid { background-color: rgba(61, 220, 151, 0.45); border: 1px solid rgba(61, 220, 151, 0.65); }
+            .scene-hint { font-size: 11px; opacity: 0.6; }
+            .scene-list-item { border-radius: 4px; }
+            .scene-list-item.selected { background-color: rgba(61, 220, 151, 0.18); }
+            .scene-field { min-width: 92px; }
+            CSS;
+    }
+
+    public function present(): void
+    {
+        $this->window->present();
+    }
+
+    public function close(): void
+    {
+        $this->window->raw()->close();
+    }
+
+    public function scene(): SceneDocument
+    {
+        return $this->scene;
+    }
+
+    public function entityCount(): int
+    {
+        return $this->scene->entityCount();
+    }
+
+    public function selectedId(): ?string
+    {
+        return $this->selectedId;
+    }
+
+    public function sceneCount(): int
+    {
+        return count(SceneDocument::listScenes($this->root));
+    }
+
+    /** @return null|array<string, mixed> */
+    public function addEntity(string $type): ?array
+    {
+        if (!in_array($type, SceneDocument::TYPES, true)) {
+            return null;
+        }
+
+        $offset = ($this->scene->entityCount() * 16) % 160;
+        $entity = $this->scene->add($type, 32 + $offset, 32 + $offset);
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $entity['id']);
+        $this->showMessage('Entité ajoutée : ' . $entity['name'], true);
+
+        return $entity;
+    }
+
+    public function selectEntity(string $id): void
+    {
+        if ($this->scene->entity($id) === null) {
+            return;
+        }
+
+        $this->selectedId = $id;
+
+        foreach ($this->items as $itemId => $item) {
+            $item['wrapper']->removeCssClass('selected');
+
+            if ($itemId === $id) {
+                $item['wrapper']->cssClass('selected');
+            }
+        }
+
+        foreach ($this->entityButtons as $entityId => $button) {
+            $button->removeCssClass('selected');
+
+            if ($entityId === $id) {
+                $button->cssClass('selected');
+            }
+        }
+
+        $this->canvas->raw()->grabFocus();
+        $this->fillProperties();
+        $this->setPropertiesEnabled(true);
+    }
+
+    public function nudgeSelection(int $dx, int $dy): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null) {
+            return false;
+        }
+
+        $updated = $this->scene->update($this->selectedId, [
+            'x' => (int) $entity['x'] + $dx,
+            'y' => (int) $entity['y'] + $dy,
+        ]);
+
+        if ($updated === null) {
+            return false;
+        }
+
+        if (isset($this->items[$this->selectedId])) {
+            $this->canvas->move(
+                $this->items[$this->selectedId]['wrapper'],
+                (int) $updated['x'],
+                (int) $updated['y'],
+            );
+        }
+
+        $this->fillProperties();
+        $this->commitState();
+
+        return true;
+    }
+
+    public function duplicateSelection(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $copy = $this->scene->duplicate($this->selectedId);
+
+        if ($copy === null) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $copy['id']);
+        $this->showMessage('Entité dupliquée', true);
+
+        return true;
+    }
+
+    public function deleteSelection(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        if (!$this->scene->remove($this->selectedId)) {
+            return false;
+        }
+
+        $this->selectedId = null;
+        $this->commitState();
+        $this->renderScene();
+        $this->clearProperties();
+        $this->showMessage('Entité supprimée', true);
+
+        return true;
+    }
+
+    public function undo(): bool
+    {
+        $state = $this->history->undo();
+
+        if ($state === null) {
+            return false;
+        }
+
+        $this->restoreState($state);
+
+        return true;
+    }
+
+    public function redo(): bool
+    {
+        $state = $this->history->redo();
+
+        if ($state === null) {
+            return false;
+        }
+
+        $this->restoreState($state);
+
+        return true;
+    }
+
+    public function applyProperties(): void
+    {
+        if ($this->selectedId === null) {
+            return;
+        }
+
+        $updated = $this->scene->update($this->selectedId, [
+            'name' => $this->nameEntry->text(),
+            'x' => (int) $this->xEntry->text(),
+            'y' => (int) $this->yEntry->text(),
+            'width' => (int) $this->entityWidthEntry->text(),
+            'height' => (int) $this->entityHeightEntry->text(),
+            'text' => $this->textEntry->text(),
+            'texture' => $this->textureEntry->text(),
+            'color' => $this->colorEntry->text(),
+            'fontSize' => (int) $this->fontSizeEntry->text(),
+            'tileSize' => (int) $this->tileSizeEntry->text(),
+            'tileColumns' => (int) $this->tileColumnsEntry->text(),
+        ]);
+
+        if ($updated === null) {
+            return;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Propriétés appliquées', true);
+    }
+
+    public function applySceneSettings(): void
+    {
+        $this->scene->setSize(
+            (int) $this->widthEntry->text(),
+            (int) $this->heightEntry->text(),
+        );
+        $this->scene->setBackground($this->backgroundEntry->text());
+        $this->commitState();
+        $this->renderScene();
+        $this->showMessage('Scène mise à jour', true);
+    }
+
+    public function createScene(string $name): bool
+    {
+        $name = trim($name);
+
+        if ($name === '') {
+            return false;
+        }
+
+        $this->scene = new SceneDocument($name);
+        $this->selectedId = null;
+        $this->history->reset($this->scene->toArray());
+        $this->scenePath = '';
+        $this->renderScene();
+        $this->clearProperties();
+        $this->showMessage('Nouvelle scène : ' . $name, true);
+
+        return true;
+    }
+
+    public function loadScene(string $name): bool
+    {
+        foreach (SceneDocument::listScenes($this->root) as $candidate) {
+            if ($candidate['name'] !== $name) {
+                continue;
+            }
+
+            $this->scene = SceneDocument::open($candidate['path']);
+            $this->scenePath = $candidate['path'];
+            $this->selectedId = null;
+            $this->history->reset($this->scene->toArray());
+            $this->renderScene();
+            $this->clearProperties();
+            $this->refreshSceneList();
+            $this->showMessage('Scène chargée : ' . $name, true);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function saveScene(): bool
+    {
+        $result = $this->scene->save($this->root);
+
+        if (!$result['ok'] || $result['path'] === null) {
+            $this->showMessage($result['message'], false);
+            return false;
+        }
+
+        $this->scenePath = $result['path'];
+        $this->dirty = false;
+        $this->refreshSceneList();
+        $this->showMessage('Scène enregistrée : ' . basename($result['path']), true);
+
+        return true;
+    }
+
+    public function exportScene(): ?string
+    {
+        try {
+            $result = (new SceneCompiler($this->root))->compile($this->scene);
+        } catch (CompilerException $exception) {
+            $this->showMessage($exception->getMessage(), false);
+            return null;
+        }
+
+        $this->showMessage('Scène exportée : ' . basename($result['path']), true);
+
+        if ($this->onExported !== null) {
+            ($this->onExported)($result['path']);
+        }
+
+        return $result['path'];
+    }
+
+    // --- Construction de l’interface --------------------------------------
+
+    private function build(): void
+    {
+        $left = $this->scenePanel();
+        $right = (new ScrolledWindow($this->propertiesPanel()))->expand(false, true);
+        $right->raw()->setSizeRequest(300, -1);
+
+        $root = (new Box(Orientation::HORIZONTAL, 0))->expand();
+        $root->append($left, $this->canvasArea(), $right);
+
+        $this->window->content($root);
+        $this->undoButton = (new IconButton('edit-undo-symbolic', 'Annuler (Ctrl+Z)'))
+            ->onClicked(fn () => $this->undo());
+        $this->redoButton = (new IconButton('edit-redo-symbolic', 'Rétablir (Ctrl+Maj+Z)'))
+            ->onClicked(fn () => $this->redo());
+
+        $this->window->headerEnd(
+            $this->undoButton,
+            $this->redoButton,
+            (new Button('Exporter en PHP'))
+                ->cssClass('suggested-action')
+                ->onClicked(fn () => $this->exportScene()),
+            (new Button('Enregistrer'))
+                ->onClicked(fn () => $this->saveScene()),
+        );
+    }
+
+    private function scenePanel(): Box
+    {
+        $panel = (new Box(Orientation::VERTICAL, 4))
+            ->cssClass('scene-panel')
+            ->expand(false, true);
+        $panel->raw()->setSizeRequest(220, -1);
+
+        $panel->append(
+            (new Label('SCÈNES'))->cssClass('scene-section')->xalign(0.0),
+        );
+
+        $this->sceneList = new Box(Orientation::VERTICAL, 2);
+        $panel->append((new ScrolledWindow($this->sceneList))->sizeRequest(200, 130));
+
+        $this->sceneNameEntry = (new Entry('Nom de la scène…'))
+            ->onActivate(fn () => $this->createScene($this->sceneNameEntry->text()));
+        $this->sceneNameEntry->raw()->setSizeRequest(198, -1);
+
+        $panel->append(
+            $this->sceneNameEntry,
+            (new Button('Nouvelle scène'))
+                ->onClicked(fn () => $this->createScene($this->sceneNameEntry->text())),
+            (new Label('AJOUTER'))->cssClass('scene-section')->xalign(0.0),
+            $this->paletteButton('Sprite', 'sprite'),
+            $this->paletteButton('Rectangle', 'rect'),
+            $this->paletteButton('Texte', 'text'),
+            $this->paletteButton('Tilemap', 'tilemap'),
+            (new Label(
+                'Cliquez pour sélectionner. Flèches : déplacer (Maj ×10), '
+                . 'Ctrl+D : dupliquer, Suppr : supprimer.',
+            ))
+                ->cssClass('scene-hint')
+                ->wrap(true)
+                ->xalign(0.0),
+        );
+
+        return $panel;
+    }
+
+    private function paletteButton(string $label, string $type): Button
+    {
+        return (new Button($label))
+            ->onClicked(fn () => $this->addEntity($type));
+    }
+
+    private function canvasArea(): Box
+    {
+        $this->canvas = (new Fixed($this->scene->width(), $this->scene->height()))
+            ->cssClass('scene-canvas')
+            ->align(1);
+        $this->canvas->raw()->setFocusable(true);
+
+        $keys = RawEventControllerKey::new();
+        $keys->onKeyPressed(
+            fn ($controller, int $keyval, int $keycode, int $state): bool => $this->onCanvasKey($keyval, $state),
+        );
+        $this->canvas->raw()->addController($keys);
+        $this->controllers[] = $keys;
+
+        $this->sceneTitle = (new Label($this->scene->name()))
+            ->cssClass('scene-hint');
+
+        $this->widthEntry = (new Entry('Largeur', (string) $this->scene->width()))
+            ->cssClass('scene-field');
+        $this->heightEntry = (new Entry('Hauteur', (string) $this->scene->height()))
+            ->cssClass('scene-field');
+        $this->backgroundEntry = (new Entry('Fond', $this->scene->background()))
+            ->cssClass('scene-field');
+
+        $bar = (new Box(Orientation::HORIZONTAL, 6))
+            ->append(
+                $this->sceneTitle,
+                $this->widthEntry,
+                (new Label('×'))->cssClass('scene-hint'),
+                $this->heightEntry,
+                $this->backgroundEntry,
+                (new Button('Appliquer'))
+                    ->onClicked(fn () => $this->applySceneSettings()),
+            )
+            ->margin(8);
+
+        $holder = (new Box(Orientation::VERTICAL, 0))
+            ->append(
+                $bar,
+                (new ScrolledWindow($this->canvas))
+                    ->expand()
+                    ->margin(12),
+            )
+            ->expand();
+
+        return $holder;
+    }
+
+    private function propertiesPanel(): Box
+    {
+        $this->properties = new Box(Orientation::VERTICAL, 4);
+        $this->entityList = new Box(Orientation::VERTICAL, 2);
+
+        $this->nameEntry = new Entry('Nom');
+        $this->xEntry = new Entry('X');
+        $this->yEntry = new Entry('Y');
+        $this->entityWidthEntry = new Entry('Largeur');
+        $this->entityHeightEntry = new Entry('Hauteur');
+        $this->textEntry = new Entry('Texte');
+        $this->textureEntry = new Entry('assets/…');
+        $this->colorEntry = new Entry('#3ddc97');
+        $this->fontSizeEntry = new Entry('18');
+        $this->tileSizeEntry = new Entry('32');
+        $this->tileColumnsEntry = new Entry('2');
+
+        $this->applyButton = (new Button('Appliquer les propriétés'))
+            ->onClicked(fn () => $this->applyProperties());
+        $this->duplicateButton = (new Button('Dupliquer'))
+            ->onClicked(fn () => $this->duplicateSelection());
+        $this->deleteButton = (new Button('Supprimer'))
+            ->onClicked(fn () => $this->deleteSelection());
+
+        $this->status = (new Label('Prêt'))->cssClass('scene-hint')->wrap(true)->xalign(0.0);
+
+        $this->properties->append(
+            (new Label('ENTITÉS'))->cssClass('scene-section')->xalign(0.0),
+            (new ScrolledWindow($this->entityList))->sizeRequest(280, 130),
+            (new Label('PROPRIÉTÉS'))->cssClass('scene-section')->xalign(0.0),
+            $this->field('Nom', $this->nameEntry),
+            $this->pair($this->field('X', $this->xEntry), $this->field('Y', $this->yEntry)),
+            $this->pair(
+                $this->field('Largeur', $this->entityWidthEntry),
+                $this->field('Hauteur', $this->entityHeightEntry),
+            ),
+            $this->field('Texte', $this->textEntry),
+            $this->field('Texture', $this->textureEntry),
+            $this->pair($this->field('Couleur', $this->colorEntry), $this->field('Police', $this->fontSizeEntry)),
+            $this->pair($this->field('Tuile', $this->tileSizeEntry), $this->field('Colonnes', $this->tileColumnsEntry)),
+            (new Box(Orientation::HORIZONTAL, 6))->append(
+                $this->applyButton,
+                $this->duplicateButton,
+                $this->deleteButton,
+            )->marginTop(8),
+            (new Label('JOURNAL'))->cssClass('scene-section')->xalign(0.0),
+            $this->status,
+        );
+
+        $this->setPropertiesEnabled(false);
+
+        return (new Box(Orientation::VERTICAL, 0))
+            ->cssClass('scene-panel')
+            ->append($this->properties);
+    }
+
+    private function field(string $label, Entry $entry): Widget
+    {
+        return (new Box(Orientation::VERTICAL, 2))->append(
+            (new Label($label))->cssClass('scene-hint')->xalign(0.0),
+            $entry,
+        );
+    }
+
+    private function pair(Widget $left, Widget $right): Box
+    {
+        return (new Box(Orientation::HORIZONTAL, 6))
+            ->append($left, $right)
+            ->homogeneous();
+    }
+
+    private function setPropertiesEnabled(bool $enabled): void
+    {
+        foreach ([
+            $this->nameEntry,
+            $this->xEntry,
+            $this->yEntry,
+            $this->entityWidthEntry,
+            $this->entityHeightEntry,
+            $this->textEntry,
+            $this->textureEntry,
+            $this->colorEntry,
+            $this->fontSizeEntry,
+            $this->tileSizeEntry,
+            $this->tileColumnsEntry,
+        ] as $entry) {
+            $entry->sensitive($enabled);
+        }
+
+        $this->applyButton->sensitive($enabled);
+        $this->duplicateButton->sensitive($enabled);
+        $this->deleteButton->sensitive($enabled);
+    }
+
+    private function fillProperties(): void
+    {
+        $entity = $this->selectedId === null ? null : $this->scene->entity($this->selectedId);
+
+        if ($entity === null) {
+            $this->clearProperties();
+            return;
+        }
+
+        $this->nameEntry->setText((string) $entity['name']);
+        $this->xEntry->setText((string) $entity['x']);
+        $this->yEntry->setText((string) $entity['y']);
+        $this->entityWidthEntry->setText((string) $entity['width']);
+        $this->entityHeightEntry->setText((string) $entity['height']);
+        $this->textEntry->setText((string) $entity['text']);
+        $this->textureEntry->setText((string) $entity['texture']);
+        $this->colorEntry->setText((string) $entity['color']);
+        $this->fontSizeEntry->setText((string) $entity['fontSize']);
+        $this->tileSizeEntry->setText((string) $entity['tileSize']);
+        $this->tileColumnsEntry->setText((string) $entity['tileColumns']);
+    }
+
+    private function clearProperties(): void
+    {
+        foreach ([
+            $this->nameEntry,
+            $this->xEntry,
+            $this->yEntry,
+            $this->entityWidthEntry,
+            $this->entityHeightEntry,
+            $this->textEntry,
+            $this->textureEntry,
+            $this->colorEntry,
+            $this->fontSizeEntry,
+            $this->tileSizeEntry,
+            $this->tileColumnsEntry,
+        ] as $entry) {
+            $entry->setText('');
+        }
+
+        $this->setPropertiesEnabled(false);
+    }
+
+    // --- Aperçu ------------------------------------------------------------
+
+    private function renderScene(): void
+    {
+        foreach ($this->previewWidgets as $widget) {
+            $this->canvas->remove($widget);
+        }
+
+        $this->previewWidgets = [];
+        $this->items = [];
+        $this->canvas->size($this->scene->width(), $this->scene->height());
+        $this->sceneTitle->text($this->scene->name());
+        $this->widthEntry->setText((string) $this->scene->width());
+        $this->heightEntry->setText((string) $this->scene->height());
+        $this->backgroundEntry->setText($this->scene->background());
+        $this->applyCss();
+
+        foreach ($this->scene->entities() as $entity) {
+            $wrapper = (new Box(Orientation::VERTICAL, 0))
+                ->cssClass($this->entityClass((string) $entity['id']))
+                ->sizeRequest((int) $entity['width'], (int) $entity['height']);
+
+            $wrapper->append($this->entityPreview($entity));
+            $this->canvas->put($wrapper, (int) $entity['x'], (int) $entity['y']);
+            $this->items[(string) $entity['id']] = [
+                'wrapper' => $wrapper,
+                'drag' => [(int) $entity['x'], (int) $entity['y']],
+            ];
+            $this->previewWidgets[] = $wrapper;
+            $this->attachGestures((string) $entity['id'], $wrapper);
+        }
+
+        $this->refreshEntityList();
+
+        if ($this->selectedId !== null && $this->scene->entity($this->selectedId) !== null) {
+            $this->selectEntity($this->selectedId);
+        }
+    }
+
+    /** @param array<string, mixed> $entity */
+    private function entityPreview(array $entity): Widget
+    {
+        $type = (string) $entity['type'];
+        $label = (new Label((string) $entity['name']))
+            ->cssClass('scene-item-label')
+            ->xalign(0.5);
+
+        if ($type === 'rect') {
+            return $label;
+        }
+
+        if ($type === 'sprite') {
+            $texture = (string) $entity['texture'];
+            $path = $this->root . '/' . ltrim($texture, '/');
+
+            if ($texture !== '' && is_file($path)) {
+                $image = new Image($path);
+                $image->pixelSize(max((int) $entity['width'], (int) $entity['height']));
+                return $image;
+            }
+
+            return $label;
+        }
+
+        if ($type === 'text') {
+            return (new Label((string) $entity['text']))->xalign(0.0);
+        }
+
+        if ($type === 'tilemap') {
+            $grid = new Box(Orientation::VERTICAL, 0);
+            $tileSize = max(4, min(48, (int) $entity['tileSize']));
+            $rows = array_slice((array) $entity['tiles'], 0, 12);
+
+            foreach ($rows as $row) {
+                $line = new Box(Orientation::HORIZONTAL, 0);
+                $cells = substr((string) $row, 0, 16);
+
+                for ($index = 0; $index < strlen($cells); $index++) {
+                    $cell = (new Box(Orientation::VERTICAL, 0))
+                        ->sizeRequest($tileSize, $tileSize);
+
+                    if ($cells[$index] !== '0') {
+                        $cell->cssClass('scene-tile scene-tile-solid');
+                    }
+
+                    $line->append($cell);
+                }
+
+                $grid->append($line);
+            }
+
+            return $grid;
+        }
+
+        return $label;
+    }
+
+    private function attachGestures(string $id, Box $wrapper): void
+    {
+        $click = RawGestureClick::new();
+        $click->connectSignal(
+            RawGestureClick::SIGNAL_PRESSED,
+            fn () => $this->selectEntity($id),
+            ['int', 'double', 'double'],
+            false,
+        );
+        $wrapper->raw()->addController($click);
+        $this->controllers[] = $click;
+
+        $drag = RawGestureDrag::new();
+        $drag->connectSignal(
+            RawGestureDrag::SIGNAL_DRAG_BEGIN,
+            function () use ($id): void {
+                $entity = $this->scene->entity($id);
+
+                if ($entity === null) {
+                    return;
+                }
+
+                $this->items[$id]['drag'] = [(int) $entity['x'], (int) $entity['y']];
+                $this->selectEntity($id);
+            },
+            ['double', 'double'],
+            false,
+        );
+        $drag->connectSignal(
+            RawGestureDrag::SIGNAL_DRAG_UPDATE,
+            function ($gesture, $offsetX, $offsetY) use ($id): void {
+                if (!isset($this->items[$id])) {
+                    return;
+                }
+
+                [$startX, $startY] = $this->items[$id]['drag'];
+                $this->canvas->move(
+                    $this->items[$id]['wrapper'],
+                    (int) round($startX + $offsetX),
+                    (int) round($startY + $offsetY),
+                );
+            },
+            ['double', 'double'],
+            false,
+        );
+        $drag->connectSignal(
+            RawGestureDrag::SIGNAL_DRAG_END,
+            function ($gesture, $offsetX, $offsetY) use ($id): void {
+                if (!isset($this->items[$id])) {
+                    return;
+                }
+
+                [$startX, $startY] = $this->items[$id]['drag'];
+                $updated = $this->scene->update($id, [
+                    'x' => (int) round($startX + $offsetX),
+                    'y' => (int) round($startY + $offsetY),
+                ]);
+
+                if ($updated === null) {
+                    return;
+                }
+
+                $this->canvas->move(
+                    $this->items[$id]['wrapper'],
+                    (int) $updated['x'],
+                    (int) $updated['y'],
+                );
+                $this->items[$id]['drag'] = [(int) $updated['x'], (int) $updated['y']];
+                $this->fillProperties();
+                $this->commitState();
+            },
+            ['double', 'double'],
+            false,
+        );
+        $wrapper->raw()->addController($drag);
+        $this->controllers[] = $drag;
+    }
+
+    private function entityClass(string $id): string
+    {
+        return 'scene-item scene-entity-' . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id);
+    }
+
+    private function applyCss(): void
+    {
+        if ($this->css === null) {
+            $this->css = RawCssProvider::new();
+            $display = $this->window->raw()->getDisplay();
+
+            if ($display !== null) {
+                StyleContext::addProviderForDisplay($display, $this->css->handle(), 700);
+            }
+        }
+
+        $css = '.scene-canvas { background-color: ' . $this->scene->background() . '; }' . "\n";
+
+        foreach ($this->scene->entities() as $entity) {
+            $selector = '.scene-entity-' . preg_replace('/[^a-zA-Z0-9_-]/', '-', (string) $entity['id']);
+            $css .= $selector . ' { color: ' . $entity['color'] . '; font-size: '
+                . (int) $entity['fontSize'] . 'px; ';
+
+            if ($entity['type'] === 'rect') {
+                $css .= 'background-color: ' . $entity['color'] . '; ';
+            }
+
+            $css .= '}' . "\n";
+        }
+
+        $this->css->loadFromString($css);
+    }
+
+    private function refreshEntityList(): void
+    {
+        foreach ($this->entityListWidgets as $widget) {
+            $this->entityList->remove($widget);
+        }
+
+        $this->entityListWidgets = [];
+        $this->entityButtons = [];
+
+        if ($this->scene->entityCount() === 0) {
+            $empty = (new Label('Aucune entité. Utilisez les boutons d’ajout.'))
+                ->cssClass('scene-hint')
+                ->wrap(true)
+                ->xalign(0.0);
+            $this->entityList->append($empty);
+            $this->entityListWidgets[] = $empty;
+
+            return;
+        }
+
+        foreach ($this->scene->entities() as $entity) {
+            $button = (new Button(
+                (string) $entity['name'] . '  ·  ' . $entity['type'],
+            ))->cssClass('scene-list-item');
+
+            if ($this->selectedId === (string) $entity['id']) {
+                $button->cssClass('selected');
+            }
+
+            $button->onClicked(fn () => $this->selectEntity((string) $entity['id']));
+            $this->entityList->append($button);
+            $this->entityListWidgets[] = $button;
+            $this->entityButtons[(string) $entity['id']] = $button;
+        }
+    }
+
+    private function refreshSceneList(): void
+    {
+        foreach ($this->sceneListWidgets as $widget) {
+            $this->sceneList->remove($widget);
+        }
+
+        $this->sceneListWidgets = [];
+        $scenes = SceneDocument::listScenes($this->root);
+
+        if ($scenes === []) {
+            $this->sceneList->append(
+                (new Label('Aucune scène enregistrée.'))->cssClass('scene-hint')->xalign(0.0),
+            );
+
+            return;
+        }
+
+        foreach ($scenes as $scene) {
+            $button = (new Button($scene['name']))->cssClass('scene-list-item');
+
+            if ($this->scenePath !== '' && $scene['path'] === $this->scenePath) {
+                $button->cssClass('selected');
+            }
+
+            $button->onClicked(fn () => $this->loadScene($scene['name']));
+            $this->sceneList->append($button);
+            $this->sceneListWidgets[] = $button;
+        }
+    }
+
+    // --- État --------------------------------------------------------------
+
+    private function onCanvasKey(int $keyval, int $state): bool
+    {
+        $shift = ($state & 1) !== 0;
+        $control = ($state & 4) !== 0;
+
+        if ($keyval === 0xff1b) {
+            $this->selectedId = null;
+
+            foreach ($this->items as $item) {
+                $item['wrapper']->removeCssClass('selected');
+            }
+
+            $this->clearProperties();
+            return true;
+        }
+
+        if ($control && $keyval === 0x7a) {
+            return $shift ? $this->redo() : $this->undo();
+        }
+
+        if ($control && $keyval === 0x79) {
+            return $this->redo();
+        }
+
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        if ($control && $keyval === 0x64) {
+            return $this->duplicateSelection();
+        }
+
+        if ($keyval === 0xffff || $keyval === 0xff08) {
+            return $this->deleteSelection();
+        }
+
+        $step = $shift ? 10 : 1;
+        $movement = match ($keyval) {
+            0xff51 => [-1 * $step, 0],
+            0xff52 => [0, -1 * $step],
+            0xff53 => [$step, 0],
+            0xff54 => [0, $step],
+            default => null,
+        };
+
+        if ($movement === null) {
+            return false;
+        }
+
+        return $this->nudgeSelection($movement[0], $movement[1]);
+    }
+
+    private function commitState(): void
+    {
+        if ($this->history->commit($this->scene->toArray())) {
+            $this->dirty = true;
+        }
+
+        $this->syncHistoryButtons();
+    }
+
+    /** @param mixed $state */
+    private function restoreState(mixed $state): void
+    {
+        if (!is_array($state)) {
+            return;
+        }
+
+        $this->scene = SceneDocument::fromArray($state);
+        $this->selectedId = null;
+        $this->renderScene();
+        $this->clearProperties();
+        $this->syncHistoryButtons();
+        $this->showMessage('Historique restauré', true);
+    }
+
+    private function syncHistoryButtons(): void
+    {
+        if (!isset($this->undoButton, $this->redoButton)) {
+            return;
+        }
+
+        $this->undoButton->sensitive($this->history->canUndo());
+        $this->redoButton->sensitive($this->history->canRedo());
+    }
+
+    private function showMessage(string $message, bool $ok): void
+    {
+        $this->status->text(($ok ? '✓ ' : '✗ ') . $message);
+    }
+}

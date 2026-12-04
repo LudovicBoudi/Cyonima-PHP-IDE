@@ -28,6 +28,7 @@ use Cyonima\UI\CompletionPopup;
 use Cyonima\UI\DebugPanel;
 use Cyonima\UI\DiffPanel;
 use Cyonima\App\DesignerWindow;
+use Cyonima\App\SceneEditorWindow;
 use Cyonima\UI\FileBrowser;
 use Cyonima\UI\FindBar;
 use Cyonima\UI\GitPanel;
@@ -1043,6 +1044,34 @@ $openDesigner = function () use ($app, $root, $hasProject, $window, $openFile, &
     $designer->present();
 };
 
+// --- Éditeur de scènes -----------------------------------------------------
+$sceneEditor = null;
+$openSceneEditor = function () use ($app, $root, $hasProject, $window, $openFile, &$sceneEditor): void {
+    if (!$hasProject) {
+        $window->toast('Ouvrez un projet pour utiliser l’éditeur de scènes.');
+        return;
+    }
+
+    if ($sceneEditor !== null) {
+        $sceneEditor->present();
+        return;
+    }
+
+    $sceneEditor = new SceneEditorWindow(
+        $app,
+        $root,
+        function (string $phpPath) use ($openFile, $window): void {
+            $openFile($phpPath);
+            $window->toast('Scène exportée : ' . basename($phpPath));
+        },
+        function () use (&$sceneEditor): void {
+            $sceneEditor = null;
+        },
+    );
+
+    $sceneEditor->present();
+};
+
 // --- Export d'application autonome ----------------------------------------
 $exportApplication = function (string $format = ProjectBuilder::FORMAT_APPIMAGE) use (
     $hasProject,
@@ -1112,6 +1141,7 @@ $gitButton = (new IconButton('view-list-symbolic', 'Git'));
 $debugActivity = (new IconButton('applications-engineering-symbolic', 'Débogage'));
 $assetsButton = (new IconButton('folder-pictures-symbolic', 'Assets'));
 $designerActivity = (new IconButton('applications-graphics-symbolic', 'Concepteur d\'interface'));
+$sceneActivity = (new IconButton('applications-games-symbolic', 'Éditeur de scènes'));
 $settingsButton = (new IconButton('preferences-system-symbolic', 'Propriétés du projet'));
 $activitySpacer = (new Box(Orientation::VERTICAL, 0))->expand(false, true);
 
@@ -1122,6 +1152,7 @@ $activityBar->append(
     $debugActivity,
     $assetsButton,
     $designerActivity,
+    $sceneActivity,
     $activitySpacer,
     $settingsButton,
 );
@@ -1309,6 +1340,7 @@ $gitButton->onClicked(fn () => $showGitPanel());
 $debugActivity->onClicked(fn () => $showDebugPanel());
 $assetsButton->onClicked(fn () => $showAssetsPanel());
 $designerActivity->onClicked(fn () => $openDesigner());
+$sceneActivity->onClicked(fn () => $openSceneEditor());
 $settingsButton->onClicked(fn () => $showPropertiesPanel());
 
 // --- Surveillance du projet ------------------------------------------------
@@ -1618,6 +1650,7 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Affichage : Assets', 'action' => $showAssetsPanel],
     ['label' => 'Affichage : Propriétés du projet', 'action' => $showPropertiesPanel],
     ['label' => 'Affichage : Concepteur d\'interface', 'action' => $openDesigner],
+    ['label' => 'Affichage : Éditeur de scènes', 'action' => $openSceneEditor],
     ['label' => 'Affichage : Terminal', 'action' => $toggleTerminal],
     ['label' => 'Base de données : état des migrations', 'action' => fn () => $databaseCommand('db:status')],
     ['label' => 'Base de données : appliquer les migrations', 'action' => fn () => $databaseCommand('db:migrate')],
@@ -1681,6 +1714,7 @@ $menuBar = (new MenuBar())
         ['label' => 'Assets', 'action' => $showAssetsPanel],
         ['label' => 'Propriétés du projet', 'action' => $showPropertiesPanel],
         ['label' => 'Concepteur d\'interface', 'action' => $openDesigner],
+        ['label' => 'Éditeur de scènes', 'action' => $openSceneEditor],
         ['separator' => true],
         ['label' => 'Afficher / masquer le terminal', 'action' => $toggleTerminal],
     ])
@@ -1847,6 +1881,32 @@ if ($auto) {
     Loop::after(1500, function () use (&$designer): void {
         $designer?->close();
         $designer = null;
+    });
+    Loop::after(1400, function () use ($app, &$sceneEditor): void {
+        $sceneRoot = sys_get_temp_dir() . '/cyonima_scene_demo';
+        @mkdir($sceneRoot . '/scenes', 0775, true);
+        $sceneEditor = new SceneEditorWindow($app, $sceneRoot);
+        $sceneEditor->present();
+
+        $rect = $sceneEditor->addEntity('rect');
+        $sceneEditor->addEntity('sprite');
+        $sceneEditor->addEntity('text');
+        $sceneEditor->addEntity('tilemap');
+
+        if ($rect !== null) {
+            $sceneEditor->selectEntity((string) $rect['id']);
+            $sceneEditor->nudgeSelection(12, 8);
+        }
+
+        $sceneEditor->duplicateSelection();
+        $sceneEditor->undo();
+        $sceneEditor->redo();
+        $sceneEditor->saveScene();
+        $sceneEditor->exportScene();
+    });
+    Loop::after(1680, function () use (&$sceneEditor): void {
+        $sceneEditor?->close();
+        $sceneEditor = null;
     });
     Loop::after(1600, fn () => $save());
     Loop::after(1750, fn () => $closeDocument(realpath($sampleSecond) ?: $sampleSecond));

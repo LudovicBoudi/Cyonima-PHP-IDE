@@ -2015,6 +2015,43 @@ Exemples complets :
 [`examples/native-game-gamepad.php`](../examples/native-game-gamepad.php) et
 [`examples/native-game-tilemap.php`](../examples/native-game-tilemap.php).
 
+### Éditeur de scènes
+
+L’IDE embarque un éditeur de scènes 2D (`Cyonima\App\SceneEditorWindow`).
+Le modèle `Cyonima\Runtime\SceneDocument` est indépendant de GTK :
+
+```text
+scenes/<slug>.scene.json   source de vérité
+scenes/<slug>.php          export PHP généré, compilable en natif
+```
+
+Types d’entités : `sprite`, `rect`, `text`, `tilemap`. Chaque entité porte
+`id`, `name`, `x`, `y`, `width`, `height`, `texture`, `text`, `color`,
+`fontSize`, `tileSize`, `tileColumns` et, pour les tilemaps, `tiles`
+(lignes de chiffres `0-9`).
+
+L’aperçu de l’éditeur est un `GtkFixed` : rectangles colorés, images,
+textes et grilles de tuiles. Il ne dépend ni de Cairo ni du compilateur, ce
+qui permet de l’utiliser dans l’IDE interprété.
+
+Export :
+
+```bash
+# depuis l’IDE : bouton « Exporter en PHP »
+scenes/niveau-un.php
+bin/cyonima-compile --project=. --php=scenes/niveau-un.php --emit=elf
+```
+
+`SceneCompiler` produit un fichier autonome : `Game`, `Canvas`, `Color`,
+`Texture`, `Tilemap`, un `onDraw` avec le fond, les rectangles, les sprites,
+les textes et les tilemaps. Les textures et tilemaps partagées sont
+mutualisées dans le préambule et capturées par la closure.
+
+Limites : l’export ne génère pas de logique de jeu (entrées, collisions,
+animations) ; l’éditeur ne dessine pas les tuiles du tileset (aperçu
+schématique), ne gère pas les calques ni la sélection multiple, et ne
+recharge pas un fichier modifié hors de l’IDE.
+
 ### Modèle mémoire
 
 Le runtime natif (`runtime/native/cyonima_runtime.h`) centralise toutes les

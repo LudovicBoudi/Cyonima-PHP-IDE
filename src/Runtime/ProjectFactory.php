@@ -151,6 +151,7 @@ final class ProjectFactory
             self::writeFile($target . '/assets/README.md', self::ASSETS_README);
             self::writeFile($target . '/data/.gitkeep', '');
             self::writeFile($target . '/migrations/.gitkeep', '');
+            self::writeFile($target . '/scenes/.gitkeep', '');
 
             match ($template) {
                 self::TEMPLATE_CONSOLE => self::writeFile(
