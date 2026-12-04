@@ -147,7 +147,12 @@ final class PreferencesWindow
             ->setRecoveryNotice($this->recoveryNotice->isActive())
             ->setRecentProjectsLimit((int) $this->recentProjects->text());
 
-        $result = $this->preferences->save();
+        try {
+            $result = $this->preferences->save();
+        } catch (\RuntimeException $exception) {
+            $this->window->toast($exception->getMessage(), 5000);
+            return false;
+        }
 
         if (!$result['ok']) {
             $this->window->toast($result['message'], 5000);

@@ -88,6 +88,22 @@ final class SceneEditorWindow
 
     private Entry $tileColumnsEntry;
 
+    private Button $paintButton;
+
+    private Button $fillButton;
+
+    private Box $palette;
+
+    private bool $paintMode = false;
+
+    private int $brushTile = 1;
+
+    /** @var array<int, Button> */
+    private array $paletteButtons = [];
+
+    /** @var array<string, array{box: Box, label: Label}> */
+    private array $tileCells = [];
+
     private Button $applyButton;
 
     private Button $duplicateButton;
@@ -173,8 +189,30 @@ final class SceneEditorWindow
             .scene-item { border-radius: 3px; }
             .scene-item.selected { box-shadow: 0 0 0 2px #3ddc97; }
             .scene-item-label { color: #ffffff; background-color: rgba(0, 0, 0, 0.45); border-radius: 3px; padding: 2px 5px; font-size: 11px; }
-            .scene-tile { background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.05); }
-            .scene-tile-solid { background-color: rgba(61, 220, 151, 0.45); border: 1px solid rgba(61, 220, 151, 0.65); }
+            .scene-tile { border: 1px solid rgba(255, 255, 255, 0.08); }
+            .scene-tile-label { font-size: 9px; color: #101418; opacity: 0.75; }
+            .scene-tile-0 { background-color: rgba(255, 255, 255, 0.035); }
+            .scene-tile-1 { background-color: #3ddc97; }
+            .scene-tile-2 { background-color: #5aa9ff; }
+            .scene-tile-3 { background-color: #ffb45a; }
+            .scene-tile-4 { background-color: #ff6b81; }
+            .scene-tile-5 { background-color: #b18cff; }
+            .scene-tile-6 { background-color: #69d2e7; }
+            .scene-tile-7 { background-color: #f8e16c; }
+            .scene-tile-8 { background-color: #9be564; }
+            .scene-tile-9 { background-color: #d4d4d4; }
+            .scene-palette-tile { min-width: 30px; min-height: 26px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.12); }
+            .scene-palette-tile.selected { box-shadow: 0 0 0 2px #3ddc97; }
+            .scene-palette-tile-0 { background-color: rgba(255, 255, 255, 0.06); }
+            .scene-palette-tile-1 { background-color: #3ddc97; }
+            .scene-palette-tile-2 { background-color: #5aa9ff; }
+            .scene-palette-tile-3 { background-color: #ffb45a; }
+            .scene-palette-tile-4 { background-color: #ff6b81; }
+            .scene-palette-tile-5 { background-color: #b18cff; }
+            .scene-palette-tile-6 { background-color: #69d2e7; }
+            .scene-palette-tile-7 { background-color: #f8e16c; }
+            .scene-palette-tile-8 { background-color: #9be564; }
+            .scene-palette-tile-9 { background-color: #d4d4d4; }
             .scene-hint { font-size: 11px; opacity: 0.6; }
             .scene-list-item { border-radius: 4px; }
             .scene-list-item.selected { background-color: rgba(61, 220, 151, 0.18); }
@@ -256,6 +294,7 @@ final class SceneEditorWindow
         $this->canvas->raw()->grabFocus();
         $this->fillProperties();
         $this->setPropertiesEnabled(true);
+        $this->updatePaintPanel();
     }
 
     public function nudgeSelection(int $dx, int $dy): bool
@@ -476,6 +515,162 @@ final class SceneEditorWindow
         return $result['path'];
     }
 
+    public function paintMode(): bool
+    {
+        return $this->paintMode;
+    }
+
+    public function brushTile(): int
+    {
+        return $this->brushTile;
+    }
+
+    public function setPaintMode(bool $enabled): void
+    {
+        if ($enabled) {
+            $entity = $this->selectedId === null
+                ? null
+                : $this->scene->entity($this->selectedId);
+
+            if ($entity === null || $entity['type'] !== 'tilemap') {
+                $this->showMessage('Sélectionnez une tilemap pour peindre.', false);
+                return;
+            }
+        }
+
+        $this->paintMode = $enabled;
+        $this->updatePaintPanel();
+        $this->showMessage(
+            $enabled ? 'Peinture activée · tuile ' . $this->brushTile : 'Peinture désactivée',
+            true,
+        );
+    }
+
+    public function setBrush(int $tile): void
+    {
+        $this->brushTile = max(0, min(9, $tile));
+
+        foreach ($this->paletteButtons as $value => $button) {
+            $button->removeCssClass('selected');
+
+            if ($value === $this->brushTile) {
+                $button->cssClass('selected');
+            }
+        }
+
+        $this->updatePaintPanel();
+    }
+
+    public function paintTile(int $column, int $row, int $tile): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null || $entity['type'] !== 'tilemap') {
+            return false;
+        }
+
+        if (!$this->scene->setTile($this->selectedId, $column, $row, $tile)) {
+            return false;
+        }
+
+        $this->paintCellVisual($this->selectedId, $column, $row, $tile);
+        $this->commitState();
+        $this->showMessage(
+            'Tuile ' . $tile . ' peinte en (' . $column . ', ' . $row . ')',
+            true,
+        );
+
+        return true;
+    }
+
+    public function fillSelectedTile(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null || $entity['type'] !== 'tilemap') {
+            return false;
+        }
+
+        if (!$this->scene->fillTile($this->selectedId, $this->brushTile)) {
+            return false;
+        }
+
+        foreach ((array) $entity['tiles'] as $row => $line) {
+            for ($column = 0; $column < strlen((string) $line); $column++) {
+                $this->paintCellVisual(
+                    $this->selectedId,
+                    $column,
+                    (int) $row,
+                    $this->brushTile,
+                );
+            }
+        }
+
+        $this->commitState();
+        $this->showMessage('Tilemap remplie avec la tuile ' . $this->brushTile, true);
+
+        return true;
+    }
+
+    private function updatePaintPanel(): void
+    {
+        if (!isset($this->paintButton, $this->fillButton, $this->palette)) {
+            return;
+        }
+
+        $entity = $this->selectedId === null
+            ? null
+            : $this->scene->entity($this->selectedId);
+        $isTilemap = $entity !== null && $entity['type'] === 'tilemap';
+
+        $this->paintButton->sensitive($isTilemap);
+        $this->fillButton->sensitive($isTilemap);
+
+        foreach ($this->paletteButtons as $button) {
+            $button->sensitive($isTilemap);
+        }
+
+        if (!$isTilemap) {
+            $this->paintMode = false;
+        }
+
+        $this->paintButton->label(
+            $this->paintMode
+                ? 'Peindre : activé · tuile ' . $this->brushTile
+                : 'Peindre : désactivé',
+        );
+    }
+
+    private function paintCellVisual(
+        string $id,
+        int $column,
+        int $row,
+        int $tile,
+    ): void {
+        $key = $id . ':' . $row . ':' . $column;
+
+        if (!isset($this->tileCells[$key])) {
+            return;
+        }
+
+        $cell = $this->tileCells[$key];
+
+        for ($value = 0; $value <= 9; $value++) {
+            $cell['box']->removeCssClass('scene-tile-' . $value);
+        }
+
+        $cell['box']->cssClass('scene-tile-' . $tile);
+        $cell['label']->text((string) $tile);
+    }
+
     // --- Construction de l’interface --------------------------------------
 
     private function build(): void
@@ -613,6 +808,12 @@ final class SceneEditorWindow
         $this->fontSizeEntry = new Entry('18');
         $this->tileSizeEntry = new Entry('32');
         $this->tileColumnsEntry = new Entry('2');
+        $this->paintButton = (new Button('Peindre : désactivé'))
+            ->onClicked(fn () => $this->setPaintMode(!$this->paintMode));
+        $this->fillButton = (new Button('Remplir avec la tuile'))
+            ->onClicked(fn () => $this->fillSelectedTile());
+        $this->palette = new Box(Orientation::VERTICAL, 4);
+        $this->buildPalette();
 
         $this->applyButton = (new Button('Appliquer les propriétés'))
             ->onClicked(fn () => $this->applyProperties());
@@ -637,6 +838,17 @@ final class SceneEditorWindow
             $this->field('Texture', $this->textureEntry),
             $this->pair($this->field('Couleur', $this->colorEntry), $this->field('Police', $this->fontSizeEntry)),
             $this->pair($this->field('Tuile', $this->tileSizeEntry), $this->field('Colonnes', $this->tileColumnsEntry)),
+            (new Label('PEINTURE'))->cssClass('scene-section')->xalign(0.0),
+            $this->paintButton,
+            $this->palette,
+            $this->fillButton,
+            (new Label(
+                'Sélectionnez une tilemap, choisissez une tuile puis cliquez les cases. '
+                . 'La tuile 0 est vide.',
+            ))
+                ->cssClass('scene-hint')
+                ->wrap(true)
+                ->xalign(0.0),
             (new Box(Orientation::HORIZONTAL, 6))->append(
                 $this->applyButton,
                 $this->duplicateButton,
@@ -647,10 +859,35 @@ final class SceneEditorWindow
         );
 
         $this->setPropertiesEnabled(false);
+        $this->updatePaintPanel();
 
         return (new Box(Orientation::VERTICAL, 0))
             ->cssClass('scene-panel')
             ->append($this->properties);
+    }
+
+    private function buildPalette(): void
+    {
+        for ($row = 0; $row < 2; $row++) {
+            $line = new Box(Orientation::HORIZONTAL, 4);
+
+            for ($column = 0; $column < 5; $column++) {
+                $tile = $row * 5 + $column;
+                $button = (new Button((string) $tile))
+                    ->cssClass('scene-palette-tile')
+                    ->cssClass('scene-palette-tile-' . $tile)
+                    ->sizeRequest(34, 28)
+                    ->onClicked(fn () => $this->setBrush($tile));
+                $line->append($button);
+                $this->paletteButtons[$tile] = $button;
+            }
+
+            $this->palette->append($line);
+        }
+
+        if (isset($this->paletteButtons[$this->brushTile])) {
+            $this->paletteButtons[$this->brushTile]->cssClass('selected');
+        }
     }
 
     private function field(string $label, Entry $entry): Widget
@@ -732,6 +969,7 @@ final class SceneEditorWindow
         }
 
         $this->setPropertiesEnabled(false);
+        $this->updatePaintPanel();
     }
 
     // --- Aperçu ------------------------------------------------------------
@@ -744,6 +982,7 @@ final class SceneEditorWindow
 
         $this->previewWidgets = [];
         $this->items = [];
+        $this->tileCells = [];
         $this->canvas->size($this->scene->width(), $this->scene->height());
         $this->sceneTitle->text($this->scene->name());
         $this->widthEntry->setText((string) $this->scene->width());
@@ -806,29 +1045,62 @@ final class SceneEditorWindow
             $grid = new Box(Orientation::VERTICAL, 0);
             $tileSize = max(4, min(48, (int) $entity['tileSize']));
             $rows = array_slice((array) $entity['tiles'], 0, 12);
+            $entityId = (string) $entity['id'];
+            $rowIndex = 0;
 
             foreach ($rows as $row) {
                 $line = new Box(Orientation::HORIZONTAL, 0);
                 $cells = substr((string) $row, 0, 16);
 
                 for ($index = 0; $index < strlen($cells); $index++) {
+                    $value = $cells[$index];
                     $cell = (new Box(Orientation::VERTICAL, 0))
+                        ->cssClass('scene-tile')
+                        ->cssClass('scene-tile-' . $value)
                         ->sizeRequest($tileSize, $tileSize);
-
-                    if ($cells[$index] !== '0') {
-                        $cell->cssClass('scene-tile scene-tile-solid');
-                    }
-
+                    $digit = (new Label($value))
+                        ->cssClass('scene-tile-label')
+                        ->xalign(0.5);
+                    $cell->append($digit);
+                    $this->tileCells[$entityId . ':' . $rowIndex . ':' . $index] = [
+                        'box' => $cell,
+                        'label' => $digit,
+                    ];
+                    $this->attachTileGesture($cell, $entityId, $index, $rowIndex);
                     $line->append($cell);
                 }
 
                 $grid->append($line);
+                $rowIndex++;
             }
 
             return $grid;
         }
 
         return $label;
+    }
+
+    private function attachTileGesture(
+        Box $cell,
+        string $entityId,
+        int $column,
+        int $row,
+    ): void {
+        $click = RawGestureClick::new();
+        $click->connectSignal(
+            RawGestureClick::SIGNAL_PRESSED,
+            function () use ($entityId, $column, $row): void {
+                $this->selectEntity($entityId);
+
+                if ($this->paintMode) {
+                    $this->paintTile($column, $row, $this->brushTile);
+                }
+            },
+            ['int', 'double', 'double'],
+            false,
+        );
+        $cell->raw()->addController($click);
+        $this->controllers[] = $click;
     }
 
     private function attachGestures(string $id, Box $wrapper): void

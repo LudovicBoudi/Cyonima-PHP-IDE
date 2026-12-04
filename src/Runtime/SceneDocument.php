@@ -153,6 +153,87 @@ final class SceneDocument
         return null;
     }
 
+    public function tileAt(string $id, int $column, int $row): ?int
+    {
+        $entity = $this->entity($id);
+
+        if ($entity === null || $entity['type'] !== 'tilemap') {
+            return null;
+        }
+
+        $tiles = (array) $entity['tiles'];
+
+        if ($row < 0 || $row >= count($tiles)) {
+            return null;
+        }
+
+        $line = (string) $tiles[$row];
+
+        if ($column < 0 || $column >= strlen($line)) {
+            return null;
+        }
+
+        return (int) $line[$column];
+    }
+
+    public function setTile(string $id, int $column, int $row, int $tile): bool
+    {
+        if ($tile < 0 || $tile > 9) {
+            return false;
+        }
+
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            $tiles = (array) $entity['tiles'];
+
+            if ($row < 0 || $row >= count($tiles)) {
+                return false;
+            }
+
+            $line = (string) $tiles[$row];
+
+            if ($column < 0 || $column >= strlen($line)) {
+                return false;
+            }
+
+            $tiles[$row] = substr_replace($line, (string) $tile, $column, 1);
+            $this->entities[$index]['tiles'] = $tiles;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function fillTile(string $id, int $tile): bool
+    {
+        if ($tile < 0 || $tile > 9) {
+            return false;
+        }
+
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            $tiles = (array) $entity['tiles'];
+            $filled = [];
+
+            foreach ($tiles as $line) {
+                $filled[] = str_repeat((string) $tile, strlen((string) $line));
+            }
+
+            $this->entities[$index]['tiles'] = $filled;
+
+            return true;
+        }
+
+        return false;
+    }
+
     public function remove(string $id): bool
     {
         foreach ($this->entities as $index => $entity) {

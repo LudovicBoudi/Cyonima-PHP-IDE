@@ -1927,6 +1927,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   de configurations ; l’exécution passe par le terminal intégré. Les chemins
   d’entrée absolus ou contenant `..` sont normalisés vers `src/main.php`.
 
+194. **Peinture de tilemaps** : `SceneDocument::tileAt`, `setTile` et
+  `fillTile` valident les coordonnées et la plage `0-9`. L’éditeur de scènes
+  ajoute un mode peinture, une palette de dix tuiles colorées, le pinceau au
+  clic et le remplissage complet. Chaque case est mise à jour sans reconstruire
+  la scène, avec une entrée d’historique par trait. L’aperçu reste schématique
+  (couleur par index, sans découpe du tileset) et il n’y a pas encore de
+  calques ni de sélection multiple.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

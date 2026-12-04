@@ -2321,7 +2321,7 @@ if ($auto) {
         $rect = $sceneEditor->addEntity('rect');
         $sceneEditor->addEntity('sprite');
         $sceneEditor->addEntity('text');
-        $sceneEditor->addEntity('tilemap');
+        $tilemap = $sceneEditor->addEntity('tilemap');
 
         if ($rect !== null) {
             $sceneEditor->selectEntity((string) $rect['id']);
@@ -2331,6 +2331,16 @@ if ($auto) {
         $sceneEditor->duplicateSelection();
         $sceneEditor->undo();
         $sceneEditor->redo();
+
+        if ($tilemap !== null) {
+            $sceneEditor->selectEntity((string) $tilemap['id']);
+            $sceneEditor->setBrush(3);
+            $sceneEditor->setPaintMode(true);
+            $sceneEditor->paintTile(1, 1, 3);
+            $sceneEditor->fillSelectedTile();
+            $sceneEditor->undo();
+        }
+
         $sceneEditor->saveScene();
         $sceneEditor->exportScene();
     });

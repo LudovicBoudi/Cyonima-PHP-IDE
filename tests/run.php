@@ -14001,6 +14001,16 @@ T::same(320, $sceneMap['width'], 'scène : largeur tilemap (10 × 32)');
 T::same(256, $sceneMap['height'], 'scène : hauteur tilemap (8 × 32)');
 T::same(2, $sceneMap['tileColumns'], 'scène : colonnes de tileset');
 
+T::same(0, $scene->tileAt('entity-4', 0, 0), 'scène : tuile vide par défaut');
+T::ok($scene->setTile('entity-4', 1, 1, 3), 'scène : peinture de tuile');
+T::same(3, $scene->tileAt('entity-4', 1, 1), 'scène : tuile peinte relue');
+T::ok(!$scene->setTile('entity-4', 99, 0, 1), 'scène : colonne hors limites rejetée');
+T::ok(!$scene->setTile('entity-4', 0, 99, 1), 'scène : ligne hors limites rejetée');
+T::ok(!$scene->setTile('entity-4', 0, 0, 10), 'scène : tuile hors 0-9 rejetée');
+T::ok($scene->fillTile('entity-4', 4), 'scène : remplissage de tilemap');
+T::same(4, $scene->tileAt('entity-4', 9, 7), 'scène : remplissage appliqué');
+T::ok(!$scene->fillTile('entity-1', 1), 'scène : remplissage limité aux tilemaps');
+
 $sceneRect = (array) $scene->update('entity-1', ['x' => 44, 'y' => 52, 'width' => 200]);
 T::same(44, $sceneRect['x'], 'scène : mise à jour X');
 T::same(52, $sceneRect['y'], 'scène : mise à jour Y');

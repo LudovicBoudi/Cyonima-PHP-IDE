@@ -2086,6 +2086,12 @@ L’aperçu de l’éditeur est un `GtkFixed` : rectangles colorés, images,
 textes et grilles de tuiles. Il ne dépend ni de Cairo ni du compilateur, ce
 qui permet de l’utiliser dans l’IDE interprété.
 
+Les tilemaps se peignent directement dans l’aperçu : sélectionnez la tilemap,
+choisissez une tuile `0-9` dans la palette puis cliquez les cases. La tuile `0`
+est vide et **Remplir avec la tuile** applique le pinceau à toute la grille.
+`SceneDocument::setTile()` et `fillTile()` valident les bornes et la plage
+`0-9`.
+
 Export :
 
 ```bash
@@ -2100,9 +2106,9 @@ les textes et les tilemaps. Les textures et tilemaps partagées sont
 mutualisées dans le préambule et capturées par la closure.
 
 Limites : l’export ne génère pas de logique de jeu (entrées, collisions,
-animations) ; l’éditeur ne dessine pas les tuiles du tileset (aperçu
-schématique), ne gère pas les calques ni la sélection multiple, et ne
-recharge pas un fichier modifié hors de l’IDE.
+animations) ; l’aperçu des tuiles est schématique (couleurs par index, pas de
+découpe du tileset), il n’y a ni calques ni sélection multiple, et un fichier
+modifié hors de l’IDE n’est pas rechargé automatiquement.
 
 ### Modèle mémoire
 
