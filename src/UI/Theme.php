@@ -1058,6 +1058,10 @@ scrollbar slider:hover {
     border-radius: 2px;
 }
 
+.form-thumbnail-preview {
+    padding: 8px;
+}
+
 .form-thumbnail-control {
     background-color: #569cd6;
     border-radius: 1px;

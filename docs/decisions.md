@@ -1613,6 +1613,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   150 px. Limitation : rendu schématique sans texte ni styles réels, et les
   formulaires sont relus pour construire les vignettes.
 
+162. **Concepteur — aperçu agrandi au survol** : `FormThumbnailPreview` affiche
+  un popover avec une vignette 240 × 160 et le nom du formulaire. Un
+  `GtkEventControllerMotion` sur chaque vignette déclenche l’aperçu après
+  300 ms ; la sortie annule le timer et ferme le popover. Le cache de vignette
+  est reconstruit à chaque affichage, et l’aperçu est fermé lors d’un
+  rafraîchissement de palette ou de la fenêtre. Limitation : aperçu non
+  interactif et sans cache.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

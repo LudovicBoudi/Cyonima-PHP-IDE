@@ -8,6 +8,7 @@ use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\FormCompiler;
 use Cyonima\Gtk\Raw\CssProvider as RawCssProvider;
 use Cyonima\Gtk\Raw\EventControllerKey as RawEventControllerKey;
+use Cyonima\Gtk\Raw\EventControllerMotion as RawEventControllerMotion;
 use Cyonima\Gtk\Raw\GestureClick as RawGestureClick;
 use Cyonima\Gtk\Raw\GestureDrag as RawGestureDrag;
 use Cyonima\Gtk\Raw\Orientation;
@@ -32,6 +33,7 @@ use Cyonima\UI\FormDeletePrompt;
 use Cyonima\UI\FormDuplicatePrompt;
 use Cyonima\UI\FormRestorePrompt;
 use Cyonima\UI\FormThumbnail;
+use Cyonima\UI\FormThumbnailPreview;
 use Cyonima\UI\FormTrashPopover;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
@@ -85,6 +87,10 @@ final class DesignerWindow
     private int $formSearchIndex = -1;
 
     private ?int $formSearchTimer = null;
+
+    private ?int $thumbnailTimer = null;
+
+    private FormThumbnailPreview $thumbnailPreview;
 
     private Box $formsBox;
     private Entry $formSearchEntry;
@@ -214,6 +220,7 @@ final class DesignerWindow
         $this->deletePrompt = new FormDeletePrompt();
         $this->duplicatePrompt = new FormDuplicatePrompt();
         $this->restorePrompt = new FormRestorePrompt();
+        $this->thumbnailPreview = new FormThumbnailPreview();
         $this->formTrash = new FormTrash($this->root);
         $this->formTrash->purgeOlderThan($this->settings->trashRetentionDays());
         $trashState = $this->settings->trashState();
@@ -274,6 +281,7 @@ final class DesignerWindow
         $this->window->onCloseRequest(function (): void {
             $this->captureWindowSize();
             $this->flushFormSearchPersistence();
+            $this->clearThumbnailPreview();
             $this->assetPicker->close();
             $this->distanceFilter->close();
             $this->deletePrompt->close();
@@ -1242,6 +1250,29 @@ final class DesignerWindow
         $this->settings->setFormSearch($this->formSearchEntry->text());
     }
 
+    /** @param array<string, mixed> $form */
+    private function scheduleThumbnailPreview(Widget $thumbnail, string $name, array $form): void
+    {
+        if ($this->thumbnailTimer !== null) {
+            Loop::cancelTimer($this->thumbnailTimer);
+        }
+
+        $this->thumbnailTimer = Loop::after(300, function () use ($thumbnail, $name, $form): void {
+            $this->thumbnailTimer = null;
+            $this->thumbnailPreview->show($thumbnail, $name, $form);
+        });
+    }
+
+    private function clearThumbnailPreview(): void
+    {
+        if ($this->thumbnailTimer !== null) {
+            Loop::cancelTimer($this->thumbnailTimer);
+            $this->thumbnailTimer = null;
+        }
+
+        $this->thumbnailPreview->hide();
+    }
+
     private function refreshFormList(): void
     {
         foreach ($this->formRows as $row) {
@@ -1250,6 +1281,7 @@ final class DesignerWindow
         $this->formRows = [];
         $this->formSearchMatches = [];
         $this->formSearchIndex = -1;
+        $this->clearThumbnailPreview();
 
         $forms = FormDocument::listForms($this->root);
         $names = array_column($forms, 'name');
@@ -1291,11 +1323,32 @@ final class DesignerWindow
                     $this->settings->guides(),
                     $this->settings->guideFilters(),
                 );
-            $thumbnail = FormThumbnail::render($document?->toArray() ?? [
+            $thumbnailData = $document?->toArray() ?? [
                 'width' => 720,
                 'height' => 480,
                 'widgets' => [],
-            ]);
+            ];
+            $thumbnail = FormThumbnail::render($thumbnailData);
+
+            $motion = RawEventControllerMotion::new();
+            $motion->connectSignal(
+                RawEventControllerMotion::SIGNAL_ENTER,
+                fn () => $this->scheduleThumbnailPreview(
+                    $thumbnail,
+                    $form['name'],
+                    $thumbnailData,
+                ),
+                ['double', 'double'],
+                false,
+            );
+            $motion->connectSignal(
+                RawEventControllerMotion::SIGNAL_LEAVE,
+                fn () => $this->clearThumbnailPreview(),
+                [],
+                false,
+            );
+            $thumbnail->raw()->addController($motion);
+            $this->controllers[] = $motion;
 
             $button = (new Button($form['name']))
                 ->cssClass('designer-form-item')
