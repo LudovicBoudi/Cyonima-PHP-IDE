@@ -34,6 +34,8 @@ use Cyonima\Runtime\Config;
 use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\EditorSession;
+use Cyonima\Runtime\Preferences;
+use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\FileWatcher;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
@@ -14198,6 +14200,105 @@ T::ok($editorSession->clear(), 'session : effacement');
 T::ok(!is_file($editorSession->sessionPath()), 'session : fichier supprimé');
 
 $removeTree($sessionRoot);
+
+T::section('79. Préférences et configurations d’exécution');
+
+$preferencesFile = sys_get_temp_dir() . '/cyonima_prefs_' . getmypid() . '.json';
+@unlink($preferencesFile);
+$preferences = Preferences::load($preferencesFile);
+T::same(4, $preferences->editorTabWidth(), 'préférences : tabulation par défaut');
+T::ok($preferences->autosaveEnabled(), 'préférences : autosave actif par défaut');
+T::same(3, $preferences->autosaveInterval(), 'préférences : intervalle par défaut');
+T::ok($preferences->restoreSession(), 'préférences : session restaurée par défaut');
+
+$preferences
+    ->setEditorTabWidth(99)
+    ->setAutosaveInterval(1)
+    ->setRecentProjectsLimit(100)
+    ->setAutosaveEnabled(false)
+    ->setRestoreSession(false)
+    ->setRecoveryNotice(false);
+T::same(8, $preferences->editorTabWidth(), 'préférences : tabulation bornée');
+T::same(2, $preferences->autosaveInterval(), 'préférences : intervalle borné');
+T::same(50, $preferences->recentProjectsLimit(), 'préférences : projets récents bornés');
+T::ok(!$preferences->autosaveEnabled(), 'préférences : autosave désactivé');
+T::ok(!$preferences->restoreSession(), 'préférences : restauration désactivée');
+
+$preferencesSave = $preferences->save();
+T::ok($preferencesSave['ok'], 'préférences : enregistrement');
+T::ok(is_file($preferencesFile), 'préférences : fichier créé');
+$preferencesReloaded = Preferences::load($preferencesFile);
+T::same(8, $preferencesReloaded->editorTabWidth(), 'préférences : relecture tabulation');
+T::same(2, $preferencesReloaded->autosaveInterval(), 'préférences : relecture intervalle');
+T::ok(!$preferencesReloaded->restoreSession(), 'préférences : relecture session');
+
+file_put_contents($preferencesFile, '{invalide');
+$preferencesInvalid = Preferences::load($preferencesFile);
+T::same(4, $preferencesInvalid->editorTabWidth(), 'préférences : JSON invalide → défauts');
+@unlink($preferencesFile);
+
+$runRoot = sys_get_temp_dir() . '/cyonima_run_' . getmypid();
+@mkdir($runRoot . '/.cyonima', 0775, true);
+@mkdir($runRoot . '/src', 0775, true);
+file_put_contents($runRoot . '/.cyonima/project.json', json_encode([
+    'name' => 'Run Demo',
+    'entry' => 'src/main.php',
+]));
+file_put_contents($runRoot . '/src/main.php', "<?php echo 1;\n");
+
+$runConfig = RunConfiguration::load($runRoot);
+T::same('Run Demo', $runConfig->activeName(), 'exécution : configuration par défaut');
+T::same('src/main.php', $runConfig->active()['entry'] ?? null, 'exécution : entrée du manifeste');
+T::same(1, count($runConfig->all()), 'exécution : une configuration par défaut');
+
+$runTest = $runConfig->add('Tests', [
+    'type' => 'native',
+    'arguments' => '--demo',
+    'environment' => 'APP_ENV=dev; MESSAGE=bonjour le monde',
+    'modules' => ['sqlite', 'inconnu', 'gl', 'sqlite'],
+    'package' => 'appimage',
+]);
+T::ok($runTest !== null, 'exécution : ajout');
+T::same(2, count($runConfig->all()), 'exécution : deux configurations');
+T::same(null, $runConfig->add('Tests'), 'exécution : nom dupliqué refusé');
+T::same(null, $runConfig->add('Invalide', ['type' => 'bogus']), 'exécution : type invalide refusé');
+T::same(2, count($runConfig->all()), 'exécution : ajout invalide ignoré');
+T::same(['sqlite', 'gl'], $runTest['modules'] ?? null, 'exécution : modules filtrés');
+T::same('appimage', $runTest['package'] ?? null, 'exécution : packaging');
+
+$environment = RunConfiguration::parseEnvironment('APP_ENV=dev; MESSAGE=bonjour le monde; 1BAD=x');
+T::same('dev', $environment['APP_ENV'] ?? null, 'exécution : variable simple');
+T::same('bonjour le monde', $environment['MESSAGE'] ?? null, 'exécution : valeur avec espaces');
+T::ok(!isset($environment['1BAD']), 'exécution : variable invalide ignorée');
+
+T::ok($runConfig->setActive('Tests'), 'exécution : activation');
+T::same('Tests', $runConfig->activeName(), 'exécution : active');
+
+$renamed = $runConfig->update('Tests', ['name' => 'Tests 2']);
+T::same('Tests 2', $renamed['name'] ?? null, 'exécution : renommage');
+T::same('Tests 2', $runConfig->activeName(), 'exécution : actif suivi au renommage');
+
+$traversal = $runConfig->update('Tests 2', ['entry' => '../etc/passwd']);
+T::same('src/main.php', $traversal['entry'] ?? null, 'exécution : chemin hors projet refusé');
+
+$runCopy = $runConfig->duplicate('Tests 2', 'Copie');
+T::ok($runCopy !== null, 'exécution : duplication');
+T::same(3, count($runConfig->all()), 'exécution : copie ajoutée');
+
+$runSave = $runConfig->save();
+T::ok($runSave['ok'], 'exécution : enregistrement');
+T::ok(is_file($runSave['path']), 'exécution : fichier run.json');
+$runReloaded = RunConfiguration::load($runRoot);
+T::same('Tests 2', $runReloaded->activeName(), 'exécution : relecture active');
+T::same(3, count($runReloaded->all()), 'exécution : relecture liste');
+T::ok($runReloaded->find('Copie') !== null, 'exécution : relecture copie');
+
+T::ok($runConfig->remove('Copie'), 'exécution : suppression');
+T::ok($runConfig->remove('Tests 2'), 'exécution : suppression active');
+T::same('Run Demo', $runConfig->activeName(), 'exécution : repli sur la première');
+T::ok(!$runConfig->remove('Run Demo'), 'exécution : dernière configuration conservée');
+
+$removeTree($runRoot);
 
 $removeTree($templateRoot);
 

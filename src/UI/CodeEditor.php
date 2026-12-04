@@ -79,6 +79,15 @@ final class CodeEditor extends Widget
         return $this;
     }
 
+    /** Largeur d’indentation en espaces (2 à 8 en pratique). */
+    public function tabWidth(int $width): static
+    {
+        $width = max(1, min(12, $width));
+        $this->raw()->setTabWidth($width);
+        $this->raw()->setIndentWidth($width);
+        return $this;
+    }
+
     /** Remplace tout le contenu (setText avec longueur -1 = NUL-terminé). */
     public function setText(string $text): static
     {

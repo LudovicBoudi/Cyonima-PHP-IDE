@@ -186,6 +186,35 @@ L’IDE sauvegarde automatiquement l’état de travail dans le projet :
 Les écritures sont atomiques (fichier temporaire puis `rename`), pour éviter un
 JSON tronqué si le processus est interrompu.
 
+### Préférences
+
+La fenêtre **Édition → Préférences…** règle le comportement global :
+
+- largeur des tabulations (2 à 8) ;
+- autosave activé/désactivé et intervalle (2 à 60 s) ;
+- restauration de la session au démarrage ;
+- avis de récupération après arrêt brutal ;
+- nombre de projets récents (5 à 50).
+
+Les préférences sont stockées dans
+`$XDG_CONFIG_HOME/cyonima/preferences.json` (ou `CYONIMA_CONFIG_DIR`).
+
+### Configurations d’exécution
+
+Chaque projet peut définir plusieurs configurations dans
+`.cyonima/run.json` et choisir la configuration active :
+
+- type **PHP interprété** ou **natif (ELF)** ;
+- fichier d’entrée, arguments, répertoire de travail ;
+- variables d’environnement (`APP_ENV=dev; DEBUG=1`) ;
+- modules natifs (`sqlite`, `math`, `gl`, etc.) ;
+- packaging éventuel (`none`, `appimage`, `flatpak`).
+
+Commandes : **Exécuter → Exécuter la configuration active**,
+**Compiler la configuration active**, **Configurer les exécutions…**.
+L’exécution utilise le terminal intégré, avec le répertoire et les variables
+demandés.
+
 ![Sélecteur d'assets](docs/screenshot-asset-picker.png)
 
 Chaque contrôle nommé devient une propriété publique de la classe de base :

@@ -15,6 +15,8 @@ use Cyonima\Runtime\GitRepository;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\LspClient;
 use Cyonima\Runtime\PhpIntellisense;
+use Cyonima\Runtime\Preferences;
+use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\ProjectBuilder;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ScrollSync;
@@ -29,6 +31,8 @@ use Cyonima\UI\CompletionPopup;
 use Cyonima\UI\DebugPanel;
 use Cyonima\UI\DiffPanel;
 use Cyonima\App\DesignerWindow;
+use Cyonima\App\PreferencesWindow;
+use Cyonima\App\RunConfigWindow;
 use Cyonima\App\SceneEditorWindow;
 use Cyonima\UI\FileBrowser;
 use Cyonima\UI\FindBar;
@@ -60,6 +64,8 @@ $root = $hasProject
     : dirname(__DIR__) . '/examples';
 $manifest = $hasProject ? ProjectFactory::manifest($root) : null;
 $editorSession = $hasProject ? new EditorSession($root) : null;
+$preferences = Preferences::load();
+$runConfigs = $hasProject ? RunConfiguration::load($root) : null;
 $projectName = is_string($manifest['name'] ?? null) && $manifest['name'] !== ''
     ? $manifest['name']
     : ($hasProject ? basename($root) : 'Démonstration');
@@ -73,7 +79,7 @@ $app = new AdwApplication('com.cyonima.ide-demo');
 $window = $app->window('Cyonima IDE', $projectName);
 $window->raw()->setDefaultSize(1280, 800);
 
-$editor = new CodeEditor('php');
+$editor = (new CodeEditor('php'))->tabWidth($preferences->editorTabWidth());
 $terminal = new Terminal(5000);
 $debugPanel = new DebugPanel();
 
@@ -586,6 +592,7 @@ $persistSession = function () use (
 
 $restoreEditorSession = function () use (
     $editorSession,
+    $preferences,
     $openFile,
     $activateDocument,
     $editor,
@@ -658,7 +665,7 @@ $restoreEditorSession = function () use (
         $editor->moveCursorTo($document['line'], $document['character']);
     }
 
-    if ($recovered > 0) {
+    if ($recovered > 0 && $preferences->recoveryNotice()) {
         $window->toast(
             $recovered . ' fichier(s) récupéré(s) après un arrêt brutal',
             8000,
@@ -692,6 +699,7 @@ $lastRecoverySnapshot = 0.0;
 if ($editorSession !== null && !$auto) {
     Loop::onTick(function () use (
         $editorSession,
+        $preferences,
         $storeCurrentDocument,
         $editor,
         &$documents,
@@ -702,7 +710,9 @@ if ($editorSession !== null && !$auto) {
     ): void {
         $now = Loop::now();
 
-        if ($now - $lastRecoverySnapshot >= 3000.0) {
+        if ($preferences->autosaveEnabled()
+            && $now - $lastRecoverySnapshot >= $preferences->autosaveInterval() * 1000.0
+        ) {
             foreach ($documents as $path => $document) {
                 if (($document['dirty'] ?? false) === true) {
                     $editorSession->writeRecovery($path, (string) $document['content']);
@@ -716,7 +726,7 @@ if ($editorSession !== null && !$auto) {
             $lastRecoverySnapshot = $now;
         }
 
-        if ($now - $lastSessionSnapshot >= 5000.0) {
+        if ($preferences->restoreSession() && $now - $lastSessionSnapshot >= 5000.0) {
             ($storeCurrentDocument)();
             $editorSession->save($documents, $currentFile);
             $lastSessionSnapshot = $now;
@@ -979,6 +989,220 @@ $compileNativeFile = function () use (
         $outputPanel->append('Échec : ' . $exception->getMessage(), 'Compiler');
         $window->toast('Compilation native : ' . substr($exception->getMessage(), 0, 220), 10000);
     }
+};
+
+$runConfigured = function () use (
+    $window,
+    $save,
+    $terminal,
+    $outputPanel,
+    &$showOutput,
+    $root,
+    $hasProject,
+    &$currentFile,
+    $runConfigs,
+): void {
+    if (!$hasProject || $runConfigs === null) {
+        $window->toast('Ouvrez un projet pour utiliser une configuration.');
+        return;
+    }
+
+    $configuration = $runConfigs->active();
+
+    if ($configuration === null) {
+        $window->toast('Aucune configuration d’exécution.');
+        return;
+    }
+
+    $entry = $runConfigs->entryPath();
+
+    if ($entry === null || !is_file($entry)) {
+        $window->toast('Fichier d’entrée introuvable : ' . $configuration['entry']);
+        return;
+    }
+
+    if ($currentFile !== null) {
+        $save();
+    }
+
+    if ($showOutput !== null) {
+        ($showOutput)();
+    }
+
+    $directory = trim((string) $configuration['workingDirectory']);
+    $workdir = $directory === ''
+        ? $root
+        : rtrim($root, '/') . '/' . ltrim($directory, '/');
+
+    if (!is_dir($workdir)) {
+        $workdir = $root;
+    }
+
+    $environment = RunConfiguration::parseEnvironment(
+        (string) $configuration['environment'],
+    );
+    $envArguments = [];
+
+    foreach ($environment as $name => $value) {
+        $envArguments[] = escapeshellarg($name . '=' . $value);
+    }
+
+    $prefix = 'cd -- ' . escapeshellarg($workdir) . ' && ';
+
+    if ($envArguments !== []) {
+        $prefix .= 'env ' . implode(' ', $envArguments) . ' ';
+    }
+
+    $arguments = trim((string) $configuration['arguments']);
+    $suffix = $arguments === '' ? '' : ' ' . $arguments;
+    $name = (string) $configuration['name'];
+
+    if ($configuration['type'] !== 'native') {
+        $command = $prefix . 'php ' . escapeshellarg($entry) . $suffix;
+        $terminal->write($command . "\n");
+        $outputPanel->append($command, 'Exécuter');
+        $window->toast('Exécution : ' . $name);
+        return;
+    }
+
+    $compiler = new PhpCompiler($root, (array) $configuration['modules']);
+    $package = $configuration['package'] !== 'none'
+        ? (string) $configuration['package']
+        : null;
+
+    try {
+        $result = $compiler->compile($entry, null, 'elf', $package);
+    } catch (CompilerException $exception) {
+        $outputPanel->append('Exécution native impossible : ' . $exception->getMessage(), 'Compiler');
+        $window->toast('Exécution native : ' . substr($exception->getMessage(), 0, 220), 10000);
+        return;
+    }
+
+    if ($package !== null) {
+        $window->toast('Paquet généré : ' . basename((string) ($result['packagePath'] ?? $result['binaryPath'])), 8000);
+        return;
+    }
+
+    $binary = (string) $result['binaryPath'];
+    $command = $prefix . escapeshellarg($binary) . $suffix;
+    $terminal->write($command . "\n");
+    $outputPanel->append($command, 'Exécuter');
+    $window->toast('Exécution native : ' . $name, 5000);
+};
+
+$compileConfigured = function () use (
+    $window,
+    $save,
+    $outputPanel,
+    &$showOutput,
+    $root,
+    $hasProject,
+    &$currentFile,
+    $runConfigs,
+): void {
+    if (!$hasProject || $runConfigs === null) {
+        $window->toast('Ouvrez un projet pour compiler.');
+        return;
+    }
+
+    $configuration = $runConfigs->active();
+
+    if ($configuration === null) {
+        $window->toast('Aucune configuration d’exécution.');
+        return;
+    }
+
+    $entry = $runConfigs->entryPath();
+
+    if ($entry === null || !is_file($entry)) {
+        $window->toast('Fichier d’entrée introuvable : ' . $configuration['entry']);
+        return;
+    }
+
+    if ($currentFile !== null) {
+        $save();
+    }
+
+    if ($showOutput !== null) {
+        ($showOutput)();
+    }
+
+    $outputPanel->append('Compilation : ' . $configuration['name'], 'Compiler');
+    $compiler = new PhpCompiler($root, (array) $configuration['modules']);
+    $package = $configuration['package'] !== 'none'
+        ? (string) $configuration['package']
+        : null;
+
+    try {
+        $result = $compiler->compile($entry, null, 'elf', $package);
+        $path = (string) ($result['packagePath'] ?? $result['binaryPath']);
+        $outputPanel->append('Sortie : ' . $path, 'Compiler');
+        $window->toast('Compilation réussie : ' . basename($path), 8000);
+    } catch (CompilerException $exception) {
+        $outputPanel->append('Échec : ' . $exception->getMessage(), 'Compiler');
+        $window->toast('Compilation : ' . substr($exception->getMessage(), 0, 220), 10000);
+    }
+};
+
+$preferencesWindow = null;
+$preferencesApplied = function (Preferences $updated) use ($editor): void {
+    $editor->tabWidth($updated->editorTabWidth());
+};
+$openPreferences = function () use (
+    $app,
+    $preferences,
+    $window,
+    $preferencesApplied,
+    &$preferencesWindow,
+): void {
+    if ($preferencesWindow !== null) {
+        $preferencesWindow->present();
+        return;
+    }
+
+    $preferencesWindow = new PreferencesWindow(
+        $app,
+        $preferences,
+        function (Preferences $updated) use ($preferencesApplied, $window): void {
+            ($preferencesApplied)($updated);
+            $window->toast('Préférences appliquées');
+        },
+        function () use (&$preferencesWindow): void {
+            $preferencesWindow = null;
+        },
+    );
+    $preferencesWindow->present();
+};
+
+$runConfigWindow = null;
+$openRunConfigs = function () use (
+    $app,
+    $window,
+    $hasProject,
+    $runConfigs,
+    &$runConfigWindow,
+): void {
+    if (!$hasProject || $runConfigs === null) {
+        $window->toast('Ouvrez un projet pour configurer les exécutions.');
+        return;
+    }
+
+    if ($runConfigWindow !== null) {
+        $runConfigWindow->present();
+        return;
+    }
+
+    $runConfigWindow = new RunConfigWindow(
+        $app,
+        $runConfigs,
+        function () use ($window): void {
+            $window->toast('Configurations enregistrées');
+        },
+        function () use (&$runConfigWindow): void {
+            $runConfigWindow = null;
+        },
+    );
+    $runConfigWindow->present();
 };
 
 // --- LSP optionnel ---------------------------------------------------------
@@ -1845,6 +2069,10 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Base de données : annuler la dernière migration', 'action' => fn () => $databaseCommand('db:rollback')],
     ['label' => 'Exécuter : fichier courant', 'detail' => 'F5', 'action' => fn () => $run()],
     ['label' => 'Exécuter : compiler en natif', 'action' => $compileNativeFile],
+    ['label' => 'Exécuter : configuration active', 'action' => $runConfigured],
+    ['label' => 'Exécuter : compiler la configuration active', 'action' => $compileConfigured],
+    ['label' => 'Exécuter : configurer les exécutions…', 'action' => $openRunConfigs],
+    ['label' => 'Préférences…', 'action' => $openPreferences],
     ['label' => 'Exécuter : déboguer', 'action' => fn () => $debugButton->click()],
     ['label' => 'Exporter : application AppImage', 'action' => fn () => $exportApplication()],
     ['label' => 'Exporter : application Flatpak', 'action' => fn () => $exportApplication(ProjectBuilder::FORMAT_FLATPAK)],
@@ -1881,6 +2109,8 @@ $menuBar = (new MenuBar())
         ['label' => 'Remplacer…', 'shortcut' => 'Ctrl+H', 'action' => fn () => $findBar->showReplace()],
         ['separator' => true],
         ['label' => 'Tout sélectionner', 'shortcut' => 'Ctrl+A', 'action' => fn () => $editor->selectAll()],
+        ['separator' => true],
+        ['label' => 'Préférences…', 'action' => $openPreferences],
     ])
     ->addMenu('Affichage', [
         ['label' => 'Palette de commandes…', 'shortcut' => 'Ctrl+Shift+P', 'action' => fn () => $commandPalette->present()],
@@ -1912,6 +2142,11 @@ $menuBar = (new MenuBar())
     ->addMenu('Exécuter', [
         ['label' => 'Exécuter le fichier', 'shortcut' => 'F5', 'action' => fn () => $run()],
         ['label' => 'Compiler le fichier en natif', 'action' => $compileNativeFile],
+        ['separator' => true],
+        ['label' => 'Exécuter la configuration active', 'shortcut' => 'Ctrl+Shift+F5', 'action' => $runConfigured],
+        ['label' => 'Compiler la configuration active', 'action' => $compileConfigured],
+        ['label' => 'Configurer les exécutions…', 'action' => $openRunConfigs],
+        ['separator' => true],
         ['label' => 'Déboguer', 'action' => fn () => $debugButton->click()],
         ['separator' => true],
         ['label' => 'Arrêter le débogage', 'action' => function () use (&$debug, $debugPanel, $window): void {
@@ -1953,7 +2188,7 @@ $window->headerEnd($runButton, $debugButton, $exportButton, $saveButton);
 
 $window->present();
 
-if (!$auto) {
+if (!$auto && $preferences->restoreSession()) {
     ($restoreEditorSession)();
 }
 
@@ -2102,6 +2337,29 @@ if ($auto) {
     Loop::after(1680, function () use (&$sceneEditor): void {
         $sceneEditor?->close();
         $sceneEditor = null;
+    });
+    Loop::after(1500, function () use ($app): void {
+        $preferencesFile = sys_get_temp_dir() . '/cyonima_prefs_demo.json';
+        $demoPreferences = Preferences::load($preferencesFile);
+        $demoPreferencesWindow = new PreferencesWindow($app, $demoPreferences);
+        $demoPreferencesWindow->present();
+        $demoPreferencesWindow->apply();
+        $demoPreferencesWindow->close();
+
+        $runRoot = sys_get_temp_dir() . '/cyonima_run_demo';
+        @mkdir($runRoot . '/.cyonima', 0775, true);
+        @mkdir($runRoot . '/src', 0775, true);
+        file_put_contents($runRoot . '/src/main.php', "<?php\necho \"demo\";\n");
+        file_put_contents($runRoot . '/.cyonima/project.json', json_encode([
+            'name' => 'Run Demo',
+            'entry' => 'src/main.php',
+        ]));
+        $demoRun = RunConfiguration::load($runRoot);
+        $demoRunWindow = new RunConfigWindow($app, $demoRun);
+        $demoRunWindow->present();
+        $demoRunWindow->addConfiguration('Demo');
+        $demoRunWindow->setActiveSelection();
+        $demoRunWindow->close();
     });
     Loop::after(1600, fn () => $save());
     Loop::after(1750, fn () => $closeDocument(realpath($sampleSecond) ?: $sampleSecond));

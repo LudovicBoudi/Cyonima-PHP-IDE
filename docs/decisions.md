@@ -1917,6 +1917,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’IDE n’est pas recréé automatiquement ; la récupération est signalée par un
   toast, sans dialogue de choix fichier par fichier.
 
+193. **Préférences et configurations d’exécution** : `Preferences` stocke les
+  réglages globaux dans `$XDG_CONFIG_HOME/cyonima/preferences.json`
+  (tabulations, autosave, restauration de session, avis de récupération,
+  projets récents) et les borne à la lecture/écriture. `RunConfiguration`
+  stocke dans `.cyonima/run.json` plusieurs profils d’exécution (type `php` ou
+  `native`, entrée, arguments, répertoire, environnement, modules, packaging)
+  avec un profil actif. L’IDE expose une fenêtre de préférences et un éditeur
+  de configurations ; l’exécution passe par le terminal intégré. Les chemins
+  d’entrée absolus ou contenant `..` sont normalisés vers `src/main.php`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
