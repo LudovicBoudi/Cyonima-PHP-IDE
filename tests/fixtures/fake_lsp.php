@@ -140,6 +140,48 @@ while (($message = readMessage()) !== null) {
             ]);
             break;
 
+        case 'textDocument/codeAction':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [
+                    [
+                        'title' => 'Corriger le nom',
+                        'kind' => 'quickfix',
+                        'edit' => [
+                            'changes' => [
+                                'file:///tmp/a.php' => [[
+                                    'range' => [
+                                        'start' => ['line' => 0, 'character' => 0],
+                                        'end' => ['line' => 0, 'character' => 1],
+                                    ],
+                                    'newText' => 'fixed',
+                                ]],
+                            ],
+                        ],
+                    ],
+                    [
+                        'title' => 'Commande sans édition',
+                        'kind' => 'refactor',
+                    ],
+                ],
+            ]);
+            break;
+
+        case 'textDocument/rangeFormatting':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [[
+                    'range' => [
+                        'start' => ['line' => 0, 'character' => 0],
+                        'end' => ['line' => 0, 'character' => 5],
+                    ],
+                    'newText' => 'FORMATTED',
+                ]],
+            ]);
+            break;
+
         case 'textDocument/completion':
             sendMessage([
                 'jsonrpc' => '2.0',

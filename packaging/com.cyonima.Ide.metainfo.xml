@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.cyonima.Ide</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Cyonima IDE</name>
+  <summary>IDE PHP natif GTK4 et compilateur desktop</summary>
+
+  <developer id="com.cyonima">
+    <name>Cyonima</name>
+  </developer>
+
+  <description>
+    <p>
+      Cyonima IDE est un environnement de développement PHP construit avec
+      PHP et GTK4. Il édite, exécute, débogue et compile des applications
+      desktop natives sans runtime PHP embarqué.
+    </p>
+    <p>Fonctionnalités principales :</p>
+    <ul>
+      <li>éditeur multi-onglets avec LSP, IntelliSense et navigation de code ;</li>
+      <li>concepteur d’interfaces et éditeur de scènes de jeu 2D ;</li>
+      <li>compilateur PHP vers C11 puis binaire GTK autonome ;</li>
+      <li>couche jeu 2D/3D : Cairo, textures, audio, manettes, tilemaps et OpenGL ;</li>
+      <li>terminal, Git, Xdebug, migrations SQLite et export AppImage/Flatpak.</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">com.cyonima.Ide.desktop</launchable>
+
+  <url type="homepage">https://github.com/LudovicBoudi/Cyonima-PHP-IDE</url>
+  <url type="bugtracker">https://github.com/LudovicBoudi/Cyonima-PHP-IDE/issues</url>
+  <url type="vcs-browser">https://github.com/LudovicBoudi/Cyonima-PHP-IDE</url>
+
+  <categories>
+    <category>Development</category>
+    <category>IDE</category>
+  </categories>
+
+  <keywords>
+    <keyword>php</keyword>
+    <keyword>ide</keyword>
+    <keyword>editor</keyword>
+    <keyword>gtk</keyword>
+    <keyword>gtk4</keyword>
+    <keyword>compiler</keyword>
+    <keyword>debugger</keyword>
+  </keywords>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Éditeur PHP et navigation de projet</caption>
+      <image type="source">https://raw.githubusercontent.com/LudovicBoudi/Cyonima-PHP-IDE/main/docs/screenshot-ide.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Concepteur d’interfaces GTK</caption>
+      <image type="source">https://raw.githubusercontent.com/LudovicBoudi/Cyonima-PHP-IDE/main/docs/screenshot-designer.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Débogage et pile d’appels</caption>
+      <image type="source">https://raw.githubusercontent.com/LudovicBoudi/Cyonima-PHP-IDE/main/docs/screenshot-debug.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-04">
+      <description>
+        <p>Première version publique : IDE, compilateur natif, packaging et couche jeu.</p>
+      </description>
+    </release>
+  </releases>
+
+  <content_rating type="oars-1.1"/>
+</component>

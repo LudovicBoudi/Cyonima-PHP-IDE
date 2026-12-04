@@ -335,6 +335,72 @@ final class LspClient
         return $edits;
     }
 
+    /**
+     * Normalise une liste de `TextEdit` (formatage, rangeFormatting).
+     *
+     * @return list<array{
+     *     startLine: int,
+     *     startCharacter: int,
+     *     endLine: int,
+     *     endCharacter: int,
+     *     newText: string
+     * }>
+     */
+    public static function normalizeTextEdits(mixed $result): array
+    {
+        if (!is_array($result)) {
+            return [];
+        }
+
+        $edits = [];
+
+        foreach ($result as $change) {
+            $normalized = self::normalizeTextEdit($change);
+
+            if ($normalized !== null) {
+                $edits[] = $normalized;
+            }
+        }
+
+        return $edits;
+    }
+
+    /**
+     * Normalise `textDocument/codeAction`. Les actions sans `WorkspaceEdit`
+     * (commandes pures) sont ignorées : l’IDE ne sait pas encore exécuter les
+     * `Command` LSP.
+     *
+     * @return list<array{title: string, kind: string, edits: array<string, list<array<string, mixed>>>}>
+     */
+    public static function normalizeCodeActions(mixed $result): array
+    {
+        if (!is_array($result)) {
+            return [];
+        }
+
+        $actions = [];
+
+        foreach ($result as $action) {
+            if (!is_array($action) || !is_string($action['title'] ?? null)) {
+                continue;
+            }
+
+            $edits = self::normalizeWorkspaceEdit($action['edit'] ?? null);
+
+            if ($edits === []) {
+                continue;
+            }
+
+            $actions[] = [
+                'title' => $action['title'],
+                'kind' => (string) ($action['kind'] ?? ''),
+                'edits' => $edits,
+            ];
+        }
+
+        return $actions;
+    }
+
     /** @param mixed $change @return null|array{startLine: int, startCharacter: int, endLine: int, endCharacter: int, newText: string} */
     private static function normalizeTextEdit(mixed $change): ?array
     {

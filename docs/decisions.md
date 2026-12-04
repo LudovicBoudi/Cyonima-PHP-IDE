@@ -1946,6 +1946,21 @@ Trois écarts assumés par rapport au miroir strict du C :
   bloquer l’UI. Limites : positions UTF-16 non gérées, renommage non écrit
   automatiquement sur disque, pas de code actions ni de formatage de sélection.
 
+196. **Code actions et formatage de sélection** : `GtkText::selection()` expose
+  les bornes de sélection ; `LspClient` normalise `textDocument/codeAction`
+  (uniquement les actions portant un `WorkspaceEdit`) et
+  `textDocument/rangeFormatting`. L’IDE ouvre les code actions avec `Ctrl+.`
+  et applique le formatage de sélection avec `Ctrl+Alt+L`. Les `Command` LSP
+  pures restent ignorées.
+
+197. **AppStream et CI native** : `packaging/com.cyonima.Ide.metainfo.xml`
+  fournit les métadonnées Flathub/GNOME et est installé par les trois formats.
+  `packaging/check.php` valide l’XML et l’installation Flatpak ; la CI lance
+  `appstreamcli validate --no-net`. Les workflows installent
+  `libmanette-0.2-dev` et `libepoxy-dev` puis compilent TA-Lib 0.4.0 depuis
+  les sources (`--prefix=/usr/local`), afin que les tests manette, 3D et
+  TA-Lib ne soient plus ignorés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

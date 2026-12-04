@@ -27,6 +27,8 @@ final class GtkText
         void         gtk_text_buffer_get_end_iter(void *buffer, CyonimaTextIter *iter);
         void         gtk_text_buffer_select_range(
             void *buffer, const CyonimaTextIter *start, const CyonimaTextIter *end);
+        int          gtk_text_buffer_get_selection_bounds(
+            void *buffer, CyonimaTextIter *start, CyonimaTextIter *end);
         char        *gtk_text_buffer_get_text(
             void *buffer, const CyonimaTextIter *start, const CyonimaTextIter *end, int include_hidden);
         void         g_free(void *pointer);
@@ -108,6 +110,42 @@ final class GtkText
             'offset' => $ffi->gtk_text_iter_get_offset(FFI::addr($iter)),
             'line' => $ffi->gtk_text_iter_get_line(FFI::addr($iter)),
             'character' => $ffi->gtk_text_iter_get_line_offset(FFI::addr($iter)),
+        ];
+    }
+
+    /**
+     * Bornes de la sélection courante, ou null si le curseur est seul.
+     *
+     * @return null|array{
+     *     start: array{offset: int, line: int, character: int},
+     *     end: array{offset: int, line: int, character: int}
+     * }
+     */
+    public static function selection(CData $buffer): ?array
+    {
+        $ffi = self::ffi();
+        $start = $ffi->new('CyonimaTextIter');
+        $end = $ffi->new('CyonimaTextIter');
+
+        if (!$ffi->gtk_text_buffer_get_selection_bounds(
+            $buffer,
+            FFI::addr($start),
+            FFI::addr($end),
+        )) {
+            return null;
+        }
+
+        return [
+            'start' => [
+                'offset' => $ffi->gtk_text_iter_get_offset(FFI::addr($start)),
+                'line' => $ffi->gtk_text_iter_get_line(FFI::addr($start)),
+                'character' => $ffi->gtk_text_iter_get_line_offset(FFI::addr($start)),
+            ],
+            'end' => [
+                'offset' => $ffi->gtk_text_iter_get_offset(FFI::addr($end)),
+                'line' => $ffi->gtk_text_iter_get_line(FFI::addr($end)),
+                'character' => $ffi->gtk_text_iter_get_line_offset(FFI::addr($end)),
+            ],
         ];
     }
 

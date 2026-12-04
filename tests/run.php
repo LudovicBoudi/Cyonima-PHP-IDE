@@ -711,6 +711,14 @@ T::ok(($caretRect['height'] ?? 0) > 0, 'rectangle du curseur disponible pour Int
 T::same(1, $filteredCount, 'filtrage local : une seule proposition restante');
 T::ok($visibleAfterPresent, 'liste réaffichée après filtrage');
 
+$completionEditor->selectRange(2, 5);
+$selection = $completionEditor->selection();
+T::same(2, $selection['start']['offset'] ?? null, 'sélection : début en offset');
+T::same(0, $selection['start']['line'] ?? null, 'sélection : ligne de début');
+T::same(2, $selection['start']['character'] ?? null, 'sélection : colonne de début');
+T::same(5, $selection['end']['offset'] ?? null, 'sélection : fin en offset');
+T::same(null, (new UI\CodeEditor('php', 'abc'))->selection(), 'sélection : absente sans sélection');
+
 $sshSuggestions = PhpIntellisense::suggest('ssh2_');
 T::ok(count($sshSuggestions) >= 4, 'IntelliSense : fonctions ssh2 disponibles');
 
@@ -14500,6 +14508,55 @@ T::same('/tmp/b.php', LspClient::uriToPath($navReferences[1]['uri'] ?? ''), 'LSP
 T::same('renamed', $navRename['file:///tmp/a.php'][0]['newText'] ?? null, 'LSP : renommage renvoyé');
 
 $navLsp->stop();
+
+T::section('82. Code actions et formatage LSP');
+
+Kernel::reset();
+Loop::reset();
+Scheduler::reset();
+
+$actionLsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
+$actionLsp->attach();
+$liveActions = null;
+$liveFormat = null;
+
+$actionLsp->initialize('file://' . dirname(__DIR__), function () use (
+    $actionLsp,
+    &$liveActions,
+    &$liveFormat,
+): void {
+    $actionLsp->request('textDocument/codeAction', [
+        'textDocument' => ['uri' => 'file:///tmp/a.php'],
+        'range' => [
+            'start' => ['line' => 0, 'character' => 0],
+            'end' => ['line' => 0, 'character' => 1],
+        ],
+        'context' => ['diagnostics' => []],
+    ], function (mixed $result) use ($actionLsp, &$liveActions, &$liveFormat): void {
+        $liveActions = LspClient::normalizeCodeActions($result);
+        $actionLsp->request('textDocument/rangeFormatting', [
+            'textDocument' => ['uri' => 'file:///tmp/a.php'],
+            'range' => [
+                'start' => ['line' => 0, 'character' => 0],
+                'end' => ['line' => 0, 'character' => 5],
+            ],
+            'options' => ['tabSize' => 4, 'insertSpaces' => true],
+        ], function (mixed $format) use (&$liveFormat): void {
+            $liveFormat = LspClient::normalizeTextEdits($format);
+            Loop::quit();
+        });
+    });
+});
+
+Loop::after(3000, fn () => Loop::quit());
+Loop::run();
+
+T::same(1, count($liveActions), 'LSP : code action serveur');
+T::same('fixed', $liveActions[0]['edits']['file:///tmp/a.php'][0]['newText'] ?? null, 'LSP : édition de la code action');
+T::same(1, count($liveFormat), 'LSP : formatage de sélection serveur');
+T::same('FORMATTED', $liveFormat[0]['newText'] ?? null, 'LSP : texte formaté');
+
+$actionLsp->stop();
 
 $removeTree($templateRoot);
 

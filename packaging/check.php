@@ -54,6 +54,19 @@ if (!is_array($manifest)) {
     if ($command !== '' && !$installed) {
         $errors[] = "manifeste : la commande {$command} n'est installée dans aucun /app/bin";
     }
+
+    $metainfoInstalled = false;
+    foreach ($manifest['modules'] ?? [] as $module) {
+        foreach ($module['build-commands'] ?? [] as $buildCommand) {
+            if (str_contains($buildCommand, '/share/metainfo/com.cyonima.Ide.metainfo.xml')) {
+                $metainfoInstalled = true;
+            }
+        }
+    }
+
+    if (!$metainfoInstalled) {
+        $errors[] = 'manifeste : métadonnées AppStream non installées';
+    }
 }
 
 // --- Fichier .desktop -------------------------------------------------------
@@ -84,6 +97,39 @@ if ($desktop === []) {
     }
     if (isset($desktop['Categories']) && !str_ends_with($desktop['Categories'], ';')) {
         $errors[] = 'desktop : Categories doit se terminer par un point-virgule';
+    }
+}
+
+// --- Métadonnées AppStream --------------------------------------------------
+$metainfoPath = $root . '/packaging/com.cyonima.Ide.metainfo.xml';
+
+if (!is_file($metainfoPath)) {
+    $errors[] = 'métadonnées AppStream manquantes';
+} else {
+    $xml = @simplexml_load_file($metainfoPath);
+
+    if ($xml === false) {
+        $errors[] = 'métadonnées AppStream : XML invalide';
+    } else {
+        foreach (['id', 'name', 'summary', 'metadata_license', 'project_license'] as $field) {
+            if (trim((string) $xml->{$field}) === '') {
+                $errors[] = "métadonnées AppStream : {$field} manquant";
+            }
+        }
+
+        if (trim((string) $xml->id) !== 'com.cyonima.Ide') {
+            $errors[] = 'métadonnées AppStream : id incohérent';
+        }
+
+        if ((string) ($xml->launchable['type'] ?? '') !== 'desktop-id'
+            || trim((string) $xml->launchable) !== 'com.cyonima.Ide.desktop'
+        ) {
+            $errors[] = 'métadonnées AppStream : launchable desktop-id manquant';
+        }
+
+        if (count($xml->screenshots->screenshot ?? []) === 0) {
+            $errors[] = 'métadonnées AppStream : aucune capture';
+        }
     }
 }
 

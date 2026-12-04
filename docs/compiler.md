@@ -1752,8 +1752,11 @@ $offset = ta_sma_lookback(5);
 
 TA-Lib est détecté via `pkg-config ta-lib` et lié avec `-lta-lib`. En Flatpak,
 `libta-lib.so.1` est déclarée dans `flatpakLibraries()` pour être embarquée
-dans les projets natifs. Installation typique : `libta-lib-dev` (Debian/Ubuntu)
-ou compilation depuis les sources officielles.
+dans les projets natifs. Ubuntu ne fournit pas de paquet TA-Lib : compiler la
+version 0.4.0 depuis les sources officielles, par exemple
+`./configure --prefix=/usr/local && make && sudo make install` avec
+`PKG_CONFIG_PATH=/usr/local/lib/pkgconfig`. La CI GitHub le fait avant les
+tests.
 
 Limites : seuls SMA, EMA, RSI, MACD, Bollinger, ATR, Stochastic et OBV sont
 exposés pour l’instant ; les sorties multiples sont obtenues par des fonctions

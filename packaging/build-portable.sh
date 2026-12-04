@@ -35,8 +35,9 @@ if [ -f "$ROOT/composer.lock" ]; then
     cp "$ROOT/composer.lock" "$DEST/"
 fi
 
-mkdir -p "$DEST/share/applications" "$DEST/share/icons/hicolor/scalable/apps"
+mkdir -p "$DEST/share/applications" "$DEST/share/icons/hicolor/scalable/apps" "$DEST/share/metainfo"
 cp "$ROOT/packaging/com.cyonima.Ide.desktop" "$DEST/share/applications/"
+cp "$ROOT/packaging/com.cyonima.Ide.metainfo.xml" "$DEST/share/metainfo/"
 cp "$ROOT/packaging/icon/com.cyonima.Ide.svg" "$DEST/share/icons/hicolor/scalable/apps/"
 
 install -m 0755 "$ROOT/packaging/AppRun" "$DEST/AppRun"

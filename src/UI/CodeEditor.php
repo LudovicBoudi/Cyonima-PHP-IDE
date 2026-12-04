@@ -22,6 +22,7 @@ final class CodeEditor extends Widget
 {
     private RawBuffer $buffer;
     private ?RawEventControllerKey $keyController = null;
+    private int $tabSize = 4;
 
     public function __construct(string $language = 'php', string $text = '')
     {
@@ -83,9 +84,26 @@ final class CodeEditor extends Widget
     public function tabWidth(int $width): static
     {
         $width = max(1, min(12, $width));
+        $this->tabSize = $width;
         $this->raw()->setTabWidth($width);
         $this->raw()->setIndentWidth($width);
         return $this;
+    }
+
+    public function tabSize(): int
+    {
+        return $this->tabSize;
+    }
+
+    /**
+     * @return null|array{
+     *     start: array{offset: int, line: int, character: int},
+     *     end: array{offset: int, line: int, character: int}
+     * }
+     */
+    public function selection(): ?array
+    {
+        return GtkText::selection($this->buffer->handle());
     }
 
     /** Remplace tout le contenu (setText avec longueur -1 = NUL-terminé). */

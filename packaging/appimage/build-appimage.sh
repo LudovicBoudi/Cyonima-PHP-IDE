@@ -98,7 +98,8 @@ install -m 0644 "$ROOT/packaging/icon/com.cyonima.Ide.svg" "$APPDIR/usr/share/cy
 # --- Intégration bureau ----------------------------------------------------
 mkdir -p \
     "$APPDIR/usr/share/applications" \
-    "$APPDIR/usr/share/icons/hicolor/scalable/apps"
+    "$APPDIR/usr/share/icons/hicolor/scalable/apps" \
+    "$APPDIR/usr/share/metainfo"
 
 install -m 0755 "$ROOT/packaging/appimage/AppRun" "$APPDIR/AppRun"
 install -m 0644 "$ROOT/packaging/com.cyonima.Ide.desktop" "$APPDIR/com.cyonima.Ide.desktop"
@@ -107,6 +108,8 @@ install -m 0644 "$ROOT/packaging/com.cyonima.Ide.desktop" \
     "$APPDIR/usr/share/applications/com.cyonima.Ide.desktop"
 install -m 0644 "$ROOT/packaging/icon/com.cyonima.Ide.svg" \
     "$APPDIR/usr/share/icons/hicolor/scalable/apps/com.cyonima.Ide.svg"
+install -m 0644 "$ROOT/packaging/com.cyonima.Ide.metainfo.xml" \
+    "$APPDIR/usr/share/metainfo/com.cyonima.Ide.metainfo.xml"
 
 # --- appimagetool ----------------------------------------------------------
 TOOL="${APPIMAGETOOL:-}"

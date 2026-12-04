@@ -851,6 +851,166 @@ $renameSymbol = function () use (
     $renamePopover->open($editor->wordPrefix());
 };
 
+$selectionRange = function () use ($editor): array {
+    $selection = $editor->selection();
+
+    if ($selection !== null) {
+        return [
+            'start' => [
+                'line' => (int) $selection['start']['line'],
+                'character' => (int) $selection['start']['character'],
+            ],
+            'end' => [
+                'line' => (int) $selection['end']['line'],
+                'character' => (int) $selection['end']['character'],
+            ],
+        ];
+    }
+
+    $cursor = $editor->cursor();
+
+    return [
+        'start' => [
+            'line' => (int) $cursor['line'],
+            'character' => (int) $cursor['character'],
+        ],
+        'end' => [
+            'line' => (int) $cursor['line'],
+            'character' => (int) $cursor['character'] + 1,
+        ],
+    ];
+};
+
+$codeActionPicker = new QuickPick(
+    $window,
+    'Code actions…',
+    function (array $labels, string $query): array {
+        if ($query === '') {
+            return $labels;
+        }
+
+        return array_values(array_filter(
+            $labels,
+            static fn (string $label): bool => stripos($label, $query) !== false,
+        ));
+    },
+    function (array $item) use ($applyWorkspaceEdit): void {
+        $applyWorkspaceEdit($item['edits']);
+    },
+);
+
+$codeActions = function () use (
+    &$lsp,
+    &$lspReady,
+    $lspPosition,
+    $selectionRange,
+    $window,
+    $codeActionPicker,
+): void {
+    if ($lsp === null || !$lspReady) {
+        $window->toast('LSP non configuré (CYONIMA_LSP)');
+        return;
+    }
+
+    $position = $lspPosition();
+
+    if ($position === null) {
+        return;
+    }
+
+    $lsp->request('textDocument/codeAction', [
+        'textDocument' => ['uri' => $position['uri']],
+        'range' => $selectionRange(),
+        'context' => ['diagnostics' => []],
+    ], function (mixed $result) use ($codeActionPicker, $window): void {
+        $actions = LspClient::normalizeCodeActions($result);
+
+        if ($actions === []) {
+            $window->toast('Aucune code action disponible');
+            return;
+        }
+
+        $items = [];
+
+        foreach ($actions as $action) {
+            $items[] = [
+                'label' => $action['title'],
+                'detail' => $action['kind'],
+                'edits' => $action['edits'],
+            ];
+        }
+
+        $codeActionPicker->present($items);
+    });
+};
+
+$formatSelection = function () use (
+    &$lsp,
+    &$lspReady,
+    $editor,
+    $window,
+    $selectionRange,
+    $updateTab,
+    &$currentFile,
+    &$documents,
+    &$dirty,
+    &$loading,
+): void {
+    if ($lsp === null || !$lspReady) {
+        $window->toast('LSP non configuré (CYONIMA_LSP)');
+        return;
+    }
+
+    if ($currentFile === null || $editor->selection() === null) {
+        $window->toast('Sélectionnez du texte à formater');
+        return;
+    }
+
+    $uri = 'file://' . $currentFile;
+    $lsp->request('textDocument/rangeFormatting', [
+        'textDocument' => ['uri' => $uri],
+        'range' => $selectionRange(),
+        'options' => [
+            'tabSize' => $editor->tabSize(),
+            'insertSpaces' => true,
+        ],
+    ], function (mixed $result) use (
+        $editor,
+        $window,
+        $currentFile,
+        $updateTab,
+        &$documents,
+        &$dirty,
+        &$loading,
+    ): void {
+        $edits = LspClient::normalizeTextEdits($result);
+
+        if ($edits === []) {
+            $window->toast('Aucun formatage LSP');
+            return;
+        }
+
+        $updated = TextEdit::apply($editor->text(), $edits);
+
+        if ($updated === $editor->text()) {
+            return;
+        }
+
+        $loading = true;
+        $editor->setText($updated);
+        $loading = false;
+        $dirty = true;
+
+        if (isset($documents[$currentFile])) {
+            $documents[$currentFile]['content'] = $updated;
+            $documents[$currentFile]['dirty'] = true;
+        }
+
+        $updateTab($currentFile, true);
+        $window->toast('Sélection formatée par le LSP');
+    });
+};
+
 // --- Session et récupération ----------------------------------------------
 $persistSession = function () use (
     $editorSession,
@@ -1779,6 +1939,8 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $goToDefinition,
     $findReferences,
     $renameSymbol,
+    $codeActions,
+    $formatSelection,
     &$commandPalette,
 ): bool {
     Loop::after(0, $updateCursor);
@@ -1835,6 +1997,14 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
         }
         if ($keyval === 0x76 && $shift) { // Ctrl+Shift+V
             $togglePreview();
+            return true;
+        }
+        if ($keyval === 0x2e) { // Ctrl+.
+            $codeActions();
+            return true;
+        }
+        if ($keyval === 0x6c && ($state & 8) !== 0) { // Ctrl+Alt+L
+            $formatSelection();
             return true;
         }
         if ($keyval === 0x77) { // Ctrl+W
@@ -2540,6 +2710,8 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Navigation : aller à la définition', 'action' => $goToDefinition],
     ['label' => 'Navigation : références', 'action' => $findReferences],
     ['label' => 'Navigation : renommer le symbole', 'action' => $renameSymbol],
+    ['label' => 'Édition : code actions', 'action' => $codeActions],
+    ['label' => 'Édition : formater la sélection (LSP)', 'action' => $formatSelection],
     ['label' => 'Exécuter : déboguer', 'action' => fn () => $debugButton->click()],
     ['label' => 'Exporter : application AppImage', 'action' => fn () => $exportApplication()],
     ['label' => 'Exporter : application Flatpak', 'action' => fn () => $exportApplication(ProjectBuilder::FORMAT_FLATPAK)],
@@ -2580,6 +2752,8 @@ $menuBar = (new MenuBar())
         ['label' => 'Aller à la définition', 'shortcut' => 'F12', 'action' => $goToDefinition],
         ['label' => 'Références du symbole', 'shortcut' => 'Maj+F12', 'action' => $findReferences],
         ['label' => 'Renommer le symbole', 'shortcut' => 'F2', 'action' => $renameSymbol],
+        ['label' => 'Code actions…', 'shortcut' => 'Ctrl+.', 'action' => $codeActions],
+        ['label' => 'Formater la sélection (LSP)', 'shortcut' => 'Ctrl+Alt+L', 'action' => $formatSelection],
         ['separator' => true],
         ['label' => 'Préférences…', 'action' => $openPreferences],
     ])
@@ -2645,7 +2819,7 @@ $menuBar = (new MenuBar())
     ])
     ->addMenu('Aide', [
         ['label' => 'Raccourcis clavier', 'action' => fn () => $window->toast(
-            'Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+Shift+P Commandes · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
+            'Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+Shift+P Commandes · Ctrl+. Code actions · Ctrl+Alt+L Formater la sélection · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
             8000,
         )],
         ['label' => 'À propos de Cyonima IDE', 'action' => fn () => $window->toast(

@@ -223,7 +223,9 @@ Quand un serveur LSP est configuré via `CYONIMA_LSP`, l’éditeur expose :
 
 - **F12** : aller à la définition ;
 - **Maj+F12** : références du symbole ;
-- **F2** : renommer le symbole sur tout le projet.
+- **F2** : renommer le symbole sur tout le projet ;
+- **Ctrl+.** : code actions LSP ;
+- **Ctrl+Alt+L** : formater la sélection avec `textDocument/rangeFormatting`.
 
 Les modifications LSP sont appliquées aux buffers ouverts en mode modifié ;
 elles sont écrites au prochain enregistrement. Le client envoie aussi
@@ -1392,8 +1394,8 @@ Trois workflows sont fournis dans `.github/workflows/` :
 
 Le workflow `ci.yml` construit et teste aussi le bundle portable, puis publie
 l’artefact sur les pushes. Les workflows de tests installent
-`libmanette-0.2-dev` et `libepoxy-dev`, afin de compiler réellement les
-binaires natifs manette et 3D au lieu de les ignorer.
+`libmanette-0.2-dev` et `libepoxy-dev`, compilent TA-Lib 0.4.0 depuis les
+sources, et valident les métadonnées AppStream avec `appstreamcli`.
 
 Le workflow de build publie trois artefacts :
 

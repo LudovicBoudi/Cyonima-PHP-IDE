@@ -150,7 +150,8 @@
                 "install -Dm644 packaging/icon/com.cyonima.Ide.svg /app/share/cyonima/packaging/icon/com.cyonima.Ide.svg",
                 "install -Dm755 packaging/flatpak/cyonima.sh /app/bin/cyonima",
                 "install -Dm644 packaging/icon/com.cyonima.Ide.svg /app/share/icons/hicolor/scalable/apps/com.cyonima.Ide.svg",
-                "install -Dm644 packaging/com.cyonima.Ide.desktop /app/share/applications/com.cyonima.Ide.desktop"
+                "install -Dm644 packaging/com.cyonima.Ide.desktop /app/share/applications/com.cyonima.Ide.desktop",
+                "install -Dm644 packaging/com.cyonima.Ide.metainfo.xml /app/share/metainfo/com.cyonima.Ide.metainfo.xml"
             ],
             "sources": [
                 {

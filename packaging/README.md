@@ -54,9 +54,11 @@ utilise `org.gnome.Platform//49` et embarque les modules absents du runtime
 `packaging/appimage/build-native-project.sh` et
 `packaging/flatpak/build-native-project-flatpak.sh`.
 
-Pour compiler du code utilisant TA-Lib, installer `libta-lib-dev` (ou compiler
-TA-Lib) afin que `pkg-config ta-lib` fonctionne. Le Flatpak natif embarque
-`libta-lib.so.1` ; l'AppImage native collecte la bibliothèque via `ldd`.
+Pour compiler du code utilisant TA-Lib, compiler TA-Lib 0.4.0 depuis les
+sources (`./configure --prefix=/usr/local`, `make`, `sudo make install`,
+`PKG_CONFIG_PATH=/usr/local/lib/pkgconfig`) afin que `pkg-config ta-lib`
+fonctionne. Le Flatpak natif embarque `libta-lib.so.1` ; l'AppImage native
+collecte la bibliothèque via `ldd`.
 
 Pour `Cyonima\Ops` (SSH), installer `libssh2-dev` afin que `pkg-config libssh2`
 fonctionne. Les paquets natifs embarquent `libssh2.so.1` via le module `ssh2`.
@@ -229,6 +231,17 @@ Limites connues :
 - `--filesystem=host` reste nécessaire tant que l'IDE n'utilise pas le portail
   de fichiers.
 
+## Métadonnées AppStream
+
+`packaging/com.cyonima.Ide.metainfo.xml` décrit l’application pour Flathub et
+les logiciels GNOME. Le fichier est installé dans `/app/share/metainfo/` par le
+Flatpak, `share/metainfo/` par le bundle portable et `usr/share/metainfo/` par
+l’AppImage. Validation locale :
+
+```bash
+appstreamcli validate --no-net packaging/com.cyonima.Ide.metainfo.xml
+```
+
 ## Validation
 
 ```bash
@@ -237,8 +250,9 @@ php packaging/check.php
 ```
 
 Le contrôleur vérifie : JSON du manifeste, `app-id`, présence de `command` et
-son installation dans `/app/bin`, sources locales existantes, champs obligatoires
-du `.desktop`, icône et bits exécutables.
+son installation dans `/app/bin`, installation des métadonnées AppStream,
+sources locales existantes, champs obligatoires du `.desktop`, XML AppStream,
+icône et bits exécutables.
 
 ## Versionnement
 
