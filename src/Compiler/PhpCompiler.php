@@ -333,6 +333,17 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
             );
+
+            $dates = (new Parser(
+                (new Lexer(DatePrelude::SOURCE))->tokenize(),
+            ))->parse();
+            $program = new Program(
+                array_merge($dates->functions, $program->functions),
+                array_merge($dates->classes, $program->classes),
+                array_merge($dates->interfaces, $program->interfaces),
+                $program->statements,
+                $program->line,
+            );
         }
 
         $usesConsole = $this->usesConsole($tokens);

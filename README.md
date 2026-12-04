@@ -949,6 +949,19 @@ echo $total->format();                        // 59.97 EUR
 $shares = Money::of('100.00', 'EUR', 2)->allocate([2, 1, 1]);
 ```
 
+Les dates financières couvrent jours ouvrés, bases de décompte et échéanciers :
+
+```php
+use Cyonima\Math\FinancialDate;
+use Cyonima\Math\DayCount;
+use Cyonima\Math\Schedule;
+
+$start = FinancialDate::fromString('2024-01-31');
+echo $start->addMonths(1)->toString();          // 2024-02-29
+echo DayCount::actual365($start, $start->addYears(1));
+$dates = Schedule::monthly($start, 12);
+```
+
 ```bash
 bin/cyonima-compile --project=./mon-projet \
   --php=examples/native-sqlite.php --emit=elf --module=sqlite

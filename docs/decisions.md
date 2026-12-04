@@ -1753,6 +1753,21 @@ Trois écarts assumés par rapport au miroir strict du C :
   précision arbitraire. GMP/libmpdec pourront remplacer le stockage interne
   sans changer l’API ; leurs en-têtes ne sont pas requis pour cette version.
 
+178. **Dates financières** : `Cyonima\Math\FinancialDate` représente une date
+  civile (année, mois, jour) et convertit vers un numéro de jour depuis
+  1970-01-01, ce qui rend les écarts exacts. Il fournit `addDays`,
+  `addMonths` (jour borné au dernier jour du mois), `addYears`, `daysBetween`,
+  `dayOfWeek` (1 = lundi), `isWeekend` et les comparaisons. `BusinessCalendar`
+  gère les fériés explicites, `addBusinessDays`, `nextBusinessDay` et
+  `businessDaysBetween`. `DayCount` expose `30/360` US, `30E/360`, `ACT/365`,
+  `ACT/360` et `yearFraction`. `Schedule` génère des dates mensuelles,
+  trimestrielles, semestrielles ou annuelles, et `Schedule::loan` construit un
+  échéancier en `Money`/`Decimal` avec intérêts, principal et solde ; la
+  dernière échéance solde exactement le capital et l’échéancier s’arrête si le
+  solde est remboursé avant terme. Limites : pas de fuseau horaire, pas de
+  calendrier de fériés embarqué, pas de `ACT/ACT` ISDA ni de règle avancée de
+  fin de mois pour `30/360`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

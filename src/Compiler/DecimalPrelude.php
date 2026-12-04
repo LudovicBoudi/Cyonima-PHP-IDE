@@ -595,6 +595,16 @@ final class DecimalPrelude
                 return $this->minorUnits === 0;
             }
 
+            public function isPositive(): bool
+            {
+                return $this->minorUnits > 0;
+            }
+
+            public function isNegative(): bool
+            {
+                return $this->minorUnits < 0;
+            }
+
             public function format(): string
             {
                 return $this->amount()->toString() . ' ' . $this->currency;

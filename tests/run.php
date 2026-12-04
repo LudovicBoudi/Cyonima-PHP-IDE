@@ -11245,6 +11245,231 @@ if (!$hasGcc) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('60e. Dates financières — calendrier et échéanciers');
+
+$datesSource = <<<'PHP'
+<?php
+use Cyonima\Math\BusinessCalendar;
+use Cyonima\Math\DayCount;
+use Cyonima\Math\Decimal;
+use Cyonima\Math\FinancialDate;
+use Cyonima\Math\Money;
+use Cyonima\Math\Schedule;
+use RuntimeException;
+
+$date = FinancialDate::fromString('2024-02-28');
+
+if ($date->toString() === '2024-02-28') {
+    echo "parse=ok\n";
+}
+
+if ($date->toEpochDay() === 19781) {
+    echo "epoch=ok\n";
+}
+
+if (FinancialDate::fromEpochDay(19781)->toString() === '2024-02-28') {
+    echo "epoch-roundtrip=ok\n";
+}
+
+if ($date->addDays(1)->toString() === '2024-02-29') {
+    echo "leap=ok\n";
+}
+
+if ($date->addDays(2)->toString() === '2024-03-01') {
+    echo "leap-next=ok\n";
+}
+
+if (FinancialDate::fromString('2023-02-28')->addDays(1)->toString() === '2023-03-01') {
+    echo "nonleap=ok\n";
+}
+
+if (FinancialDate::fromString('2024-01-31')->addMonths(1)->toString() === '2024-02-29') {
+    echo "month-clamp=ok\n";
+}
+
+if (FinancialDate::fromString('2024-02-29')->addYears(1)->toString() === '2025-02-28') {
+    echo "year-clamp=ok\n";
+}
+
+if (FinancialDate::fromString('2024-01-01')->dayOfWeek() === 1) {
+    echo "dow=ok\n";
+}
+
+if (FinancialDate::fromString('2024-01-07')->dayOfWeek() === 7) {
+    echo "sunday=ok\n";
+}
+
+if (FinancialDate::fromString('2024-01-06')->isWeekend()) {
+    echo "weekend=ok\n";
+}
+
+if (!FinancialDate::fromString('2024-01-05')->isWeekend()) {
+    echo "weekday=ok\n";
+}
+
+if (FinancialDate::fromString('2024-01-01')->daysBetween(FinancialDate::fromString('2024-01-31')) === 30) {
+    echo "days=ok\n";
+}
+
+if (FinancialDate::fromString('2024-01-01')->isBefore(FinancialDate::fromString('2024-01-02'))) {
+    echo "before=ok\n";
+}
+
+$calendar = new BusinessCalendar([FinancialDate::fromString('2024-01-02')]);
+
+if ($calendar->addBusinessDays(FinancialDate::fromString('2024-01-01'), 1)->toString() === '2024-01-03') {
+    echo "biz-add=ok\n";
+}
+
+if ($calendar->businessDaysBetween(FinancialDate::fromString('2024-01-01'), FinancialDate::fromString('2024-01-08')) === 4) {
+    echo "biz-between=ok\n";
+}
+
+if ($calendar->nextBusinessDay(FinancialDate::fromString('2024-01-06'))->toString() === '2024-01-08') {
+    echo "biz-next=ok\n";
+}
+
+if (abs(DayCount::thirty360US(FinancialDate::fromString('2024-01-01'), FinancialDate::fromString('2024-07-01')) - 0.5) < 0.000001) {
+    echo "30-360=ok\n";
+}
+
+if (abs(DayCount::thirty360European(FinancialDate::fromString('2024-01-31'), FinancialDate::fromString('2024-07-31')) - 0.5) < 0.000001) {
+    echo "30e-360=ok\n";
+}
+
+if (abs(DayCount::actual365(FinancialDate::fromString('2024-01-01'), FinancialDate::fromString('2025-01-01')) - 1.0027397260274) < 0.000001) {
+    echo "act365=ok\n";
+}
+
+if (abs(DayCount::actual360(FinancialDate::fromString('2024-01-01'), FinancialDate::fromString('2024-07-01')) - 0.50555555555556) < 0.000001) {
+    echo "act360=ok\n";
+}
+
+if (abs(DayCount::yearFraction('ACT/365', FinancialDate::fromString('2024-01-01'), FinancialDate::fromString('2025-01-01')) - 1.0027397260274) < 0.000001) {
+    echo "basis=ok\n";
+}
+
+$dates = Schedule::monthly(FinancialDate::fromString('2024-01-31'), 3);
+
+if (count($dates) === 4) {
+    echo "schedule-count=ok\n";
+}
+
+if ($dates[1]->toString() === '2024-02-29'
+    && $dates[2]->toString() === '2024-03-31'
+    && $dates[3]->toString() === '2024-04-30') {
+    echo "schedule-dates=ok\n";
+}
+
+$principal = Money::of('1000.00', 'EUR', 2);
+$payment = Money::of('88.85', 'EUR', 2);
+$rate = Decimal::fromString('0.01');
+$payments = Schedule::loan(
+    FinancialDate::fromString('2024-01-31'),
+    12,
+    1,
+    $payment,
+    $principal,
+    $rate
+);
+
+if (count($payments) === 12) {
+    echo "loan-count=ok\n";
+}
+
+if ($payments[11]->balance()->format() === '0.00 EUR') {
+    echo "loan-last=ok\n";
+}
+
+if ($payments[0]->date()->toString() === '2024-02-29') {
+    echo "loan-date=ok\n";
+}
+
+$sum = Money::of('0.00', 'EUR', 2);
+
+foreach ($payments as $entry) {
+    $sum = $sum->add($entry->principal());
+}
+
+if ($sum->format() === '1000.00 EUR') {
+    echo "loan-sum=ok\n";
+}
+
+$guards = 0;
+
+try {
+    FinancialDate::fromString('2024-02-30');
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+try {
+    FinancialDate::fromString('2024-13-01');
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+try {
+    DayCount::yearFraction('XXX', FinancialDate::fromString('2024-01-01'), FinancialDate::fromString('2024-07-01'));
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+try {
+    Schedule::loan(
+        FinancialDate::fromString('2024-01-31'),
+        12,
+        1,
+        Money::of('1.00', 'EUR', 2),
+        $principal,
+        $rate
+    );
+} catch (RuntimeException $error) {
+    $guards = $guards + 1;
+}
+
+echo 'guards=', $guards, "\n";
+PHP;
+
+$datesC = $compilePhp('financial-dates', $datesSource, 'c');
+$datesCSource = (string) file_get_contents($datesC['cPath']);
+T::ok(
+    str_contains($datesCSource, 'Cyonima__Math__FinancialDate'),
+    'dates : date civile générée',
+);
+T::ok(
+    str_contains($datesCSource, 'Cyonima__Math__BusinessCalendar'),
+    'dates : calendrier ouvré généré',
+);
+T::ok(
+    str_contains($datesCSource, 'Cyonima__Math__DayCount'),
+    'dates : bases de décompte générées',
+);
+T::ok(
+    str_contains($datesCSource, 'Cyonima__Math__Schedule'),
+    'dates : échéancier généré',
+);
+
+if (!$hasGcc) {
+    T::skip('gcc absent : exécution des dates non testée');
+} else {
+    $datesElf = $compilePhp('financial-dates', $datesSource, 'elf');
+    $datesExpected = "parse=ok\nepoch=ok\nepoch-roundtrip=ok\nleap=ok\nleap-next=ok\n"
+        . "nonleap=ok\nmonth-clamp=ok\nyear-clamp=ok\ndow=ok\nsunday=ok\n"
+        . "weekend=ok\nweekday=ok\ndays=ok\nbefore=ok\n"
+        . "biz-add=ok\nbiz-between=ok\nbiz-next=ok\n"
+        . "30-360=ok\n30e-360=ok\nact365=ok\nact360=ok\nbasis=ok\n"
+        . "schedule-count=ok\nschedule-dates=ok\n"
+        . "loan-count=ok\nloan-last=ok\nloan-date=ok\nloan-sum=ok\n"
+        . "guards=4\n";
+    T::same(
+        $datesExpected,
+        shell_exec(escapeshellarg((string) $datesElf['binaryPath']) . ' 2>&1'),
+        'dates : calendrier, bases et échéancier',
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 
 $eagerC = (new PhpCompiler($phpRoot))->compile(

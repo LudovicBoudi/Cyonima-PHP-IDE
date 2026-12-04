@@ -147,6 +147,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Validation | `Cyonima\Validation\Validator`, règles typées |
 | Finance | `Cyonima\Math\Finance` (PMT, FV, PV, NPER, NPV, IRR, MIRR, XNPV, XIRR, RATE, intérêts) |
 | Montants exacts | `Cyonima\Math\Decimal`, `Cyonima\Math\Money` (échelle fixe, devises, allocation) |
+| Dates financières | `Cyonima\Math\FinancialDate`, `BusinessCalendar`, `DayCount`, `Schedule` |
 | UI native | `Application`, `Window`, `Box`, `Label`, `Button`, `Entry`, `CheckButton`, `ProgressBar`, `Separator`, `Popover`, `MenuButton`, `Menu`, `MenuBar`, `Image`, `ScrolledWindow`, `StringList`, `ObjectList`, `Listable`, `DropDown`, `ListBox`, `ListView`, `Binding`, CSS |
 | Templates | `.ui` compilés en `Cyonima\Templates\<Nom>::build()` |
 | Modules natifs | SQLite, fichiers, mathématiques, libcurl et libssh2 (`sqlite_*`, `fs_*`, `pow`, `sqrt`, `curl_*`, `ssh2_*`) |
@@ -1622,6 +1623,94 @@ Règles :
 
 Un exemple complet est fourni dans
 [`examples/native-decimal.php`](../examples/native-decimal.php).
+
+### Dates financières
+
+`FinancialDate` manipule des dates civiles pures, sans fuseau ni locale :
+
+```php
+use Cyonima\Math\FinancialDate;
+use Cyonima\Math\Schedule;
+
+$start = FinancialDate::fromString('2024-01-31');
+
+echo $start->addDays(1)->toString();      // 2024-02-01
+echo $start->addMonths(1)->toString();    // 2024-02-29 (jour borné)
+echo $start->dayOfWeek();                 // 3 (mercredi, 1 = lundi)
+echo $start->daysBetween(FinancialDate::fromString('2024-03-31'));
+
+foreach (Schedule::monthly($start, 3) as $date) {
+    echo $date->toString(), "\n";
+}
+```
+
+`BusinessCalendar` ajoute les jours fériés et les jours ouvrés :
+
+```php
+use Cyonima\Math\BusinessCalendar;
+use Cyonima\Math\FinancialDate;
+
+$calendar = new BusinessCalendar([
+    FinancialDate::fromString('2024-05-01'),
+]);
+
+$calendar->addBusinessDays(FinancialDate::fromString('2024-04-30'), 1);
+$calendar->businessDaysBetween(
+    FinancialDate::fromString('2024-05-01'),
+    FinancialDate::fromString('2024-06-01')
+);
+```
+
+`DayCount` fournit les bases de décompte :
+
+```php
+use Cyonima\Math\DayCount;
+
+DayCount::thirty360US($start, $end);
+DayCount::thirty360European($start, $end);
+DayCount::actual365($start, $end);
+DayCount::actual360($start, $end);
+DayCount::yearFraction('ACT/365', $start, $end);
+```
+
+Bases acceptées : `30/360`, `30E/360`, `ACT/365`, `ACT/360`.
+
+`Schedule::loan()` construit un échéancier avec `Money` et `Decimal` :
+
+```php
+$payments = Schedule::loan(
+    FinancialDate::fromString('2024-01-31'),
+    12,
+    1,
+    Money::of('88.85', 'EUR', 2),
+    Money::of('1000.00', 'EUR', 2),
+    Decimal::fromString('0.01')
+);
+
+foreach ($payments as $entry) {
+    echo $entry->date()->toString(), ' ',
+        $entry->interest()->format(), ' ',
+        $entry->principal()->format(), ' ',
+        $entry->balance()->format(), "\n";
+}
+```
+
+Conventions :
+
+- dates ISO `YYYY-MM-DD`, années 1 à 9999 ;
+- semaine ISO : `1` = lundi, `7` = dimanche ;
+- jours ouvrés = lundi-vendredi hors fériés fournis ; aucun calendrier de
+  fériés n’est embarqué ;
+- `addMonths()` borne le jour au dernier jour du mois cible ;
+- `30/360` américain et `30E/360` européen sont les variantes simples ;
+- l’échéancier s’arrête si le solde est remboursé avant la dernière période ;
+- la dernière échéance est ajustée pour solder exactement le capital.
+
+Limites : pas de fuseau horaire, pas de conventions `ACT/ACT` ISDA ni de
+calendriers boursiers, pas de règle de fin de mois avancée pour `30/360`.
+
+Un exemple complet est fourni dans
+[`examples/native-dates.php`](../examples/native-dates.php).
 
 ### Modèle mémoire
 
