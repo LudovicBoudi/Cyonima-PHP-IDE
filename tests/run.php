@@ -1200,6 +1200,24 @@ T::same(
     $thumbnailLayout[2],
     'vignette : contrôle borné',
 );
+T::same(
+    'Marge 24 px · Seuil 12 px · Grille 10 px · Grille désactivée · Guides activés · Repères 3/5',
+    Cyonima\UI\FormThumbnailPreview::summary([
+        'margin' => 24,
+        'snapThreshold' => 12,
+        'gridSize' => 10,
+        'gridEnabled' => false,
+        'guidesEnabled' => true,
+        'guideFilters' => [
+            'margins' => true,
+            'nearest' => false,
+            'spacing' => true,
+            'centers' => false,
+            'alignments' => true,
+        ],
+    ]),
+    'vignette : résumé des réglages',
+);
 
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');

@@ -1641,6 +1641,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `switchForm()` puis ferme l’aperçu. Limitation : la fermeture différée peut
   laisser l’aperçu visible brièvement après la sortie.
 
+166. **Concepteur — réglages dans l’aperçu agrandi** :
+  `FormThumbnailPreview::summary()` affiche marge, seuil, pas, activation
+  grille/guides et nombre de filtres de repères actifs. Le résumé est mis à jour
+  à chaque survol, avec un label Pango compact et repliable. Les valeurs
+  absentes reprennent les défauts du formulaire. Limitation : résumé textuel,
+  sans édition directe depuis l’aperçu.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
