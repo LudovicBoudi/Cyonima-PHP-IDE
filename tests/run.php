@@ -12142,6 +12142,178 @@ PHP;
 }
 
 // ---------------------------------------------------------------------------
+T::section('60j. Ops — Windows PowerShell-over-SSH');
+
+if (!$hasGcc || !$hasSsh2) {
+    T::skip('gcc ou libssh2 de développement absent : Ops Windows non testé');
+} else {
+    $opsWindowsSource = <<<'PHP'
+<?php
+use Cyonima\Ops\RemoteCommandOutput;
+use Cyonima\Ops\WindowsOps;
+
+final class FakeWindowsOps extends WindowsOps
+{
+    public array<string> $commands;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->commands = [];
+    }
+
+    public function remoteExec(string $command): RemoteCommandOutput
+    {
+        $commands = $this->commands;
+        $commands[] = $command;
+        $this->commands = $commands;
+        return new RemoteCommandOutput('', '', 0);
+    }
+}
+
+$ops = new FakeWindowsOps();
+$ops->getWindowsVersion();
+$ops->getService('Spooler');
+$ops->manageService('Spooler', 'RESTART');
+$ops->addUser('alice', 'secret');
+$ops->addUserInGroup('bob', 'secret', 'Administrators');
+$ops->deleteUser('alice');
+$ops->changePassword('alice', 'newsecret');
+$ops->installPackage('Git.Git');
+$ops->uninstallPackage('Git.Git');
+$ops->upgradePackages();
+$ops->writeFile('C:\\temp\\x.txt', 'hello');
+$ops->getProcessesByName('notepad');
+$ops->killProcessById(42);
+$ops->getEventLog('Application', 50);
+$ops->getNetworkInterfaces();
+$ops->getNetworkRoutes();
+$ops->addNetworkRoute('10.0.0.0/24', '192.168.1.1', 'Ethernet');
+$ops->getFirewallRules();
+$ops->addFirewallRuleAllow('web', 'Web', 'Inbound', 'TCP', '443');
+$ops->setFirewallEnabled(true);
+$ops->joinDomain('example.local', 'admin', 'secret');
+$commands = $ops->commands;
+
+if (count($commands) === 21) {
+    echo "win-count=ok\n";
+}
+
+if (str_contains($commands[0], 'Get-CimInstance Win32_OperatingSystem')
+    && str_contains($commands[0], 'powershell -NoProfile')) {
+    echo "win-version=ok\n";
+}
+
+if (str_contains($commands[1], 'Get-Service -Name')
+    && str_contains($commands[1], 'Spooler')) {
+    echo "win-service=ok\n";
+}
+
+if (str_contains($commands[2], 'Restart-Service')
+    && str_contains($commands[2], 'Stop-Service')
+    && str_contains($commands[2], 'Start-Service')) {
+    echo "win-manage=ok\n";
+}
+
+if (str_contains($commands[3], 'New-LocalUser')
+    && str_contains($commands[3], 'alice')) {
+    echo "win-user=ok\n";
+}
+
+if (str_contains($commands[4], 'Add-LocalGroupMember')
+    && str_contains($commands[4], 'Administrators')) {
+    echo "win-group=ok\n";
+}
+
+if (str_contains($commands[5], 'Remove-LocalUser')) {
+    echo "win-delete=ok\n";
+}
+
+if (str_contains($commands[6], 'Set-LocalUser')) {
+    echo "win-password=ok\n";
+}
+
+if (str_contains($commands[7], 'winget install')
+    && str_contains($commands[7], 'Git.Git')) {
+    echo "win-install=ok\n";
+}
+
+if (str_contains($commands[8], 'winget uninstall')) {
+    echo "win-uninstall=ok\n";
+}
+
+if (str_contains($commands[9], 'winget upgrade --all')) {
+    echo "win-upgrade=ok\n";
+}
+
+if (str_contains($commands[10], 'FromBase64String')
+    && str_contains($commands[10], 'aGVsbG8=')) {
+    echo "win-write=ok\n";
+}
+
+if (str_contains($commands[11], 'Get-Process -Name')
+    && str_contains($commands[11], 'notepad')) {
+    echo "win-process=ok\n";
+}
+
+if (str_contains($commands[12], 'Stop-Process -Id')) {
+    echo "win-kill=ok\n";
+}
+
+if (str_contains($commands[13], 'Get-EventLog')
+    && str_contains($commands[13], 'Application')) {
+    echo "win-event=ok\n";
+}
+
+if (str_contains($commands[16], 'New-NetRoute')
+    && str_contains($commands[16], '10.0.0.0/24')) {
+    echo "win-route=ok\n";
+}
+
+if (str_contains($commands[18], 'New-NetFirewallRule')
+    && str_contains($commands[18], '443')) {
+    echo "win-firewall=ok\n";
+}
+
+if (str_contains($commands[20], 'Add-Computer')
+    && str_contains($commands[20], 'example.local')) {
+    echo "win-domain=ok\n";
+}
+
+if (powershell_escape("a'b") === "'a''b'") {
+    echo "win-escape=ok\n";
+}
+PHP;
+
+    $opsWindowsC = $compilePhp('ops-windows', $opsWindowsSource, 'c');
+    $opsWindowsCSource = (string) file_get_contents($opsWindowsC['cPath']);
+    T::ok(
+        str_contains($opsWindowsCSource, 'Cyonima__Ops__WindowsOps'),
+        'ops Windows : WindowsOps généré',
+    );
+    T::ok(
+        str_contains($opsWindowsCSource, 'fn_powershell_escape'),
+        'ops Windows : échappement PowerShell',
+    );
+
+    $opsWindowsElf = $compilePhp('ops-windows', $opsWindowsSource, 'elf');
+    $opsWindowsExpected = "win-count=ok\nwin-version=ok\nwin-service=ok\n"
+        . "win-manage=ok\nwin-user=ok\nwin-group=ok\nwin-delete=ok\n"
+        . "win-password=ok\nwin-install=ok\nwin-uninstall=ok\nwin-upgrade=ok\n"
+        . "win-write=ok\nwin-process=ok\nwin-kill=ok\nwin-event=ok\n"
+        . "win-route=ok\nwin-firewall=ok\nwin-domain=ok\nwin-escape=ok\n";
+    T::same(
+        $opsWindowsExpected,
+        shell_exec(
+            $ssh2RunPrefix
+            . escapeshellarg((string) $opsWindowsElf['binaryPath'])
+            . ' 2>&1',
+        ),
+        'ops Windows : commandes PowerShell',
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 
 $eagerC = (new PhpCompiler($phpRoot))->compile(

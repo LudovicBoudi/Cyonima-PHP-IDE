@@ -374,6 +374,17 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
             );
+
+            $opsWindows = (new Parser(
+                (new Lexer(OpsWindowsPrelude::SOURCE))->tokenize(),
+            ))->parse();
+            $program = new Program(
+                array_merge($opsWindows->functions, $program->functions),
+                array_merge($opsWindows->classes, $program->classes),
+                array_merge($opsWindows->interfaces, $program->interfaces),
+                $program->statements,
+                $program->line,
+            );
         }
 
         $usesConsole = $this->usesConsole($tokens);

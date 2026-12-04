@@ -1814,6 +1814,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   Windows et WinRM non portés, classes toujours dans `Cyonima\Ops`, pas de
   SCP/SFTP.
 
+183. **Ops Windows natif — PowerShell-over-SSH** : `AbstractWindowsOps` et
+  `WindowsOps` exécutent PowerShell via SSH (`powershell -NoProfile
+  -NonInteractive -ExecutionPolicy Bypass -Command`). Couverture : version,
+  services, utilisateurs locaux, fichiers, processus, journaux d’événements,
+  réseau, pare-feu, winget/Chocolatey, jonction de domaine et utilisateurs AD.
+  Le module `ops` ajoute `powershell_escape` (guillemets simples doublés).
+  Limites : WinRM natif non porté, SCP/SFTP non portés, classes toujours dans
+  `Cyonima\Ops`, pas de gestion des credentials sécurisés hors SSH.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

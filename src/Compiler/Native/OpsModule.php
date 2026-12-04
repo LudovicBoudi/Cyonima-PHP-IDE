@@ -36,6 +36,11 @@ final class OpsModule implements NativeModule
                 ['value' => 'string'],
                 'string',
             ),
+            'powershell_escape' => new NativeFunction(
+                'powershell_escape',
+                ['value' => 'string'],
+                'string',
+            ),
         ];
     }
 
@@ -176,6 +181,46 @@ final class OpsModule implements NativeModule
                 }
 
                 buffer[length] = '\0';
+
+                char *result = (char *) cy_strdup(buffer);
+                free(buffer);
+
+                return result;
+            }
+
+            static char *fn_powershell_escape(const char *value)
+            {
+                if (value == NULL) {
+                    return (char *) cy_strdup("''");
+                }
+
+                size_t length = strlen(value);
+                size_t size = 3;
+
+                for (size_t index = 0; index < length; index++) {
+                    size += value[index] == '\'' ? 2 : 1;
+                }
+
+                char *buffer = (char *) malloc(size);
+
+                if (buffer == NULL) {
+                    return (char *) cy_strdup("''");
+                }
+
+                size_t offset = 0;
+                buffer[offset++] = '\'';
+
+                for (size_t index = 0; index < length; index++) {
+                    if (value[index] == '\'') {
+                        buffer[offset++] = '\'';
+                        buffer[offset++] = '\'';
+                    } else {
+                        buffer[offset++] = value[index];
+                    }
+                }
+
+                buffer[offset++] = '\'';
+                buffer[offset] = '\0';
 
                 char *result = (char *) cy_strdup(buffer);
                 free(buffer);

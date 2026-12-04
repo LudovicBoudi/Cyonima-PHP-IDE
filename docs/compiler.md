@@ -1825,6 +1825,15 @@ macOS (`MacOsOps`) :
 - paquets et services Homebrew (`brew`, `brew services`) ;
 - utilisateurs avec `sysadminctl` et `dscl`.
 
+Windows (`WindowsOps`) :
+
+- PowerShell-over-SSH avec `powershell -NoProfile -NonInteractive
+  -ExecutionPolicy Bypass -Command` ;
+- version, services, utilisateurs locaux, fichiers, processus, journaux
+  d’événements, réseau, pare-feu, winget/Chocolatey ;
+- Active Directory : jonction de domaine, utilisateurs AD, groupes, OU ;
+- échappement PowerShell dédié (`powershell_escape`).
+
 Notes :
 
 - les variantes `WithPrivilege` prennent un mot de passe sudo et passent par un
@@ -1837,15 +1846,16 @@ Notes :
 - les classes sont dans `Cyonima\Ops` (pas `Cyonima\Ops\Linux\...`) pour cette
   version native ;
 - les transferts SCP/SFTP et WinRM ne sont pas encore portés ;
-- Windows n’est pas encore porté.
+- Windows utilise PowerShell-over-SSH ; WinRM natif reste à faire.
 
 Limite : `ssh2_exec_result()` lit stdout puis stderr ; une commande produisant
 un très gros stderr avant la fin de stdout peut bloquer. Les commandes
 d’administration usuelles restent en dessous de cette limite.
 
 Exemples complets :
-[`examples/native-ops.php`](../examples/native-ops.php) et
-[`examples/native-ops-unix.php`](../examples/native-ops-unix.php).
+[`examples/native-ops.php`](../examples/native-ops.php),
+[`examples/native-ops-unix.php`](../examples/native-ops-unix.php) et
+[`examples/native-ops-windows.php`](../examples/native-ops-windows.php).
 
 ### Modèle mémoire
 

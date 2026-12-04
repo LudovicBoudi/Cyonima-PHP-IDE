@@ -1021,6 +1021,8 @@ $ops->closeConnection();
 
 BSD (`FreeBsdOps`, `OpenBsdOps`) et macOS (`MacOsOps`) sont également portés :
 paquets `pkg`/`pkg_add`, services `service`, Homebrew, `pfctl`, `sysadminctl`.
+Windows (`WindowsOps`) utilise PowerShell-over-SSH : services, utilisateurs,
+fichiers, processus, journaux, réseau, pare-feu, winget/Chocolatey et AD.
 Les classes `Network`, cloud, Docker, Kubernetes, bases de données et serveurs
 web de la bibliothèque d’origine ne sont pas incluses. `libssh2` de
 développement est requis pour compiler.
