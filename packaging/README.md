@@ -70,6 +70,11 @@ Pour les manettes (`Cyonima\Game\Gamepad`), installer `libmanette-0.2-dev`
 afin que `pkg-config manette-0.2` fonctionne. Le Flatpak natif embarque
 `libmanette-0.2.so.0` et ajoute `--device=all`.
 
+Pour la 3D (`Cyonima\Game\Game3D`), installer `libepoxy-dev` afin que
+`pkg-config epoxy` fonctionne. libepoxy est déjà présent dans le runtime
+GNOME et accompagne GTK4 dans l’AppImage ; aucun manifeste supplémentaire
+n’est nécessaire.
+
 ### Projet interprété
 
 Depuis l'environnement de développement, un projet Cyonima interprété peut être

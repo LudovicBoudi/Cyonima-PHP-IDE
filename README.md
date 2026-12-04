@@ -1002,7 +1002,8 @@ préconstruits, SQLite, ORM, relations, validation, menus, raccourcis et
 `ListView`. Voir son `README.md`.
 
 Les modules natifs **SQLite**, **fichiers**, **mathématiques**, **TA-Lib**,
-**Ops**, **libcurl** et **libssh2** sont disponibles dans le code compilé. Le prélude
+**Ops**, **audio**, **manettes**, **OpenGL**, **libcurl** et **libssh2** sont
+disponibles dans le code compilé. Le prélude
 `Cyonima\Math\Finance` couvre les calculs de prêt, de rendement et de flux
 actualisés :
 
@@ -1111,7 +1112,27 @@ WAV/MP3/FLAC) : `play`, `loop`, `music`, `stop`, volume. Les manettes passent
 par `Gamepad` (libmanette, Linux) : boutons, axes, rumble, hotplug.
 `Tilemap`, `Animation`, `AnimatedSprite` et `Collision` couvrent les niveaux,
 les frames et les collisions AABB/cercles. L’**éditeur de scènes** de l’IDE
-génère ces mêmes éléments en PHP prêt à compiler. Pas encore de 3D/GLArea.
+génère ces mêmes éléments en PHP prêt à compiler.
+
+La 3D passe par `Game3D` et `Canvas3D` (GtkGLArea + OpenGL 3.3 via libepoxy) :
+caméra, cubes, cubes orientés, lignes et grilles, avec shaders intégrés.
+
+```php
+use Cyonima\Game\Canvas3D;
+use Cyonima\Game\Color;
+use Cyonima\Game\Game3D;
+
+$game = new Game3D('com.cyonima.game3d', 'Mon jeu 3D', 800, 600);
+
+$game->onDraw(function (Canvas3D $canvas): void {
+    $canvas->clear(new Color(0.03, 0.04, 0.07, 1.0));
+    $canvas->camera(7.0, 5.0, 10.0, 0.0, 1.0, 0.0, 55.0, 0.1, 200.0);
+    $canvas->grid(0.0, 8.0, 1.0, new Color(0.2, 0.25, 0.35, 1.0));
+    $canvas->cube(0.0, 1.0, 0.0, 1.8, new Color(0.24, 0.86, 0.59, 1.0));
+});
+
+$game->run();
+```
 
 ```bash
 bin/cyonima-compile --project=./mon-projet \

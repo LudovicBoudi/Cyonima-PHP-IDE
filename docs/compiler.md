@@ -512,13 +512,13 @@ Un exemple complet est fourni dans
 ### Modules natifs
 
 Un module natif fournit des fonctions C liées au binaire, avec une signature
-PHP typée. Sept modules sont disponibles : `sqlite`, `fs`, `math`, `talib`,
-`ops`, `curl` et `ssh2`.
+PHP typée. Dix modules sont disponibles : `sqlite`, `fs`, `math`, `talib`,
+`ops`, `audio`, `gamepad`, `gl`, `curl` et `ssh2`.
 
 - activation automatique dès qu’une fonction du module est appelée ;
 - activation explicite via `--module=sqlite`, `--module=fs`, `--module=math`,
-  `--module=talib`, `--module=ops`, `--module=curl`, `--module=ssh2`
-  (répétable) ;
+  `--module=talib`, `--module=ops`, `--module=audio`, `--module=gamepad`,
+  `--module=gl`, `--module=curl`, `--module=ssh2` (répétable) ;
 - handles opaques de type `int`, `0` en cas d’échec ;
 - résultats texte copiés dans le tas managé ;
 - conflit avec une fonction utilisateur refusé ;
@@ -1907,6 +1907,8 @@ Tilemap   : fromRows, filled, at, set, isSolid, draw, rectCollides
 Animation : update, frame, play, stop, reset, draw
 AnimatedSprite : update, draw, bounds
 Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
+Game3D    : fenêtre GLArea, onUpdate(float $dt), onDraw(Canvas3D), run, stop
+Canvas3D  : clear, camera, cube, cubeRotated, line, grid, width, height, error
 ```
 
 Exemple sprite :
@@ -2002,18 +2004,68 @@ Conventions :
 - le rendu est du Cairo 2D vectoriel ;
 - les textures sont chargées via GdkPixbuf et mises en cache par chemin.
 
-Limites actuelles : pas de rendu 3D/GLArea, animations horizontales uniquement,
-tilemaps limitées aux tuiles `0-9`, collisions AABB/cercles sans moteur
-physique. Pour un jeu empaqueté en Flatpak avec audio, ajouter
-`--socket=pulseaudio` ; pour les manettes, `--device=all`. libmanette est
-Linux-only.
+### Jeu 3D — GtkGLArea + OpenGL 3.3
+
+`Cyonima\Game\Game3D` ouvre une fenêtre contenant un `GtkGLArea` et une
+boucle de rendu à ~60 Hz. `Canvas3D` expose un rendu immédiat minimal :
+
+```php
+use Cyonima\Game\Canvas3D;
+use Cyonima\Game\Color;
+use Cyonima\Game\Game3D;
+
+$game = new Game3D('com.cyonima.game-3d', 'Cyonima 3D', 800, 600);
+$angle = 0.0;
+
+$game->onUpdate(function (float $delta) use (&$angle): void {
+    $angle = $angle + ($delta * 0.8);
+});
+
+$game->onDraw(function (Canvas3D $canvas) use (&$angle): void {
+    $canvas->clear(new Color(0.03, 0.04, 0.07, 1.0));
+    $canvas->camera(7.0, 5.0, 10.0, 0.0, 1.0, 0.0, 55.0, 0.1, 200.0);
+    $canvas->grid(0.0, 8.0, 1.0, new Color(0.2, 0.25, 0.35, 1.0));
+    $canvas->cube(0.0, 1.0, 0.0, 1.8, new Color(0.24, 0.86, 0.59, 1.0));
+    $canvas->cubeRotated(
+        -2.5, 0.9, 1.5, 1.2,
+        $angle, $angle * 0.7, 0.0,
+        new Color(1.0, 0.55, 0.25, 1.0)
+    );
+});
+
+$game->run();
+```
+
+Détails d’implémentation :
+
+- module natif `gl` : `GtkGLArea`, contexte OpenGL 3.3 core, libepoxy ;
+- shaders intégrés (position + couleur uniforme), VAO/VBO dynamiques ;
+- matrices perspective, lookAt et modèle calculées côté CPU ;
+- test de profondeur actif, fond et taille gérés par `GtkGLArea` ;
+- `cube()` dessine un cube unitaire centré, `cubeRotated()` ajoute les
+  rotations X/Y/Z en radians, `line()` et `grid()` utilisent `GL_LINES` ;
+- `camera()` prend œil, cible, focale verticale, plans near/far ;
+- `error()` retourne le diagnostic de compilation des shaders ou du contexte.
+
+Compilation requiert `libepoxy` de développement (`pkg-config epoxy`) en plus de
+GTK4. Dans le SDK GNOME et les runtimes Flatpak GNOME, libepoxy est déjà
+présent.
+
+Limites actuelles : moteur 3D immédiat (pas de graphe de scène, de modèles
+OBJ/glTF ni de textures 3D), éclairage constant sans normales, pas de
+transparence triée, pas de collisions 3D. Les animations 2D restent
+horizontales, les tilemaps limitées aux tuiles `0-9` et les collisions
+AABB/cercles sans moteur physique. Pour un jeu empaqueté en Flatpak avec
+audio, ajouter `--socket=pulseaudio` ; pour les manettes, `--device=all`.
+libmanette est Linux-only.
 
 Exemples complets :
 [`examples/native-game.php`](../examples/native-game.php),
 [`examples/native-game-sprite.php`](../examples/native-game-sprite.php),
 [`examples/native-game-audio.php`](../examples/native-game-audio.php),
-[`examples/native-game-gamepad.php`](../examples/native-game-gamepad.php) et
-[`examples/native-game-tilemap.php`](../examples/native-game-tilemap.php).
+[`examples/native-game-gamepad.php`](../examples/native-game-gamepad.php),
+[`examples/native-game-tilemap.php`](../examples/native-game-tilemap.php) et
+[`examples/native-game-3d.php`](../examples/native-game-3d.php).
 
 ### Éditeur de scènes
 
@@ -2961,7 +3013,7 @@ Options :
 | `--php=FILE` | fichier PHP du sous-ensemble compilable |
 | `--emit=c\|elf` | code C seul, ou binaire natif |
 | `--output=PATH` | sortie du binaire |
-| `--module=NAME` | active un module natif (`sqlite`, `fs`, `math`, `talib`, `ops`, `curl`, `ssh2`), répétable |
+| `--module=NAME` | active un module natif (`sqlite`, `fs`, `math`, `talib`, `ops`, `audio`, `gamepad`, `gl`, `curl`, `ssh2`), répétable |
 | `--sources=PATH` | fichier ou dossier source supplémentaire, répétable |
 | `--templates=PATH` | fichier `.ui` ou dossier de templates, répétable |
 | `--package=appimage\|flatpak` | compile puis empaquette directement l’application |

@@ -12433,8 +12433,26 @@ T::ok(
     'jeu : classe Gamepad générée',
 );
 
+$game3dSource = (string) file_get_contents(
+    dirname(__DIR__) . '/examples/native-game-3d.php',
+);
+$game3dC = $compilePhp('native-game-3d', $game3dSource, 'c');
+$game3dCSource = (string) file_get_contents($game3dC['cPath']);
+T::ok(str_contains($game3dCSource, '#include <epoxy/gl.h>'), 'jeu 3D : libepoxy intégré');
+T::ok(str_contains($game3dCSource, 'gtk_gl_area_new'), 'jeu 3D : GtkGLArea');
+T::ok(str_contains($game3dCSource, 'cy_gl_render'), 'jeu 3D : boucle de rendu');
+T::ok(str_contains($game3dCSource, 'u_mvp'), 'jeu 3D : matrice MVP');
+T::ok(str_contains($game3dCSource, 'glDrawArrays'), 'jeu 3D : primitives OpenGL');
+T::ok(str_contains($game3dCSource, 'fn_gl_cube'), 'jeu 3D : cube natif');
+T::ok(str_contains($game3dCSource, 'fn_gl_grid'), 'jeu 3D : grille native');
+T::ok(str_contains($game3dCSource, 'Cyonima__Game__Game3D'), 'jeu 3D : classe Game3D');
+T::ok(str_contains($game3dCSource, 'Cyonima__Game__Canvas3D'), 'jeu 3D : classe Canvas3D');
+
 $gamepadPkg = trim((string) shell_exec(
     'pkg-config --exists manette-0.2 2>/dev/null && echo yes || true',
+)) === 'yes';
+$epoxyPkg = trim((string) shell_exec(
+    'pkg-config --exists epoxy 2>/dev/null && echo yes || true',
 )) === 'yes';
 
 if (!$gtkPkg || !$hasGcc) {
@@ -12466,6 +12484,16 @@ if (!$gtkPkg || !$hasGcc) {
         );
     } else {
         T::skip('libmanette de développement absent : binaire manette non compilé');
+    }
+
+    if ($epoxyPkg) {
+        $game3dElf = $compilePhp('native-game-3d', $game3dSource, 'elf');
+        T::ok(
+            is_file((string) $game3dElf['binaryPath']),
+            'jeu 3D : binaire GTK/OpenGL compilé',
+        );
+    } else {
+        T::skip('libepoxy de développement absent : binaire 3D non compilé');
     }
 }
 

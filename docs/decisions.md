@@ -1898,6 +1898,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   vérité ; l’export ne contient pas de logique de jeu et l’aperçu des tuiles
   reste schématique.
 
+191. **Jeu 3D OpenGL** : `Game3D` et `Canvas3D` reposent sur `GtkGLArea`
+  (OpenGL 3.3 core) et libepoxy, sans moteur externe. Le module natif `gl`
+  fournit le contexte, les shaders intégrés, les matrices perspective/lookAt/
+  modèle et un VBO dynamique ; l’API expose caméra, cubes, cubes orientés,
+  lignes et grilles. La boucle de rendu est un timer GTK de 16 ms, avec
+  `onUpdate(float)` pour l’animation. Limites : rendu immédiat, pas de graphe
+  de scène, de modèles OBJ/glTF, d’éclairage par normales, de transparence
+  triée ni de collisions 3D.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

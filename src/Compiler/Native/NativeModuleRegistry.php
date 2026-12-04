@@ -25,6 +25,7 @@ final class NativeModuleRegistry
             'ops' => new OpsModule(),
             'audio' => new AudioModule(),
             'gamepad' => new GamepadModule(),
+            'gl' => new GLModule(),
             'curl' => new CurlModule(),
             'ssh2' => new Ssh2Module(),
         ];

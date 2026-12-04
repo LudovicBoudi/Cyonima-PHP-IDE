@@ -35,7 +35,8 @@ foreach ($arguments as $argument) {
           --project=DIR   projet de sortie (défaut : répertoire courant)
           --emit=c|elf    code C seulement, ou binaire natif (défaut : elf)
           --output=PATH   sortie du binaire
-          --module=NAME   active un module natif (sqlite, curl, ssh2) ; répétable
+          --module=NAME   active un module natif (sqlite, fs, math, talib, ops,
+                          audio, gamepad, gl, curl, ssh2) ; répétable
           --sources=PATH  fichier ou dossier source supplémentaire ; répétable
           --templates=PATH
                           fichier .ui ou dossier de templates ; répétable
