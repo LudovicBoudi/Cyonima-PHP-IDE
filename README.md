@@ -166,6 +166,26 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 Le JSON est la source de vérité ; le PHP exporté est un point de départ que
 vous pouvez enrichir (entrées, collisions, animations).
 
+### Session et récupération
+
+L’IDE sauvegarde automatiquement l’état de travail dans le projet :
+
+```
+.cyonima/session.json          onglets ouverts, onglet actif, curseurs
+.cyonima/recovery/*.json       contenu non enregistré des fichiers modifiés
+```
+
+- autosave toutes les 3 secondes des buffers modifiés ;
+- restauration des onglets et du curseur au démarrage ;
+- proposition silencieuse de récupération après un arrêt brutal : les fichiers
+  concernés sont rouverts avec leur contenu non enregistré ;
+- purge automatique des sauvegardes de plus de 7 jours ;
+- commandes **Fichier → Effacer les sauvegardes de récupération** et
+  **Effacer la session d’édition**.
+
+Les écritures sont atomiques (fichier temporaire puis `rename`), pour éviter un
+JSON tronqué si le processus est interrompu.
+
 ![Sélecteur d'assets](docs/screenshot-asset-picker.png)
 
 Chaque contrôle nommé devient une propriété publique de la classe de base :

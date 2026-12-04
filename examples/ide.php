@@ -9,6 +9,7 @@ use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\Diagnostics;
+use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GitRepository;
 use Cyonima\Runtime\Loop;
@@ -58,6 +59,7 @@ $root = $hasProject
     ? (realpath($projectRoot) ?: $projectRoot)
     : dirname(__DIR__) . '/examples';
 $manifest = $hasProject ? ProjectFactory::manifest($root) : null;
+$editorSession = $hasProject ? new EditorSession($root) : null;
 $projectName = is_string($manifest['name'] ?? null) && $manifest['name'] !== ''
     ? $manifest['name']
     : ($hasProject ? basename($root) : 'Démonstration');
@@ -387,6 +389,7 @@ $closeDocument = function (string $path) use (
     $editor,
     $window,
     $popup,
+    $editorSession,
     $updateCursor,
     &$documents,
     &$documentOrder,
@@ -419,6 +422,10 @@ $closeDocument = function (string $path) use (
     if ($lsp !== null && $lspReady && isset($lspDocuments[$path])) {
         $lsp->didClose('file://' . $path);
         unset($lspDocuments[$path]);
+    }
+
+    if ($editorSession !== null) {
+        $editorSession->removeRecovery($path);
     }
 
     if ($currentFile !== $path) {
@@ -548,6 +555,174 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
 
     ($activateDocument)($path, $line);
 };
+
+// --- Session et récupération ----------------------------------------------
+$persistSession = function () use (
+    $editorSession,
+    $storeCurrentDocument,
+    $editor,
+    &$documents,
+    &$currentFile,
+    &$dirty,
+): void {
+    if ($editorSession === null) {
+        return;
+    }
+
+    ($storeCurrentDocument)();
+
+    foreach ($documents as $path => $document) {
+        if (($document['dirty'] ?? false) === true) {
+            $editorSession->writeRecovery($path, (string) $document['content']);
+        }
+    }
+
+    if ($currentFile !== null && $dirty) {
+        $editorSession->writeRecovery($currentFile, $editor->text());
+    }
+
+    $editorSession->save($documents, $currentFile);
+};
+
+$restoreEditorSession = function () use (
+    $editorSession,
+    $openFile,
+    $activateDocument,
+    $editor,
+    $window,
+    $updateTab,
+    &$documents,
+    &$currentFile,
+    &$dirty,
+    &$loading,
+): void {
+    if ($editorSession === null) {
+        return;
+    }
+
+    $editorSession->pruneRecoveries(7);
+    $session = $editorSession->load();
+
+    foreach ($session['documents'] as $document) {
+        if (is_file($document['path'])) {
+            $openFile($document['path']);
+        }
+    }
+
+    $recovered = 0;
+
+    foreach ($editorSession->pendingRecoveries() as $recovery) {
+        if (!$recovery['exists']) {
+            continue;
+        }
+
+        if (!$recovery['changed']) {
+            $editorSession->removeRecovery($recovery['path']);
+            continue;
+        }
+
+        $path = $recovery['path'];
+
+        if (!isset($documents[$path])) {
+            $openFile($path);
+        }
+
+        if (!isset($documents[$path])) {
+            continue;
+        }
+
+        $documents[$path]['content'] = $recovery['content'];
+        $documents[$path]['dirty'] = true;
+        $recovered++;
+    }
+
+    $active = $session['active'];
+
+    if ($active !== null && isset($documents[$active])) {
+        ($activateDocument)($active);
+    }
+
+    if ($currentFile !== null
+        && isset($documents[$currentFile])
+        && $documents[$currentFile]['dirty']
+    ) {
+        $loading = true;
+        $editor->setText($documents[$currentFile]['content']);
+        $loading = false;
+        $dirty = true;
+        $updateTab($currentFile, true);
+    }
+
+    if ($active !== null && isset($documents[$active])) {
+        $document = $documents[$active];
+        $editor->moveCursorTo($document['line'], $document['character']);
+    }
+
+    if ($recovered > 0) {
+        $window->toast(
+            $recovered . ' fichier(s) récupéré(s) après un arrêt brutal',
+            8000,
+        );
+    }
+};
+
+$clearRecoveries = function () use ($editorSession, $window): void {
+    if ($editorSession === null) {
+        $window->toast('Aucun projet ouvert');
+        return;
+    }
+
+    $removed = $editorSession->clearRecoveries();
+    $window->toast($removed . ' sauvegarde(s) de récupération effacée(s)');
+};
+
+$clearSession = function () use ($editorSession, $window): void {
+    if ($editorSession === null) {
+        $window->toast('Aucun projet ouvert');
+        return;
+    }
+
+    $editorSession->clear();
+    $window->toast('Session d’édition effacée');
+};
+
+$lastSessionSnapshot = 0.0;
+$lastRecoverySnapshot = 0.0;
+
+if ($editorSession !== null && !$auto) {
+    Loop::onTick(function () use (
+        $editorSession,
+        $storeCurrentDocument,
+        $editor,
+        &$documents,
+        &$currentFile,
+        &$dirty,
+        &$lastSessionSnapshot,
+        &$lastRecoverySnapshot,
+    ): void {
+        $now = Loop::now();
+
+        if ($now - $lastRecoverySnapshot >= 3000.0) {
+            foreach ($documents as $path => $document) {
+                if (($document['dirty'] ?? false) === true) {
+                    $editorSession->writeRecovery($path, (string) $document['content']);
+                }
+            }
+
+            if ($currentFile !== null && $dirty) {
+                $editorSession->writeRecovery($currentFile, $editor->text());
+            }
+
+            $lastRecoverySnapshot = $now;
+        }
+
+        if ($now - $lastSessionSnapshot >= 5000.0) {
+            ($storeCurrentDocument)();
+            $editorSession->save($documents, $currentFile);
+            $lastSessionSnapshot = $now;
+        }
+    });
+}
 
 $quickOpen = new QuickOpen($window, $root, function (string $path) use ($openFile): void {
     $openFile($path);
@@ -703,6 +878,7 @@ $save = function () use (
     $updateTab,
     $refreshGit,
     $symbolSearch,
+    $editorSession,
     &$documents,
     &$currentFile,
     &$dirty,
@@ -725,6 +901,11 @@ $save = function () use (
     $window->subtitle(basename($currentFile));
     $updateTab($currentFile, false);
     $refreshGit();
+
+    if ($editorSession !== null) {
+        $editorSession->removeRecovery($currentFile);
+    }
+
     $window->toast('Enregistré : ' . basename($currentFile));
 
     return true;
@@ -1361,9 +1542,14 @@ if (is_dir($root)) {
         $gitPanel->refresh();
     });
 
-    $window->raw()->onCloseRequest(function () use ($workspaceWatcher, $scrollSync): void {
+    $window->raw()->onCloseRequest(function () use (
+        $workspaceWatcher,
+        $scrollSync,
+        $persistSession,
+    ): void {
         $workspaceWatcher->cancel();
         $scrollSync->detach();
+        ($persistSession)();
     });
 }
 
@@ -1651,6 +1837,8 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Affichage : Propriétés du projet', 'action' => $showPropertiesPanel],
     ['label' => 'Affichage : Concepteur d\'interface', 'action' => $openDesigner],
     ['label' => 'Affichage : Éditeur de scènes', 'action' => $openSceneEditor],
+    ['label' => 'Fichier : effacer les sauvegardes de récupération', 'action' => $clearRecoveries],
+    ['label' => 'Fichier : effacer la session d’édition', 'action' => $clearSession],
     ['label' => 'Affichage : Terminal', 'action' => $toggleTerminal],
     ['label' => 'Base de données : état des migrations', 'action' => fn () => $databaseCommand('db:status')],
     ['label' => 'Base de données : appliquer les migrations', 'action' => fn () => $databaseCommand('db:migrate')],
@@ -1679,6 +1867,9 @@ $menuBar = (new MenuBar())
         ['separator' => true],
         ['label' => 'Exporter l’application (AppImage)', 'action' => $exportApplication],
         ['label' => 'Exporter l’application (Flatpak)', 'action' => fn () => $exportApplication(ProjectBuilder::FORMAT_FLATPAK)],
+        ['separator' => true],
+        ['label' => 'Effacer les sauvegardes de récupération', 'action' => $clearRecoveries],
+        ['label' => 'Effacer la session d’édition', 'action' => $clearSession],
         ['separator' => true],
         ['label' => 'Quitter', 'action' => fn () => $window->raw()->close()],
     ])
@@ -1761,6 +1952,10 @@ $window->headerStart($menuBar);
 $window->headerEnd($runButton, $debugButton, $exportButton, $saveButton);
 
 $window->present();
+
+if (!$auto) {
+    ($restoreEditorSession)();
+}
 
 $sample = null;
 $sampleSecond = null;

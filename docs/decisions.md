@@ -1907,6 +1907,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   de scène, de modèles OBJ/glTF, d’éclairage par normales, de transparence
   triée ni de collisions 3D.
 
+192. **Session et autosave** : `EditorSession` conserve les onglets ouverts et
+  les curseurs dans `.cyonima/session.json`, et les buffers modifiés dans
+  `.cyonima/recovery/<sha1>.json` (contenu, chemin, horodatage). L’IDE écrit
+  une sauvegarde toutes les 3 s et la session toutes les 5 s ; au démarrage,
+  les onglets sont rouverts, les contenus de récupération différents du disque
+  sont réinjectés en mode modifié, et les sauvegardes de plus de 7 jours sont
+  purgées. Les écritures sont atomiques. Limites : un fichier supprimé hors de
+  l’IDE n’est pas recréé automatiquement ; la récupération est signalée par un
+  toast, sans dialogue de choix fichier par fichier.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

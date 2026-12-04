@@ -33,6 +33,7 @@ use Cyonima\Runtime\Sqlite;
 use Cyonima\Runtime\Config;
 use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
+use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\FileWatcher;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
@@ -14097,6 +14098,106 @@ T::ok(
 );
 
 $removeTree($sceneRoot);
+
+T::section('78. Session d’édition et récupération');
+
+$sessionRoot = sys_get_temp_dir() . '/cyonima_session_' . getmypid();
+@mkdir($sessionRoot, 0775, true);
+$editorSession = new EditorSession($sessionRoot);
+
+T::ok(!is_file($editorSession->sessionPath()), 'session : aucun fichier au départ');
+T::ok(
+    $editorSession->save([
+        '/tmp/a.php' => ['line' => 3, 'character' => 2, 'dirty' => true],
+        '/tmp/b.php' => ['line' => 0, 'character' => 0, 'dirty' => false],
+    ], '/tmp/a.php'),
+    'session : sauvegarde des onglets',
+);
+T::ok(is_file($editorSession->sessionPath()), 'session : fichier JSON créé');
+
+$loadedSession = $editorSession->load();
+T::same('/tmp/a.php', $loadedSession['active'], 'session : onglet actif');
+T::same(2, count($loadedSession['documents']), 'session : deux onglets');
+T::same(3, $loadedSession['documents'][0]['line'], 'session : ligne du curseur');
+T::same(2, $loadedSession['documents'][0]['character'], 'session : colonne du curseur');
+
+$sessionJson = (string) file_get_contents($editorSession->sessionPath());
+$sessionData = json_decode($sessionJson, true);
+T::same(1, $sessionData['version'] ?? null, 'session : version du format');
+
+T::ok(
+    $editorSession->writeRecovery('/tmp/a.php', "<?php echo 1;\n"),
+    'récupération : écriture',
+);
+$recovery = $editorSession->recovery('/tmp/a.php');
+T::ok($recovery !== null, 'récupération : lecture');
+T::same("<?php echo 1;\n", $recovery['content'] ?? null, 'récupération : contenu');
+T::same('/tmp/a.php', $recovery['path'] ?? null, 'récupération : chemin');
+T::ok(trim((string) ($recovery['updatedAt'] ?? '')) !== '', 'récupération : horodatage');
+
+$recoveries = $editorSession->recoveries();
+T::same(1, count($recoveries), 'récupération : liste');
+T::ok(is_file($recoveries[0]['file']), 'récupération : fichier présent');
+
+$recoveryFile = $sessionRoot . '/a.php';
+file_put_contents($recoveryFile, "<?php echo 1;\n");
+$editorSession->writeRecovery($recoveryFile, "<?php echo 1;\n");
+$pending = $editorSession->pendingRecoveries();
+$pendingFile = null;
+foreach ($pending as $candidate) {
+    if ($candidate['path'] === $recoveryFile) {
+        $pendingFile = $candidate;
+    }
+}
+T::ok($pendingFile !== null && $pendingFile['exists'], 'récupération : fichier d’origine présent');
+T::ok($pendingFile !== null && !$pendingFile['changed'], 'récupération : contenu identique au disque');
+
+$editorSession->writeRecovery($recoveryFile, "<?php echo 2;\n");
+$pending = $editorSession->pendingRecoveries();
+$pendingFile = null;
+foreach ($pending as $candidate) {
+    if ($candidate['path'] === $recoveryFile) {
+        $pendingFile = $candidate;
+    }
+}
+T::ok($pendingFile !== null && $pendingFile['changed'], 'récupération : contenu modifié détecté');
+
+$editorSession->writeRecovery($sessionRoot . '/absent.php', 'absent');
+$pending = $editorSession->pendingRecoveries();
+$absent = null;
+foreach ($pending as $candidate) {
+    if (str_ends_with($candidate['path'], 'absent.php')) {
+        $absent = $candidate;
+    }
+}
+T::ok($absent !== null && !$absent['exists'], 'récupération : fichier disparu signalé');
+$editorSession->removeRecovery($sessionRoot . '/absent.php');
+$editorSession->removeRecovery($recoveryFile);
+
+T::ok($editorSession->removeRecovery('/tmp/a.php'), 'récupération : suppression');
+T::same(null, $editorSession->recovery('/tmp/a.php'), 'récupération : absente après suppression');
+
+$editorSession->writeRecovery('/tmp/b.php', 'b');
+$editorSession->writeRecovery('/tmp/c.php', 'c');
+T::same(2, $editorSession->clearRecoveries(), 'récupération : purge complète');
+T::same([], $editorSession->recoveries(), 'récupération : liste vide après purge');
+
+$editorSession->writeRecovery('/tmp/old.php', 'old');
+$oldPath = $editorSession->recoveryPath('/tmp/old.php');
+file_put_contents($oldPath, json_encode([
+    'version' => 1,
+    'path' => '/tmp/old.php',
+    'updatedAt' => '2020-01-01T00:00:00+00:00',
+    'content' => 'old',
+], JSON_PRETTY_PRINT));
+T::same(1, $editorSession->pruneRecoveries(7), 'récupération : purge des anciennes');
+T::same([], $editorSession->recoveries(), 'récupération : ancienne supprimée');
+
+$editorSession->save([], null);
+T::ok($editorSession->clear(), 'session : effacement');
+T::ok(!is_file($editorSession->sessionPath()), 'session : fichier supprimé');
+
+$removeTree($sessionRoot);
 
 $removeTree($templateRoot);
 
