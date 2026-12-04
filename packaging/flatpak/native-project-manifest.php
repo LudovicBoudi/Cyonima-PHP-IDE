@@ -51,6 +51,7 @@ $manifest = [
         '--socket=fallback-x11',
         '--socket=wayland',
         '--socket=pulseaudio',
+        '--device=all',
         '--device=dri',
         '--share=network',
         '--filesystem=home',

@@ -12399,6 +12399,23 @@ T::ok(
     'jeu : asset audio présent',
 );
 
+$gamepadSource = (string) file_get_contents(
+    dirname(__DIR__) . '/examples/native-game-gamepad.php',
+);
+$gamepadC = $compilePhp('native-game-gamepad', $gamepadSource, 'c');
+$gamepadCSource = (string) file_get_contents($gamepadC['cPath']);
+T::ok(str_contains($gamepadCSource, 'manette_monitor_new'), 'jeu : libmanette intégré');
+T::ok(str_contains($gamepadCSource, 'fn_gamepad_button_down'), 'jeu : boutons manette');
+T::ok(str_contains($gamepadCSource, 'fn_gamepad_axis'), 'jeu : axes manette');
+T::ok(
+    str_contains($gamepadCSource, 'Cyonima__Game__Gamepad'),
+    'jeu : classe Gamepad générée',
+);
+
+$gamepadPkg = trim((string) shell_exec(
+    'pkg-config --exists manette-0.2 2>/dev/null && echo yes || true',
+)) === 'yes';
+
 if (!$gtkPkg || !$hasGcc) {
     T::skip('GTK4 de développement absent : binaire de jeu non compilé');
 } else {
@@ -12413,6 +12430,16 @@ if (!$gtkPkg || !$hasGcc) {
         is_file((string) $gameSpriteElf['binaryPath']),
         'jeu : binaire GTK avec sprite compilé',
     );
+
+    if ($gamepadPkg) {
+        $gamepadElf = $compilePhp('native-game-gamepad', $gamepadSource, 'elf');
+        T::ok(
+            is_file((string) $gamepadElf['binaryPath']),
+            'jeu : binaire GTK avec manette compilé',
+        );
+    } else {
+        T::skip('libmanette de développement absent : binaire manette non compilé');
+    }
 }
 
 // ---------------------------------------------------------------------------

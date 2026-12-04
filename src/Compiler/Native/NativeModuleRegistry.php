@@ -24,6 +24,7 @@ final class NativeModuleRegistry
             'talib' => new TalibModule(),
             'ops' => new OpsModule(),
             'audio' => new AudioModule(),
+            'gamepad' => new GamepadModule(),
             'curl' => new CurlModule(),
             'ssh2' => new Ssh2Module(),
         ];

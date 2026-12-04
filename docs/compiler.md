@@ -1900,6 +1900,9 @@ Texture   : chargement et dimensions d’une image PNG/JPEG
 Sprite    : texture + position + taille + visibilité
 Audio     : init, play, loop, music, stop, pause, resume,
             setVolume, setMasterVolume, isPlaying
+Gamepad   : init, connected, name, button, axis, rumble,
+            south/east/west/north, shoulders, sticks, start/select/mode,
+            dpadUp/Down/Left/Right, leftX/Y, rightX/Y, triggers
 ```
 
 Exemple sprite :
@@ -1932,6 +1935,28 @@ Audio::stop($shot);
 `Audio::play()` décode le son en mémoire (effets courts) ; `Audio::music()`
 utilise le streaming et boucle. `Audio::loop()` boucle un effet décodé.
 
+Manettes (libmanette, Linux) :
+
+```php
+use Cyonima\Game\Gamepad;
+
+if (Gamepad::connected()) {
+    echo Gamepad::name();
+
+    $x = $x + Gamepad::leftX() * 200.0 * $dt;
+    $y = $y + Gamepad::leftY() * 200.0 * $dt;
+
+    if (Gamepad::south()) {
+        Gamepad::rumble(200, 100, 80);
+    }
+}
+```
+
+Boutons nommés : `south`, `east`, `west`, `north`, `leftShoulder`,
+`rightShoulder`, `leftTriggerButton`, `rightTriggerButton`, `leftStick`,
+`rightStick`, `start`, `select`, `mode`, `dpadUp/Down/Left/Right`.
+Axes : `leftX`, `leftY`, `rightX`, `rightY`, `leftTrigger`, `rightTrigger`.
+
 Conventions :
 
 - le `Canvas` n’est valide que pendant le callback `onDraw` ;
@@ -1942,14 +1967,15 @@ Conventions :
 - le rendu est du Cairo 2D vectoriel ;
 - les textures sont chargées via GdkPixbuf et mises en cache par chemin.
 
-Limites actuelles : pas de manettes, pas de tilemaps ni de rendu 3D/GLArea.
-Pour un jeu empaqueté en Flatpak avec audio, ajouter `--socket=pulseaudio` aux
-`finish-args`.
+Limites actuelles : pas de tilemaps ni de rendu 3D/GLArea. Pour un jeu empaqueté
+en Flatpak avec audio, ajouter `--socket=pulseaudio` ; pour les manettes,
+`--device=all`. libmanette est Linux-only.
 
 Exemples complets :
 [`examples/native-game.php`](../examples/native-game.php),
-[`examples/native-game-sprite.php`](../examples/native-game-sprite.php) et
-[`examples/native-game-audio.php`](../examples/native-game-audio.php).
+[`examples/native-game-sprite.php`](../examples/native-game-sprite.php),
+[`examples/native-game-audio.php`](../examples/native-game-audio.php) et
+[`examples/native-game-gamepad.php`](../examples/native-game-gamepad.php).
 
 ### Modèle mémoire
 

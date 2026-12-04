@@ -1866,6 +1866,19 @@ Trois écarts assumés par rapport au miroir strict du C :
   natif ajoute `--socket=pulseaudio`. Limites : WAV/MP3/FLAC selon miniaudio,
   pas de mixer par bus ni d’effets DSP, pas encore de manettes/3D.
 
+188. **Manettes libmanette** : le module `gamepad` utilise libmanette 0.2
+  (Linux) et expose `gamepad_init`, `gamepad_connected`, `gamepad_name`,
+  `gamepad_button_down`, `gamepad_axis`, `gamepad_rumble`. Les codes evdev
+  restent internes ; PHP utilise des identifiants logiques stables
+  (South/East/West/North, shoulders, sticks, start/select/mode, D-pad) et des
+  axes nommés (`leftX`, `leftY`, `rightX`, `rightY`, triggers).
+  `Cyonima\Game\Gamepad` fournit la façade statique, le hotplug via
+  `ManetteMonitor` et le rumble. Détection par `pkg-config manette-0.2`,
+  `libmanette-0.2.so.0` déclarée pour les Flatpaks natifs ; `--device=all`
+  ajouté aux manifests. Limites : Linux uniquement, un seul contrôleur suivi
+  (le dernier connecté), pas de mapping personnalisé ni de jeux de boutons
+  multiples.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

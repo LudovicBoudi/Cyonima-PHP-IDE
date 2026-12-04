@@ -66,6 +66,10 @@ embarquer : miniaudio est un en-tête compilé dans le binaire et utilise
 ALSA/PulseAudio de l’hôte. Le manifeste Flatpak natif ajoute
 `--socket=pulseaudio`.
 
+Pour les manettes (`Cyonima\Game\Gamepad`), installer `libmanette-0.2-dev`
+afin que `pkg-config manette-0.2` fonctionne. Le Flatpak natif embarque
+`libmanette-0.2.so.0` et ajoute `--device=all`.
+
 ### Projet interprété
 
 Depuis l'environnement de développement, un projet Cyonima interprété peut être
