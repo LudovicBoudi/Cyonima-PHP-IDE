@@ -377,6 +377,38 @@ mode interprété. Pour les applications compilées, utiliser les préludes nati
 Exécuter `composer install` avant de construire un paquet afin que `vendor/`
 soit inclus.
 
+### Data science
+
+La pile interprétée inclut aussi **Rubix ML** (machine learning) et
+**phibble/phplyr** (DataFrames façon R/dplyr) :
+
+```php
+use Phibble\DataFrame;
+use function Phplyr\{mean, n, phplyr};
+use Rubix\ML\Classifiers\KNearestNeighbors;
+use Rubix\ML\Datasets\Labeled;
+
+$frame = DataFrame::fromRows([
+    ['species' => 'Adelie', 'mass' => 3700.0],
+    ['species' => 'Gentoo', 'mass' => 5000.0],
+]);
+
+echo phplyr($frame)
+    ->groupBy('species')
+    ->summarize(total: n(), average: mean('mass'))
+    ->get();
+
+$dataset = new Labeled([[1.0, 2.0], [2.0, 3.0]], ['a', 'b']);
+$estimator = new KNearestNeighbors(1);
+$estimator->train($dataset);
+echo implode(', ', $estimator->predict($dataset));
+```
+
+Prérequis : `ext-mbstring` et `ext-pdo` pour phibble/phplyr. L’AppImage active
+désormais `mbstring` (avec oniguruma) ; le Flatpak l’avait déjà. Ces
+bibliothèques restent réservées au mode interprété et ne sont pas compilables
+par le pipeline natif.
+
 ## Compilateur natif
 
 Cyonima ajoute une chaîne de compilation native à côté du runtime interprété.

@@ -47,6 +47,16 @@ if [ ! -f "$DEPS/zip/usr/include/zip.h" ] && command -v apt-get >/dev/null 2>&1;
     fi
 fi
 
+# En-têtes et bibliothèque oniguruma pour mbstring (phibble/phplyr).
+if [ ! -f "$DEPS/onig/usr/include/oniguruma.h" ] && command -v apt-get >/dev/null 2>&1; then
+    mkdir -p "$DEPS/onig-deb"
+    if (cd "$DEPS/onig-deb" && apt-get download libonig-dev libonig5 >/dev/null 2>&1); then
+        for deb in "$DEPS/onig-deb"/libonig*.deb; do
+            [ -f "$deb" ] && dpkg-deb -x "$deb" "$DEPS/onig"
+        done
+    fi
+fi
+
 rm -rf "$SRC/php-$PHP_VERSION" "$OUT"
 tar -C "$SRC" -xf "$SRC/php-$PHP_VERSION.tar.xz"
 
@@ -54,9 +64,9 @@ cd "$SRC/php-$PHP_VERSION"
 
 # Les .deb de développement sont extraits hors préfixe : fournir les chemins
 # directement à configure plutôt que de dépendre de pkg-config.
-export PKG_CONFIG_PATH="$DEPS/curl/usr/lib/x86_64-linux-gnu/pkgconfig:$DEPS/zip/usr/lib/x86_64-linux-gnu/pkgconfig:${PKG_CONFIG_PATH:-}"
-export CPPFLAGS="-I$DEPS/curl/usr/include/x86_64-linux-gnu -I$DEPS/zip/usr/include ${CPPFLAGS:-}"
-export LDFLAGS="-L$DEPS/curl/usr/lib/x86_64-linux-gnu -L$DEPS/zip/usr/lib/x86_64-linux-gnu ${LDFLAGS:-}"
+export PKG_CONFIG_PATH="$DEPS/curl/usr/lib/x86_64-linux-gnu/pkgconfig:$DEPS/zip/usr/lib/x86_64-linux-gnu/pkgconfig:$DEPS/onig/usr/lib/x86_64-linux-gnu/pkgconfig:${PKG_CONFIG_PATH:-}"
+export CPPFLAGS="-I$DEPS/curl/usr/include/x86_64-linux-gnu -I$DEPS/zip/usr/include -I$DEPS/onig/usr/include ${CPPFLAGS:-}"
+export LDFLAGS="-L$DEPS/curl/usr/lib/x86_64-linux-gnu -L$DEPS/zip/usr/lib/x86_64-linux-gnu -L$DEPS/onig/usr/lib/x86_64-linux-gnu ${LDFLAGS:-}"
 # Le paquet -dev ne fournit pas le fichier runtime : pointer le libcurl hôte.
 ln -sf /lib/x86_64-linux-gnu/libcurl.so.4 "$DEPS/curl/usr/lib/x86_64-linux-gnu/libcurl.so" 2>/dev/null || true
 export CURL_CFLAGS="-I$DEPS/curl/usr/include/x86_64-linux-gnu"
@@ -86,7 +96,8 @@ export CURL_LIBS="-L$DEPS/curl/usr/lib/x86_64-linux-gnu -lcurl"
     --with-webp \
     --enable-simplexml \
     --enable-dom \
-    --with-libxml
+    --with-libxml \
+    --enable-mbstring
 
 make -j"$(nproc)"
 make install INSTALL_ROOT="$OUT"

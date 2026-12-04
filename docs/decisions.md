@@ -1823,6 +1823,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   Limites : WinRM natif non porté, SCP/SFTP non portés, classes toujours dans
   `Cyonima\Ops`, pas de gestion des credentials sécurisés hors SSH.
 
+184. **Data science interprétée** : ajout de `rubix/ml` 3.3 (ML, pipelines,
+  cross-validation), `phpstats/phibble` 0.8 (DataFrame typé) et
+  `phpstats/phplyr` 0.4 (verbes dplyr). Tous MIT, utilisables via Composer en
+  mode interprété ; `vendor/` est déjà chargé par `autoload.php`. L’AppImage
+  compile désormais `mbstring` avec oniguruma (`libonig-dev`/`libonig5`
+  téléchargés au build) pour satisfaire phibble/phplyr ; le Flatpak avait déjà
+  `mbstring`. Ces bibliothèques ne sont pas compilables par le pipeline natif.
+  Limites : taille de `vendor/` (~31 Mo), performances pure PHP inférieures à
+  Python, `ext-tensor`/`ext-svm` non embarquées, Flow PHP reste bloqué par son
+  exigence PHP 8.5.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

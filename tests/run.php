@@ -12314,6 +12314,41 @@ PHP;
 }
 
 // ---------------------------------------------------------------------------
+T::section('60k. Data science — Rubix ML et phibble/phplyr');
+
+if (!class_exists(\Rubix\ML\Classifiers\KNearestNeighbors::class)
+    || !class_exists(\Phibble\DataFrame::class)
+    || !function_exists('Phplyr\\phplyr')) {
+    T::skip('Rubix ML/phibble/phplyr absent : data science non testé');
+} else {
+    $dataset = new \Rubix\ML\Datasets\Labeled(
+        [[1.0, 2.0], [2.0, 3.0], [3.0, 4.0], [4.0, 5.0]],
+        ['a', 'a', 'b', 'b'],
+    );
+    $estimator = new \Rubix\ML\Classifiers\KNearestNeighbors(3);
+    $estimator->train($dataset);
+    T::same(
+        ['a', 'a', 'b', 'b'],
+        $estimator->predict($dataset),
+        'Rubix ML : KNN',
+    );
+
+    $frame = \Phibble\DataFrame::fromRows([
+        ['species' => 'a', 'mass' => 10.0],
+        ['species' => 'a', 'mass' => 20.0],
+        ['species' => 'b', 'mass' => 30.0],
+    ]);
+    T::same(3, count($frame->toRows()), 'phibble : lignes');
+
+    $summary = \Phplyr\phplyr($frame)
+        ->groupBy('species')
+        ->summarize(total: \Phplyr\n(), average: \Phplyr\mean('mass'))
+        ->get();
+    T::same([2, 1], $summary->column('total'), 'phibble : groupe');
+    T::same([15.0, 30.0], $summary->column('average'), 'phibble : moyenne');
+}
+
+// ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 
 $eagerC = (new PhpCompiler($phpRoot))->compile(

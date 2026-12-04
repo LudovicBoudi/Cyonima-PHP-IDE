@@ -143,8 +143,9 @@ L'AppImage embarque **PHP, GTK4, libadwaita, GtkSourceView 5, VTE** et les
 schémas/loaders nécessaires (56 Mo, outils d’export inclus). Seuls glibc et les pilotes GPU restent ceux
 de l'hôte, comme pour toute AppImage graphique.
 
-Limite : `mbstring` n'est pas compilé (oniguruma absent du système de build) ;
-le code utilise un repli `strlen` pour les préfixes ASCII.
+`mbstring` est compilé avec oniguruma : `libonig-dev` et `libonig5` sont
+téléchargés et extraits au build, puis `libonig.so.5` est embarquée. Cela
+permet à phibble/phplyr de fonctionner dans l’AppImage.
 
 ## Flatpak
 

@@ -7,7 +7,10 @@
         "php": ">=8.3",
         "ext-ctype": "*",
         "ext-ffi": "*",
-        "markrogoyski/math-php": "^2.13"
+        "markrogoyski/math-php": "^2.13",
+        "phpstats/phibble": "^0.8",
+        "phpstats/phplyr": "^0.4",
+        "rubix/ml": "^3.3"
     },
     "autoload": {
         "psr-4": {

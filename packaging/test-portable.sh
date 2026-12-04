@@ -36,6 +36,14 @@ if [ "$MATH_OUTPUT" != "2.5" ]; then
     exit 1
 fi
 
+DS_OUTPUT="$(CYONIMA_AUTOLOAD="$BUNDLE/autoload.php" \
+    php -r 'require getenv("CYONIMA_AUTOLOAD"); echo class_exists("Rubix\\ML\\Classifiers\\KNearestNeighbors") && class_exists("Phibble\\DataFrame") ? "ok" : "no";' 2>&1)"
+
+if [ "$DS_OUTPUT" != "ok" ]; then
+    echo "ÉCHEC : data science portable → ${DS_OUTPUT:-<vide>}" >&2
+    exit 1
+fi
+
 DB_PROJECT="$TMP/dbproject"
 mkdir -p "$DB_PROJECT/migrations"
 printf 'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);' \

@@ -37,6 +37,12 @@ if [ ! -d "$EXTRACT_DIR/squashfs-root/usr/share/cyonima/vendor/markrogoyski/math
     exit 1
 fi
 
+if [ ! -d "$EXTRACT_DIR/squashfs-root/usr/share/cyonima/vendor/rubix/ml" ] \
+    || [ ! -d "$EXTRACT_DIR/squashfs-root/usr/share/cyonima/vendor/phpstats/phibble" ]; then
+    echo "ÉCHEC : data science absente de l’AppImage" >&2
+    exit 1
+fi
+
 # 3) Migrations SQLite avec le PHP embarqué (FFI + libsqlite3).
 DB_PROJECT="$(mktemp -d)"
 trap 'rm -rf "$DB_PROJECT" "$EXTRACT_DIR"' EXIT
