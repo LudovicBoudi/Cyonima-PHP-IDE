@@ -1621,6 +1621,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   rafraîchissement de palette ou de la fenêtre. Limitation : aperçu non
   interactif et sans cache.
 
+163. **Concepteur — cache des vignettes** : `DesignerWindow` conserve les
+  données de formulaire par slug, avec une signature `filemtime:filesize`.
+  `thumbnailDataForForm()` réutilise le cache pour la palette et les aperçus au
+  survol ; le formulaire courant est toujours lu en mémoire. Le cache est
+  invalidé lors d’un renommage ou d’une suppression, et une signature changée
+  déclenche une relecture. Limitation : le cache ne contient pas les widgets GTK
+  rendus, seulement les données ; une modification externe de même taille dans
+  la même seconde peut ne pas être détectée.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

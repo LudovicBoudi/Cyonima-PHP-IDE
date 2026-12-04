@@ -84,6 +84,9 @@ final class DesignerWindow
     /** @var list<array{name: string, button: Button}> */
     private array $formSearchMatches = [];
 
+    /** @var array<string, array{signature: string, data: array<string, mixed>}> */
+    private array $formPaletteCache = [];
+
     private int $formSearchIndex = -1;
 
     private ?int $formSearchTimer = null;
@@ -1273,6 +1276,49 @@ final class DesignerWindow
         $this->thumbnailPreview->hide();
     }
 
+    /**
+     * @param array{name: string, slug: string, className: string, path: string} $form
+     * @return array<string, mixed>
+     */
+    private function thumbnailDataForForm(array $form, bool $isCurrent): array
+    {
+        if ($isCurrent) {
+            return $this->form->toArray();
+        }
+
+        $path = $form['path'] ?? '';
+        if (!is_string($path) || $path === '' || !is_file($path)) {
+            return ['width' => 720, 'height' => 480, 'widgets' => []];
+        }
+
+        clearstatcache(true, $path);
+        $signature = (string) @filemtime($path) . ':' . (string) @filesize($path);
+        $key = FormDocument::slug($form['name']);
+        $cached = $this->formPaletteCache[$key] ?? null;
+        if (is_array($cached) && ($cached['signature'] ?? null) === $signature) {
+            return $cached['data'];
+        }
+
+        $document = FormDocument::load(
+            $this->root,
+            $form['name'],
+            $this->settings->margin(),
+            $this->settings->snapThreshold(),
+            $this->settings->gridSize(),
+            $this->settings->snapToGrid(),
+            $this->settings->guides(),
+            $this->settings->guideFilters(),
+        );
+        $data = $document?->toArray() ?? [
+            'width' => 720,
+            'height' => 480,
+            'widgets' => [],
+        ];
+        $this->formPaletteCache[$key] = ['signature' => $signature, 'data' => $data];
+
+        return $data;
+    }
+
     private function refreshFormList(): void
     {
         foreach ($this->formRows as $row) {
@@ -1311,23 +1357,7 @@ final class DesignerWindow
 
         foreach ($forms as $form) {
             $isCurrent = FormDocument::slug($form['name']) === $currentSlug;
-            $document = $isCurrent
-                ? $this->form
-                : FormDocument::load(
-                    $this->root,
-                    $form['name'],
-                    $this->settings->margin(),
-                    $this->settings->snapThreshold(),
-                    $this->settings->gridSize(),
-                    $this->settings->snapToGrid(),
-                    $this->settings->guides(),
-                    $this->settings->guideFilters(),
-                );
-            $thumbnailData = $document?->toArray() ?? [
-                'width' => 720,
-                'height' => 480,
-                'widgets' => [],
-            ];
+            $thumbnailData = $this->thumbnailDataForForm($form, $isCurrent);
             $thumbnail = FormThumbnail::render($thumbnailData);
 
             $motion = RawEventControllerMotion::new();
@@ -1489,6 +1519,7 @@ final class DesignerWindow
             return false;
         }
 
+        unset($this->formPaletteCache[$targetSlug]);
         $trashed = $this->formTrash->trash($targetName, $className);
         if ($trashed === null) {
             $this->showMessage('Suppression impossible : corbeille indisponible.', false);
@@ -2624,6 +2655,7 @@ final class DesignerWindow
         $oldSlug = FormDocument::slug($oldName);
         $oldClass = $this->form->className();
         $targetSlug = FormDocument::slug($name);
+        unset($this->formPaletteCache[$oldSlug]);
 
         if ($targetSlug === $oldSlug) {
             $this->form->setName($name);
