@@ -1834,6 +1834,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   Python, `ext-tensor`/`ext-svm` non embarquées, Flow PHP reste bloqué par son
   exigence PHP 8.5.
 
+185. **Couche jeu 2D native GTK4 + Cairo** : `Cyonima\Game` fournit `Game`,
+  `Canvas`, `Color`, `Vector2`, `Rect`, `Input` et `GameArea`. Le rendu passe
+  par `GtkDrawingArea` et un contexte Cairo valide pendant le callback de
+  dessin ; la boucle utilise `g_timeout_add(16)` avec delta time borné à
+  100 ms. Les entrées clavier/souris sont capturées par des contrôleurs GTK
+  (`GtkEventControllerKey`, `GtkEventControllerMotion`, `GtkGestureClick`).
+  Primitives disponibles : clear, rectangle, cercle, ligne, texte, push/pop,
+  translation, échelle, rotation. Aucune dépendance externe : GTK4/Cairo déjà
+  présents. Limites : pas encore de sprites/textures, d’audio, de manettes, de
+  tilemaps ni de GLArea/3D ; les noms de touches sont ceux de
+  `gdk_keyval_name` (`Left`, `Right`, `space`, `a`…).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -243,7 +243,7 @@ $clicked = 0;
 $faceButton = (new UI\Button('+1'))->onClicked(function () use (&$clicked, $label): void {
     $clicked++;
     $label->text((string) $clicked);
-});
+})->sensitive(false);
 
 $window
     ->addCss('window { background: #101418; } .count { color: #3ddc97; }')
@@ -12346,6 +12346,33 @@ if (!class_exists(\Rubix\ML\Classifiers\KNearestNeighbors::class)
         ->get();
     T::same([2, 1], $summary->column('total'), 'phibble : groupe');
     T::same([15.0, 30.0], $summary->column('average'), 'phibble : moyenne');
+}
+
+// ---------------------------------------------------------------------------
+T::section('60l. Game — boucle GTK4 et rendu Cairo');
+
+$gameSource = (string) file_get_contents(
+    dirname(__DIR__) . '/examples/native-game.php',
+);
+$gameC = $compilePhp('native-game', $gameSource, 'c');
+$gameCSource = (string) file_get_contents($gameC['cPath']);
+T::ok(str_contains($gameCSource, 'cy_ui_game_area'), 'jeu : DrawingArea native');
+T::ok(str_contains($gameCSource, 'cy_game_clear'), 'jeu : canvas Cairo');
+T::ok(str_contains($gameCSource, 'cy_game_rect'), 'jeu : primitive rectangle');
+T::ok(str_contains($gameCSource, 'cy_game_text'), 'jeu : primitive texte');
+T::ok(str_contains($gameCSource, 'cy_game_key_down'), 'jeu : entrées clavier');
+T::ok(str_contains($gameCSource, 'cy_ui_game_start_closure'), 'jeu : boucle à 60 Hz');
+T::ok(str_contains($gameCSource, 'Cyonima__Game__Game'), 'jeu : classe Game générée');
+T::ok(str_contains($gameCSource, 'Cyonima__Game__Canvas'), 'jeu : classe Canvas générée');
+
+if (!$gtkPkg || !$hasGcc) {
+    T::skip('GTK4 de développement absent : binaire de jeu non compilé');
+} else {
+    $gameElf = $compilePhp('native-game', $gameSource, 'elf');
+    T::ok(
+        is_file((string) $gameElf['binaryPath']),
+        'jeu : binaire GTK compilé',
+    );
 }
 
 // ---------------------------------------------------------------------------

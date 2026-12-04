@@ -732,6 +732,17 @@ static inline void cy_ui_call_closure_string(CyClosure *closure, const char *val
     cy_ui_closure_check();
 }
 
+static inline void cy_ui_call_closure_float(CyClosure *closure, cy_float value)
+{
+    if (closure->arity >= 1) {
+        ((void (*)(void *, cy_float)) closure->invoke)(closure, value);
+    } else {
+        ((void (*)(void *)) closure->invoke)(closure);
+    }
+
+    cy_ui_closure_check();
+}
+
 static inline void cy_ui_closure_click(GtkWidget *widget, gpointer data)
 {
     (void) widget;
@@ -1521,6 +1532,495 @@ static inline cy_int cy_ui_run(void)
     }
 
     return 0;
+}
+
+/* -------------------------------------------------------------------------
+ * Couche jeu 2D : DrawingArea + Cairo, boucle à 60 Hz, clavier/souris.
+ * ---------------------------------------------------------------------- */
+
+typedef struct {
+    cairo_t *cr;
+    int width;
+    int height;
+} CyGameCanvas;
+
+static CyGameCanvas cy_game_canvases[32];
+static int cy_game_canvas_count = 0;
+static GHashTable *cy_game_keys = NULL;
+static double cy_game_mouse_x = 0.0;
+static double cy_game_mouse_y = 0.0;
+static bool cy_game_mouse_buttons[8] = {false, false, false, false, false, false, false, false};
+
+static inline cy_int cy_game_register_canvas(cairo_t *cr, int width, int height)
+{
+    if (cy_game_canvas_count >= 32) {
+        return 0;
+    }
+
+    cy_game_canvas_count++;
+    CyGameCanvas *canvas = &cy_game_canvases[cy_game_canvas_count - 1];
+    canvas->cr = cr;
+    canvas->width = width;
+    canvas->height = height;
+
+    return (cy_int) cy_game_canvas_count;
+}
+
+static inline void cy_game_unregister_canvas(void)
+{
+    if (cy_game_canvas_count > 0) {
+        cy_game_canvas_count--;
+    }
+}
+
+static inline CyGameCanvas *cy_game_canvas(cy_int handle)
+{
+    if (handle <= 0 || handle > (cy_int) cy_game_canvas_count) {
+        return NULL;
+    }
+
+    return &cy_game_canvases[handle - 1];
+}
+
+static inline void cy_game_set_key(guint keyval, bool pressed)
+{
+    const char *name = gdk_keyval_name(keyval);
+
+    if (name == NULL) {
+        return;
+    }
+
+    if (cy_game_keys == NULL) {
+        cy_game_keys = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+    }
+
+    g_hash_table_replace(
+        cy_game_keys,
+        g_strdup(name),
+        GINT_TO_POINTER(pressed ? 1 : 0)
+    );
+}
+
+static inline gboolean cy_game_key_pressed(
+    GtkEventControllerKey *controller,
+    guint keyval,
+    guint keycode,
+    GdkModifierType state,
+    gpointer data
+) {
+    (void) controller;
+    (void) keycode;
+    (void) state;
+    (void) data;
+
+    cy_game_set_key(keyval, true);
+
+    return FALSE;
+}
+
+static inline gboolean cy_game_key_released(
+    GtkEventControllerKey *controller,
+    guint keyval,
+    guint keycode,
+    GdkModifierType state,
+    gpointer data
+) {
+    (void) controller;
+    (void) keycode;
+    (void) state;
+    (void) data;
+
+    cy_game_set_key(keyval, false);
+
+    return FALSE;
+}
+
+static inline void cy_game_motion(
+    GtkEventControllerMotion *controller,
+    double x,
+    double y,
+    gpointer data
+) {
+    (void) controller;
+    (void) data;
+
+    cy_game_mouse_x = x;
+    cy_game_mouse_y = y;
+}
+
+static inline void cy_game_click_pressed(
+    GtkGestureClick *gesture,
+    int n_press,
+    double x,
+    double y,
+    gpointer data
+) {
+    (void) n_press;
+    (void) data;
+
+    cy_game_mouse_x = x;
+    cy_game_mouse_y = y;
+
+    guint button = gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture));
+
+    if (button < 8) {
+        cy_game_mouse_buttons[button] = true;
+    }
+}
+
+static inline void cy_game_click_released(
+    GtkGestureClick *gesture,
+    int n_press,
+    double x,
+    double y,
+    gpointer data
+) {
+    (void) n_press;
+    (void) data;
+
+    cy_game_mouse_x = x;
+    cy_game_mouse_y = y;
+
+    guint button = gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture));
+
+    if (button < 8) {
+        cy_game_mouse_buttons[button] = false;
+    }
+}
+
+static inline cy_int cy_ui_game_area(cy_int width, cy_int height)
+{
+    GtkWidget *area = gtk_drawing_area_new();
+    gtk_widget_set_size_request(area, (int) width, (int) height);
+    gtk_widget_set_hexpand(area, TRUE);
+    gtk_widget_set_vexpand(area, TRUE);
+    gtk_widget_set_focusable(area, TRUE);
+
+    GtkEventController *key = gtk_event_controller_key_new();
+    g_signal_connect(key, "key-pressed", G_CALLBACK(cy_game_key_pressed), NULL);
+    g_signal_connect(key, "key-released", G_CALLBACK(cy_game_key_released), NULL);
+    gtk_widget_add_controller(area, key);
+
+    GtkEventController *motion = gtk_event_controller_motion_new();
+    g_signal_connect(motion, "motion", G_CALLBACK(cy_game_motion), NULL);
+    gtk_widget_add_controller(area, motion);
+
+    GtkGesture *click = gtk_gesture_click_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), 0);
+    g_signal_connect(click, "pressed", G_CALLBACK(cy_game_click_pressed), NULL);
+    g_signal_connect(click, "released", G_CALLBACK(cy_game_click_released), NULL);
+    gtk_widget_add_controller(area, GTK_EVENT_CONTROLLER(click));
+
+    return cy_ui_register(area);
+}
+
+static inline void cy_ui_game_focus(cy_int area)
+{
+    gtk_widget_grab_focus(cy_ui_widget(area));
+}
+
+static inline void cy_ui_game_queue_draw(cy_int area)
+{
+    gtk_widget_queue_draw(cy_ui_widget(area));
+}
+
+static inline void cy_game_clear(
+    cy_int handle,
+    cy_float red,
+    cy_float green,
+    cy_float blue,
+    cy_float alpha
+) {
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas == NULL) {
+        return;
+    }
+
+    cairo_set_source_rgba(canvas->cr, red, green, blue, alpha);
+    cairo_paint(canvas->cr);
+}
+
+static inline void cy_game_rect(
+    cy_int handle,
+    cy_float x,
+    cy_float y,
+    cy_float width,
+    cy_float height,
+    cy_float red,
+    cy_float green,
+    cy_float blue,
+    cy_float alpha,
+    bool filled
+) {
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas == NULL) {
+        return;
+    }
+
+    cairo_set_source_rgba(canvas->cr, red, green, blue, alpha);
+    cairo_rectangle(canvas->cr, x, y, width, height);
+
+    if (filled) {
+        cairo_fill(canvas->cr);
+    } else {
+        cairo_stroke(canvas->cr);
+    }
+}
+
+static inline void cy_game_circle(
+    cy_int handle,
+    cy_float x,
+    cy_float y,
+    cy_float radius,
+    cy_float red,
+    cy_float green,
+    cy_float blue,
+    cy_float alpha,
+    bool filled
+) {
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas == NULL) {
+        return;
+    }
+
+    cairo_set_source_rgba(canvas->cr, red, green, blue, alpha);
+    cairo_arc(canvas->cr, x, y, radius, 0.0, 2.0 * G_PI);
+
+    if (filled) {
+        cairo_fill(canvas->cr);
+    } else {
+        cairo_stroke(canvas->cr);
+    }
+}
+
+static inline void cy_game_line(
+    cy_int handle,
+    cy_float x1,
+    cy_float y1,
+    cy_float x2,
+    cy_float y2,
+    cy_float red,
+    cy_float green,
+    cy_float blue,
+    cy_float alpha,
+    cy_float width
+) {
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas == NULL) {
+        return;
+    }
+
+    cairo_set_source_rgba(canvas->cr, red, green, blue, alpha);
+    cairo_set_line_width(canvas->cr, width);
+    cairo_move_to(canvas->cr, x1, y1);
+    cairo_line_to(canvas->cr, x2, y2);
+    cairo_stroke(canvas->cr);
+}
+
+static inline void cy_game_text(
+    cy_int handle,
+    const char *text,
+    cy_float x,
+    cy_float y,
+    cy_float size,
+    cy_float red,
+    cy_float green,
+    cy_float blue,
+    cy_float alpha
+) {
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas == NULL) {
+        return;
+    }
+
+    cairo_select_font_face(
+        canvas->cr,
+        "Sans",
+        CAIRO_FONT_SLANT_NORMAL,
+        CAIRO_FONT_WEIGHT_NORMAL
+    );
+    cairo_set_font_size(canvas->cr, size);
+    cairo_set_source_rgba(canvas->cr, red, green, blue, alpha);
+    cairo_move_to(canvas->cr, x, y);
+    cairo_show_text(canvas->cr, text == NULL ? "" : text);
+}
+
+static inline cy_int cy_game_canvas_width(cy_int handle)
+{
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    return canvas == NULL ? 0 : (cy_int) canvas->width;
+}
+
+static inline cy_int cy_game_canvas_height(cy_int handle)
+{
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    return canvas == NULL ? 0 : (cy_int) canvas->height;
+}
+
+static inline void cy_game_push(cy_int handle)
+{
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas != NULL) {
+        cairo_save(canvas->cr);
+    }
+}
+
+static inline void cy_game_pop(cy_int handle)
+{
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas != NULL) {
+        cairo_restore(canvas->cr);
+    }
+}
+
+static inline void cy_game_translate(cy_int handle, cy_float x, cy_float y)
+{
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas != NULL) {
+        cairo_translate(canvas->cr, x, y);
+    }
+}
+
+static inline void cy_game_scale(cy_int handle, cy_float x, cy_float y)
+{
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas != NULL) {
+        cairo_scale(canvas->cr, x, y);
+    }
+}
+
+static inline void cy_game_rotate(cy_int handle, cy_float radians)
+{
+    CyGameCanvas *canvas = cy_game_canvas(handle);
+
+    if (canvas != NULL) {
+        cairo_rotate(canvas->cr, radians);
+    }
+}
+
+static inline bool cy_game_key_down(const char *key)
+{
+    if (cy_game_keys == NULL || key == NULL) {
+        return false;
+    }
+
+    return g_hash_table_lookup(cy_game_keys, key) == GINT_TO_POINTER(1);
+}
+
+static inline cy_float cy_game_mouse_x_position(void)
+{
+    return (cy_float) cy_game_mouse_x;
+}
+
+static inline cy_float cy_game_mouse_y_position(void)
+{
+    return (cy_float) cy_game_mouse_y;
+}
+
+static inline bool cy_game_mouse_down(cy_int button)
+{
+    if (button < 0 || button >= 8) {
+        return false;
+    }
+
+    return cy_game_mouse_buttons[button];
+}
+
+static inline void cy_game_draw(
+    GtkDrawingArea *area,
+    cairo_t *cr,
+    int width,
+    int height,
+    gpointer data
+) {
+    (void) area;
+
+    cy_int handle = cy_game_register_canvas(cr, width, height);
+
+    if (handle != 0) {
+        cy_ui_call_closure_int((CyClosure *) data, handle);
+    }
+
+    cy_game_unregister_canvas();
+}
+
+static inline void cy_ui_game_on_draw_closure(cy_int area, CyClosure *closure)
+{
+    cy_add_root(closure);
+
+    gtk_drawing_area_set_draw_func(
+        GTK_DRAWING_AREA(cy_ui_widget(area)),
+        cy_game_draw,
+        closure,
+        NULL
+    );
+}
+
+typedef struct {
+    CyClosure *closure;
+    gint64 last;
+    cy_int area;
+    guint source;
+} CyGameTick;
+
+static CyGameTick *cy_game_tick_state = NULL;
+
+static inline gboolean cy_game_tick(gpointer data)
+{
+    CyGameTick *state = (CyGameTick *) data;
+    gint64 now = g_get_monotonic_time();
+    double delta = (double) (now - state->last) / 1000000.0;
+
+    if (delta < 0.0) {
+        delta = 0.0;
+    }
+
+    if (delta > 0.1) {
+        delta = 0.1;
+    }
+
+    state->last = now;
+    cy_ui_call_closure_float(state->closure, (cy_float) delta);
+    gtk_widget_queue_draw(cy_ui_widget(state->area));
+
+    return G_SOURCE_CONTINUE;
+}
+
+static inline void cy_ui_game_start_closure(cy_int area, CyClosure *closure)
+{
+    cy_add_root(closure);
+
+    if (cy_game_tick_state != NULL) {
+        g_source_remove(cy_game_tick_state->source);
+        g_free(cy_game_tick_state);
+    }
+
+    CyGameTick *state = g_new0(CyGameTick, 1);
+    state->closure = closure;
+    state->last = g_get_monotonic_time();
+    state->area = area;
+    state->source = g_timeout_add(16, cy_game_tick, state);
+    cy_game_tick_state = state;
+}
+
+static inline void cy_ui_game_stop(void)
+{
+    if (cy_game_tick_state != NULL) {
+        g_source_remove(cy_game_tick_state->source);
+        g_free(cy_game_tick_state);
+        cy_game_tick_state = NULL;
+    }
 }
 
 #endif

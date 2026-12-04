@@ -1857,6 +1857,63 @@ Exemples complets :
 [`examples/native-ops-unix.php`](../examples/native-ops-unix.php) et
 [`examples/native-ops-windows.php`](../examples/native-ops-windows.php).
 
+### Jeu 2D — GTK4 DrawingArea + Cairo
+
+`Cyonima\Game` ajoute une couche de jeu 2D native, sans dépendance externe :
+
+```php
+use Cyonima\Game\Canvas;
+use Cyonima\Game\Color;
+use Cyonima\Game\Game;
+use Cyonima\Game\Input;
+use Cyonima\Game\Vector2;
+
+$game = new Game('com.cyonima.game-demo', 'Cyonima Game', 800, 600);
+$position = new Vector2(400.0, 300.0);
+
+$game->onUpdate(function (float $dt) use (&$position): void {
+    if (Input::keyDown('Left')) {
+        $position->x = $position->x - 260.0 * $dt;
+    }
+});
+
+$game->onDraw(function (Canvas $canvas) use (&$position): void {
+    $canvas->clear(new Color(0.04, 0.05, 0.08, 1.0));
+    $canvas->circle($position->x, $position->y, 24.0, Color::white(), true);
+});
+
+$game->run();
+```
+
+Classes :
+
+```text
+Game      : fenêtre, boucle à ~60 Hz, onUpdate(float $dt), onDraw(Canvas), run, stop
+Canvas    : clear, rect, outline, circle, line, text, push/pop,
+            translate, scale, rotate
+Color     : rgb, rgba, white, black
+Vector2   : add, subtract, multiply, length, normalized
+Rect      : contains, intersects
+Input     : keyDown, mouseX, mouseY, mouseDown
+GameArea  : DrawingArea native
+```
+
+Conventions :
+
+- le `Canvas` n’est valide que pendant le callback `onDraw` ;
+- la boucle est pilotée par un timer GTK de 16 ms avec delta time borné ;
+- les noms de touches sont ceux de `gdk_keyval_name` : `Left`, `Right`, `Up`,
+  `Down`, `space`, `a`, `Escape`, etc. ;
+- les couleurs sont des composantes `float` entre 0 et 1 ;
+- le rendu est du Cairo 2D vectoriel.
+
+Limites actuelles : pas de textures/sprites, pas d’audio, pas de manettes, pas
+de tilemaps ni de rendu 3D/GLArea. Ces briques pourront être ajoutées sans
+changer l’API de base.
+
+Un exemple complet est fourni dans
+[`examples/native-game.php`](../examples/native-game.php).
+
 ### Modèle mémoire
 
 Le runtime natif (`runtime/native/cyonima_runtime.h`) centralise toutes les

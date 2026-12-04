@@ -274,6 +274,7 @@ final class PhpCompiler
         $usesDatabase = $this->usesDatabase($tokens);
         $usesMath = $this->usesMath($tokens);
         $usesOps = $this->usesOps($tokens);
+        $usesGame = $this->usesGame($tokens);
         $requestedModules = $this->moduleNames;
 
         if ($usesDatabase) {
@@ -288,6 +289,10 @@ final class PhpCompiler
         if ($usesOps) {
             $requestedModules[] = 'ops';
             $requestedModules[] = 'ssh2';
+        }
+
+        if ($usesGame) {
+            $requestedModules[] = 'math';
         }
 
         $registry = new NativeModuleRegistry();
@@ -415,12 +420,27 @@ final class PhpCompiler
             );
         }
 
-        if ($usesTemplates || $this->usesUiClasses($tokens, $usesConsole)) {
+        if ($usesTemplates
+            || $usesGame
+            || $this->usesUiClasses($tokens, $usesConsole)) {
             $prelude = (new Parser((new Lexer(UiPrelude::SOURCE))->tokenize()))->parse();
             $program = new Program(
                 array_merge($prelude->functions, $program->functions),
                 array_merge($prelude->classes, $program->classes),
                 array_merge($prelude->interfaces, $program->interfaces),
+                $program->statements,
+                $program->line,
+            );
+        }
+
+        if ($usesGame) {
+            $game = (new Parser(
+                (new Lexer(GamePrelude::SOURCE))->tokenize(),
+            ))->parse();
+            $program = new Program(
+                array_merge($game->functions, $program->functions),
+                array_merge($game->classes, $program->classes),
+                array_merge($game->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
             );
@@ -954,6 +974,24 @@ final class PhpCompiler
                 && $tokens[$index + 1]->type === TokenType::Backslash
                 && $tokens[$index + 2]->type === TokenType::Identifier
                 && $tokens[$index + 2]->literal === 'Ops') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param list<\Cyonima\Compiler\Lexer\Token> $tokens */
+    private function usesGame(array $tokens): bool
+    {
+        $count = count($tokens);
+
+        for ($index = 0; $index < $count - 2; $index++) {
+            if ($tokens[$index]->type === TokenType::Identifier
+                && $tokens[$index]->literal === 'Cyonima'
+                && $tokens[$index + 1]->type === TokenType::Backslash
+                && $tokens[$index + 2]->type === TokenType::Identifier
+                && $tokens[$index + 2]->literal === 'Game') {
                 return true;
             }
         }

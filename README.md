@@ -1059,6 +1059,36 @@ Les classes `Network`, cloud, Docker, Kubernetes, bases de données et serveurs
 web de la bibliothèque d’origine ne sont pas incluses. `libssh2` de
 développement est requis pour compiler.
 
+Une couche de jeu 2D native est disponible via `Cyonima\Game` :
+`GtkDrawingArea` + Cairo, boucle à ~60 Hz, clavier/souris, rectangles, cercles,
+lignes et texte.
+
+```php
+use Cyonima\Game\Canvas;
+use Cyonima\Game\Color;
+use Cyonima\Game\Game;
+use Cyonima\Game\Input;
+use Cyonima\Game\Vector2;
+
+$game = new Game('com.cyonima.game', 'Mon jeu', 800, 600);
+$pos = new Vector2(400.0, 300.0);
+
+$game->onUpdate(function (float $dt) use (&$pos): void {
+    if (Input::keyDown('Right')) {
+        $pos->x = $pos->x + 200.0 * $dt;
+    }
+});
+
+$game->onDraw(function (Canvas $canvas) use (&$pos): void {
+    $canvas->clear(Color::black());
+    $canvas->circle($pos->x, $pos->y, 20.0, Color::white(), true);
+});
+
+$game->run();
+```
+
+Pas encore de textures, d’audio, de manettes ni de 3D/GLArea.
+
 ```bash
 bin/cyonima-compile --project=./mon-projet \
   --php=examples/native-sqlite.php --emit=elf --module=sqlite
