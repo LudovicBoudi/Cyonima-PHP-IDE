@@ -589,6 +589,28 @@ passe par le module natif `fs` (`fs_list`, `fs_read`, `fs_exists`), activé
 automatiquement avec la base de données. Une migration est exécutée dans une
 transaction ; en cas d’erreur, elle est annulée et n’est pas enregistrée.
 
+#### Commandes IDE
+
+Les mêmes migrations sont pilotables depuis le terminal de l’IDE ou en ligne
+de commande :
+
+```bash
+cyonima db:status   --project=./mon-projet
+cyonima db:migrate  --project=./mon-projet
+cyonima db:rollback --project=./mon-projet [--steps=N]
+```
+
+Les alias `status`, `migrate` et `rollback` sont acceptés. `--database=PATH`
+permet de viser un autre fichier SQLite et `--json` produit une sortie
+exploitable par un outil. Le menu **Base de données** et la palette de
+commandes de l’IDE envoient ces commandes au terminal.
+
+Un rollback optionnel se déclare dans `migrations/down/<même-nom>.sql`. Le
+runner IDE utilise `Cyonima\Runtime\MigrationRunner` et un pont FFI vers
+`libsqlite3.so.0`, ce qui évite d’exiger `pdo_sqlite` dans le PHP local. Il
+partage la table `cyonima_migrations` et les noms de version avec le runtime
+compilé.
+
 Les nouveaux projets contiennent un dossier `data/` et un dossier
 `migrations/`, et ignorent les fichiers SQLite dans Git. Le module Flatpak
 embarque explicitement `libsqlite3.so.0`.

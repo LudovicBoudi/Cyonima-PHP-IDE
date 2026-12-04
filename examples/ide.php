@@ -1433,6 +1433,28 @@ $toggleTerminal = function () use ($terminalPanel, &$terminalVisible, $showBotto
     }
 };
 
+$databaseCommand = function (string $command) use (
+    $terminal,
+    $cyonimaHome,
+    $root,
+    $toggleTerminal,
+    &$terminalVisible,
+    $showBottomTab,
+): void {
+    if (!$terminalVisible) {
+        $toggleTerminal();
+    }
+
+    ($showBottomTab)('terminal');
+
+    $terminal->write(
+        escapeshellarg(rtrim($cyonimaHome, '/') . '/bin/cyonima')
+        . ' ' . $command
+        . ' --project=' . escapeshellarg($root)
+        . "\n",
+    );
+};
+
 $mainSplit = (new Paned(Orientation::VERTICAL, 520))
     ->start($editorArea)
     ->end($terminalPanel)
@@ -1597,6 +1619,9 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Affichage : Propriétés du projet', 'action' => $showPropertiesPanel],
     ['label' => 'Affichage : Concepteur d\'interface', 'action' => $openDesigner],
     ['label' => 'Affichage : Terminal', 'action' => $toggleTerminal],
+    ['label' => 'Base de données : état des migrations', 'action' => fn () => $databaseCommand('db:status')],
+    ['label' => 'Base de données : appliquer les migrations', 'action' => fn () => $databaseCommand('db:migrate')],
+    ['label' => 'Base de données : annuler la dernière migration', 'action' => fn () => $databaseCommand('db:rollback')],
     ['label' => 'Exécuter : fichier courant', 'detail' => 'F5', 'action' => fn () => $run()],
     ['label' => 'Exécuter : compiler en natif', 'action' => $compileNativeFile],
     ['label' => 'Exécuter : déboguer', 'action' => fn () => $debugButton->click()],
@@ -1675,6 +1700,12 @@ $menuBar = (new MenuBar())
             $debugPanel->clear();
             $window->toast('Session de débogage arrêtée');
         }],
+    ])
+    ->addMenu('Base de données', [
+        ['label' => 'État des migrations', 'action' => fn () => $databaseCommand('db:status')],
+        ['label' => 'Appliquer les migrations', 'action' => fn () => $databaseCommand('db:migrate')],
+        ['separator' => true],
+        ['label' => 'Annuler la dernière migration', 'action' => fn () => $databaseCommand('db:rollback')],
     ])
     ->addMenu('Aide', [
         ['label' => 'Raccourcis clavier', 'action' => fn () => $window->toast(

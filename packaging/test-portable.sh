@@ -27,6 +27,26 @@ EXPECTED="Fichier : $TMP/tmp/cyonima_ide_demo.php"
     exit 1
 }
 
+DB_PROJECT="$TMP/dbproject"
+mkdir -p "$DB_PROJECT/migrations"
+printf 'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);' \
+    > "$DB_PROJECT/migrations/001_notes.sql"
+
+"$BIN" db:status --project="$DB_PROJECT" | grep -q "en attente" || {
+    echo "ÉCHEC : db:status portable"
+    exit 1
+}
+
+"$BIN" db:migrate --project="$DB_PROJECT" | grep -q "1 migration(s) appliquée(s)" || {
+    echo "ÉCHEC : db:migrate portable"
+    exit 1
+}
+
+"$BIN" db:status --project="$DB_PROJECT" --json | grep -q '"applied": true' || {
+    echo "ÉCHEC : db:status JSON portable"
+    exit 1
+}
+
 OUTPUT="$("$BIN" --auto 2>&1 | grep "Fichier :" || true)"
 
 case "$OUTPUT" in

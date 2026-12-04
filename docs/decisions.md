@@ -1714,6 +1714,20 @@ Trois écarts assumés par rapport au miroir strict du C :
   de doublons de numéro, pas de migration « down », et le tri est
   lexicographique (préfixes numériques à largeur fixe recommandés).
 
+175. **Commandes de migration dans l’IDE** : `cyonima db:status`, `db:migrate`
+  et `db:rollback` (alias `status`, `migrate`, `rollback`) opèrent sur le
+  dossier `migrations/` d’un projet. Le runner IDE est
+  `Cyonima\Runtime\MigrationRunner`, adossé à un pont FFI vers
+  `libsqlite3.so.0` (`Cyonima\Runtime\Sqlite`) car le PHP local n’a pas
+  forcément `pdo_sqlite`. Il partage la table `cyonima_migrations` et les noms
+  de version avec le runtime compilé. Les rollbacks optionnels vivent dans
+  `migrations/down/<même-nom>.sql` ; sans ce fichier, le rollback échoue
+  explicitement. `--json` expose l’état, `--database` et `--steps` paramètrent
+  l’exécution. L’IDE ajoute un menu **Base de données** et trois entrées de
+  palette qui écrivent la commande dans le terminal VTE. Limitation : le pont
+  FFI suppose `libsqlite3.so.0` présente ; le rollback n’est pas exposé au
+  runtime compilé.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

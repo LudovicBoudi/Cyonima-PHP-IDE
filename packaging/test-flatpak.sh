@@ -10,6 +10,36 @@ if ! flatpak info --user com.cyonima.Ide >/dev/null 2>&1; then
     exit 1
 fi
 
+DB_PROJECT="$(mktemp -d "${HOME}/.cyonima-db-test-XXXXXX")"
+trap 'rm -rf "$DB_PROJECT"' EXIT
+mkdir -p "$DB_PROJECT/migrations"
+printf 'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);' \
+    > "$DB_PROJECT/migrations/001_notes.sql"
+
+DB_STATUS="$(timeout 60 flatpak run --user com.cyonima.Ide \
+    db:status --project="$DB_PROJECT" 2>&1)"
+
+case "$DB_STATUS" in
+    *"en attente"*) ;;
+    *)
+        echo "ÉCHEC : db:status Flatpak" >&2
+        echo "$DB_STATUS" >&2
+        exit 1
+        ;;
+esac
+
+DB_MIGRATE="$(timeout 60 flatpak run --user com.cyonima.Ide \
+    db:migrate --project="$DB_PROJECT" 2>&1)"
+
+case "$DB_MIGRATE" in
+    *"1 migration(s) appliquée(s)"*) ;;
+    *)
+        echo "ÉCHEC : db:migrate Flatpak" >&2
+        echo "$DB_MIGRATE" >&2
+        exit 1
+        ;;
+esac
+
 OUTPUT="$(timeout 60 flatpak run --user com.cyonima.Ide --auto 2>&1 | tail -1)"
 
 case "$OUTPUT" in

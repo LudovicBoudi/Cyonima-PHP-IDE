@@ -36,6 +36,11 @@ optionnel pour le développement.
 ./bin/cyonima --project=/chemin/du/projet
 ./bin/cyonima --auto                # démonstration scriptée
 
+# Migrations SQLite d'un projet (aussi disponibles dans le terminal de l'IDE)
+./bin/cyonima db:status --project=/chemin/du/projet
+./bin/cyonima db:migrate --project=/chemin/du/projet
+./bin/cyonima db:rollback --project=/chemin/du/projet
+
 # Génère les bindings depuis les .typelib (aucun paquet -dev requis)
 composer generate
 
@@ -455,6 +460,12 @@ final class UserRepository extends Repository {
 
 `Migrator` exécute des migrations transactionnelles, `Connection::quote()`
 échappe les valeurs. Voir `examples/native-database.php`.
+
+`Database::open()` ouvre `data/app.sqlite`, et
+`Database::migrateDirectory($db, 'migrations')` applique les fichiers SQL d’un
+dossier. Les commandes `cyonima db:status`, `db:migrate` et `db:rollback`
+utilisent le même format depuis un terminal ; un rollback optionnel se place
+dans `migrations/down/<même-nom>.sql`. Voir `docs/compiler.md`.
 
 L’ORM léger ajoute des entités et une table gateway :
 

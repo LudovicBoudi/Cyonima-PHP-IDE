@@ -26,8 +26,10 @@ use Cyonima\Runtime\Kernel;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\Markdown;
 use Cyonima\Runtime\LspClient;
+use Cyonima\Runtime\MigrationRunner;
 use Cyonima\Runtime\OutputLog;
 use Cyonima\Runtime\PhpIntellisense;
+use Cyonima\Runtime\Sqlite;
 use Cyonima\Runtime\Config;
 use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
@@ -10773,6 +10775,175 @@ if (!$hasGcc || !$hasSqlite) {
         . "first=premier\nsecond=second\n";
     T::same($migrationsExpected, $migrationsOutput, 'migrations : ordre, versions et idempotence');
     T::ok(is_file($migrationsData . '/runner.sqlite'), 'migrations : base créée');
+}
+
+// ---------------------------------------------------------------------------
+T::section('60b. Migrations — runner IDE et commandes');
+
+if (!Sqlite::available()) {
+    T::skip('SQLite FFI indisponible : runner IDE non testé');
+} else {
+    $ideMigrations = sys_get_temp_dir() . '/cyonima_ide_migrations_' . getmypid();
+    $removeTree($ideMigrations);
+    mkdir($ideMigrations . '/migrations/down', 0775, true);
+
+    file_put_contents(
+        $ideMigrations . '/migrations/001_create_events.sql',
+        'CREATE TABLE events (id INTEGER PRIMARY KEY, name TEXT);',
+    );
+    file_put_contents(
+        $ideMigrations . '/migrations/002_seed.sql',
+        "INSERT INTO events (name) VALUES ('premier');",
+    );
+    file_put_contents(
+        $ideMigrations . '/migrations/down/001_create_events.sql',
+        'DROP TABLE events;',
+    );
+    file_put_contents(
+        $ideMigrations . '/migrations/down/002_seed.sql',
+        "DELETE FROM events WHERE name = 'premier';",
+    );
+
+    $runner = new MigrationRunner($ideMigrations);
+    $initialStatus = $runner->status();
+    T::same(2, count($initialStatus), 'runner IDE : deux migrations');
+    T::ok(!$initialStatus[0]['applied'], 'runner IDE : migration en attente');
+    T::ok($initialStatus[0]['down'], 'runner IDE : rollback détecté');
+
+    $migrated = $runner->migrate();
+    T::same(
+        ['001_create_events.sql', '002_seed.sql'],
+        $migrated['applied'],
+        'runner IDE : ordre des migrations',
+    );
+    T::same(0, $migrated['skipped'], 'runner IDE : aucune ignorée');
+
+    $database = new Sqlite($runner->databasePath());
+    T::same(
+        1,
+        $database->queryInt("SELECT COUNT(*) FROM events WHERE name = 'premier'"),
+        'runner IDE : SQL appliqué',
+    );
+    $database->close();
+
+    $appliedStatus = $runner->status();
+    T::ok($appliedStatus[0]['applied'], 'runner IDE : statut appliqué');
+    T::ok($appliedStatus[0]['appliedAt'] !== null, 'runner IDE : horodatage');
+
+    $again = $runner->migrate();
+    T::same([], $again['applied'], 'runner IDE : idempotent');
+    T::same(2, $again['skipped'], 'runner IDE : deux ignorées');
+
+    $rolledBack = $runner->rollback(1);
+    T::same(['002_seed.sql'], $rolledBack['rolledBack'], 'runner IDE : rollback dernier');
+    $rolledBack = $runner->rollback(1);
+    T::same(['001_create_events.sql'], $rolledBack['rolledBack'], 'runner IDE : rollback premier');
+    T::same([], $runner->rollback(1)['rolledBack'], 'runner IDE : rollback vide');
+
+    $runner->migrate();
+    rename(
+        $ideMigrations . '/migrations/down/002_seed.sql',
+        $ideMigrations . '/migrations/down/002_seed.off',
+    );
+    $guard = false;
+
+    try {
+        $runner->rollback(1);
+    } catch (RuntimeException $error) {
+        $guard = str_contains($error->getMessage(), 'pas de rollback');
+    }
+
+    T::ok($guard, 'runner IDE : rollback sans fichier down refusé');
+    rename(
+        $ideMigrations . '/migrations/down/002_seed.off',
+        $ideMigrations . '/migrations/down/002_seed.sql',
+    );
+
+    rename(
+        $ideMigrations . '/migrations/002_seed.sql',
+        $ideMigrations . '/migrations/002_seed.off',
+    );
+    $missing = null;
+
+    foreach ($runner->status() as $row) {
+        if ($row['version'] === '002_seed.sql') {
+            $missing = $row;
+        }
+    }
+
+    T::ok(
+        is_array($missing) && $missing['missing'] === true,
+        'runner IDE : migration absente signalée',
+    );
+    rename(
+        $ideMigrations . '/migrations/002_seed.off',
+        $ideMigrations . '/migrations/002_seed.sql',
+    );
+
+    $bin = dirname(__DIR__) . '/bin/cyonima.php';
+    $php = escapeshellarg(PHP_BINARY) . ' -d ffi.enable=1';
+    $runCli = static function (string $arguments) use ($bin, $php): array {
+        $output = [];
+        $code = 0;
+        exec($php . ' ' . escapeshellarg($bin) . ' ' . $arguments . ' 2>&1', $output, $code);
+
+        return [$code, implode("\n", $output)];
+    };
+
+    $ideCli = sys_get_temp_dir() . '/cyonima_ide_cli_' . getmypid();
+    $removeTree($ideCli);
+    mkdir($ideCli . '/migrations/down', 0775, true);
+    file_put_contents(
+        $ideCli . '/migrations/001_create_notes.sql',
+        'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);',
+    );
+    file_put_contents(
+        $ideCli . '/migrations/down/001_create_notes.sql',
+        'DROP TABLE notes;',
+    );
+
+    [$statusCode, $statusOutput] = $runCli(
+        'db:status --project=' . escapeshellarg($ideCli) . ' --json',
+    );
+    $statusData = json_decode($statusOutput, true);
+    T::same(0, $statusCode, 'commande IDE : status JSON réussit');
+    T::ok(
+        is_array($statusData)
+        && ($statusData['migrations'][0]['applied'] ?? true) === false,
+        'commande IDE : status avant migration',
+    );
+
+    [$migrateCode, $migrateOutput] = $runCli(
+        'db:migrate --project=' . escapeshellarg($ideCli) . ' --json',
+    );
+    $migrateData = json_decode($migrateOutput, true);
+    T::same(0, $migrateCode, 'commande IDE : migrate réussit');
+    T::same(
+        ['001_create_notes.sql'],
+        $migrateData['applied'] ?? [],
+        'commande IDE : migrate applique',
+    );
+    T::ok(is_file($ideCli . '/data/app.sqlite'), 'commande IDE : base créée');
+
+    [$rollbackCode, $rollbackOutput] = $runCli(
+        'db:rollback --project=' . escapeshellarg($ideCli) . ' --json',
+    );
+    $rollbackData = json_decode($rollbackOutput, true);
+    T::same(0, $rollbackCode, 'commande IDE : rollback réussit');
+    T::same(
+        ['001_create_notes.sql'],
+        $rollbackData['rolledBack'] ?? [],
+        'commande IDE : rollback annule',
+    );
+
+    [$emptyCode, $emptyOutput] = $runCli(
+        'db:rollback --project=' . escapeshellarg($ideCli),
+    );
+    T::same(0, $emptyCode, 'commande IDE : rollback vide réussit');
+    T::ok(
+        str_contains($emptyOutput, 'Aucune migration à annuler'),
+        'commande IDE : rollback vide signalé',
+    );
 }
 
 // ---------------------------------------------------------------------------
