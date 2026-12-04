@@ -272,11 +272,16 @@ final class PhpCompiler
         }
 
         $usesDatabase = $this->usesDatabase($tokens);
+        $usesMath = $this->usesMath($tokens);
         $requestedModules = $this->moduleNames;
 
         if ($usesDatabase) {
             $requestedModules[] = 'sqlite';
             $requestedModules[] = 'fs';
+        }
+
+        if ($usesMath) {
+            $requestedModules[] = 'math';
         }
 
         $registry = new NativeModuleRegistry();
@@ -301,6 +306,19 @@ final class PhpCompiler
                 array_merge($database->functions, $program->functions),
                 array_merge($database->classes, $program->classes),
                 array_merge($database->interfaces, $program->interfaces),
+                $program->statements,
+                $program->line,
+            );
+        }
+
+        if ($usesMath) {
+            $finance = (new Parser(
+                (new Lexer(FinancePrelude::SOURCE))->tokenize(),
+            ))->parse();
+            $program = new Program(
+                array_merge($finance->functions, $program->functions),
+                array_merge($finance->classes, $program->classes),
+                array_merge($finance->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
             );
@@ -837,6 +855,24 @@ final class PhpCompiler
                 && $tokens[$index + 1]->type === TokenType::Backslash
                 && $tokens[$index + 2]->type === TokenType::Identifier
                 && $tokens[$index + 2]->literal === 'Database') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param list<\Cyonima\Compiler\Lexer\Token> $tokens */
+    private function usesMath(array $tokens): bool
+    {
+        $count = count($tokens);
+
+        for ($index = 0; $index < $count - 2; $index++) {
+            if ($tokens[$index]->type === TokenType::Identifier
+                && $tokens[$index]->literal === 'Cyonima'
+                && $tokens[$index + 1]->type === TokenType::Backslash
+                && $tokens[$index + 2]->type === TokenType::Identifier
+                && $tokens[$index + 2]->literal === 'Math') {
                 return true;
             }
         }

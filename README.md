@@ -629,8 +629,9 @@ bidirectionnel widget ↔ état et les notifications de `StringList`,
 les signatures annotées via PHPDoc avec
 copie à l’appel, l’interpolation
 de chaînes, `echo`, les opérateurs usuels, les natives `strlen`, `intval`,
-`floatval`, `strval`, `abs`, `count` et les modules natifs SQLite, libcurl et
-libssh2.
+`floatval`, `strval`, `abs`, `count`, le prélude financier
+`Cyonima\Math\Finance` et les modules natifs SQLite, fichiers, mathématiques,
+libcurl et libssh2.
 
 L’analyse vérifie les types, l’affectation définie sur tous les chemins et les
 retours exhaustifs. Les clés associatives entières, `static::`, `parent::`
@@ -919,8 +920,23 @@ L’application complète
 préconstruits, SQLite, ORM, relations, validation, menus, raccourcis et
 `ListView`. Voir son `README.md`.
 
-Les modules natifs **SQLite**, **libcurl** et **libssh2** sont disponibles dans
-le code compilé :
+Les modules natifs **SQLite**, **fichiers**, **mathématiques**, **libcurl** et
+**libssh2** sont disponibles dans le code compilé. Le prélude
+`Cyonima\Math\Finance` couvre les calculs de prêt, de rendement et de flux
+actualisés :
+
+```php
+use Cyonima\Math\Finance;
+
+$rate = 0.035 / 12.0;
+$payment = Finance::pmt($rate, 360, 265000.0);
+echo $payment;                                  // -1189.97
+echo Finance::totalInterest($rate, 360, 265000.0);
+
+$flows = [-1000.0, 300.0, 400.0, 500.0];
+echo Finance::npv(0.10, $flows);
+echo Finance::irr($flows);
+```
 
 ```bash
 bin/cyonima-compile --project=./mon-projet \
@@ -959,7 +975,8 @@ ssh2_disconnect($ssh);
 
 Les modules sont aussi activés automatiquement dès qu’une fonction du module
 est appelée. Les handles sont des `int`, `0` signale une erreur. Le C généré
-lie les bibliothèques via pkg-config (`sqlite3`, `libcurl`, `libssh2`).
+lie les bibliothèques via pkg-config (`sqlite3`, `libcurl`, `libssh2`) et
+utilise `libm` pour les fonctions mathématiques.
 
 Un projet compilé peut être empaqueté directement en AppImage ou Flatpak :
 

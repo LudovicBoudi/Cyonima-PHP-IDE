@@ -20,6 +20,7 @@ final class NativeModuleRegistry
         return [
             'sqlite' => new SqliteModule(),
             'fs' => new FsModule(),
+            'math' => new MathModule(),
             'curl' => new CurlModule(),
             'ssh2' => new Ssh2Module(),
         ];

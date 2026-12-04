@@ -145,9 +145,10 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Base de données | `Cyonima\Database\Connection`, `Repository`, `Migration`, `Migrator` |
 | ORM léger | `Cyonima\Database\Entity`, `Table`, `BelongsTo`, `HasMany`, `Repository::store()`, transactions |
 | Validation | `Cyonima\Validation\Validator`, règles typées |
+| Finance | `Cyonima\Math\Finance` (PMT, FV, PV, NPER, NPV, IRR, MIRR, XNPV, XIRR, RATE, intérêts) |
 | UI native | `Application`, `Window`, `Box`, `Label`, `Button`, `Entry`, `CheckButton`, `ProgressBar`, `Separator`, `Popover`, `MenuButton`, `Menu`, `MenuBar`, `Image`, `ScrolledWindow`, `StringList`, `ObjectList`, `Listable`, `DropDown`, `ListBox`, `ListView`, `Binding`, CSS |
 | Templates | `.ui` compilés en `Cyonima\Templates\<Nom>::build()` |
-| Modules natifs | SQLite, fichiers, libcurl et libssh2 (`sqlite_*`, `fs_*`, `curl_*`, `ssh2_*`) |
+| Modules natifs | SQLite, fichiers, mathématiques, libcurl et libssh2 (`sqlite_*`, `fs_*`, `pow`, `sqrt`, `curl_*`, `ssh2_*`) |
 | Packaging natif | `--package=appimage\|flatpak` |
 | Analyse | types, portée, affectation définie sur tous les chemins, retours exhaustifs |
 
@@ -509,12 +510,12 @@ Un exemple complet est fourni dans
 ### Modules natifs
 
 Un module natif fournit des fonctions C liées au binaire, avec une signature
-PHP typée. Quatre modules sont disponibles : `sqlite`, `fs`, `curl` et
+PHP typée. Cinq modules sont disponibles : `sqlite`, `fs`, `math`, `curl` et
 `ssh2`.
 
 - activation automatique dès qu’une fonction du module est appelée ;
-- activation explicite via `--module=sqlite`, `--module=fs`, `--module=curl`,
-  `--module=ssh2` (répétable) ;
+- activation explicite via `--module=sqlite`, `--module=fs`, `--module=math`,
+  `--module=curl`, `--module=ssh2` (répétable) ;
 - handles opaques de type `int`, `0` en cas d’échec ;
 - résultats texte copiés dans le tas managé ;
 - conflit avec une fonction utilisateur refusé ;
@@ -1509,6 +1510,60 @@ Limites actuelles :
 Un exemple complet est fourni dans
 [`examples/native-validation.php`](../examples/native-validation.php).
 
+### Calculs financiers natifs
+
+`Cyonima\Math\Finance` fournit les fonctions des tableurs, sans dépendance
+externe :
+
+```php
+use Cyonima\Math\Finance;
+
+$rate = 0.035 / 12.0;
+$months = 360;
+$loan = 265000.0;
+
+$payment = Finance::pmt($rate, $months, $loan);
+echo $payment;                                  // -1189.97
+echo Finance::totalInterest($rate, $months, $loan);
+echo Finance::ipmt($rate, 1, $months, $loan);
+echo Finance::ppmt($rate, 1, $months, $loan);
+
+$flows = [-1000.0, 300.0, 400.0, 500.0];
+echo Finance::npv(0.10, $flows);
+echo Finance::irr($flows);
+echo Finance::mirr($flows, 0.05, 0.10);
+
+$days = [0.0, 180.0, 365.0, 730.0];
+echo Finance::xnpv(0.10, $flows, $days);
+echo Finance::xirr($flows, $days);
+```
+
+Fonctions disponibles :
+
+```text
+pmt, pmtFull, fv, fvFull, pv, pvFull, nper, nperFull,
+ipmt, ipmtFull, ppmt, ppmtFull, npv, irr, irrWithGuess,
+mirr, xnpv, xirr, xirrWithGuess, rate, rateFull,
+compound, effectiveRate, nominalRate, totalPayment, totalInterest
+```
+
+Les variantes `Full` prennent la valeur future et le mode début/fin de
+période. Le sous-ensemble ne supportant pas les paramètres par défaut, les
+variantes simples existent pour les cas courants.
+
+Le module natif `math` ajoute `pow`, `sqrt`, `log`, `log10`, `exp`, `floor`,
+`ceil`, `round`, `round_to`, `fmod`, `fmin`, `fmax`, `is_nan` et `math_pi`.
+Il est activé automatiquement dès qu’une de ces fonctions est appelée.
+
+Limites : les calculs utilisent des `float` ; pour des montants exacts,
+utiliser des centimes entiers ou une couche décimale dédiée. Les tableaux de
+flux sont typés `array<float>` : écrivez `-1000.0` plutôt que `-1000`.
+`IRR` et `XIRR` recherchent une racine réelle et lèvent une exception si
+aucune n’est trouvée.
+
+Un exemple complet est fourni dans
+[`examples/native-finance.php`](../examples/native-finance.php).
+
 ### Modèle mémoire
 
 Le runtime natif (`runtime/native/cyonima_runtime.h`) centralise toutes les
@@ -2418,7 +2473,7 @@ Options :
 | `--php=FILE` | fichier PHP du sous-ensemble compilable |
 | `--emit=c\|elf` | code C seul, ou binaire natif |
 | `--output=PATH` | sortie du binaire |
-| `--module=NAME` | active un module natif (`sqlite`, `fs`, `curl`, `ssh2`), répétable |
+| `--module=NAME` | active un module natif (`sqlite`, `fs`, `math`, `curl`, `ssh2`), répétable |
 | `--sources=PATH` | fichier ou dossier source supplémentaire, répétable |
 | `--templates=PATH` | fichier `.ui` ou dossier de templates, répétable |
 | `--package=appimage\|flatpak` | compile puis empaquette directement l’application |

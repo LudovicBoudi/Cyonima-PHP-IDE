@@ -10947,6 +10947,157 @@ if (!Sqlite::available()) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('60c. Finance — prélude natif et fonctions mathématiques');
+
+$financeSource = <<<'PHP'
+<?php
+use Cyonima\Math\Finance;
+use RuntimeException;
+
+$pmt = Finance::pmt(0.035 / 12.0, 360, 265000.0);
+if (abs($pmt + 1189.9684226934) < 0.01) {
+    echo "pmt=ok\n";
+}
+
+$fv = Finance::fv(0.035 / 12.0, 60, $pmt, 265000.0);
+if (abs($fv + 237697.24267608) < 0.1) {
+    echo "fv=ok\n";
+}
+
+$pv = Finance::pv(0.05, 5, -70.0, -1000.0);
+if (abs($pv - 1086.5895334126) < 0.1) {
+    echo "pv=ok\n";
+}
+
+$nper = Finance::nper(0.035 / 12.0, $pmt, 265000.0, 0.0);
+if (abs($nper - 360.0) < 0.001) {
+    echo "nper=ok\n";
+}
+
+$ipmt = Finance::ipmt(0.035 / 12.0, 1, 360, 265000.0);
+if (abs($ipmt + 772.91666666667) < 0.01) {
+    echo "ipmt=ok\n";
+}
+
+$ppmt = Finance::ppmt(0.035 / 12.0, 1, 360, 265000.0);
+if (abs($ppmt + 417.05175602672) < 0.01) {
+    echo "ppmt=ok\n";
+}
+
+$total = Finance::totalInterest(0.035 / 12.0, 360, 265000.0);
+if (abs($total - 163388.63216962) < 0.1) {
+    echo "total=ok\n";
+}
+
+$effective = Finance::effectiveRate(0.035, 12);
+$nominal = Finance::nominalRate($effective, 12);
+if (abs($effective - 0.035566952945971) < 0.000001
+    && abs($nominal - 0.035) < 0.000001) {
+    echo "rates=ok\n";
+}
+
+$compound = Finance::compound(1000.0, 0.05, 10.0, 12);
+if (abs($compound - 1647.0094976903) < 0.1) {
+    echo "compound=ok\n";
+}
+
+$irr = Finance::irr([-100.0, 50.0, 40.0, 30.0]);
+if (abs($irr - 0.10651681242941) < 0.000001) {
+    echo "irr=ok\n";
+}
+
+$mirr = Finance::mirr([-100.0, 50.0, 40.0, 30.0], 0.05, 0.10);
+if (abs($mirr - 0.10384330549313) < 0.000001) {
+    echo "mirr=ok\n";
+}
+
+$xirr = Finance::xirr(
+    [-1000.0, 300.0, 400.0, 500.0],
+    [0.0, 180.0, 365.0, 730.0]
+);
+if (abs($xirr - 0.15551222300979) < 0.000001) {
+    echo "xirr=ok\n";
+}
+
+$rate = Finance::rate(360, $pmt, 265000.0);
+if (abs($rate - 0.0029166755523624) < 0.000001) {
+    echo "rate=ok\n";
+}
+
+if (pow(2.0, 10.0) == 1024.0) {
+    echo "pow=ok\n";
+}
+
+if (sqrt(9.0) == 3.0) {
+    echo "sqrt=ok\n";
+}
+
+if (round_to(1.23456, 2) == 1.23) {
+    echo "round=ok\n";
+}
+
+$guard = false;
+
+try {
+    Finance::irr([1.0, 2.0]);
+} catch (RuntimeException $error) {
+    $guard = str_contains($error->getMessage(), 'racine');
+}
+
+if ($guard) {
+    echo "guard=ok\n";
+}
+PHP;
+
+$financeC = $compilePhp('finance', $financeSource, 'c');
+$financeCSource = (string) file_get_contents($financeC['cPath']);
+T::ok(str_contains($financeCSource, 'Cyonima__Math__Finance'), 'finance : classe générée');
+T::ok(str_contains($financeCSource, 'fn_pow'), 'finance : module math lié');
+T::ok(str_contains($financeCSource, 'fn_round_to'), 'finance : arrondi natif');
+
+if (!$hasGcc) {
+    T::skip('gcc absent : exécution Finance non testée');
+} else {
+    $financeElf = $compilePhp('finance', $financeSource, 'elf');
+    $financeExpected = "pmt=ok\nfv=ok\npv=ok\nnper=ok\nipmt=ok\nppmt=ok\ntotal=ok\n"
+        . "rates=ok\ncompound=ok\nirr=ok\nmirr=ok\nxirr=ok\nrate=ok\n"
+        . "pow=ok\nsqrt=ok\nround=ok\nguard=ok\n";
+    T::same(
+        $financeExpected,
+        shell_exec(escapeshellarg((string) $financeElf['binaryPath']) . ' 2>&1'),
+        'finance : calculs natifs',
+    );
+}
+
+$mathSource = <<<'PHP'
+<?php
+if (pow(2.0, 8.0) == 256.0) {
+    echo "pow=ok\n";
+}
+
+if (sqrt(16.0) == 4.0) {
+    echo "sqrt=ok\n";
+}
+
+if (round_to(1.239, 2) == 1.24) {
+    echo "round=ok\n";
+}
+PHP;
+
+$mathC = $compilePhp('math-builtins', $mathSource, 'c');
+$mathCSource = (string) file_get_contents($mathC['cPath']);
+T::ok(str_contains($mathCSource, 'fn_pow'), 'math : module auto-activé');
+
+if ($hasGcc) {
+    $mathElf = $compilePhp('math-builtins', $mathSource, 'elf');
+    T::same(
+        "pow=ok\nsqrt=ok\nround=ok\n",
+        shell_exec(escapeshellarg((string) $mathElf['binaryPath']) . ' 2>&1'),
+        'math : fonctions scalaires natives',
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('61. ORM — eager loading simple');
 
 $eagerC = (new PhpCompiler($phpRoot))->compile(

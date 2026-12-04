@@ -1728,6 +1728,20 @@ Trois écarts assumés par rapport au miroir strict du C :
   FFI suppose `libsqlite3.so.0` présente ; le rollback n’est pas exposé au
   runtime compilé.
 
+176. **Prélude financier natif et module `math`** : `Cyonima\Math\Finance` est
+  injecté automatiquement quand le source référence `Cyonima\Math`. Il fournit
+  `pmt`, `fv`, `pv`, `nper`, `ipmt`, `ppmt`, `npv`, `irr`, `mirr`, `xnpv`,
+  `xirr`, `rate`, `compound`, `effectiveRate`, `nominalRate`, `totalPayment`
+  et `totalInterest`, avec des variantes `Full` pour la valeur future et le
+  mode début/fin de période (le sous-ensemble n’accepte pas les paramètres par
+  défaut). Le module `math` expose `pow`, `sqrt`, `log`, `log10`, `exp`,
+  `floor`, `ceil`, `round`, `round_to`, `fmod`, `fmin`, `fmax`, `is_nan` et
+  `math_pi` via `libm`, déjà liée par le compilateur. `IRR`/`XIRR` utilisent
+  Newton puis une bisection de secours et lèvent une exception si aucune
+  racine réelle n’est trouvée. Limites : calculs en `float`, pas de décimaux
+  exacts ni de calendriers de jours ; les montants monétaires doivent passer
+  par des centimes entiers ou une future couche décimale.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
