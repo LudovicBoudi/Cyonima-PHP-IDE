@@ -1605,6 +1605,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   rappelle les touches disponibles. Limitation : les raccourcis agissent
   toujours sur le résultat courant ou le premier, sans sélection multiple.
 
+161. **Concepteur — vignettes des formulaires** : `FormThumbnail::layout()`
+  calcule l’échelle et les rectangles des contrôles, `render()` produit un
+  `Fixed` miniature avec des boîtes colorées par type. Les positions et tailles
+  sont bornées à la vignette, sans instancier les widgets réels. Chaque ligne de
+  la palette affiche la vignette à gauche du nom ; la liste a une hauteur de
+  150 px. Limitation : rendu schématique sans texte ni styles réels, et les
+  formulaires sont relus pour construire les vignettes.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

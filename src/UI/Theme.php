@@ -1052,6 +1052,37 @@ scrollbar slider:hover {
     border-color: #007acc;
 }
 
+.form-thumbnail {
+    background-color: #1e1e1e;
+    border: 1px solid #3f3f46;
+    border-radius: 2px;
+}
+
+.form-thumbnail-control {
+    background-color: #569cd6;
+    border-radius: 1px;
+    opacity: 0.65;
+}
+
+.form-thumbnail-control.type-button,
+.form-thumbnail-control.type-switch {
+    background-color: #4ec9b0;
+}
+
+.form-thumbnail-control.type-entry {
+    background-color: #dcdcaa;
+}
+
+.form-thumbnail-control.type-image,
+.form-thumbnail-control.type-video {
+    background-color: #c586c0;
+}
+
+.form-thumbnail-control.type-separator {
+    background-color: #6a6a6a;
+    opacity: 0.5;
+}
+
 .designer-form-item {
     background-color: transparent;
     background-image: none;

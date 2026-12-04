@@ -31,6 +31,7 @@ use Cyonima\UI\Fixed;
 use Cyonima\UI\FormDeletePrompt;
 use Cyonima\UI\FormDuplicatePrompt;
 use Cyonima\UI\FormRestorePrompt;
+use Cyonima\UI\FormThumbnail;
 use Cyonima\UI\FormTrashPopover;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
@@ -1133,7 +1134,7 @@ final class DesignerWindow
             );
 
         $formsScroll = new ScrolledWindow($this->formsBox);
-        $formsScroll->raw()->setSizeRequest(198, 110);
+        $formsScroll->raw()->setSizeRequest(198, 150);
 
         $panel->append(
             (new Label('FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
@@ -1277,12 +1278,31 @@ final class DesignerWindow
         $currentSlug = FormDocument::slug($this->form->name());
 
         foreach ($forms as $form) {
+            $isCurrent = FormDocument::slug($form['name']) === $currentSlug;
+            $document = $isCurrent
+                ? $this->form
+                : FormDocument::load(
+                    $this->root,
+                    $form['name'],
+                    $this->settings->margin(),
+                    $this->settings->snapThreshold(),
+                    $this->settings->gridSize(),
+                    $this->settings->snapToGrid(),
+                    $this->settings->guides(),
+                    $this->settings->guideFilters(),
+                );
+            $thumbnail = FormThumbnail::render($document?->toArray() ?? [
+                'width' => 720,
+                'height' => 480,
+                'widgets' => [],
+            ]);
+
             $button = (new Button($form['name']))
                 ->cssClass('designer-form-item')
                 ->expand(true, false)
                 ->onClicked(fn () => $this->switchForm($form['name']));
 
-            if (FormDocument::slug($form['name']) === $currentSlug) {
+            if ($isCurrent) {
                 $button->cssClass('selected');
             }
 
@@ -1298,8 +1318,8 @@ final class DesignerWindow
                 fn () => $this->openDeletePrompt($delete, $form['name']),
             );
 
-            $row = (new Box(Orientation::HORIZONTAL, 2))
-                ->append($button, $duplicate, $delete);
+            $row = (new Box(Orientation::HORIZONTAL, 4))
+                ->append($thumbnail, $button, $duplicate, $delete);
 
             $this->formsBox->append($row);
             $this->formRows[] = $row;

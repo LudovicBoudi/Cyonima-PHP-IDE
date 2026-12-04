@@ -1170,6 +1170,27 @@ T::same(1, count(FormDocument::filterForms($formFilterList, 'SECOND')), 'formula
 T::same(1, count(FormDocument::filterForms($formFilterList, 'AutreForm')), 'formulaires : filtre par classe');
 T::same(0, count(FormDocument::filterForms($formFilterList, 'introuvable')), 'formulaires : filtre sans résultat');
 
+$thumbnailLayout = Cyonima\UI\FormThumbnail::layout([
+    'width' => 400,
+    'height' => 200,
+    'widgets' => [
+        ['type' => 'button', 'x' => 40, 'y' => 20, 'width' => 80, 'height' => 30],
+        ['type' => 'label', 'x' => 300, 'y' => 100, 'width' => 100, 'height' => 20],
+        ['type' => 'label', 'x' => 390, 'y' => 190, 'width' => 100, 'height' => 100],
+    ],
+], 40, 20);
+T::same(3, count($thumbnailLayout), 'vignette : contrôles rendus');
+T::same(
+    ['type' => 'button', 'x' => 4, 'y' => 2, 'width' => 8, 'height' => 3],
+    $thumbnailLayout[0],
+    'vignette : mise à l’échelle',
+);
+T::same(
+    ['type' => 'label', 'x' => 39, 'y' => 19, 'width' => 1, 'height' => 1],
+    $thumbnailLayout[2],
+    'vignette : contrôle borné',
+);
+
 $php = $form->toPhp();
 T::ok(str_contains($php, "new Label('Titre')"), 'formulaire : code PHP du label');
 T::ok(str_contains($php, "new Button('Valider')"), 'formulaire : code PHP du bouton');

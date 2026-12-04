@@ -321,7 +321,8 @@ de palette vers le canevas avec `gtk_widget_compute_point()`. Les contrôles
 placés reçoivent un cadre de sélection ; un glissement met à jour leur position.
 
 La palette liste les formulaires déjà présents dans
-`.cyonima/forms/`, avec un champ de recherche par nom, slug ou classe. Haut/Bas
+`.cyonima/forms/`, avec une vignette schématique de chaque formulaire et un
+champ de recherche par nom, slug ou classe. Haut/Bas
 parcourent les résultats, Entrée ouvre le formulaire surligné et Échap vide la
 recherche. `Ctrl+D` duplique le résultat courant et `Ctrl+Suppr` le supprime.
 La requête est mémorisée avec un débounce de 150 ms. La palette
