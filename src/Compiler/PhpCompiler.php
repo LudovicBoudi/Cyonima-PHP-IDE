@@ -528,7 +528,7 @@ final class PhpCompiler
             }
 
             $moduleFlags = trim((string) shell_exec(
-                'pkg-config --libs ' . escapeshellarg($pkgConfig) . ' 2>/dev/null',
+                'pkg-config --cflags --libs ' . escapeshellarg($pkgConfig) . ' 2>/dev/null',
             ));
 
             $flags[] = $moduleFlags !== '' ? $moduleFlags : $module->linkFlags();

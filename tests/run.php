@@ -2521,6 +2521,20 @@ T::ok(str_contains($phpCSource, 'cy_echo_int'), 'backend PHP : echo');
 T::ok(str_contains($phpCSource, 'cy_runtime_init();'), 'backend PHP : initialisation mémoire');
 
 $hasGcc = trim((string) shell_exec('command -v gcc 2>/dev/null')) !== '';
+$hasTalib = trim((string) shell_exec('pkg-config --exists ta-lib 2>/dev/null && echo yes')) === 'yes';
+$talibLibDir = $hasTalib
+    ? trim((string) shell_exec('pkg-config --variable=libdir ta-lib 2>/dev/null'))
+    : '';
+$talibLdPath = $talibLibDir;
+$existingLdPath = getenv('LD_LIBRARY_PATH');
+
+if ($talibLdPath !== '' && is_string($existingLdPath) && $existingLdPath !== '') {
+    $talibLdPath = $talibLdPath . ':' . $existingLdPath;
+}
+
+$talibRunPrefix = $talibLdPath !== ''
+    ? 'LD_LIBRARY_PATH=' . escapeshellarg($talibLdPath) . ' '
+    : '';
 
 if (!$hasGcc) {
     T::skip('gcc absent : exécution ELF du compilateur PHP non testée');
@@ -11491,6 +11505,153 @@ if (!class_exists(\MathPHP\Statistics\Average::class)) {
         class_exists(\MathPHP\Statistics\Descriptive::class)
         && class_exists(\MathPHP\LinearAlgebra\MatrixFactory::class),
         'MathPHP : classes statistiques et algèbre',
+    );
+}
+
+// ---------------------------------------------------------------------------
+T::section('60g. TA-Lib — indicateurs techniques natifs');
+
+if (!$hasGcc || !$hasTalib) {
+    T::skip('gcc ou TA-Lib absent : indicateurs techniques non testés');
+} else {
+    $talibSource = <<<'PHP'
+<?php
+$close = [];
+$high = [];
+$low = [];
+
+for ($index = 1; $index <= 40; $index = $index + 1) {
+    $close[] = floatval($index);
+    $high[] = floatval($index + 1);
+    $low[] = floatval($index - 1);
+}
+
+$values = [1.0, 2.0, 3.0, 4.0, 5.0];
+$sma = ta_sma($values, 3);
+
+if (count($sma) === 3) {
+    echo "sma-count=ok\n";
+}
+
+if ($sma[0] == 2.0 && $sma[2] == 4.0) {
+    echo "sma-values=ok\n";
+}
+
+if (ta_sma_lookback(3) === 2) {
+    echo "sma-lookback=ok\n";
+}
+
+$ema = ta_ema($values, 3);
+
+if (count($ema) === 3 && $ema[0] == 2.0) {
+    echo "ema=ok\n";
+}
+
+$rsiInput = [];
+
+for ($index = 1; $index <= 20; $index = $index + 1) {
+    $rsiInput[] = floatval($index);
+}
+
+$rsi = ta_rsi($rsiInput, 14);
+
+if (count($rsi) === 6 && abs($rsi[5] - 100.0) < 0.000001) {
+    echo "rsi=ok\n";
+}
+
+$macd = ta_macd($close, 12, 26, 9);
+$signal = ta_macd_signal($close, 12, 26, 9);
+$hist = ta_macd_hist($close, 12, 26, 9);
+
+if (count($macd) === 7 && count($signal) === 7 && count($hist) === 7) {
+    echo "macd-count=ok\n";
+}
+
+if (ta_macd_lookback(12, 26, 9) === 33) {
+    echo "macd-lookback=ok\n";
+}
+
+if (abs(($macd[0] - $signal[0]) - $hist[0]) < 0.000001) {
+    echo "macd-hist=ok\n";
+}
+
+$upper = ta_bbands_upper($close, 5, 2.0);
+$middle = ta_bbands_middle($close, 5, 2.0);
+$lower = ta_bbands_lower($close, 5, 2.0);
+$sma5 = ta_sma($close, 5);
+
+if (count($upper) === 36 && count($middle) === 36 && count($lower) === 36) {
+    echo "bbands-count=ok\n";
+}
+
+if ($upper[0] > $middle[0] && $middle[0] > $lower[0]) {
+    echo "bbands-order=ok\n";
+}
+
+if (abs($middle[0] - $sma5[0]) < 0.000001) {
+    echo "bbands-middle=ok\n";
+}
+
+$atr = ta_atr($high, $low, $close, 14);
+
+if (count($atr) === 26 && abs($atr[0] - 2.0) < 0.000001) {
+    echo "atr=ok\n";
+}
+
+if (ta_atr_lookback(14) === 14) {
+    echo "atr-lookback=ok\n";
+}
+
+$stochK = ta_stoch_k($high, $low, $close, 5, 3, 3);
+$stochD = ta_stoch_d($high, $low, $close, 5, 3, 3);
+
+if (count($stochK) === 32 && count($stochD) === 32) {
+    echo "stoch=ok\n";
+}
+
+if (ta_stoch_lookback(5, 3, 3) === 8) {
+    echo "stoch-lookback=ok\n";
+}
+
+$volume = [];
+$obvClose = [];
+
+for ($index = 1; $index <= 10; $index = $index + 1) {
+    $volume[] = floatval($index * 10);
+    $obvClose[] = floatval($index);
+}
+
+$obv = ta_obv($obvClose, $volume);
+
+if (count($obv) === 10 && $obv[0] == 10.0 && $obv[9] == 550.0) {
+    echo "obv=ok\n";
+}
+
+if (ta_obv_lookback() === 0) {
+    echo "obv-lookback=ok\n";
+}
+PHP;
+
+    $talibC = $compilePhp('talib', $talibSource, 'c');
+    $talibCSource = (string) file_get_contents($talibC['cPath']);
+    T::ok(str_contains($talibCSource, 'fn_ta_sma'), 'TA-Lib : SMA générée');
+    T::ok(str_contains($talibCSource, 'TA_MACD'), 'TA-Lib : MACD générée');
+    T::ok(str_contains($talibCSource, 'ta_libc.h'), 'TA-Lib : en-tête lié');
+
+    $talibElf = $compilePhp('talib', $talibSource, 'elf');
+    $talibExpected = "sma-count=ok\nsma-values=ok\nsma-lookback=ok\nema=ok\n"
+        . "rsi=ok\nmacd-count=ok\nmacd-lookback=ok\nmacd-hist=ok\n"
+        . "bbands-count=ok\nbbands-order=ok\nbbands-middle=ok\n"
+        . "atr=ok\natr-lookback=ok\nstoch=ok\nstoch-lookback=ok\n"
+        . "obv=ok\nobv-lookback=ok\n";
+    T::same(
+        $talibExpected,
+        shell_exec(
+            $talibRunPrefix
+            . escapeshellarg((string) $talibElf['binaryPath'])
+            . ' 2>&1',
+        ),
+        'TA-Lib : indicateurs et lookbacks',
     );
 }
 

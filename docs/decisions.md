@@ -1779,6 +1779,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   doivent être construits après `composer install`. Limitation : sans
   `composer install`, les classes MathPHP sont simplement indisponibles.
 
+180. **Module natif TA-Lib** : le module `talib` expose SMA, EMA, RSI, MACD
+  (ligne, signal, histogramme), Bollinger, ATR, Stochastic et OBV, avec des
+  entrées `array<float>`, des sorties `array<float>` et des fonctions
+  `ta_*_lookback()`. Les sorties ne contiennent que les valeurs valides ; les
+  fonctions multi-sorties recalculent l’indicateur. Détection via `pkg-config
+  ta-lib`, liaison `-lta-lib`, `libta-lib.so.1` déclarée pour les Flatpaks de
+  projets natifs. Le compilateur ajoute désormais `pkg-config --cflags` aux
+  modules, nécessaire pour TA-Lib installé dans un préfixe local. Limites :
+  sélection partielle des indicateurs TA-Lib ; pas d’exposition des types de
+  moyennes mobiles ni des autres réglages avancés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

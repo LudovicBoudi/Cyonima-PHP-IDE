@@ -150,7 +150,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Dates financières | `Cyonima\Math\FinancialDate`, `BusinessCalendar`, `DayCount`, `Schedule` |
 | UI native | `Application`, `Window`, `Box`, `Label`, `Button`, `Entry`, `CheckButton`, `ProgressBar`, `Separator`, `Popover`, `MenuButton`, `Menu`, `MenuBar`, `Image`, `ScrolledWindow`, `StringList`, `ObjectList`, `Listable`, `DropDown`, `ListBox`, `ListView`, `Binding`, CSS |
 | Templates | `.ui` compilés en `Cyonima\Templates\<Nom>::build()` |
-| Modules natifs | SQLite, fichiers, mathématiques, libcurl et libssh2 (`sqlite_*`, `fs_*`, `pow`, `sqrt`, `curl_*`, `ssh2_*`) |
+| Modules natifs | SQLite, fichiers, mathématiques, TA-Lib, libcurl et libssh2 (`sqlite_*`, `fs_*`, `pow`, `ta_*`, `curl_*`, `ssh2_*`) |
 | Packaging natif | `--package=appimage\|flatpak` |
 | Analyse | types, portée, affectation définie sur tous les chemins, retours exhaustifs |
 
@@ -512,12 +512,12 @@ Un exemple complet est fourni dans
 ### Modules natifs
 
 Un module natif fournit des fonctions C liées au binaire, avec une signature
-PHP typée. Cinq modules sont disponibles : `sqlite`, `fs`, `math`, `curl` et
-`ssh2`.
+PHP typée. Six modules sont disponibles : `sqlite`, `fs`, `math`, `talib`,
+`curl` et `ssh2`.
 
 - activation automatique dès qu’une fonction du module est appelée ;
 - activation explicite via `--module=sqlite`, `--module=fs`, `--module=math`,
-  `--module=curl`, `--module=ssh2` (répétable) ;
+  `--module=talib`, `--module=curl`, `--module=ssh2` (répétable) ;
 - handles opaques de type `int`, `0` en cas d’échec ;
 - résultats texte copiés dans le tas managé ;
 - conflit avec une fonction utilisateur refusé ;
@@ -1712,6 +1712,55 @@ calendriers boursiers, pas de règle de fin de mois avancée pour `30/360`.
 Un exemple complet est fourni dans
 [`examples/native-dates.php`](../examples/native-dates.php).
 
+### Indicateurs techniques : TA-Lib
+
+Le module `talib` expose une sélection d’indicateurs TA-Lib, avec des entrées
+`array<float>` et des sorties `array<float>` :
+
+```php
+$sma = ta_sma($close, 5);
+$ema = ta_ema($close, 5);
+$rsi = ta_rsi($close, 14);
+$macd = ta_macd($close, 12, 26, 9);
+$signal = ta_macd_signal($close, 12, 26, 9);
+$hist = ta_macd_hist($close, 12, 26, 9);
+$upper = ta_bbands_upper($close, 5, 2.0);
+$middle = ta_bbands_middle($close, 5, 2.0);
+$lower = ta_bbands_lower($close, 5, 2.0);
+$atr = ta_atr($high, $low, $close, 14);
+$k = ta_stoch_k($high, $low, $close, 5, 3, 3);
+$d = ta_stoch_d($high, $low, $close, 5, 3, 3);
+$obv = ta_obv($close, $volume);
+```
+
+Les sorties ne contiennent que les valeurs valides : les `lookback` premières
+valeurs sont omises. Les fonctions de réalignement sont :
+
+```text
+ta_sma_lookback, ta_ema_lookback, ta_rsi_lookback, ta_macd_lookback,
+ta_bbands_lookback, ta_atr_lookback, ta_stoch_lookback, ta_obv_lookback
+```
+
+Exemple :
+
+```php
+$sma = ta_sma($close, 5);
+$offset = ta_sma_lookback(5);
+// $sma[$i] correspond à $close[$i + $offset]
+```
+
+TA-Lib est détecté via `pkg-config ta-lib` et lié avec `-lta-lib`. En Flatpak,
+`libta-lib.so.1` est déclarée dans `flatpakLibraries()` pour être embarquée
+dans les projets natifs. Installation typique : `libta-lib-dev` (Debian/Ubuntu)
+ou compilation depuis les sources officielles.
+
+Limites : seuls SMA, EMA, RSI, MACD, Bollinger, ATR, Stochastic et OBV sont
+exposés pour l’instant ; les sorties multiples sont obtenues par des fonctions
+séparées qui recalculent l’indicateur.
+
+Un exemple complet est fourni dans
+[`examples/native-talib.php`](../examples/native-talib.php).
+
 ### Modèle mémoire
 
 Le runtime natif (`runtime/native/cyonima_runtime.h`) centralise toutes les
@@ -2621,7 +2670,7 @@ Options :
 | `--php=FILE` | fichier PHP du sous-ensemble compilable |
 | `--emit=c\|elf` | code C seul, ou binaire natif |
 | `--output=PATH` | sortie du binaire |
-| `--module=NAME` | active un module natif (`sqlite`, `fs`, `math`, `curl`, `ssh2`), répétable |
+| `--module=NAME` | active un module natif (`sqlite`, `fs`, `math`, `talib`, `curl`, `ssh2`), répétable |
 | `--sources=PATH` | fichier ou dossier source supplémentaire, répétable |
 | `--templates=PATH` | fichier `.ui` ou dossier de templates, répétable |
 | `--package=appimage\|flatpak` | compile puis empaquette directement l’application |

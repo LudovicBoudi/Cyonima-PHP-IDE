@@ -662,7 +662,7 @@ copie à l’appel, l’interpolation
 de chaînes, `echo`, les opérateurs usuels, les natives `strlen`, `intval`,
 `floatval`, `strval`, `abs`, `count`, le prélude financier
 `Cyonima\Math\Finance` et les modules natifs SQLite, fichiers, mathématiques,
-libcurl et libssh2.
+TA-Lib, libcurl et libssh2.
 
 L’analyse vérifie les types, l’affectation définie sur tous les chemins et les
 retours exhaustifs. Les clés associatives entières, `static::`, `parent::`
@@ -951,8 +951,8 @@ L’application complète
 préconstruits, SQLite, ORM, relations, validation, menus, raccourcis et
 `ListView`. Voir son `README.md`.
 
-Les modules natifs **SQLite**, **fichiers**, **mathématiques**, **libcurl** et
-**libssh2** sont disponibles dans le code compilé. Le prélude
+Les modules natifs **SQLite**, **fichiers**, **mathématiques**, **TA-Lib**,
+**libcurl** et **libssh2** sont disponibles dans le code compilé. Le prélude
 `Cyonima\Math\Finance` couvre les calculs de prêt, de rendement et de flux
 actualisés :
 
@@ -993,6 +993,18 @@ echo DayCount::actual365($start, $start->addYears(1));
 $dates = Schedule::monthly($start, 12);
 ```
 
+Les indicateurs techniques passent par TA-Lib (`--module=talib`) :
+
+```php
+$sma = ta_sma($close, 5);
+$rsi = ta_rsi($close, 14);
+$macd = ta_macd($close, 12, 26, 9);
+$atr = ta_atr($high, $low, $close, 14);
+```
+
+Les sorties ne contiennent que les valeurs valides ; utilisez
+`ta_sma_lookback(5)`, `ta_rsi_lookback(14)`, etc. pour les réaligner.
+
 ```bash
 bin/cyonima-compile --project=./mon-projet \
   --php=examples/native-sqlite.php --emit=elf --module=sqlite
@@ -1030,8 +1042,8 @@ ssh2_disconnect($ssh);
 
 Les modules sont aussi activés automatiquement dès qu’une fonction du module
 est appelée. Les handles sont des `int`, `0` signale une erreur. Le C généré
-lie les bibliothèques via pkg-config (`sqlite3`, `libcurl`, `libssh2`) et
-utilise `libm` pour les fonctions mathématiques.
+lie les bibliothèques via pkg-config (`sqlite3`, `ta-lib`, `libcurl`, `libssh2`)
+et utilise `libm` pour les fonctions mathématiques.
 
 Un projet compilé peut être empaqueté directement en AppImage ou Flatpak :
 

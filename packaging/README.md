@@ -54,6 +54,10 @@ utilise `org.gnome.Platform//49` et embarque les modules absents du runtime
 `packaging/appimage/build-native-project.sh` et
 `packaging/flatpak/build-native-project-flatpak.sh`.
 
+Pour compiler du code utilisant TA-Lib, installer `libta-lib-dev` (ou compiler
+TA-Lib) afin que `pkg-config ta-lib` fonctionne. Le Flatpak natif embarque
+`libta-lib.so.1` ; l'AppImage native collecte la bibliothèque via `ldd`.
+
 ### Projet interprété
 
 Depuis l'environnement de développement, un projet Cyonima interprété peut être
