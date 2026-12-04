@@ -112,6 +112,26 @@ final class LspClient
         ]);
     }
 
+    public function didChange(string $uri, string $text, int $version): void
+    {
+        $this->notify('textDocument/didChange', [
+            'textDocument' => [
+                'uri' => $uri,
+                'version' => $version,
+            ],
+            'contentChanges' => [
+                ['text' => $text],
+            ],
+        ]);
+    }
+
+    public function didClose(string $uri): void
+    {
+        $this->notify('textDocument/didClose', [
+            'textDocument' => ['uri' => $uri],
+        ]);
+    }
+
     /**
      * @param array<string, mixed>|object $params
      * @param null|callable(mixed $result): void $onResult
@@ -208,6 +228,153 @@ final class LspClient
         }
 
         return $normalized;
+    }
+
+    /**
+     * Normalise `textDocument/definition` et `textDocument/references`.
+     *
+     * Accepte une `Location`, une liste de `Location` ou des `LocationLink`.
+     *
+     * @return list<array{uri: string, line: int, character: int}>
+     */
+    public static function normalizeLocations(mixed $result): array
+    {
+        if (!is_array($result)) {
+            return [];
+        }
+
+        $locations = [];
+        $items = array_is_list($result) ? $result : [$result];
+
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $uri = $item['uri'] ?? $item['targetUri'] ?? null;
+            $range = $item['range'] ?? $item['targetRange'] ?? null;
+
+            if (!is_string($uri) || !is_array($range)) {
+                continue;
+            }
+
+            $start = $range['start'] ?? null;
+
+            if (!is_array($start)) {
+                continue;
+            }
+
+            $locations[] = [
+                'uri' => $uri,
+                'line' => max(0, (int) ($start['line'] ?? 0)),
+                'character' => max(0, (int) ($start['character'] ?? 0)),
+            ];
+        }
+
+        return $locations;
+    }
+
+    /**
+     * Normalise un `WorkspaceEdit` en modifications de texte par fichier.
+     *
+     * @return array<string, list<array{
+     *     startLine: int,
+     *     startCharacter: int,
+     *     endLine: int,
+     *     endCharacter: int,
+     *     newText: string
+     * }>>
+     */
+    public static function normalizeWorkspaceEdit(mixed $result): array
+    {
+        if (!is_array($result)) {
+            return [];
+        }
+
+        $edits = [];
+
+        if (is_array($result['changes'] ?? null)) {
+            foreach ($result['changes'] as $uri => $changes) {
+                if (!is_string($uri) || !is_array($changes)) {
+                    continue;
+                }
+
+                foreach ($changes as $change) {
+                    $normalized = self::normalizeTextEdit($change);
+
+                    if ($normalized !== null) {
+                        $edits[$uri][] = $normalized;
+                    }
+                }
+            }
+        }
+
+        if (is_array($result['documentChanges'] ?? null)) {
+            foreach ($result['documentChanges'] as $documentChange) {
+                if (!is_array($documentChange)) {
+                    continue;
+                }
+
+                $uri = $documentChange['textDocument']['uri'] ?? null;
+                $changes = $documentChange['edits'] ?? null;
+
+                if (!is_string($uri) || !is_array($changes)) {
+                    continue;
+                }
+
+                foreach ($changes as $change) {
+                    $normalized = self::normalizeTextEdit($change);
+
+                    if ($normalized !== null) {
+                        $edits[$uri][] = $normalized;
+                    }
+                }
+            }
+        }
+
+        return $edits;
+    }
+
+    /** @param mixed $change @return null|array{startLine: int, startCharacter: int, endLine: int, endCharacter: int, newText: string} */
+    private static function normalizeTextEdit(mixed $change): ?array
+    {
+        if (!is_array($change)) {
+            return null;
+        }
+
+        $range = $change['range'] ?? null;
+        $newText = $change['newText'] ?? null;
+
+        if (!is_array($range) || !is_string($newText)) {
+            return null;
+        }
+
+        $start = $range['start'] ?? null;
+        $end = $range['end'] ?? null;
+
+        if (!is_array($start) || !is_array($end)) {
+            return null;
+        }
+
+        return [
+            'startLine' => max(0, (int) ($start['line'] ?? 0)),
+            'startCharacter' => max(0, (int) ($start['character'] ?? 0)),
+            'endLine' => max(0, (int) ($end['line'] ?? 0)),
+            'endCharacter' => max(0, (int) ($end['character'] ?? 0)),
+            'newText' => $newText,
+        ];
+    }
+
+    /** Convertit une URI `file://` en chemin local. */
+    public static function uriToPath(string $uri): ?string
+    {
+        if (!str_starts_with($uri, 'file://')) {
+            return null;
+        }
+
+        $path = parse_url($uri, PHP_URL_PATH);
+
+        return is_string($path) && $path !== '' ? rawurldecode($path) : null;
     }
 
     /** @return list<string> dernières lignes de stderr du serveur */

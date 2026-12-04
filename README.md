@@ -217,6 +217,28 @@ Commandes : **Exécuter → Exécuter la configuration active**,
 L’exécution utilise le terminal intégré, avec le répertoire et les variables
 demandés.
 
+### Navigation LSP et outils PHP
+
+Quand un serveur LSP est configuré via `CYONIMA_LSP`, l’éditeur expose :
+
+- **F12** : aller à la définition ;
+- **Maj+F12** : références du symbole ;
+- **F2** : renommer le symbole sur tout le projet.
+
+Les modifications LSP sont appliquées aux buffers ouverts en mode modifié ;
+elles sont écrites au prochain enregistrement. Le client envoie aussi
+`didChange` (avec debounce) pour garder les positions à jour.
+
+Le menu **Outils** ajoute :
+
+- vérification de syntaxe avec `php -l` ;
+- formatage avec **Pint** ou **php-cs-fixer** détectés dans `vendor/bin` ou le
+  `PATH` ;
+- analyse du projet avec **PHPStan** ou **Psalm**.
+
+Les processus tournent hors de la boucle GTK et leur sortie s’affiche dans le
+panneau **Sortie**.
+
 ![Sélecteur d'assets](docs/screenshot-asset-picker.png)
 
 Chaque contrôle nommé devient une propriété publique de la classe de base :
@@ -1369,7 +1391,9 @@ Trois workflows sont fournis dans `.github/workflows/` :
 | `native-flatpak.yml` | manuel, hebdomadaire | tests complets avec packaging Flatpak natif |
 
 Le workflow `ci.yml` construit et teste aussi le bundle portable, puis publie
-l’artefact sur les pushes.
+l’artefact sur les pushes. Les workflows de tests installent
+`libmanette-0.2-dev` et `libepoxy-dev`, afin de compiler réellement les
+binaires natifs manette et 3D au lieu de les ignorer.
 
 Le workflow de build publie trois artefacts :
 

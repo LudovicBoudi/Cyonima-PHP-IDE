@@ -15,11 +15,14 @@ use Cyonima\Runtime\GitRepository;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\LspClient;
 use Cyonima\Runtime\PhpIntellisense;
+use Cyonima\Runtime\PhpTooling;
+use Cyonima\Runtime\Process;
 use Cyonima\Runtime\Preferences;
 use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\ProjectBuilder;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ScrollSync;
+use Cyonima\Runtime\TextEdit;
 use Cyonima\Runtime\WorkspaceWatcher;
 use Cyonima\Runtime\XdebugClient;
 use Cyonima\UI\AssetPanel;
@@ -46,6 +49,8 @@ use Cyonima\UI\OutputPanel;
 use Cyonima\UI\ProblemsPanel;
 use Cyonima\UI\ProjectPropertiesPanel;
 use Cyonima\UI\QuickOpen;
+use Cyonima\UI\QuickPick;
+use Cyonima\UI\RenamePopover;
 use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SearchPanel;
 use Cyonima\UI\SymbolSearch;
@@ -95,6 +100,9 @@ $lsp = null;
 $lspReady = false;
 /** @var array<string, true> $lspDocuments */
 $lspDocuments = [];
+/** @var array<string, int> $lspVersions */
+$lspVersions = [];
+$lspChangeTimer = null;
 $diagnosticCount = 0;
 $completionItems = 0;
 
@@ -348,6 +356,7 @@ $activateDocument = function (string $path, int $line = 0) use (
     &$lsp,
     &$lspReady,
     &$lspDocuments,
+    &$lspVersions,
     &$storeCurrentDocument,
     &$renderTabs,
     $syncPreview,
@@ -373,6 +382,7 @@ $activateDocument = function (string $path, int $line = 0) use (
         if ($lsp !== null && $lspReady && !isset($lspDocuments[$path])) {
             $lsp->didOpen('file://' . $path, $document['language'], $document['content']);
             $lspDocuments[$path] = true;
+            $lspVersions[$path] = 1;
         }
     }
 
@@ -405,6 +415,7 @@ $closeDocument = function (string $path) use (
     &$lsp,
     &$lspReady,
     &$lspDocuments,
+    &$lspVersions,
     &$renderTabs,
     &$activateDocument,
     $syncPreview,
@@ -427,7 +438,7 @@ $closeDocument = function (string $path) use (
 
     if ($lsp !== null && $lspReady && isset($lspDocuments[$path])) {
         $lsp->didClose('file://' . $path);
-        unset($lspDocuments[$path]);
+        unset($lspDocuments[$path], $lspVersions[$path]);
     }
 
     if ($editorSession !== null) {
@@ -560,6 +571,284 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
     }
 
     ($activateDocument)($path, $line);
+};
+
+// --- Navigation LSP -------------------------------------------------------
+$openLocation = function (array $location) use (
+    $openFile,
+    $editor,
+    &$currentFile,
+): void {
+    $path = LspClient::uriToPath($location['uri']);
+
+    if ($path === null) {
+        return;
+    }
+
+    $openFile($path, (int) $location['line'] + 1);
+
+    if ($currentFile === $path) {
+        $editor->moveCursorTo(
+            (int) $location['line'],
+            (int) $location['character'],
+        );
+    }
+};
+
+$navigationPicker = new QuickPick(
+    $window,
+    'Résultats de navigation…',
+    function (array $labels, string $query): array {
+        if ($query === '') {
+            return $labels;
+        }
+
+        return array_values(array_filter(
+            $labels,
+            static fn (string $label): bool => stripos($label, $query) !== false,
+        ));
+    },
+    function (array $item) use ($openLocation): void {
+        $openLocation([
+            'uri' => $item['uri'],
+            'line' => $item['line'],
+            'character' => $item['character'],
+        ]);
+    },
+);
+
+$showLocations = function (array $locations) use (
+    $navigationPicker,
+    $openLocation,
+    $window,
+): void {
+    if ($locations === []) {
+        $window->toast('Aucun résultat LSP');
+        return;
+    }
+
+    if (count($locations) === 1) {
+        $openLocation($locations[0]);
+        return;
+    }
+
+    $items = [];
+
+    foreach ($locations as $location) {
+        $path = LspClient::uriToPath($location['uri']);
+
+        if ($path === null) {
+            continue;
+        }
+
+        $items[] = [
+            'label' => $path . ':' . ((int) $location['line'] + 1)
+                . ':' . ((int) $location['character'] + 1),
+            'detail' => basename($path),
+            'uri' => $location['uri'],
+            'line' => $location['line'],
+            'character' => $location['character'],
+        ];
+    }
+
+    $navigationPicker->present($items);
+};
+
+$lspPosition = function () use (&$currentFile, $editor): ?array {
+    if ($currentFile === null) {
+        return null;
+    }
+
+    $cursor = $editor->cursor();
+
+    return [
+        'uri' => 'file://' . $currentFile,
+        'line' => (int) $cursor['line'],
+        'character' => (int) $cursor['character'],
+    ];
+};
+
+$goToDefinition = function () use (
+    &$lsp,
+    &$lspReady,
+    $lspPosition,
+    $window,
+    $showLocations,
+): void {
+    if ($lsp === null || !$lspReady) {
+        $window->toast('LSP non configuré (CYONIMA_LSP)');
+        return;
+    }
+
+    $position = $lspPosition();
+
+    if ($position === null) {
+        return;
+    }
+
+    $lsp->request('textDocument/definition', [
+        'textDocument' => ['uri' => $position['uri']],
+        'position' => [
+            'line' => $position['line'],
+            'character' => $position['character'],
+        ],
+    ], function (mixed $result) use ($showLocations): void {
+        $showLocations(LspClient::normalizeLocations($result));
+    });
+};
+
+$findReferences = function () use (
+    &$lsp,
+    &$lspReady,
+    $lspPosition,
+    $window,
+    $showLocations,
+): void {
+    if ($lsp === null || !$lspReady) {
+        $window->toast('LSP non configuré (CYONIMA_LSP)');
+        return;
+    }
+
+    $position = $lspPosition();
+
+    if ($position === null) {
+        return;
+    }
+
+    $lsp->request('textDocument/references', [
+        'textDocument' => ['uri' => $position['uri']],
+        'position' => [
+            'line' => $position['line'],
+            'character' => $position['character'],
+        ],
+        'context' => ['includeDeclaration' => true],
+    ], function (mixed $result) use ($showLocations): void {
+        $showLocations(LspClient::normalizeLocations($result));
+    });
+};
+
+$applyWorkspaceEdit = function (array $edits) use (
+    $editor,
+    $window,
+    $openFile,
+    $activateDocument,
+    $updateTab,
+    &$documents,
+    &$currentFile,
+    &$dirty,
+    &$loading,
+): int {
+    $origin = $currentFile;
+    $changed = 0;
+
+    foreach ($edits as $uri => $fileEdits) {
+        $path = LspClient::uriToPath((string) $uri);
+
+        if ($path === null) {
+            continue;
+        }
+
+        if (!isset($documents[$path])) {
+            $openFile($path);
+        }
+
+        if (!isset($documents[$path])) {
+            continue;
+        }
+
+        $content = $path === $currentFile
+            ? $editor->text()
+            : (string) $documents[$path]['content'];
+        $updated = TextEdit::apply($content, $fileEdits);
+
+        if ($updated === $content) {
+            continue;
+        }
+
+        $documents[$path]['content'] = $updated;
+        $documents[$path]['dirty'] = true;
+        $updateTab($path, true);
+        $changed++;
+    }
+
+    if ($origin !== null && isset($documents[$origin])) {
+        ($activateDocument)($origin);
+    }
+
+    if ($currentFile !== null
+        && isset($documents[$currentFile])
+        && $documents[$currentFile]['dirty']
+    ) {
+        $loading = true;
+        $editor->setText((string) $documents[$currentFile]['content']);
+        $loading = false;
+        $dirty = true;
+    }
+
+    if ($changed > 0) {
+        $window->toast(
+            'Renommage appliqué à ' . $changed . ' fichier(s) — enregistrez pour écrire',
+            8000,
+        );
+    } else {
+        $window->toast('Aucune modification LSP');
+    }
+
+    return $changed;
+};
+
+$renameTarget = null;
+$renamePopover = new RenamePopover(
+    $editor,
+    function (string $newName) use (
+        &$renameTarget,
+        &$lsp,
+        &$lspReady,
+        $window,
+        $applyWorkspaceEdit,
+    ): void {
+        if ($renameTarget === null || $lsp === null || !$lspReady) {
+            $window->toast('LSP non configuré (CYONIMA_LSP)');
+            return;
+        }
+
+        $position = $renameTarget;
+
+        $lsp->request('textDocument/rename', [
+            'textDocument' => ['uri' => $position['uri']],
+            'position' => [
+                'line' => $position['line'],
+                'character' => $position['character'],
+            ],
+            'newName' => $newName,
+        ], function (mixed $result) use ($applyWorkspaceEdit): void {
+            $applyWorkspaceEdit(LspClient::normalizeWorkspaceEdit($result));
+        });
+    },
+);
+
+$renameSymbol = function () use (
+    &$lsp,
+    &$lspReady,
+    &$renameTarget,
+    $lspPosition,
+    $editor,
+    $window,
+    $renamePopover,
+): void {
+    if ($lsp === null || !$lspReady) {
+        $window->toast('LSP non configuré (CYONIMA_LSP)');
+        return;
+    }
+
+    $position = $lspPosition();
+
+    if ($position === null) {
+        return;
+    }
+
+    $renameTarget = $position;
+    $renamePopover->open($editor->wordPrefix());
 };
 
 // --- Session et récupération ----------------------------------------------
@@ -820,6 +1109,10 @@ $editor->onChanged(function () use (
     &$complete,
     &$intellisenseTimer,
     &$suppressIntellisenseUntil,
+    &$lsp,
+    &$lspReady,
+    &$lspVersions,
+    &$lspChangeTimer,
     $editor,
     $popup,
 ): void {
@@ -831,6 +1124,31 @@ $editor->onChanged(function () use (
     $window->subtitle(basename($currentFile) . ' •');
     $updateTab($currentFile, true);
     $updateCursor();
+
+    if ($lsp !== null && $lspReady) {
+        if ($lspChangeTimer !== null) {
+            Loop::cancelTimer($lspChangeTimer);
+        }
+
+        $lspChangeTimer = Loop::after(250, function () use (
+            &$lspChangeTimer,
+            &$lsp,
+            &$lspReady,
+            &$lspVersions,
+            &$currentFile,
+            $editor,
+        ): void {
+            $lspChangeTimer = null;
+
+            if ($lsp === null || !$lspReady || $currentFile === null) {
+                return;
+            }
+
+            $version = ($lspVersions[$currentFile] ?? 1) + 1;
+            $lspVersions[$currentFile] = $version;
+            $lsp->didChange('file://' . $currentFile, $editor->text(), $version);
+        });
+    }
 
     if (Loop::now() < $suppressIntellisenseUntil) {
         return;
@@ -1144,6 +1462,136 @@ $compileConfigured = function () use (
     }
 };
 
+$tooling = $hasProject ? new PhpTooling($root) : null;
+
+$showToolOutput = function (string $title, string $output) use (
+    $outputPanel,
+    &$showOutput,
+): void {
+    if ($showOutput !== null) {
+        ($showOutput)();
+    }
+
+    $outputPanel->append($title, 'Outil');
+
+    if (trim($output) !== '') {
+        $outputPanel->append($output, 'Outil');
+    }
+};
+
+$lintCurrent = function () use (
+    $tooling,
+    $save,
+    $window,
+    &$currentFile,
+    $showToolOutput,
+): void {
+    if ($tooling === null || $currentFile === null || !str_ends_with($currentFile, '.php')) {
+        $window->toast('Ouvrez un fichier PHP dans un projet.');
+        return;
+    }
+
+    $save();
+    $process = Process::start($tooling->lintCommand($currentFile));
+    $process->onComplete(function (Process $process) use ($showToolOutput, $window, $currentFile): void {
+        $result = $process->result();
+        $output = $result->output() !== '' ? $result->output() : $result->stderr;
+        $showToolOutput('php -l : ' . basename($currentFile), $output);
+        $window->toast(
+            $result->succeeded() ? 'Syntaxe valide' : 'Erreur de syntaxe',
+            $result->succeeded() ? 3000 : 6000,
+        );
+    });
+};
+
+$formatCurrent = function () use (
+    $tooling,
+    $save,
+    $window,
+    $openFile,
+    $showToolOutput,
+    &$currentFile,
+): void {
+    if ($tooling === null || $currentFile === null || !str_ends_with($currentFile, '.php')) {
+        $window->toast('Ouvrez un fichier PHP dans un projet.');
+        return;
+    }
+
+    $formatter = $tooling->formatter();
+    $command = $tooling->formatCommand($currentFile);
+
+    if ($formatter === null || $command === null) {
+        $window->toast('Formateur absent : installez Laravel Pint ou php-cs-fixer.');
+        return;
+    }
+
+    $save();
+    $process = Process::start($command);
+    $process->onComplete(function (Process $process) use (
+        $formatter,
+        $showToolOutput,
+        $window,
+        $openFile,
+        $currentFile,
+    ): void {
+        $result = $process->result();
+        $output = $result->output() !== '' ? $result->output() : $result->stderr;
+        $showToolOutput($formatter['name'] . ' : ' . basename($currentFile), $output);
+
+        if ($result->succeeded()) {
+            $openFile($currentFile, 0, true);
+            $window->toast('Fichier formaté avec ' . $formatter['name']);
+            return;
+        }
+
+        $window->toast('Échec du formatage : ' . substr($output, 0, 220), 8000);
+    });
+};
+
+$analyseProject = function () use (
+    $tooling,
+    $window,
+    $root,
+    $showToolOutput,
+): void {
+    if ($tooling === null) {
+        $window->toast('Ouvrez un projet pour lancer l’analyse.');
+        return;
+    }
+
+    $analyser = $tooling->analyser();
+    $command = $tooling->analyseCommand();
+
+    if ($analyser === null || $command === null) {
+        $window->toast('Analyseur absent : installez PHPStan ou Psalm.');
+        return;
+    }
+
+    $process = Process::start($command);
+    $process->onComplete(function (Process $process) use (
+        $analyser,
+        $showToolOutput,
+        $window,
+        $root,
+    ): void {
+        $result = $process->result();
+        $output = $result->output();
+
+        if ($output === '') {
+            $output = $result->stderr;
+        }
+
+        $showToolOutput(
+            $analyser['name'] . ' : ' . basename($root),
+            $output === '' ? 'Aucun problème détecté.' : $output,
+        );
+        $window->toast(
+            $result->succeeded() ? 'Analyse réussie' : 'Analyse : problèmes détectés',
+            $result->succeeded() ? 4000 : 8000,
+        );
+    });
+};
+
 $preferencesWindow = null;
 $preferencesApplied = function (Preferences $updated) use ($editor): void {
     $editor->tabWidth($updated->editorTabWidth());
@@ -1328,12 +1776,25 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $symbolSearch,
     $findBar,
     $togglePreview,
+    $goToDefinition,
+    $findReferences,
+    $renameSymbol,
     &$commandPalette,
 ): bool {
     Loop::after(0, $updateCursor);
 
     $control = ($state & 4) !== 0; // GDK_CONTROL_MASK
     $shift = ($state & 1) !== 0;   // GDK_SHIFT_MASK
+
+    if ($keyval === 0xffbf) { // F2
+        $renameSymbol();
+        return true;
+    }
+
+    if ($keyval === 0xffc9) { // F12 / Maj+F12
+        $shift ? $findReferences() : $goToDefinition();
+        return true;
+    }
 
     if ($control) {
         if ($keyval === 0x73) { // Ctrl+S
@@ -2072,7 +2533,13 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Exécuter : configuration active', 'action' => $runConfigured],
     ['label' => 'Exécuter : compiler la configuration active', 'action' => $compileConfigured],
     ['label' => 'Exécuter : configurer les exécutions…', 'action' => $openRunConfigs],
+    ['label' => 'Outils : vérifier la syntaxe', 'action' => $lintCurrent],
+    ['label' => 'Outils : formater le fichier', 'action' => $formatCurrent],
+    ['label' => 'Outils : analyser le projet', 'action' => $analyseProject],
     ['label' => 'Préférences…', 'action' => $openPreferences],
+    ['label' => 'Navigation : aller à la définition', 'action' => $goToDefinition],
+    ['label' => 'Navigation : références', 'action' => $findReferences],
+    ['label' => 'Navigation : renommer le symbole', 'action' => $renameSymbol],
     ['label' => 'Exécuter : déboguer', 'action' => fn () => $debugButton->click()],
     ['label' => 'Exporter : application AppImage', 'action' => fn () => $exportApplication()],
     ['label' => 'Exporter : application Flatpak', 'action' => fn () => $exportApplication(ProjectBuilder::FORMAT_FLATPAK)],
@@ -2109,6 +2576,10 @@ $menuBar = (new MenuBar())
         ['label' => 'Remplacer…', 'shortcut' => 'Ctrl+H', 'action' => fn () => $findBar->showReplace()],
         ['separator' => true],
         ['label' => 'Tout sélectionner', 'shortcut' => 'Ctrl+A', 'action' => fn () => $editor->selectAll()],
+        ['separator' => true],
+        ['label' => 'Aller à la définition', 'shortcut' => 'F12', 'action' => $goToDefinition],
+        ['label' => 'Références du symbole', 'shortcut' => 'Maj+F12', 'action' => $findReferences],
+        ['label' => 'Renommer le symbole', 'shortcut' => 'F2', 'action' => $renameSymbol],
         ['separator' => true],
         ['label' => 'Préférences…', 'action' => $openPreferences],
     ])
@@ -2161,6 +2632,11 @@ $menuBar = (new MenuBar())
             $window->toast('Session de débogage arrêtée');
         }],
     ])
+    ->addMenu('Outils', [
+        ['label' => 'Vérifier la syntaxe (php -l)', 'action' => $lintCurrent],
+        ['label' => 'Formater le fichier', 'action' => $formatCurrent],
+        ['label' => 'Analyser le projet (PHPStan/Psalm)', 'action' => $analyseProject],
+    ])
     ->addMenu('Base de données', [
         ['label' => 'État des migrations', 'action' => fn () => $databaseCommand('db:status')],
         ['label' => 'Appliquer les migrations', 'action' => fn () => $databaseCommand('db:migrate')],
@@ -2169,7 +2645,7 @@ $menuBar = (new MenuBar())
     ])
     ->addMenu('Aide', [
         ['label' => 'Raccourcis clavier', 'action' => fn () => $window->toast(
-            'Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+Shift+P Commandes · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F5 Exécuter',
+            'Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+Shift+P Commandes · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
             8000,
         )],
         ['label' => 'À propos de Cyonima IDE', 'action' => fn () => $window->toast(

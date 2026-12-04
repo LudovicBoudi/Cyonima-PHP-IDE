@@ -85,6 +85,61 @@ while (($message = readMessage()) !== null) {
             ]);
             break;
 
+        case 'textDocument/definition':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [
+                    'uri' => 'file:///tmp/def.php',
+                    'range' => [
+                        'start' => ['line' => 7, 'character' => 3],
+                        'end' => ['line' => 7, 'character' => 9],
+                    ],
+                ],
+            ]);
+            break;
+
+        case 'textDocument/references':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [
+                    [
+                        'uri' => 'file:///tmp/a.php',
+                        'range' => [
+                            'start' => ['line' => 1, 'character' => 2],
+                            'end' => ['line' => 1, 'character' => 8],
+                        ],
+                    ],
+                    [
+                        'uri' => 'file:///tmp/b.php',
+                        'range' => [
+                            'start' => ['line' => 4, 'character' => 0],
+                            'end' => ['line' => 4, 'character' => 6],
+                        ],
+                    ],
+                ],
+            ]);
+            break;
+
+        case 'textDocument/rename':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [
+                    'changes' => [
+                        'file:///tmp/a.php' => [[
+                            'range' => [
+                                'start' => ['line' => 1, 'character' => 2],
+                                'end' => ['line' => 1, 'character' => 8],
+                            ],
+                            'newText' => (string) ($message['params']['newName'] ?? 'renamed'),
+                        ]],
+                    ],
+                ],
+            ]);
+            break;
+
         case 'textDocument/completion':
             sendMessage([
                 'jsonrpc' => '2.0',

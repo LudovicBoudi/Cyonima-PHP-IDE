@@ -26,6 +26,8 @@ use Cyonima\Runtime\Kernel;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\Markdown;
 use Cyonima\Runtime\LspClient;
+use Cyonima\Runtime\PhpTooling;
+use Cyonima\Runtime\TextEdit;
 use Cyonima\Runtime\MigrationRunner;
 use Cyonima\Runtime\OutputLog;
 use Cyonima\Runtime\PhpIntellisense;
@@ -14309,6 +14311,195 @@ T::same('Run Demo', $runConfig->activeName(), 'exécution : repli sur la premiè
 T::ok(!$runConfig->remove('Run Demo'), 'exécution : dernière configuration conservée');
 
 $removeTree($runRoot);
+
+T::section('80. Navigation LSP et outils PHP');
+
+$definitionSingle = LspClient::normalizeLocations([
+    'uri' => 'file:///tmp/a.php',
+    'range' => ['start' => ['line' => 4, 'character' => 7]],
+]);
+T::same(1, count($definitionSingle), 'LSP : définition unique');
+T::same('/tmp/a.php', LspClient::uriToPath($definitionSingle[0]['uri']), 'LSP : URI vers chemin');
+T::same(4, $definitionSingle[0]['line'], 'LSP : ligne de définition');
+T::same(7, $definitionSingle[0]['character'], 'LSP : colonne de définition');
+
+$definitionList = LspClient::normalizeLocations([
+    [
+        'uri' => 'file:///tmp/a.php',
+        'range' => ['start' => ['line' => 1, 'character' => 2]],
+    ],
+    [
+        'targetUri' => 'file:///tmp/b.php',
+        'targetRange' => ['start' => ['line' => 3, 'character' => 4]],
+    ],
+    'invalide',
+]);
+T::same(2, count($definitionList), 'LSP : liste de définitions et LocationLink');
+T::same(3, $definitionList[1]['line'], 'LSP : LocationLink normalisé');
+T::same(null, LspClient::uriToPath('https://example.test'), 'LSP : URI non fichier ignorée');
+
+$workspaceEdit = LspClient::normalizeWorkspaceEdit([
+    'changes' => [
+        'file:///tmp/a.php' => [[
+            'range' => [
+                'start' => ['line' => 0, 'character' => 0],
+                'end' => ['line' => 0, 'character' => 4],
+            ],
+            'newText' => 'BETA',
+        ]],
+    ],
+]);
+T::same(1, count($workspaceEdit), 'LSP : WorkspaceEdit par fichier');
+T::same('BETA', $workspaceEdit['file:///tmp/a.php'][0]['newText'], 'LSP : texte de l’édition');
+
+$documentEdit = LspClient::normalizeWorkspaceEdit([
+    'documentChanges' => [[
+        'textDocument' => ['uri' => 'file:///tmp/b.php', 'version' => 2],
+        'edits' => [[
+            'range' => [
+                'start' => ['line' => 1, 'character' => 0],
+                'end' => ['line' => 1, 'character' => 2],
+            ],
+            'newText' => 'ok',
+        ]],
+    ]],
+]);
+T::same('ok', $documentEdit['file:///tmp/b.php'][0]['newText'] ?? null, 'LSP : documentChanges');
+
+$source = "alpha
+beta
+gamma
+";
+$edited = TextEdit::apply($source, [[
+    'startLine' => 1,
+    'startCharacter' => 0,
+    'endLine' => 1,
+    'endCharacter' => 4,
+    'newText' => 'BETA',
+]]);
+T::same("alpha
+BETA
+gamma
+", $edited, 'édition : remplacement de ligne');
+
+$multiEdit = TextEdit::apply($source, [
+    [
+        'startLine' => 2,
+        'startCharacter' => 0,
+        'endLine' => 2,
+        'endCharacter' => 5,
+        'newText' => 'delta',
+    ],
+    [
+        'startLine' => 0,
+        'startCharacter' => 0,
+        'endLine' => 0,
+        'endCharacter' => 5,
+        'newText' => 'ALPHA',
+    ],
+]);
+T::same("ALPHA
+beta
+delta
+", $multiEdit, 'édition : plusieurs remplacements');
+
+if (function_exists('mb_substr')) {
+    $unicode = TextEdit::apply("héllo", [[
+        'startLine' => 0,
+        'startCharacter' => 1,
+        'endLine' => 0,
+        'endCharacter' => 2,
+        'newText' => 'e',
+    ]]);
+    T::same('hello', $unicode, 'édition : positions UTF-8');
+}
+
+$toolRoot = sys_get_temp_dir() . '/cyonima_tools_' . getmypid();
+@mkdir($toolRoot . '/vendor/bin', 0775, true);
+file_put_contents($toolRoot . '/vendor/bin/pint', "#!/bin/sh\nexit 0\n");
+chmod($toolRoot . '/vendor/bin/pint', 0755);
+file_put_contents($toolRoot . '/vendor/bin/phpstan', "#!/bin/sh\nexit 0\n");
+chmod($toolRoot . '/vendor/bin/phpstan', 0755);
+
+$tooling = new PhpTooling($toolRoot);
+T::same('pint', $tooling->formatter()['name'] ?? null, 'outils : détection de Pint');
+T::same('phpstan', $tooling->analyser()['name'] ?? null, 'outils : détection de PHPStan');
+T::same(PHP_BINARY, $tooling->lintCommand('/tmp/a.php')[0] ?? null, 'outils : commande php -l');
+T::same(
+    $toolRoot . '/vendor/bin/pint',
+    $tooling->formatCommand('/tmp/a.php')[0] ?? null,
+    'outils : commande Pint',
+);
+T::same(
+    'analyse',
+    $tooling->analyseCommand()[1] ?? null,
+    'outils : commande PHPStan',
+);
+
+$emptyTools = sys_get_temp_dir() . '/cyonima_tools_empty_' . getmypid();
+@mkdir($emptyTools, 0775, true);
+$oldPath = getenv('PATH');
+putenv('PATH=/nonexistent-cyonima-tools');
+$emptyTooling = new PhpTooling($emptyTools);
+T::same(null, $emptyTooling->formatter(), 'outils : formateur absent');
+T::same(null, $emptyTooling->analyser(), 'outils : analyseur absent');
+T::same(null, $emptyTooling->formatCommand('/tmp/a.php'), 'outils : commande absente');
+putenv('PATH=' . ($oldPath === false ? '' : $oldPath));
+
+$removeTree($toolRoot);
+$removeTree($emptyTools);
+
+T::section('81. Navigation LSP en direct');
+
+Kernel::reset();
+Loop::reset();
+Scheduler::reset();
+
+$navLsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
+$navLsp->attach();
+$navDefinition = null;
+$navReferences = null;
+$navRename = null;
+
+$navLsp->initialize('file://' . dirname(__DIR__), function () use (
+    $navLsp,
+    &$navDefinition,
+    &$navReferences,
+    &$navRename,
+): void {
+    $navLsp->didChange('file:///tmp/cyonima_nav.php', "<?php\n", 2);
+    $navLsp->request('textDocument/definition', [
+        'textDocument' => ['uri' => 'file:///tmp/cyonima_nav.php'],
+        'position' => ['line' => 0, 'character' => 0],
+    ], function (mixed $result) use ($navLsp, &$navDefinition, &$navReferences, &$navRename): void {
+        $navDefinition = LspClient::normalizeLocations($result);
+        $navLsp->request('textDocument/references', [
+            'textDocument' => ['uri' => 'file:///tmp/cyonima_nav.php'],
+            'position' => ['line' => 0, 'character' => 0],
+        ], function (mixed $references) use ($navLsp, &$navReferences, &$navRename): void {
+            $navReferences = LspClient::normalizeLocations($references);
+            $navLsp->request('textDocument/rename', [
+                'textDocument' => ['uri' => 'file:///tmp/cyonima_nav.php'],
+                'position' => ['line' => 0, 'character' => 0],
+                'newName' => 'renamed',
+            ], function (mixed $rename) use (&$navRename): void {
+                $navRename = LspClient::normalizeWorkspaceEdit($rename);
+                Loop::quit();
+            });
+        });
+    });
+});
+
+Loop::after(3000, fn () => Loop::quit());
+Loop::run();
+
+T::same('/tmp/def.php', LspClient::uriToPath($navDefinition[0]['uri'] ?? ''), 'LSP : définition demandée au serveur');
+T::same(7, $navDefinition[0]['line'] ?? null, 'LSP : ligne renvoyée par le serveur');
+T::same(2, count($navReferences), 'LSP : références renvoyées');
+T::same('/tmp/b.php', LspClient::uriToPath($navReferences[1]['uri'] ?? ''), 'LSP : seconde référence');
+T::same('renamed', $navRename['file:///tmp/a.php'][0]['newText'] ?? null, 'LSP : renommage renvoyé');
+
+$navLsp->stop();
 
 $removeTree($templateRoot);
 

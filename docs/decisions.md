@@ -1935,6 +1935,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   (couleur par index, sans découpe du tileset) et il n’y a pas encore de
   calques ni de sélection multiple.
 
+195. **Navigation LSP et outils PHP** : le client LSP gère désormais
+  `didChange`, `textDocument/definition`, `textDocument/references` et
+  `textDocument/rename`. Les `Location`/`LocationLink` et `WorkspaceEdit`
+  (`changes` et `documentChanges`) sont normalisés ; `TextEdit` applique les
+  positions UTF-8 ligne/colonne de la fin vers le début. Les renommages
+  modifient les buffers en mémoire et sont écrits au prochain enregistrement.
+  `PhpTooling` détecte Pint/php-cs-fixer, PHPStan/Psalm dans `vendor/bin` puis
+  le `PATH`, et lance `php -l`, le formatage ou l’analyse via `Process` sans
+  bloquer l’UI. Limites : positions UTF-16 non gérées, renommage non écrit
+  automatiquement sur disque, pas de code actions ni de formatage de sélection.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
