@@ -2154,6 +2154,10 @@ Trois écarts assumés par rapport au miroir strict du C :
   `easeInValue()` et `easeOutValue()` en plus du smoothstep `easedValue()`.
   Les tweens peuvent donc animer positions, échelles et rotations.
 
+227. **Vector2Tween et easing nommé** : `Vector2Tween::between()` interpole
+  une position via deux `Tween` internes ; `valueWith('in'|'out'|'smooth')`
+  sélectionne une courbe. Utile pour déplacements de sprites et caméra.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

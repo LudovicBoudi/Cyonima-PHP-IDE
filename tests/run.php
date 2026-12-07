@@ -12518,14 +12518,20 @@ T::ok(
 $tweenSource = <<<'PHP'
 <?php
 use Cyonima\Game\Tween;
+use Cyonima\Game\Vector2;
+use Cyonima\Game\Vector2Tween;
 
 $tween = Tween::of(0.0, 200.0, 1.0);
 $tween->update(0.5);
-echo $tween->value(), ' ', $tween->easeInValue(), ' ', $tween->easeOutValue(), "\n";
+echo $tween->value(), ' ', $tween->valueWith('in'), ' ', $tween->easedValue(), "\n";
+$move = Vector2Tween::between(new Vector2(0.0, 0.0), new Vector2(100.0, 50.0), 1.0);
+$move->update(0.5);
+echo $move->value()->x, ' ', $move->value()->y, "\n";
 PHP;
 $tweenC = $compilePhp('tween-generic', $tweenSource, 'c');
 $tweenCSource = (string) file_get_contents($tweenC['cPath']);
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween'), 'jeu : tween générique');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Vector2Tween'), 'jeu : tween de position');
 
 $game3dSource = (string) file_get_contents(
     dirname(__DIR__) . '/examples/native-game-3d.php',

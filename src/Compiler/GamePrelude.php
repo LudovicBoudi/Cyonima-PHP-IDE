@@ -284,6 +284,23 @@ final class GamePrelude
                 return $value;
             }
 
+            public function valueWith(string $easing): float
+            {
+                if ($easing === 'smooth') {
+                    return $this->easedValue();
+                }
+
+                if ($easing === 'in') {
+                    return $this->easeInValue();
+                }
+
+                if ($easing === 'out') {
+                    return $this->easeOutValue();
+                }
+
+                return $this->value();
+            }
+
             public function isComplete(): bool
             {
                 return $this->complete;
@@ -301,6 +318,65 @@ final class GamePrelude
                 $this->from = $this->to;
                 $this->to = $temporary;
                 $this->reset();
+            }
+        }
+
+        final class Vector2Tween
+        {
+            private Tween $x;
+            private Tween $y;
+
+            public function __construct(
+                Vector2 $from,
+                Vector2 $to,
+                float $duration
+            ) {
+                $this->x = Tween::of($from->x, $to->x, $duration);
+                $this->y = Tween::of($from->y, $to->y, $duration);
+            }
+
+            public static function between(
+                Vector2 $from,
+                Vector2 $to,
+                float $duration
+            ): Vector2Tween {
+                return new Vector2Tween($from, $to, $duration);
+            }
+
+            public function update(float $delta): void
+            {
+                $this->x->update($delta);
+                $this->y->update($delta);
+            }
+
+            public function value(): Vector2
+            {
+                return new Vector2($this->x->value(), $this->y->value());
+            }
+
+            public function easedValue(): Vector2
+            {
+                return new Vector2(
+                    $this->x->easedValue(),
+                    $this->y->easedValue()
+                );
+            }
+
+            public function isComplete(): bool
+            {
+                return $this->x->isComplete() && $this->y->isComplete();
+            }
+
+            public function reset(): void
+            {
+                $this->x->reset();
+                $this->y->reset();
+            }
+
+            public function reverse(): void
+            {
+                $this->x->reverse();
+                $this->y->reverse();
             }
         }
 
