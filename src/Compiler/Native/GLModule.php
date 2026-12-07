@@ -937,7 +937,7 @@ final class GLModule implements NativeModule
                 cy_gl_mat_mul(canvas->mvp, projection, view);
             }
 
-            static void fn_gl_blend(cy_int area, cy_bool enabled)
+            static void fn_gl_blend(cy_int area, bool enabled)
             {
                 CyGlCanvas *canvas = cy_gl_find(area);
 
