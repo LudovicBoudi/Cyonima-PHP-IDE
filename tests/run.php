@@ -14802,6 +14802,18 @@ $tweenWindow->toggleEntity((string) $secondTweenRect['id']);
 T::ok($tweenWindow->applyTweenSelection(), 'scène UI : animation appliquée à la sélection');
 $uiSharedTween = $tweenWindow->scene()->tween((string) $secondTweenRect['id']);
 T::same(0.5, $uiSharedTween['to'] ?? null, 'scène UI : animation dupliquée');
+$timelineEntries = $tweenWindow->timelineEntries();
+T::same(2, count($timelineEntries), 'scène UI : timeline des entités animées');
+T::ok(
+    abs($tweenWindow->timelineDuration() - 0.7) < 0.000001,
+    'scène UI : durée de timeline',
+);
+T::ok($tweenWindow->scrubTimeline(0.3), 'scène UI : scrubbing de timeline');
+$timelineScale = new Cyonima\UI\TimelineScale();
+$timelineScale->setValue(12.5);
+T::ok(abs($timelineScale->value() - 12.5) < 0.01, 'timeline : valeur');
+$timelineScale->setValue(200.0);
+T::ok(abs($timelineScale->value() - 60.0) < 0.01, 'timeline : borne haute');
 $tweenWindow->setMultiSelect(false);
 
 $tweenWindow->setSelectionTween([

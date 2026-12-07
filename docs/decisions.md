@@ -2261,6 +2261,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   supprime les avertissements « Finalizing GtkButton … children left » et le
   segfault de fermeture observé dans le Flatpak.
 
+245. **Timeline de scène** : `SceneEditorWindow::timelineEntries()` expose
+  `id`, `nom`, propriété, durée, délai et fin de chaque entité animée ;
+  `timelineDuration()` donne la portée totale. `TimelineScale` fournit un
+  curseur 0–60 s ; `scrubTimeline()` applique l’état des tweens à un instant
+  sans lancer la lecture. La liste est reconstruite à chaque `renderScene()`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

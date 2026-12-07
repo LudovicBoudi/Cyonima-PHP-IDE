@@ -42,6 +42,7 @@ packaging et couche jeu.
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;
+- timeline des entités animées avec curseur de scrubbing 0–60 s ;
 - détachement propre des popovers de listes déroulantes à la fermeture ;
 - aperçu animé des tweens de scène dans le canevas (lecture/arrêt, sans
   modifier le document) ;

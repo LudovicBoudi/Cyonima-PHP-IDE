@@ -3350,6 +3350,7 @@ if ($auto) {
             $sceneEditor->applyTween();
             $sceneEditor->toggleTweenPreview();
             $sceneEditor->toggleTweenPreview();
+            $sceneEditor->scrubTimeline(0.4);
         }
 
         $sceneEditor->setMultiSelect(true);

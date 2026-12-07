@@ -36,6 +36,7 @@ use Cyonima\UI\SectionLabel;
 use Cyonima\UI\Select;
 use Cyonima\UI\Theme;
 use Cyonima\UI\TileImage;
+use Cyonima\UI\TimelineScale;
 use Cyonima\UI\Widget;
 
 /**
@@ -164,6 +165,15 @@ final class SceneEditorWindow
     private float $tweenPreviewTime = 0.0;
 
     private float $tweenPreviewLast = 0.0;
+
+    private Box $timelineList;
+
+    private TimelineScale $timelineScale;
+
+    private Label $timelineHint;
+
+    /** @var list<Widget> */
+    private array $timelineWidgets = [];
 
     private Button $paintButton;
 
@@ -351,6 +361,7 @@ final class SceneEditorWindow
     {
         return <<<'CSS'
             .scene-panel { background-color: rgba(255, 255, 255, 0.025); padding: 10px; }
+            .scene-timeline-row { padding: 3px 8px; font-size: 11px; }
             .scene-section { font-size: 11px; font-weight: 700; letter-spacing: 1px; opacity: 0.55; margin: 12px 0 4px 0; }
             .scene-canvas { background-color: #101418; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; }
             .scene-item { border-radius: 3px; }
@@ -760,6 +771,7 @@ final class SceneEditorWindow
         $this->tweenPreviewPlaying = true;
         $this->tweenPreviewTime = 0.0;
         $this->tweenPreviewLast = Loop::now();
+        $this->timelineScale->setValue(0.0);
         $this->tweenPreviewButton
             ->label('Arrêter l’aperçu')
             ->cssClass('selected');
@@ -784,7 +796,112 @@ final class SceneEditorWindow
             $this->previewCss->loadFromString('');
         }
 
+        $this->timelineScale->setValue(0.0);
         $this->renderScene();
+    }
+
+    /**
+     * @return list<array{id: string, name: string, property: string, duration: float, delay: float, end: float}>
+     */
+    public function timelineEntries(): array
+    {
+        $entries = [];
+
+        foreach ($this->scene->entities() as $entity) {
+            if (($entity['visible'] ?? true) === false) {
+                continue;
+            }
+
+            $tween = $entity['tween'] ?? null;
+
+            if (!is_array($tween)) {
+                continue;
+            }
+
+            $delay = max(0.0, (float) ($tween['delay'] ?? 0.0));
+            $duration = max(0.0, (float) ($tween['duration'] ?? 0.0));
+
+            $entries[] = [
+                'id' => (string) $entity['id'],
+                'name' => (string) $entity['name'],
+                'property' => (string) $tween['property'],
+                'duration' => $duration,
+                'delay' => $delay,
+                'end' => $delay + $duration,
+            ];
+        }
+
+        return $entries;
+    }
+
+    public function timelineDuration(): float
+    {
+        $duration = 0.0;
+
+        foreach ($this->timelineEntries() as $entry) {
+            if ($entry['end'] > $duration) {
+                $duration = $entry['end'];
+            }
+        }
+
+        return $duration;
+    }
+
+    public function scrubTimeline(float $seconds): bool
+    {
+        if ($this->timelineDuration() <= 0.0) {
+            return false;
+        }
+
+        $this->tweenPreviewPlaying = false;
+        $this->tweenPreviewButton
+            ->label('Lire l’aperçu')
+            ->removeCssClass('selected');
+        $this->tweenPreviewTime = max(
+            0.0,
+            min(TimelineScale::MAX_SECONDS, $seconds),
+        );
+        $this->patchTweenPreviewCss();
+
+        return true;
+    }
+
+    private function refreshTimeline(): void
+    {
+        foreach ($this->timelineWidgets as $widget) {
+            $this->timelineList->remove($widget);
+        }
+
+        $this->timelineWidgets = [];
+        $entries = $this->timelineEntries();
+
+        if ($entries === []) {
+            $empty = (new Label('Aucune animation dans la scène.'))
+                ->cssClass('scene-hint')
+                ->wrap(true)
+                ->xalign(0.0);
+            $this->timelineList->append($empty);
+            $this->timelineWidgets[] = $empty;
+            $this->timelineHint->text('Aucune animation');
+
+            return;
+        }
+
+        foreach ($entries as $entry) {
+            $button = (new Button(
+                $entry['name'] . ' · ' . $entry['property'] . ' · '
+                . number_format($entry['end'], 1, '.', '') . ' s',
+            ))
+                ->cssClass('scene-timeline-row')
+                ->onClicked(fn () => $this->selectEntity($entry['id']));
+            $this->timelineList->append($button);
+            $this->timelineWidgets[] = $button;
+        }
+
+        $this->timelineHint->text(
+            count($entries) . ' entité(s) animée(s) · '
+            . number_format($this->timelineDuration(), 1, '.', '') . ' s',
+        );
     }
 
     public function duplicateSelection(): bool
@@ -1354,6 +1471,9 @@ final class SceneEditorWindow
 
         $this->tweenPreviewTime += $delta;
         $this->patchTweenPreviewCss();
+        $this->timelineScale->setValue(
+            min(TimelineScale::MAX_SECONDS, $this->tweenPreviewTime),
+        );
     }
 
     private function patchTweenPreviewCss(): void
@@ -2399,6 +2519,12 @@ final class SceneEditorWindow
         $this->tweenSelectionButton = $this
             ->iconButton('Appliquer à la sélection', 'edit-select-all-symbolic')
             ->onClicked(fn () => $this->applyTweenSelection());
+        $this->timelineScale = (new TimelineScale())
+            ->onChanged(fn (float $value) => $this->scrubTimeline($value));
+        $this->timelineHint = (new Label('Aucune animation'))
+            ->cssClass('scene-hint')
+            ->xalign(0.0);
+        $this->timelineList = new Box(Orientation::VERTICAL, 2);
         $this->paintButton = (new Button('Peindre : désactivé'))
             ->onClicked(fn () => $this->setPaintMode(!$this->paintMode));
         $this->fillButton = (new Button('Remplir avec la tuile'))
@@ -2545,6 +2671,10 @@ final class SceneEditorWindow
             ),
             $this->pair($this->tweenApplyButton, $this->tweenPreviewButton),
             $this->tweenSelectionButton,
+            (new SectionLabel('TIMELINE', 'media-playback-start-symbolic')),
+            $this->timelineScale,
+            $this->timelineHint,
+            (new ScrolledWindow($this->timelineList))->sizeRequest(280, 92),
             (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
             $this->layerSelect,
             (new Box(Orientation::HORIZONTAL, 4))->append(
@@ -2867,6 +2997,7 @@ final class SceneEditorWindow
 
         $this->refreshEntityList();
         $this->applySelectionState();
+        $this->refreshTimeline();
     }
 
     /** @param array<string, mixed> $entity */
