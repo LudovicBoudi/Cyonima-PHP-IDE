@@ -1457,7 +1457,8 @@ Trois workflows sont fournis dans `.github/workflows/` :
 Le workflow `ci.yml` construit et teste aussi le bundle portable, puis publie
 l’artefact sur les pushes. Les workflows de tests installent
 `libmanette-0.2-dev` et `libepoxy-dev`, compilent TA-Lib 0.4.0 depuis les
-sources, et valident les métadonnées AppStream avec `appstreamcli`. Un job
+sources (`make -j1` pour éviter la course de `gen_code`), et valident les
+métadonnées AppStream avec `appstreamcli`. Un job
 Fedora 41 vérifie en plus la compilation et les tests sur GTK 4.16.
 
 Le dossier [`packaging/flathub/`](packaging/flathub/README.md) prépare une
@@ -1496,6 +1497,7 @@ GitHub → Actions → Native Flatpak → Run workflow
 - [`docs/generateur.md`](docs/generateur.md) — fonctionnement du générateur
 - [`docs/runtime.md`](docs/runtime.md) — boucle, fibres, processus, erreurs
 - [`docs/design.md`](docs/design.md) — thème et disposition inspirés de Visual Studio
+- [`docs/release.md`](docs/release.md) — checklist de publication, tag et Flathub
 - [`spike/`](spike/README.md) — POC de faisabilité et mesures de fuite
 
 ## Décisions actées
