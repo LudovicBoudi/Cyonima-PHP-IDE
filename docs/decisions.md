@@ -1980,6 +1980,26 @@ Trois écarts assumés par rapport au miroir strict du C :
   sortir) reliées à Xdebug. La limite connue reste l’absence de points d’arrêt
   dans la marge et de watch expressions.
 
+200. **LSP avancé** : le client négocie `general.positionEncodings = ['utf-16']`
+  et `TextEdit` convertit les colonnes LSP UTF-16 vers les points de code de
+  GTK (avec gestion des paires de substitution). Ajout de
+  `textDocument/hover`, `textDocument/signatureHelp` et
+  `textDocument/documentSymbol` (DocumentSymbol imbriqués et
+  SymbolInformation), affichés dans un `HoverPopover` ou un `QuickPick`.
+  Raccourcis : Ctrl+I, Ctrl+Maj+Espace, Ctrl+Maj+O. Limites : pas encore de
+  code lens, semantic tokens ni workspace/symbol.
+
+201. **Durcissement et confiance projet** : `tests/sanitize.php` compile et
+  exécute plusieurs programmes natifs avec AddressSanitizer et
+  UndefinedBehaviorSanitizer (`composer sanitize`, CI Ubuntu et Fedora). La
+  suite principale ajoute un fuzz déterministe du lexer/parser et un test de
+  parenthèses profondes. `ProjectTrust` stocke les dossiers approuvés dans
+  `trusted-projects.json` ; l’IDE bloque exécution, compilation, débogage,
+  export, formatage et analyse tant que le projet n’est pas approuvé, avec des
+  commandes d’approbation/révocation. `php -l` reste autorisé. Limites : la
+  confiance est liée au chemin, pas à une signature de contenu, et le terminal
+  reste accessible.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

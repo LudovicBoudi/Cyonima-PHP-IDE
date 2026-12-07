@@ -534,6 +534,10 @@ list row:selected {
     background-color: #2a2d2e;
 }
 
+.hover-content {
+    padding: 8px;
+}
+
 .tab-bar {
     background-color: #252526;
     border-bottom: 1px solid #3f3f46;

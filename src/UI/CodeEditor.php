@@ -10,6 +10,7 @@ use Cyonima\GtkSource\Raw\StyleSchemeManager;
 use Cyonima\Gtk\Raw\EventControllerKey as RawEventControllerKey;
 use Cyonima\GtkSource\Raw\View as RawView;
 use Cyonima\Runtime\GtkText;
+use Cyonima\Runtime\TextEdit;
 
 /**
  * Éditeur de code natif (GtkSourceView 5).
@@ -104,6 +105,64 @@ final class CodeEditor extends Widget
     public function selection(): ?array
     {
         return GtkText::selection($this->buffer->handle());
+    }
+
+    /**
+     * Position du curseur au format LSP (ligne, unités UTF-16).
+     *
+     * @return array{line: int, character: int}
+     */
+    public function lspPosition(): array
+    {
+        $cursor = $this->cursor();
+        $line = $this->lineText((int) $cursor['line']);
+
+        return [
+            'line' => (int) $cursor['line'],
+            'character' => TextEdit::utf16Column($line, (int) $cursor['character']),
+        ];
+    }
+
+    /**
+     * Sélection au format LSP, ou null si le curseur est seul.
+     *
+     * @return null|array{
+     *     start: array{line: int, character: int},
+     *     end: array{line: int, character: int}
+     * }
+     */
+    public function lspSelection(): ?array
+    {
+        $selection = $this->selection();
+
+        if ($selection === null) {
+            return null;
+        }
+
+        return [
+            'start' => [
+                'line' => (int) $selection['start']['line'],
+                'character' => TextEdit::utf16Column(
+                    $this->lineText((int) $selection['start']['line']),
+                    (int) $selection['start']['character'],
+                ),
+            ],
+            'end' => [
+                'line' => (int) $selection['end']['line'],
+                'character' => TextEdit::utf16Column(
+                    $this->lineText((int) $selection['end']['line']),
+                    (int) $selection['end']['character'],
+                ),
+            ],
+        ];
+    }
+
+    private function lineText(int $line): string
+    {
+        $lines = preg_split('/\r\n|\n|\r/', $this->text()) ?: [];
+        $text = $lines[$line] ?? '';
+
+        return str_ends_with($text, "\r") ? substr($text, 0, -1) : $text;
     }
 
     /** Remplace tout le contenu (setText avec longueur -1 = NUL-terminé). */

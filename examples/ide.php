@@ -21,6 +21,7 @@ use Cyonima\Runtime\Preferences;
 use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\ProjectBuilder;
 use Cyonima\Runtime\ProjectFactory;
+use Cyonima\Runtime\ProjectTrust;
 use Cyonima\Runtime\ScrollSync;
 use Cyonima\Runtime\TextEdit;
 use Cyonima\Runtime\WorkspaceWatcher;
@@ -39,6 +40,7 @@ use Cyonima\App\RunConfigWindow;
 use Cyonima\App\SceneEditorWindow;
 use Cyonima\UI\FileBrowser;
 use Cyonima\UI\FindBar;
+use Cyonima\UI\HoverPopover;
 use Cyonima\UI\GitPanel;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Label;
@@ -84,7 +86,61 @@ $app = new AdwApplication('com.cyonima.ide-demo');
 $window = $app->window('Cyonima IDE', $projectName);
 $window->raw()->setDefaultSize(1280, 800);
 
+$projectTrust = new ProjectTrust();
+$projectTrusted = $hasProject ? $projectTrust->isTrusted($root) : false;
+$requireTrust = function () use (
+    $hasProject,
+    &$projectTrusted,
+    $projectTrust,
+    $root,
+    $window,
+): bool {
+    if (!$hasProject || $projectTrusted) {
+        return true;
+    }
+
+    $window->toast(
+        'Projet non approuvé : Fichier → Faire confiance à ce dossier',
+        7000,
+    );
+
+    return false;
+};
+$trustProject = function () use (
+    $hasProject,
+    &$projectTrusted,
+    $projectTrust,
+    $root,
+    $window,
+): void {
+    if (!$hasProject) {
+        $window->toast('Aucun projet ouvert');
+        return;
+    }
+
+    $projectTrust->trust($root);
+    $projectTrusted = true;
+    $window->toast('Projet approuvé : exécution et outils activés');
+};
+$revokeProjectTrust = function () use (
+    $hasProject,
+    &$projectTrusted,
+    $projectTrust,
+    $root,
+    $window,
+): void {
+    if (!$hasProject) {
+        $window->toast('Aucun projet ouvert');
+        return;
+    }
+
+    $projectTrust->revoke($root);
+    $projectTrusted = false;
+    $window->toast('Confiance révoquée pour ce projet');
+};
+
 $editor = (new CodeEditor('php'))->tabWidth($preferences->editorTabWidth());
+$hoverPopover = new HoverPopover($editor);
 $terminal = new Terminal(5000);
 $debugPanel = new DebugPanel();
 $debugPanel->onAction(function (string $action) use (&$debug, $window): void {
@@ -672,12 +728,12 @@ $lspPosition = function () use (&$currentFile, $editor): ?array {
         return null;
     }
 
-    $cursor = $editor->cursor();
+    $position = $editor->lspPosition();
 
     return [
         'uri' => 'file://' . $currentFile,
-        'line' => (int) $cursor['line'],
-        'character' => (int) $cursor['character'],
+        'line' => (int) $position['line'],
+        'character' => (int) $position['character'],
     ];
 };
 
@@ -865,31 +921,19 @@ $renameSymbol = function () use (
 };
 
 $selectionRange = function () use ($editor): array {
-    $selection = $editor->selection();
+    $selection = $editor->lspSelection();
 
     if ($selection !== null) {
-        return [
-            'start' => [
-                'line' => (int) $selection['start']['line'],
-                'character' => (int) $selection['start']['character'],
-            ],
-            'end' => [
-                'line' => (int) $selection['end']['line'],
-                'character' => (int) $selection['end']['character'],
-            ],
-        ];
+        return $selection;
     }
 
-    $cursor = $editor->cursor();
+    $position = $editor->lspPosition();
 
     return [
-        'start' => [
-            'line' => (int) $cursor['line'],
-            'character' => (int) $cursor['character'],
-        ],
+        'start' => $position,
         'end' => [
-            'line' => (int) $cursor['line'],
-            'character' => (int) $cursor['character'] + 1,
+            'line' => $position['line'],
+            'character' => $position['character'] + 1,
         ],
     ];
 };
@@ -1049,6 +1093,164 @@ $formatSelection = function () use (
 
         $updateTab($currentFile, true);
         $window->toast('Sélection formatée par le LSP');
+    });
+};
+
+$documentSymbolPicker = new QuickPick(
+    $window,
+    'Symboles du document…',
+    function (array $labels, string $query): array {
+        if ($query === '') {
+            return $labels;
+        }
+
+        return array_values(array_filter(
+            $labels,
+            static fn (string $label): bool => stripos($label, $query) !== false,
+        ));
+    },
+    function (array $item) use ($openLocation): void {
+        $openLocation([
+            'uri' => $item['uri'],
+            'line' => $item['line'],
+            'character' => $item['character'],
+        ]);
+    },
+);
+
+$hoverAtCursor = function () use (
+    &$lsp,
+    &$lspReady,
+    $lspPosition,
+    $window,
+    $hoverPopover,
+): void {
+    if ($lsp === null || !$lspReady) {
+        $window->toast('LSP non configuré (CYONIMA_LSP)');
+        return;
+    }
+
+    $position = $lspPosition();
+
+    if ($position === null) {
+        return;
+    }
+
+    $lsp->request('textDocument/hover', [
+        'textDocument' => ['uri' => $position['uri']],
+        'position' => [
+            'line' => $position['line'],
+            'character' => $position['character'],
+        ],
+    ], function (mixed $result) use ($window, $hoverPopover): void {
+        $text = LspClient::normalizeHover($result);
+
+        if ($text === null) {
+            $window->toast('Aucune documentation pour ce symbole');
+            return;
+        }
+
+        $hoverPopover->show($text);
+    });
+};
+
+$signatureHelp = function () use (
+    &$lsp,
+    &$lspReady,
+    $lspPosition,
+    $window,
+    $hoverPopover,
+): void {
+    if ($lsp === null || !$lspReady) {
+        $window->toast('LSP non configuré (CYONIMA_LSP)');
+        return;
+    }
+
+    $position = $lspPosition();
+
+    if ($position === null) {
+        return;
+    }
+
+    $lsp->request('textDocument/signatureHelp', [
+        'textDocument' => ['uri' => $position['uri']],
+        'position' => [
+            'line' => $position['line'],
+            'character' => $position['character'],
+        ],
+        'context' => [
+            'triggerKind' => 1,
+            'isRetrigger' => false,
+        ],
+    ], function (mixed $result) use ($window, $hoverPopover): void {
+        $help = LspClient::normalizeSignatureHelp($result);
+
+        if ($help === null) {
+            $window->toast('Aucune signature disponible');
+            return;
+        }
+
+        $lines = [];
+
+        foreach ($help['signatures'] as $index => $signature) {
+            $prefix = $index === $help['activeSignature'] ? '▶ ' : '  ';
+            $lines[] = $prefix . $signature['label'];
+
+            if ($signature['documentation'] !== '') {
+                $lines[] = '    ' . $signature['documentation'];
+            }
+        }
+
+        if ($help['activeParameter'] > 0) {
+            $lines[] = '';
+            $lines[] = 'Paramètre actif : ' . ($help['activeParameter'] + 1);
+        }
+
+        $hoverPopover->show(implode("\n", $lines));
+    });
+};
+
+$documentSymbols = function () use (
+    &$lsp,
+    &$lspReady,
+    $lspPosition,
+    $window,
+    $documentSymbolPicker,
+): void {
+    if ($lsp === null || !$lspReady) {
+        $window->toast('LSP non configuré (CYONIMA_LSP)');
+        return;
+    }
+
+    $position = $lspPosition();
+
+    if ($position === null) {
+        return;
+    }
+
+    $lsp->request('textDocument/documentSymbol', [
+        'textDocument' => ['uri' => $position['uri']],
+    ], function (mixed $result) use ($position, $window, $documentSymbolPicker): void {
+        $symbols = LspClient::normalizeSymbols($result, $position['uri']);
+
+        if ($symbols === []) {
+            $window->toast('Aucun symbole dans ce document');
+            return;
+        }
+
+        $items = [];
+
+        foreach ($symbols as $symbol) {
+            $items[] = [
+                'label' => $symbol['name'] . '  (' . ($symbol['line'] + 1) . ')',
+                'detail' => $symbol['detail'],
+                'uri' => $symbol['uri'],
+                'line' => $symbol['line'],
+                'character' => $symbol['character'],
+            ];
+        }
+
+        $documentSymbolPicker->present($items);
     });
 };
 
@@ -1440,7 +1642,11 @@ $save = function () use (
     return true;
 };
 
-$run = function () use ($editor, $terminal, $window, $save, $outputPanel, &$currentFile): void {
+$run = function () use ($editor, $terminal, $window, $save, $outputPanel, $requireTrust, &$currentFile): void {
+    if (!$requireTrust()) {
+        return;
+    }
+
     if ($currentFile !== null && str_ends_with($currentFile, '.php')) {
         $save();
         $terminal->write('php ' . escapeshellarg($currentFile) . "\n");
@@ -1459,11 +1665,16 @@ $compileNativeFile = function () use (
     $window,
     $save,
     $outputPanel,
+    $requireTrust,
     &$showOutput,
     &$currentFile,
     $root,
     $hasProject,
 ): void {
+    if (!$requireTrust()) {
+        return;
+    }
+
     if (!$hasProject) {
         $window->toast('Ouvrez un projet pour compiler en natif.');
         return;
@@ -1515,12 +1726,17 @@ $runConfigured = function () use (
     $save,
     $terminal,
     $outputPanel,
+    $requireTrust,
     &$showOutput,
     $root,
     $hasProject,
     &$currentFile,
     $runConfigs,
 ): void {
+    if (!$requireTrust()) {
+        return;
+    }
+
     if (!$hasProject || $runConfigs === null) {
         $window->toast('Ouvrez un projet pour utiliser une configuration.');
         return;
@@ -1613,12 +1829,17 @@ $compileConfigured = function () use (
     $window,
     $save,
     $outputPanel,
+    $requireTrust,
     &$showOutput,
     $root,
     $hasProject,
     &$currentFile,
     $runConfigs,
 ): void {
+    if (!$requireTrust()) {
+        return;
+    }
+
     if (!$hasProject || $runConfigs === null) {
         $window->toast('Ouvrez un projet pour compiler.');
         return;
@@ -1711,8 +1932,13 @@ $formatCurrent = function () use (
     $window,
     $openFile,
     $showToolOutput,
+    $requireTrust,
     &$currentFile,
 ): void {
+    if (!$requireTrust()) {
+        return;
+    }
+
     if ($tooling === null || $currentFile === null || !str_ends_with($currentFile, '.php')) {
         $window->toast('Ouvrez un fichier PHP dans un projet.');
         return;
@@ -1754,7 +1980,12 @@ $analyseProject = function () use (
     $window,
     $root,
     $showToolOutput,
+    $requireTrust,
 ): void {
+    if (!$requireTrust()) {
+        return;
+    }
+
     if ($tooling === null) {
         $window->toast('Ouvrez un projet pour lancer l’analyse.');
         return;
@@ -1982,6 +2213,9 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $renameSymbol,
     $codeActions,
     $formatSelection,
+    $hoverAtCursor,
+    $signatureHelp,
+    $documentSymbols,
     &$commandPalette,
 ): bool {
     Loop::after(0, $updateCursor);
@@ -2046,6 +2280,18 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
         }
         if ($keyval === 0x6c && ($state & 8) !== 0) { // Ctrl+Alt+L
             $formatSelection();
+            return true;
+        }
+        if ($keyval === 0x69 && !$shift) { // Ctrl+I
+            $hoverAtCursor();
+            return true;
+        }
+        if ($keyval === 0x6f && $shift) { // Ctrl+Shift+O
+            $documentSymbols();
+            return true;
+        }
+        if ($keyval === 0x20 && $shift) { // Ctrl+Shift+Espace
+            $signatureHelp();
             return true;
         }
         if ($keyval === 0x77) { // Ctrl+W
@@ -2156,8 +2402,13 @@ $exportApplication = function (string $format = ProjectBuilder::FORMAT_APPIMAGE)
     $cyonimaHome,
     $window,
     $outputPanel,
+    $requireTrust,
     &$showOutput,
 ): void {
+    if (!$requireTrust()) {
+        return;
+    }
+
     if (!$hasProject) {
         $window->toast('Ouvrez un projet pour exporter une application.');
         return;
@@ -2626,10 +2877,15 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
     $debugPanel,
     $openFile,
     $showDebugPanel,
+    $requireTrust,
     &$debug,
     &$currentFile,
 ): void {
     $showDebugPanel();
+
+    if (($debug === null || !$debug->isConnected()) && !$requireTrust()) {
+        return;
+    }
 
     if ($debug !== null && $debug->isConnected()) {
         $debug->run();
@@ -2733,6 +2989,8 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Affichage : Propriétés du projet', 'action' => $showPropertiesPanel],
     ['label' => 'Affichage : Concepteur d\'interface', 'action' => $openDesigner],
     ['label' => 'Affichage : Éditeur de scènes', 'action' => $openSceneEditor],
+    ['label' => 'Projet : faire confiance à ce dossier', 'action' => $trustProject],
+    ['label' => 'Projet : révoquer la confiance', 'action' => $revokeProjectTrust],
     ['label' => 'Fichier : effacer les sauvegardes de récupération', 'action' => $clearRecoveries],
     ['label' => 'Fichier : effacer la session d’édition', 'action' => $clearSession],
     ['label' => 'Affichage : Terminal', 'action' => $toggleTerminal],
@@ -2753,6 +3011,9 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Navigation : renommer le symbole', 'action' => $renameSymbol],
     ['label' => 'Édition : code actions', 'action' => $codeActions],
     ['label' => 'Édition : formater la sélection (LSP)', 'action' => $formatSelection],
+    ['label' => 'Navigation : documentation du symbole', 'action' => $hoverAtCursor],
+    ['label' => 'Navigation : aide à la signature', 'action' => $signatureHelp],
+    ['label' => 'Navigation : symboles du document', 'action' => $documentSymbols],
     ['label' => 'Exécuter : déboguer', 'action' => fn () => $debugButton->click()],
     ['label' => 'Exporter : application AppImage', 'action' => fn () => $exportApplication()],
     ['label' => 'Exporter : application Flatpak', 'action' => fn () => $exportApplication(ProjectBuilder::FORMAT_FLATPAK)],
@@ -2776,6 +3037,9 @@ $menuBar = (new MenuBar())
         ['label' => 'Exporter l’application (AppImage)', 'action' => $exportApplication],
         ['label' => 'Exporter l’application (Flatpak)', 'action' => fn () => $exportApplication(ProjectBuilder::FORMAT_FLATPAK)],
         ['separator' => true],
+        ['label' => 'Faire confiance à ce dossier', 'action' => $trustProject],
+        ['label' => 'Révoquer la confiance du projet', 'action' => $revokeProjectTrust],
+        ['separator' => true],
         ['label' => 'Effacer les sauvegardes de récupération', 'action' => $clearRecoveries],
         ['label' => 'Effacer la session d’édition', 'action' => $clearSession],
         ['separator' => true],
@@ -2795,6 +3059,9 @@ $menuBar = (new MenuBar())
         ['label' => 'Renommer le symbole', 'shortcut' => 'F2', 'action' => $renameSymbol],
         ['label' => 'Code actions…', 'shortcut' => 'Ctrl+.', 'action' => $codeActions],
         ['label' => 'Formater la sélection (LSP)', 'shortcut' => 'Ctrl+Alt+L', 'action' => $formatSelection],
+        ['label' => 'Documentation du symbole', 'shortcut' => 'Ctrl+I', 'action' => $hoverAtCursor],
+        ['label' => 'Aide à la signature', 'shortcut' => 'Ctrl+Maj+Espace', 'action' => $signatureHelp],
+        ['label' => 'Symboles du document', 'shortcut' => 'Ctrl+Maj+O', 'action' => $documentSymbols],
         ['separator' => true],
         ['label' => 'Préférences…', 'action' => $openPreferences],
     ])
@@ -2860,7 +3127,7 @@ $menuBar = (new MenuBar())
     ])
     ->addMenu('Aide', [
         ['label' => 'Raccourcis clavier', 'action' => fn () => $window->toast(
-            'Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+Shift+P Commandes · Ctrl+. Code actions · Ctrl+Alt+L Formater la sélection · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
+            'Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+I Documentation · Ctrl+Shift+O Symboles du document · Ctrl+Shift+Espace Signature · Ctrl+Shift+P Commandes · Ctrl+. Code actions · Ctrl+Alt+L Formater la sélection · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
             8000,
         )],
         ['label' => 'À propos de Cyonima IDE', 'action' => fn () => $window->toast(

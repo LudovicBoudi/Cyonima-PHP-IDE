@@ -93,7 +93,11 @@ final class LspClient
         return $this->request('initialize', [
             'processId' => getmypid(),
             'rootUri' => $rootUri,
-            'capabilities' => (object) [],
+            'capabilities' => [
+                'general' => [
+                    'positionEncodings' => ['utf-16'],
+                ],
+            ],
         ], function (mixed $result) use ($onReady): void {
             $this->notify('initialized', (object) []);
             $onReady($result);
@@ -436,6 +440,152 @@ final class LspClient
         }
 
         return $actions;
+    }
+
+    /** Normalise `textDocument/hover` en texte affichable. */
+    public static function normalizeHover(mixed $result): ?string
+    {
+        if (!is_array($result)) {
+            return null;
+        }
+
+        $text = trim(self::normalizeMarkup($result['contents'] ?? null));
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * Normalise `textDocument/signatureHelp`.
+     *
+     * @return null|array{
+     *     signatures: list<array{label: string, documentation: string}>,
+     *     activeSignature: int,
+     *     activeParameter: int
+     * }
+     */
+    public static function normalizeSignatureHelp(mixed $result): ?array
+    {
+        if (!is_array($result) || !is_array($result['signatures'] ?? null)) {
+            return null;
+        }
+
+        $signatures = [];
+
+        foreach ($result['signatures'] as $signature) {
+            if (!is_array($signature) || !is_string($signature['label'] ?? null)) {
+                continue;
+            }
+
+            $signatures[] = [
+                'label' => $signature['label'],
+                'documentation' => trim(self::normalizeMarkup(
+                    $signature['documentation'] ?? null,
+                )),
+            ];
+        }
+
+        if ($signatures === []) {
+            return null;
+        }
+
+        return [
+            'signatures' => $signatures,
+            'activeSignature' => max(0, (int) ($result['activeSignature'] ?? 0)),
+            'activeParameter' => max(0, (int) ($result['activeParameter'] ?? 0)),
+        ];
+    }
+
+    /**
+     * Normalise `textDocument/documentSymbol` et `workspace/symbol`.
+     *
+     * @return list<array{
+     *     name: string,
+     *     detail: string,
+     *     kind: int,
+     *     uri: string,
+     *     line: int,
+     *     character: int
+     * }>
+     */
+    public static function normalizeSymbols(mixed $result, ?string $defaultUri = null): array
+    {
+        if (!is_array($result)) {
+            return [];
+        }
+
+        $symbols = [];
+
+        foreach ($result as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $location = $item['location'] ?? null;
+            $range = $item['selectionRange'] ?? $item['range'] ?? null;
+            $uri = $defaultUri;
+
+            if (is_array($location)) {
+                $uri = is_string($location['uri'] ?? null) ? $location['uri'] : $uri;
+                $range = $location['range'] ?? $range;
+            }
+
+            $name = $item['name'] ?? null;
+
+            if (!is_string($uri) || !is_string($name) || $name === '') {
+                continue;
+            }
+
+            $start = is_array($range) ? ($range['start'] ?? null) : null;
+
+            $symbols[] = [
+                'name' => $name,
+                'detail' => (string) ($item['containerName'] ?? ''),
+                'kind' => (int) ($item['kind'] ?? 0),
+                'uri' => $uri,
+                'line' => max(0, (int) (is_array($start) ? ($start['line'] ?? 0) : 0)),
+                'character' => max(0, (int) (is_array($start) ? ($start['character'] ?? 0) : 0)),
+            ];
+
+            if (is_array($item['children'] ?? null)) {
+                $symbols = array_merge(
+                    $symbols,
+                    self::normalizeSymbols($item['children'], $uri),
+                );
+            }
+        }
+
+        return $symbols;
+    }
+
+    private static function normalizeMarkup(mixed $value): string
+    {
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if (!is_array($value)) {
+            return '';
+        }
+
+        if (is_string($value['value'] ?? null)) {
+            return $value['value'];
+        }
+
+        if (array_is_list($value)) {
+            $parts = [];
+
+            foreach ($value as $item) {
+                $part = self::normalizeMarkup($item);
+
+                if ($part !== '') {
+                    $parts[] = $part;
+                }
+            }
+
+            return implode("\n\n", $parts);
+        }
+
+        return '';
     }
 
     /** Détecte si un résultat de commande est un `WorkspaceEdit` applicable. */

@@ -38,10 +38,12 @@ use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\Preferences;
+use Cyonima\Runtime\ProjectTrust;
 use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\FileWatcher;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
+use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\FormCompiler;
 use Cyonima\Compiler\SceneCompiler;
 use Cyonima\Compiler\Lexer\Lexer;
@@ -6962,7 +6964,6 @@ TXT;
 T::section('41. Compilateur PHP — templates .ui vers GTK');
 
 $templateRoot = sys_get_temp_dir() . '/cyonima_templates_' . getmypid();
-$removeTree($templateRoot);
 mkdir($templateRoot . '/src', 0775, true);
 mkdir($templateRoot . '/templates', 0775, true);
 
@@ -14590,6 +14591,180 @@ T::same(
 );
 
 $actionLsp->stop();
+
+T::section('83. LSP avancé : UTF-16, hover, signature et symboles');
+
+$emojiLine = "a😀b";
+T::same(3, TextEdit::utf16Column($emojiLine, 2), 'LSP : colonne UTF-16 après emoji');
+T::same(2, TextEdit::characterColumn($emojiLine, 3), 'LSP : colonne GTK depuis UTF-16');
+$emojiEdit = TextEdit::apply($emojiLine, [[
+    'startLine' => 0,
+    'startCharacter' => 1,
+    'endLine' => 0,
+    'endCharacter' => 3,
+    'newText' => 'x',
+]]);
+T::same('axb', $emojiEdit, 'LSP : remplacement d’un emoji en UTF-16');
+
+$hoverText = LspClient::normalizeHover([
+    'contents' => ['kind' => 'markdown', 'value' => 'Documentation'],
+]);
+T::same('Documentation', $hoverText, 'LSP : hover MarkupContent');
+$hoverList = LspClient::normalizeHover([
+    'contents' => ['Première partie', ['language' => 'php', 'value' => 'echo 1;']],
+]);
+T::same("Première partie\n\necho 1;", $hoverList, 'LSP : hover MarkedString multiple');
+
+$signature = LspClient::normalizeSignatureHelp([
+    'signatures' => [[
+        'label' => 'strlen(string $string): int',
+        'documentation' => ['kind' => 'plaintext', 'value' => 'Longueur'],
+    ]],
+    'activeSignature' => 0,
+    'activeParameter' => 0,
+]);
+T::same('strlen(string $string): int', $signature['signatures'][0]['label'] ?? null, 'LSP : signature');
+T::same('Longueur', $signature['signatures'][0]['documentation'] ?? null, 'LSP : documentation signature');
+
+$symbols = LspClient::normalizeSymbols([[
+    'name' => 'fonction',
+    'kind' => 12,
+    'range' => [
+        'start' => ['line' => 1, 'character' => 0],
+        'end' => ['line' => 2, 'character' => 0],
+    ],
+    'selectionRange' => [
+        'start' => ['line' => 1, 'character' => 9],
+        'end' => ['line' => 1, 'character' => 17],
+    ],
+    'children' => [[
+        'name' => '$x',
+        'kind' => 13,
+        'range' => [
+            'start' => ['line' => 1, 'character' => 20],
+            'end' => ['line' => 1, 'character' => 22],
+        ],
+    ]],
+]], 'file:///tmp/symboles.php');
+T::same(2, count($symbols), 'LSP : symboles imbriqués');
+T::same('fonction', $symbols[0]['name'] ?? null, 'LSP : nom du symbole');
+T::same(1, $symbols[0]['line'] ?? null, 'LSP : ligne du symbole');
+T::same('file:///tmp/symboles.php', $symbols[1]['uri'] ?? null, 'LSP : URI héritée des enfants');
+
+$symbolInfo = LspClient::normalizeSymbols([[
+    'name' => 'Classe',
+    'kind' => 5,
+    'location' => [
+        'uri' => 'file:///tmp/classe.php',
+        'range' => ['start' => ['line' => 4, 'character' => 0]],
+    ],
+]]);
+T::same('/tmp/classe.php', LspClient::uriToPath($symbolInfo[0]['uri'] ?? ''), 'LSP : SymbolInformation');
+
+Kernel::reset();
+Loop::reset();
+Scheduler::reset();
+
+$advancedLsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
+$advancedLsp->attach();
+$liveHover = null;
+$liveSignature = null;
+$liveSymbols = null;
+
+$advancedLsp->initialize('file://' . dirname(__DIR__), function () use (
+    $advancedLsp,
+    &$liveHover,
+    &$liveSignature,
+    &$liveSymbols,
+): void {
+    $advancedLsp->request('textDocument/hover', [
+        'textDocument' => ['uri' => 'file:///tmp/a.php'],
+        'position' => ['line' => 0, 'character' => 0],
+    ], function (mixed $result) use ($advancedLsp, &$liveHover, &$liveSignature, &$liveSymbols): void {
+        $liveHover = LspClient::normalizeHover($result);
+        $advancedLsp->request('textDocument/signatureHelp', [
+            'textDocument' => ['uri' => 'file:///tmp/a.php'],
+            'position' => ['line' => 0, 'character' => 0],
+        ], function (mixed $signature) use ($advancedLsp, &$liveSignature, &$liveSymbols): void {
+            $liveSignature = LspClient::normalizeSignatureHelp($signature);
+            $advancedLsp->request('textDocument/documentSymbol', [
+                'textDocument' => ['uri' => 'file:///tmp/a.php'],
+            ], function (mixed $symbols) use (&$liveSymbols): void {
+                $liveSymbols = LspClient::normalizeSymbols($symbols, 'file:///tmp/a.php');
+                Loop::quit();
+            });
+        });
+    });
+});
+
+Loop::after(3000, fn () => Loop::quit());
+Loop::run();
+
+T::same('Documentation de strlen', $liveHover, 'LSP : hover serveur');
+T::same(1, count($liveSignature['signatures'] ?? []), 'LSP : signature serveur');
+T::same(2, count($liveSymbols), 'LSP : symboles serveur');
+T::same('maFonction', $liveSymbols[0]['name'] ?? null, 'LSP : nom depuis le serveur');
+
+$advancedLsp->stop();
+
+T::section('84. Robustesse du lexer et du parser');
+
+$alphabet = [
+    '<?php', '$x', '$y', '1', '2', '0.5', '"texte"', "'t'", '=', '+', '-',
+    '*', '/', '(', ')', '{', '}', '[', ']', ';', ',', 'if', 'else', 'while',
+    'function', 'return', 'class', 'new', 'echo', 'null', 'true', 'false',
+    '=>', '->', '::',
+];
+$unexpected = [];
+mt_srand(20261207);
+
+for ($case = 0; $case < 80; $case++) {
+    $source = '';
+
+    for ($token = 0; $token < 24; $token++) {
+        $source .= $alphabet[mt_rand(0, count($alphabet) - 1)] . ' ';
+    }
+
+    try {
+        (new Parser((new Lexer($source))->tokenize()))->parse();
+    } catch (CompilerException) {
+        // Rejet propre attendu.
+    } catch (Throwable $exception) {
+        $unexpected[] = get_class($exception) . ' : ' . $exception->getMessage();
+    }
+}
+
+T::same([], $unexpected, 'fuzz : erreurs inattendues du parser');
+
+$deep = '<?php $x = ' . str_repeat('(', 200) . '1' . str_repeat(')', 200) . ';';
+try {
+    (new Parser((new Lexer($deep))->tokenize()))->parse();
+    T::ok(true, 'fuzz : parenthèses profondes acceptées');
+} catch (CompilerException) {
+    T::ok(true, 'fuzz : parenthèses profondes rejetées proprement');
+} catch (Throwable $exception) {
+    T::ok(false, 'fuzz : parenthèses profondes', get_class($exception));
+}
+
+T::section('85. Confiance des projets');
+
+$trustRoot = sys_get_temp_dir() . '/cyonima_trust_' . getmypid();
+@mkdir($trustRoot, 0775, true);
+$trustFile = $trustRoot . '/trusted.json';
+$trust = new ProjectTrust($trustFile);
+T::ok(!$trust->isTrusted($trustRoot), 'confiance : projet non approuvé au départ');
+T::ok($trust->trust($trustRoot), 'confiance : approbation');
+T::ok($trust->isTrusted($trustRoot), 'confiance : projet approuvé');
+T::ok($trust->isTrusted($trustRoot . '/.'), 'confiance : chemin canonique');
+T::same(1, count($trust->all()), 'confiance : une entrée');
+T::ok($trust->revoke($trustRoot), 'confiance : révocation');
+T::ok(!$trust->isTrusted($trustRoot), 'confiance : projet révoqué');
+T::ok(!$trust->revoke($trustRoot), 'confiance : révocation absente ignorée');
+$trust->trust($trustRoot);
+T::ok($trust->clear(), 'confiance : effacement global');
+T::ok(!$trust->isTrusted($trustRoot), 'confiance : plus aucun projet approuvé');
+
+$removeTree($trustRoot);
 
 $removeTree($templateRoot);
 

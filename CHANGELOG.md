@@ -12,7 +12,8 @@ packaging et couche jeu.
 - fenêtre de démarrage, création/ouverture de projets, licences et assets ;
 - éditeur PHP multi-onglets (GtkSourceView 5), LSP, IntelliSense, Xdebug ;
 - navigation LSP : définition, références, renommage, code actions,
-  formatage de sélection ;
+  formatage de sélection, hover, signature help et symboles de document ;
+- positions LSP UTF-16 et gestion des emojis ;
 - Git, terminal VTE, problèmes, sortie, diff, aperçu Markdown ;
 - recherche/remplacement, navigation rapide fichiers et symboles ;
 - concepteur d’interfaces GTK avec formulaires, événements et export natif ;
@@ -20,7 +21,8 @@ packaging et couche jeu.
   tuiles ;
 - session, autosave, récupération après arrêt brutal ;
 - préférences globales et configurations d’exécution par projet ;
-- outils PHP : `php -l`, Pint/php-cs-fixer, PHPStan/Psalm.
+- outils PHP : `php -l`, Pint/php-cs-fixer, PHPStan/Psalm ;
+- confiance des projets et blocage des exécutions non approuvées.
 
 ### Compilateur et runtime
 
@@ -38,7 +40,7 @@ packaging et couche jeu.
 - bundle portable, AppImage et Flatpak ;
 - métadonnées AppStream et préparation Flathub ;
 - CI Ubuntu 24.04 et Fedora 41, TA-Lib compilé depuis les sources ;
-- 1850+ tests automatisés.
+- sanitizers ASan/UBSan, fuzz lexer/parser et 1870+ tests automatisés.
 
 ### Limites connues
 

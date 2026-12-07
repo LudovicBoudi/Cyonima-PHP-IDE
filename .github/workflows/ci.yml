@@ -95,6 +95,9 @@ jobs:
       - name: Tests unitaires et UI
         run: dbus-run-session -- xvfb-run -a php -d ffi.enable=true tests/run.php
 
+      - name: Sanitizers ASan / UBSan
+        run: php tests/sanitize.php
+
       - name: Construire le bundle portable
         run: ./packaging/build-portable.sh
 
@@ -167,3 +170,6 @@ jobs:
 
       - name: Tests unitaires et UI (Fedora)
         run: dbus-run-session -- xvfb-run -a php -d ffi.enable=true tests/run.php
+
+      - name: Sanitizers ASan / UBSan (Fedora)
+        run: php tests/sanitize.php

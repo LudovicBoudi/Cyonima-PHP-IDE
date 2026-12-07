@@ -188,6 +188,18 @@ L’IDE sauvegarde automatiquement l’état de travail dans le projet :
 Les écritures sont atomiques (fichier temporaire puis `rename`), pour éviter un
 JSON tronqué si le processus est interrompu.
 
+### Confiance des projets
+
+Un projet ouvert n’est pas exécuté automatiquement. Les actions qui lancent du
+code ou des outils externes (exécution, compilation, débogage, export,
+formatage, analyse) sont bloquées tant que le dossier n’est pas approuvé :
+
+- **Fichier → Faire confiance à ce dossier** ;
+- **Fichier → Révoquer la confiance du projet**.
+
+La liste est stockée dans `$XDG_CONFIG_HOME/cyonima/trusted-projects.json`.
+`php -l` reste autorisé car il ne fait qu’analyser la syntaxe.
+
 ### Préférences
 
 La fenêtre **Édition → Préférences…** règle le comportement global :
@@ -225,7 +237,13 @@ Quand un serveur LSP est configuré via `CYONIMA_LSP`, l’éditeur expose :
 - **Maj+F12** : références du symbole ;
 - **F2** : renommer le symbole sur tout le projet ;
 - **Ctrl+.** : code actions LSP ;
-- **Ctrl+Alt+L** : formater la sélection avec `textDocument/rangeFormatting`.
+- **Ctrl+Alt+L** : formater la sélection avec `textDocument/rangeFormatting` ;
+- **Ctrl+I** : documentation du symbole (`hover`) ;
+- **Ctrl+Maj+Espace** : aide à la signature ;
+- **Ctrl+Maj+O** : symboles du document.
+
+Les positions LSP sont converties en **UTF-16** (avec gestion des paires de
+substitution), ce qui couvre les caractères accentués et les emojis.
 
 Les code actions qui portent un `Command` sont exécutées via
 `workspace/executeCommand` ; si la commande renvoie un `WorkspaceEdit`, il est

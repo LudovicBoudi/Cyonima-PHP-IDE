@@ -209,6 +209,66 @@ while (($message = readMessage()) !== null) {
             ]);
             break;
 
+        case 'textDocument/hover':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [
+                    'contents' => [
+                        'kind' => 'markdown',
+                        'value' => 'Documentation de strlen',
+                    ],
+                ],
+            ]);
+            break;
+
+        case 'textDocument/signatureHelp':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [
+                    'signatures' => [[
+                        'label' => 'strlen(string $string): int',
+                        'documentation' => 'Retourne la longueur.',
+                        'parameters' => [['label' => '$string']],
+                    ]],
+                    'activeSignature' => 0,
+                    'activeParameter' => 0,
+                ],
+            ]);
+            break;
+
+        case 'textDocument/documentSymbol':
+            sendMessage([
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'result' => [[
+                    'name' => 'maFonction',
+                    'kind' => 12,
+                    'range' => [
+                        'start' => ['line' => 2, 'character' => 0],
+                        'end' => ['line' => 8, 'character' => 1],
+                    ],
+                    'selectionRange' => [
+                        'start' => ['line' => 2, 'character' => 9],
+                        'end' => ['line' => 2, 'character' => 19],
+                    ],
+                    'children' => [[
+                        'name' => '$variable',
+                        'kind' => 13,
+                        'range' => [
+                            'start' => ['line' => 3, 'character' => 4],
+                            'end' => ['line' => 3, 'character' => 12],
+                        ],
+                        'selectionRange' => [
+                            'start' => ['line' => 3, 'character' => 4],
+                            'end' => ['line' => 3, 'character' => 12],
+                        ],
+                    ]],
+                ]],
+            ]);
+            break;
+
         case 'textDocument/completion':
             sendMessage([
                 'jsonrpc' => '2.0',

@@ -7,10 +7,10 @@ namespace Cyonima\Runtime;
 /**
  * Application de `TextEdit` LSP sur une chaîne UTF-8.
  *
- * Les positions LSP sont des couples (ligne, caractère) ; le caractère est
- * interprété en points de code UTF-8 quand `mbstring` est disponible, sinon en
- * octets. Les éditions sont appliquées de la fin vers le début pour ne pas
- * décaler les suivantes.
+ * Les positions LSP sont des couples (ligne, caractère) exprimés en unités
+ * UTF-16. La conversion est faite avec `mbstring` quand il est disponible,
+ * sinon en octets. Les éditions sont appliquées de la fin vers le début pour
+ * ne pas décaler les suivantes.
  */
 final class TextEdit
 {
@@ -89,12 +89,76 @@ final class TextEdit
             $lineText = substr($lineText, 0, -1);
         }
 
-        if (function_exists('mb_substr')) {
-            $prefix = mb_substr($lineText, 0, $character, 'UTF-8');
-        } else {
-            $prefix = substr($lineText, 0, $character);
+        return min($length, $offset + self::utf16PrefixBytes($lineText, $character));
+    }
+
+    /**
+     * Convertit une colonne en points de code (celle de GtkTextIter) vers une
+     * colonne LSP en unités UTF-16.
+     */
+    public static function utf16Column(string $lineText, int $character): int
+    {
+        if ($character <= 0) {
+            return 0;
         }
 
-        return min($length, $offset + strlen($prefix));
+        if (function_exists('mb_substr')) {
+            $prefix = mb_substr($lineText, 0, $character, 'UTF-8');
+            $utf16 = mb_convert_encoding($prefix, 'UTF-16LE', 'UTF-8');
+
+            return intdiv(strlen($utf16), 2);
+        }
+
+        return min(strlen($lineText), $character);
+    }
+
+    /**
+     * Convertit une colonne LSP UTF-16 vers une colonne en points de code.
+     */
+    public static function characterColumn(string $lineText, int $utf16): int
+    {
+        if ($utf16 <= 0) {
+            return 0;
+        }
+
+        if (!function_exists('mb_convert_encoding')) {
+            return min(strlen($lineText), $utf16);
+        }
+
+        $bytes = self::utf16PrefixBytes($lineText, $utf16);
+        $prefix = substr($lineText, 0, $bytes);
+
+        return mb_strlen($prefix, 'UTF-8');
+    }
+
+    private static function utf16PrefixBytes(string $text, int $units): int
+    {
+        if ($units <= 0) {
+            return 0;
+        }
+
+        if (!function_exists('mb_convert_encoding')) {
+            return min(strlen($text), $units);
+        }
+
+        $utf16 = mb_convert_encoding($text, 'UTF-16LE', 'UTF-8');
+        $bytes = min(strlen($utf16), $units * 2);
+
+        if ($bytes % 2 !== 0) {
+            $bytes--;
+        }
+
+        if ($bytes >= 2) {
+            $unit = unpack('v', substr($utf16, $bytes - 2, 2))[1] ?? 0;
+
+            if ($unit >= 0xD800 && $unit <= 0xDBFF) {
+                $bytes -= 2;
+            }
+        }
+
+        $prefix = substr($utf16, 0, max(0, $bytes));
+        $utf8 = mb_convert_encoding($prefix, 'UTF-8', 'UTF-16LE');
+
+        return strlen($utf8);
     }
 }

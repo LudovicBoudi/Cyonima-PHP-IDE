@@ -11,6 +11,7 @@
 ```bash
 composer install
 composer test
+composer sanitize   # ASan/UBSan sur des programmes natifs
 ```
 
 ## Vérifications avant commit
@@ -21,6 +22,7 @@ find src examples tests bin packaging -name '*.php' -print0 \
 php packaging/check.php
 appstreamcli validate --no-net packaging/com.cyonima.Ide.metainfo.xml
 composer test
+composer sanitize   # ASan/UBSan sur des programmes natifs
 ```
 
 Pour le packaging :
