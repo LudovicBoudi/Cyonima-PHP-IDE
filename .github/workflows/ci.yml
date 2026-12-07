@@ -133,10 +133,13 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Configurer le dépôt pour Git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Installer PHP, GTK4 et les outils natifs
         run: |
           dnf install -y \
-            php-cli php-ffi php-mbstring php-process php-xml php-zip composer unzip \
+            php-cli php-ffi php-mbstring php-process php-xml php-zip php-pdo composer unzip \
             gtk4-devel libadwaita-devel gtksourceview5-devel vte291-gtk4-devel \
             sqlite-devel libcurl-devel libssh2-devel libmanette-devel libepoxy-devel \
             appstream gcc gcc-c++ make pkgconf-pkg-config curl tar gzip which \

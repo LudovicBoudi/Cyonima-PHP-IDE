@@ -78,7 +78,8 @@ case "$DB_MIGRATE" in
 esac
 
 # 4) Scénario automatique complet (GTK système requis).
-OUTPUT="$(APPIMAGE_EXTRACT_AND_RUN=1 timeout 60 "$APPIMAGE" --auto 2>&1 | tail -1)"
+OUTPUT="$(APPIMAGE_EXTRACT_AND_RUN=1 timeout 60 "$APPIMAGE" --auto 2>&1 \
+    | grep "Fichier :" | tail -1 || true)"
 
 case "$OUTPUT" in
     "Fichier : /tmp/cyonima_ide_demo.php"*)

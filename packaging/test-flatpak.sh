@@ -52,7 +52,8 @@ case "$DB_MIGRATE" in
         ;;
 esac
 
-OUTPUT="$(timeout 60 flatpak run --user com.cyonima.Ide --auto 2>&1 | tail -1)"
+OUTPUT="$(timeout 60 flatpak run --user com.cyonima.Ide --auto 2>&1 \
+    | grep "Fichier :" | tail -1 || true)"
 
 case "$OUTPUT" in
     "Fichier : /tmp/cyonima_ide_demo.php"*)

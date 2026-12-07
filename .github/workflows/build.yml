@@ -64,6 +64,9 @@ jobs:
             xauth \
             dbus-x11
 
+      - name: Installer les dépendances Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
       - name: Construire le bundle portable
         run: ./packaging/build-portable.sh
 
@@ -120,6 +123,9 @@ jobs:
             xauth \
             dbus-x11
 
+      - name: Installer les dépendances Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
       - name: Restaurer le PHP embarqué
         uses: actions/cache@v4
         with:
@@ -158,6 +164,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Installer PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: ffi
+          coverage: none
+
+      - name: Installer les dépendances Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
       - name: Installer Flatpak
         run: |
           sudo apt-get update
@@ -184,6 +200,7 @@ jobs:
 
       - name: Construire le Flatpak
         run: |
+          mkdir -p dist
           flatpak-builder \
             --user \
             --force-clean \

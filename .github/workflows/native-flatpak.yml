@@ -35,6 +35,9 @@ jobs:
           coverage: none
           tools: composer
 
+      - name: Installer les dépendances Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
       - name: Installer GTK4 / Adw / GtkSourceView / VTE
         run: |
           sudo apt-get update
