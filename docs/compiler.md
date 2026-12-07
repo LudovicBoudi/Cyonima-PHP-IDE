@@ -1061,8 +1061,8 @@ return $app->run(cli_args());
 Nouvelles primitives utiles :
 
 ```text
-str_starts_with, str_contains, substr, substr_len
-stderr_write, cli_args
+str_starts_with, str_contains, strpos, substr, substr_len,
+explode, implode, stderr_write, cli_args
 ```
 
 Limites actuelles :
@@ -1924,6 +1924,7 @@ Canvas3D  : clear, camera, light, cube, cubeNode, cubeRotated, line, lineBetween
             grid, width, height, error
 Node3D    : addChild, removeChild, detach, childCount, childAt, depth,
             translate, worldPosition
+ObjModel  : load, vertexCount, faceCount, drawWireframe
 Vector3   : add, subtract, multiply, length, distanceTo
 Aabb3D    : contains, intersects, center
 Collision3D : aabb, sphereAabb, distance, resolveAabb
@@ -2072,14 +2073,18 @@ Détails d’implémentation :
 - `Aabb3D` et `Vector3` servent de types de collision et de position ;
 - `Node3D` forme un graphe parent/enfant (liste liée) avec position locale,
   `worldPosition()`, `depth()`, `childCount()` et `childAt()` ;
-  `Canvas3D::cubeNode()` et `lineBetween()` dessinent aux positions monde.
+  `Canvas3D::cubeNode()` et `lineBetween()` dessinent aux positions monde ;
+- `ObjModel::load()` lit un fichier OBJ (sommets `v`, faces triangulaires `f`,
+  indices `a/b/c`), expose `vertexCount()` / `faceCount()` et
+  `drawWireframe()` ; les polygones sont ramenés à leur premier triangle et
+  les indices négatifs ne sont pas gérés.
 
 Compilation requiert `libepoxy` de développement (`pkg-config epoxy`) en plus de
 GTK4. Dans le SDK GNOME et les runtimes Flatpak GNOME, libepoxy est déjà
 présent.
 
-Limites actuelles : moteur 3D immédiat (pas de modèles
-OBJ/glTF ni de textures 3D), graphe de scène limité aux translations ;
+Limites actuelles : moteur 3D immédiat (pas de textures 3D), graphe de scène
+limité aux translations, modèles OBJ en fil de fer (pas de glTF) ;
 pas de transparence triée. Les animations 2D restent
 horizontales, les tilemaps limitées aux tuiles `0-9`/`A-F` et les collisions
 AABB/cercles sans moteur physique. Pour un jeu empaqueté en Flatpak avec

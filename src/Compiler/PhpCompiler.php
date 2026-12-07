@@ -308,6 +308,7 @@ final class PhpCompiler
 
         if ($usesGame3D) {
             $requestedModules[] = 'gl';
+            $requestedModules[] = 'fs';
         }
 
         $registry = new NativeModuleRegistry();

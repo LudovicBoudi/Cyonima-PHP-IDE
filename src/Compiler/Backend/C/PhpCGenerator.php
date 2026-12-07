@@ -1708,6 +1708,12 @@ final class PhpCGenerator
             'substr_len' => 'cy_substr_len('
                 . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '0')
                 . ', ' . ($arguments[2] ?? '0') . ')',
+            'explode' => 'cy_explode('
+                . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '""') . ')',
+            'implode' => 'cy_implode('
+                . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? 'NULL') . ')',
+            'strpos' => 'cy_strpos('
+                . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '""') . ')',
             'stderr_write' => 'cy_cli_error(' . ($arguments[0] ?? '""') . ')',
             'cli_args' => 'cy_cli_args()',
             'intval' => $this->conversion('cy_int_from_', $instruction->arguments[0] ?? null),

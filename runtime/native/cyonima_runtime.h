@@ -1173,6 +1173,90 @@ static inline bool cy_str_contains(const char *value, const char *needle)
     return strstr(value, needle) != NULL;
 }
 
+static inline cy_int cy_strpos(const char *value, const char *needle)
+{
+    if (value == NULL || needle == NULL) {
+        return -1;
+    }
+
+    const char *found = strstr(value, needle);
+
+    return found == NULL ? -1 : (cy_int) (found - value);
+}
+
+static inline CyArray *cy_explode(const char *separator, const char *value)
+{
+    CyArray *result = cy_array_new();
+
+    if (value == NULL) {
+        return result;
+    }
+
+    size_t separator_length = separator == NULL ? 0 : strlen(separator);
+
+    if (separator_length == 0) {
+        for (const char *cursor = value; *cursor != '\0'; cursor++) {
+            char buffer[2] = {*cursor, '\0'};
+            cy_array_push_string(result, cy_strdup(buffer));
+        }
+
+        return result;
+    }
+
+    const char *cursor = value;
+    const char *found = strstr(cursor, separator);
+
+    while (found != NULL) {
+        size_t length = (size_t) (found - cursor);
+        char *part = (char *) cy_alloc(length + 1);
+        memcpy(part, cursor, length);
+        part[length] = '\0';
+        cy_array_push_string(result, part);
+        cursor = found + separator_length;
+        found = strstr(cursor, separator);
+    }
+
+    cy_array_push_string(result, cy_strdup(cursor));
+
+    return result;
+}
+
+static inline const char *cy_implode(const char *separator, CyArray *array)
+{
+    if (array == NULL) {
+        return "";
+    }
+
+    const char *glue = separator == NULL ? "" : separator;
+    size_t total = 1;
+
+    for (size_t index = 0; index < array->length; index++) {
+        const char *item = cy_array_get_string(array, (cy_int) index);
+        total += (item == NULL ? 0 : strlen(item));
+
+        if (index > 0) {
+            total += strlen(glue);
+        }
+    }
+
+    char *result = (char *) cy_alloc(total);
+    result[0] = '\0';
+
+    for (size_t index = 0; index < array->length; index++) {
+        if (index > 0) {
+            strcat(result, glue);
+        }
+
+        const char *item = cy_array_get_string(array, (cy_int) index);
+
+        if (item != NULL) {
+            strcat(result, item);
+        }
+    }
+
+    return result;
+}
+
 static inline const char *cy_substr(const char *value, cy_int offset)
 {
     if (value == NULL) {

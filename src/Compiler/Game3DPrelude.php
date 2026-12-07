@@ -630,6 +630,177 @@ final class Game3DPrelude
             }
         }
 
+        final class ObjModel
+        {
+            private array<float> $vertices;
+            private array<int> $indices;
+
+            public function __construct()
+            {
+                $this->vertices = [];
+                $this->indices = [];
+            }
+
+            public static function load(string $path): ObjModel
+            {
+                $model = new ObjModel();
+                $vertices = $model->vertices;
+                $indices = $model->indices;
+                $content = fs_read($path);
+                $lines = explode("\n", $content);
+
+                foreach ($lines as $line) {
+                    $line = trim($line);
+
+                    if ($line !== '' && !str_starts_with($line, '#')) {
+                        $parts = explode(' ', $line);
+
+                        if (str_starts_with($line, 'v ')) {
+                            $vx = 0.0;
+                            $vy = 0.0;
+                            $vz = 0.0;
+                            $found = 0;
+
+                            foreach ($parts as $index => $token) {
+                                if ($index > 0 && $token !== '' && $found < 3) {
+                                    if ($found === 0) {
+                                        $vx = floatval($token);
+                                    } elseif ($found === 1) {
+                                        $vy = floatval($token);
+                                    } else {
+                                        $vz = floatval($token);
+                                    }
+
+                                    $found = $found + 1;
+                                }
+                            }
+
+                            if ($found >= 3) {
+                                $vertices[] = $vx;
+                                $vertices[] = $vy;
+                                $vertices[] = $vz;
+                            }
+                        } elseif (str_starts_with($line, 'f ')) {
+                            $i0 = 0;
+                            $i1 = 0;
+                            $i2 = 0;
+                            $found = 0;
+
+                            foreach ($parts as $index => $token) {
+                                if ($index > 0 && $token !== '' && $found < 3) {
+                                    $slash = strpos($token, '/');
+
+                                    if ($slash !== -1) {
+                                        $token = substr_len($token, 0, $slash);
+                                    }
+
+                                    $value = intval($token) - 1;
+
+                                    if ($found === 0) {
+                                        $i0 = $value;
+                                    } elseif ($found === 1) {
+                                        $i1 = $value;
+                                    } else {
+                                        $i2 = $value;
+                                    }
+
+                                    $found = $found + 1;
+                                }
+                            }
+
+                            if ($found >= 3) {
+                                $indices[] = $i0;
+                                $indices[] = $i1;
+                                $indices[] = $i2;
+                            }
+                        }
+                    }
+                }
+
+                $model->vertices = $vertices;
+                $model->indices = $indices;
+
+                return $model;
+            }
+
+            public function vertexCount(): int
+            {
+                return intval(count($this->vertices) / 3);
+            }
+
+            public function faceCount(): int
+            {
+                return count($this->indices);
+            }
+
+            public function drawWireframe(
+                Canvas3D $canvas,
+                float $x,
+                float $y,
+                float $z,
+                float $scale,
+                Color $color
+            ): void {
+                $vertices = $this->vertices;
+                $indices = $this->indices;
+                $count = count($indices);
+
+                for ($index = 0; $index + 2 < $count; $index = $index + 3) {
+                    $a = $indices[$index];
+                    $next = $index + 1;
+                    $b = $indices[$next];
+                    $next = $next + 1;
+                    $c = $indices[$next];
+                    $offsetA = $a * 3;
+                    $ax = $vertices[$offsetA];
+                    $offsetA = $offsetA + 1;
+                    $ay = $vertices[$offsetA];
+                    $offsetA = $offsetA + 1;
+                    $az = $vertices[$offsetA];
+                    $offsetB = $b * 3;
+                    $bx = $vertices[$offsetB];
+                    $offsetB = $offsetB + 1;
+                    $by = $vertices[$offsetB];
+                    $offsetB = $offsetB + 1;
+                    $bz = $vertices[$offsetB];
+                    $offsetC = $c * 3;
+                    $cx = $vertices[$offsetC];
+                    $offsetC = $offsetC + 1;
+                    $cy = $vertices[$offsetC];
+                    $offsetC = $offsetC + 1;
+                    $cz = $vertices[$offsetC];
+
+                    $canvas->line(
+                        $x + ($ax * $scale),
+                        $y + ($ay * $scale),
+                        $z + ($az * $scale),
+                        $x + ($bx * $scale),
+                        $y + ($by * $scale),
+                        $z + ($bz * $scale),
+                        $color
+                    );
+                    $canvas->line(
+                        $x + ($bx * $scale),
+                        $y + ($by * $scale),
+                        $z + ($bz * $scale),
+                        $x + ($cx * $scale),
+                        $y + ($cy * $scale),
+                        $z + ($cz * $scale),
+                        $color
+                    );
+                    $canvas->line(
+                        $x + ($cx * $scale),
+                        $y + ($cy * $scale),
+                        $z + ($cz * $scale),
+                        $x + ($ax * $scale),
+                        $y + ($ay * $scale),
+                        $z + ($az * $scale),
+                        $color
+                    );
+                }
+            }
+        }
+
         final class Game3D
         {
             private Application $app;

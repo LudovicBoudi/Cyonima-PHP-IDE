@@ -54,6 +54,8 @@ packaging et couche jeu.
 - collisions 3D (`Vector3`, `Aabb3D`, `Collision3D`) ;
 - éclairage 3D directionnel avec normales et ambiance ;
 - graphe de scène `Node3D` (hiérarchie, positions monde, dessin) ;
+- primitives de chaînes `explode`, `implode`, `strpos` ;
+- chargement de modèles OBJ en fil de fer (`ObjModel`) ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

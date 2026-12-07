@@ -2339,6 +2339,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   échelles ne sont pas encore composées. `Canvas3D::cubeNode()` et
   `lineBetween()` utilisent les positions monde.
 
+258. **Primitives de chaînes** : `explode`, `implode` et `strpos` rejoignent le
+  sous-ensemble natif (`cy_explode`, `cy_implode`, `cy_strpos`). Elles
+  permettent le parsing de fichiers texte, notamment les modèles OBJ.
+
+259. **Modèles OBJ** : `ObjModel::load()` lit `v` et `f`, convertit les
+  indices `a/b/c` en indices de sommets et dessine chaque triangle en fil de
+  fer. Le module natif `fs` est activé pour les builds 3D. Les polygones sont
+  réduits à leur premier triangle et les indices négatifs ne sont pas gérés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

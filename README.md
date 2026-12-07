@@ -1260,7 +1260,8 @@ La 3D passe par `Game3D` et `Canvas3D` (GtkGLArea + OpenGL 3.3 via libepoxy) :
 caméra, cubes, cubes orientés, lignes et grilles, éclairage directionnel avec
 normales, avec shaders intégrés. `Node3D` fournit une hiérarchie de
 transformations et `Canvas3D::cubeNode()` / `lineBetween()` dessinent aux
-positions monde.
+positions monde. `ObjModel::load()` charge un modèle OBJ et le dessine en
+fil de fer.
 `Collision3D`, `Aabb3D` et `Vector3` fournissent les tests et résolutions de
 collisions 3D.
 

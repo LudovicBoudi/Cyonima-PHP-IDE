@@ -11199,6 +11199,44 @@ if ($hasGcc) {
     );
 }
 
+$stringsSource = <<<'PHP'
+<?php
+$parts = explode('/', 'a/b/c');
+
+if (count($parts) === 3 && $parts[0] === 'a' && $parts[2] === 'c') {
+    echo "explode=ok\n";
+}
+
+if (implode('-', $parts) === 'a-b-c') {
+    echo "implode=ok\n";
+}
+
+if (strpos('hello', 'll') === 2 && strpos('hello', 'z') === -1) {
+    echo "strpos=ok\n";
+}
+
+$chars = explode('', 'abc');
+
+if (count($chars) === 3 && $chars[1] === 'b') {
+    echo "chars=ok\n";
+}
+PHP;
+
+$stringsC = $compilePhp('strings-builtins', $stringsSource, 'c');
+$stringsCSource = (string) file_get_contents($stringsC['cPath']);
+T::ok(str_contains($stringsCSource, 'cy_explode'), 'chaînes : explode généré');
+T::ok(str_contains($stringsCSource, 'cy_implode'), 'chaînes : implode généré');
+T::ok(str_contains($stringsCSource, 'cy_strpos'), 'chaînes : strpos généré');
+
+if ($hasGcc) {
+    $stringsElf = $compilePhp('strings-builtins', $stringsSource, 'elf');
+    T::same(
+        "explode=ok\nimplode=ok\nstrpos=ok\nchars=ok\n",
+        shell_exec(escapeshellarg((string) $stringsElf['binaryPath']) . ' 2>&1'),
+        'chaînes : primitives natives',
+    );
+}
+
 // ---------------------------------------------------------------------------
 T::section('60d. Decimal et Money — montants exacts');
 
@@ -12716,6 +12754,46 @@ T::ok($nodeRoot->removeChild($nodeChild), 'jeu 3D : enfant retiré');
 T::same(1, $nodeRoot->childCount(), 'jeu 3D : un enfant restant');
 T::same(null, $nodeChild->parentNode, 'jeu 3D : parent détaché');
 unlink($collision3dFile);
+
+$objSource = Cyonima\Compiler\Game3DPrelude::SOURCE;
+$objStart = strpos($objSource, 'final class ObjModel');
+$objEnd = strpos($objSource, 'final class Game3D', (int) $objStart);
+$objClass = substr(
+    $objSource,
+    (int) $objStart,
+    (int) $objEnd - (int) $objStart,
+);
+$objFile = (string) tempnam(sys_get_temp_dir(), 'cyonima-obj-');
+$objPhp = "<?php\ndeclare(strict_types=1);\nnamespace Cyonima\\Game;\n"
+    . "function fs_read(string \$path): string { return (string) file_get_contents(\$path); }\n"
+    . "function substr_len(string \$value, int \$start, int \$length): string { return substr(\$value, \$start, \$length); }\n"
+    . "final class Color { public float \$r; public float \$g; public float \$b; public float \$a;\n"
+    . "public function __construct(float \$r, float \$g, float \$b, float \$a) { \$this->r=\$r; \$this->g=\$g; \$this->b=\$b; \$this->a=\$a; } }\n"
+    . "final class Canvas3D { public array \$lines = [];\n"
+    . "public function line(float \$x1,float \$y1,float \$z1,float \$x2,float \$y2,float \$z2,Color \$color): void { \$this->lines[] = [\$x1,\$y1,\$z1,\$x2,\$y2,\$z2]; } }\n"
+    . (string) preg_replace('/array<[^>]+>/', 'array', $objClass);
+file_put_contents($objFile, $objPhp);
+require $objFile;
+$objModelFile = (string) tempnam(sys_get_temp_dir(), 'cyonima-objdata-');
+file_put_contents(
+    $objModelFile,
+    "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1/1/1 2/2/2 3/3/3\n",
+);
+$objModel = Cyonima\Game\ObjModel::load($objModelFile);
+T::same(3, $objModel->vertexCount(), 'jeu 3D : sommets OBJ');
+T::same(3, $objModel->faceCount(), 'jeu 3D : face OBJ');
+$objCanvas = new Cyonima\Game\Canvas3D();
+$objModel->drawWireframe(
+    $objCanvas,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    new Cyonima\Game\Color(1.0, 1.0, 1.0, 1.0),
+);
+T::same(3, count($objCanvas->lines), 'jeu 3D : arêtes OBJ');
+unlink($objFile);
+unlink($objModelFile);
 
 $gamepadPkg = trim((string) shell_exec(
     'pkg-config --exists manette-0.2 2>/dev/null && echo yes || true',
