@@ -2179,6 +2179,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   Le chaînage `$a->with($b)->with($c)` fonctionne par liste liée, sans tableau
   d’objets.
 
+232. **Easing par segment** : `Tween::setEasing`, `thenEased` et `withEased`
+  attachent une courbe (`linear`, `smooth`, `in`, `out`) à chaque tween d’une
+  séquence ou d’un groupe. `ColorTween::setEasing` applique la courbe aux
+  quatre composantes.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

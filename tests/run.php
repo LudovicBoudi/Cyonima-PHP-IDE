@@ -12546,6 +12546,15 @@ $parallelB = Tween::of(0.0, 2.0, 1.0);
 $parallelA->with($parallelB);
 $parallelA->update(0.5);
 echo $parallelA->value(), ' ', $parallelB->value(), "\n";
+$eased = Tween::of(0.0, 100.0, 1.0);
+$eased->setEasing('in');
+$eased->update(0.5);
+echo $eased->value(), "\n";
+$easedSequence = Tween::of(0.0, 10.0, 1.0);
+$easedSequence->thenEased(Tween::of(10.0, 20.0, 1.0), 'out');
+$easedSequence->update(1.5);
+$color->setEasing('smooth');
+$parallelA->withEased(Tween::of(0.0, 1.0, 1.0), 'smooth');
 PHP;
 $tweenC = $compilePhp('tween-generic', $tweenSource, 'c');
 $tweenCSource = (string) file_get_contents($tweenC['cPath']);
@@ -12555,6 +12564,8 @@ T::ok(str_contains($tweenCSource, 'Cyonima__Game__ColorTween'), 'jeu : tween de 
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__then'), 'jeu : séquence par chaînage');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__repeat'), 'jeu : répétition de tween');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__with'), 'jeu : groupe parallèle de tweens');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__thenEased'), 'jeu : easing par segment');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__ColorTween__setEasing'), 'jeu : easing de couleur');
 
 $game3dSource = (string) file_get_contents(
     dirname(__DIR__) . '/examples/native-game-3d.php',

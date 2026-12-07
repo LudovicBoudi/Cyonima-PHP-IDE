@@ -1909,11 +1909,13 @@ Gamepad   : init, connected, name, button, axis, rumble,
 Tilemap   : fromRows, filled, at, set, isSolid, draw, drawWithOpacity, rectCollides
 Animation : update, frame, play, stop, reset, setOpacity, opacity, draw
 AnimatedSprite : update, draw, bounds, setOpacity
-Tween     : opacity, of, then, with, pause, resume, repeat, progress, update, value,
+Tween     : opacity, of, then, thenEased, with, withEased, setEasing, pause,
+            resume, repeat, progress, update, value,
             valueWith, easedValue, easeInValue, easeOutValue, isComplete,
             reset, reverse
 Vector2Tween : between, update, value, easedValue, isComplete, reset, reverse
-ColorTween : between, update, value, easedValue, isComplete, reset, reverse
+ColorTween : between, setEasing, update, value, easedValue, isComplete, reset,
+             reverse
 Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
 Game3D    : fenêtre GLArea, onUpdate(float $dt), onDraw(Canvas3D), run, stop
 Canvas3D  : clear, camera, cube, cubeRotated, line, grid, width, height, error

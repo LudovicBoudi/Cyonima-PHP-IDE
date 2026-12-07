@@ -164,6 +164,7 @@ final class GamePrelude
             private bool $paused;
             private int $repeatCount;
             private int $repeatsDone;
+            private string $easing;
 
             public function __construct(
                 float $from,
@@ -186,16 +187,56 @@ final class GamePrelude
                 $this->paused = false;
                 $this->repeatCount = 0;
                 $this->repeatsDone = 0;
+                $this->easing = 'linear';
+            }
+
+            public function setEasing(string $easing): Tween
+            {
+                $this->easing = $easing;
+
+                return $this;
+            }
+
+            public function thenEased(Tween $next, string $easing): Tween
+            {
+                $next->setEasing($easing);
+                $this->next = $next;
+
+                return $this;
+            }
+
+            public function withEased(Tween $parallel, string $easing): Tween
+            {
+                $parallel->setEasing($easing);
+                $this->parallel = $parallel;
+
+                return $parallel;
             }
 
             public function pause(): void
             {
                 $this->paused = true;
+
+                if ($this->parallel !== null) {
+                    $this->parallel->pause();
+                }
+
+                if ($this->next !== null) {
+                    $this->next->pause();
+                }
             }
 
             public function resume(): void
             {
                 $this->paused = false;
+
+                if ($this->parallel !== null) {
+                    $this->parallel->resume();
+                }
+
+                if ($this->next !== null) {
+                    $this->next->resume();
+                }
             }
 
             public function isPaused(): bool
@@ -330,6 +371,7 @@ final class GamePrelude
                 }
 
                 $progress = $this->elapsed / $this->duration;
+                $progress = $this->easeProgress($progress, $this->easing);
 
                 return $this->normalize(
                     $this->from + (($this->to - $this->from) * $progress)
@@ -380,6 +422,23 @@ final class GamePrelude
                 return $this->normalize(
                     $this->from + (($this->to - $this->from) * $progress)
                 );
+            }
+
+            private function easeProgress(float $progress, string $easing): float
+            {
+                if ($easing === 'smooth') {
+                    return $progress * $progress * (3.0 - (2.0 * $progress));
+                }
+
+                if ($easing === 'in') {
+                    return $progress * $progress;
+                }
+
+                if ($easing === 'out') {
+                    return 1.0 - ((1.0 - $progress) * (1.0 - $progress));
+                }
+
+                return $progress;
             }
 
             private function normalize(float $value): float
@@ -556,6 +615,16 @@ final class GamePrelude
                 float $duration
             ): ColorTween {
                 return new ColorTween($from, $to, $duration);
+            }
+
+            public function setEasing(string $easing): ColorTween
+            {
+                $this->red->setEasing($easing);
+                $this->green->setEasing($easing);
+                $this->blue->setEasing($easing);
+                $this->alpha->setEasing($easing);
+
+                return $this;
             }
 
             public function update(float $delta): void
