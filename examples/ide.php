@@ -3309,6 +3309,16 @@ if ($auto) {
             $sceneEditor->toggleLock();
             $sceneEditor->setSelectionOpacity(0.5);
             $sceneEditor->setSelectionOpacity(1.0);
+            $sceneEditor->setSelectionTween([
+                'property' => 'opacity',
+                'from' => 1.0,
+                'to' => 0.3,
+                'duration' => 1.2,
+                'delay' => 0.1,
+                'easing' => 'smooth',
+                'mode' => 'yoyo',
+            ]);
+            $sceneEditor->applyTween();
         }
 
         $sceneEditor->setMultiSelect(true);

@@ -14609,6 +14609,35 @@ T::ok(
     'scène : rendu image dans le C',
 );
 
+$tweenWindow = new Cyonima\App\SceneEditorWindow($adwApp, $sceneRoot);
+$tweenWindowRect = $tweenWindow->addEntity('rect');
+T::ok($tweenWindowRect !== null, 'scène UI : entité ajoutée');
+$tweenWindow->selectEntity((string) $tweenWindowRect['id']);
+T::ok(
+    $tweenWindow->setSelectionTween([
+        'property' => 'opacity',
+        'from' => 1.0,
+        'to' => 0.4,
+        'duration' => 0.8,
+        'easing' => 'smooth',
+        'mode' => 'yoyo',
+    ]),
+    'scène UI : animation définie',
+);
+$uiTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
+T::same('smooth', $uiTween['easing'] ?? null, 'scène UI : easing relu');
+T::same('yoyo', $uiTween['mode'] ?? null, 'scène UI : mode relu');
+$tweenWindow->applyTween();
+$uiTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
+T::same(0.4, $uiTween['to'] ?? null, 'scène UI : animation appliquée');
+T::ok($tweenWindow->clearSelectionTween(), 'scène UI : animation retirée');
+T::same(
+    null,
+    $tweenWindow->scene()->tween((string) $tweenWindowRect['id']),
+    'scène UI : animation absente',
+);
+$tweenWindow->close();
+
 $removeTree($sceneRoot);
 
 T::section('78. Session d’édition et récupération');

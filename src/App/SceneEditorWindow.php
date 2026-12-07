@@ -20,6 +20,7 @@ use Cyonima\Runtime\UndoStack;
 use Cyonima\UI\AdwWindow;
 use Cyonima\UI\Box;
 use Cyonima\UI\Button;
+use Cyonima\UI\Checkbox;
 use Cyonima\UI\Entry;
 use Cyonima\UI\Fixed;
 use Cyonima\UI\Icon;
@@ -45,6 +46,33 @@ use Cyonima\UI\Widget;
  */
 final class SceneEditorWindow
 {
+    private const TWEEN_PROPERTY_LABELS = [
+        'opacity' => 'Opacité',
+        'x' => 'Position X',
+        'y' => 'Position Y',
+    ];
+
+    private const TWEEN_EASING_LABELS = [
+        'linear' => 'Linéaire',
+        'smooth' => 'Lissé',
+        'in' => 'Entrée',
+        'out' => 'Sortie',
+        'quad' => 'Quadratique',
+        'cubic' => 'Cubique',
+        'quart' => 'Quartique',
+        'back' => 'Retour',
+        'bounce' => 'Rebond',
+        'elastic' => 'Élastique',
+        'elastic-in' => 'Élastique entrée',
+        'elastic-out' => 'Élastique sortie',
+    ];
+
+    private const TWEEN_MODE_LABELS = [
+        'once' => 'Une fois',
+        'loop' => 'Boucle',
+        'yoyo' => 'Aller-retour',
+    ];
+
     private AdwWindow $window;
 
     private SceneDocument $scene;
@@ -102,6 +130,24 @@ final class SceneEditorWindow
     private Entry $tileSizeEntry;
 
     private Entry $tileColumnsEntry;
+
+    private Checkbox $tweenEnabled;
+
+    private Select $tweenProperty;
+
+    private Entry $tweenFrom;
+
+    private Entry $tweenTo;
+
+    private Entry $tweenDuration;
+
+    private Entry $tweenDelay;
+
+    private Select $tweenEasing;
+
+    private Select $tweenMode;
+
+    private Button $tweenApplyButton;
 
     private Button $paintButton;
 
@@ -617,6 +663,45 @@ final class SceneEditorWindow
         return true;
     }
 
+    /** @param array<string, mixed> $changes */
+    public function setSelectionTween(array $changes): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $updated = $this->scene->setTween($this->selectedId, $changes);
+
+        if ($updated === null) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+
+        return true;
+    }
+
+    public function clearSelectionTween(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $updated = $this->scene->clearTween($this->selectedId);
+
+        if ($updated === null) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+
+        return true;
+    }
+
     public function duplicateSelection(): bool
     {
         if ($this->selectedIds === []) {
@@ -942,6 +1027,117 @@ final class SceneEditorWindow
         $this->renderScene();
         $this->selectEntity((string) $updated['id']);
         $this->showMessage('Propriétés appliquées', true);
+    }
+
+    public function applyTween(): void
+    {
+        if ($this->selectedId === null) {
+            return;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null) {
+            return;
+        }
+
+        if (($entity['locked'] ?? false) === true) {
+            $this->showMessage('Entité verrouillée', false);
+            return;
+        }
+
+        if (!$this->tweenEnabled->active()) {
+            $updated = $this->scene->clearTween($this->selectedId);
+
+            if ($updated === null) {
+                return;
+            }
+
+            $this->commitState();
+            $this->renderScene();
+            $this->selectEntity((string) $updated['id']);
+            $this->showMessage('Animation retirée', true);
+
+            return;
+        }
+
+        $updated = $this->scene->setTween($this->selectedId, [
+            'property' => $this->tweenOptionValue(
+                $this->tweenProperty,
+                self::TWEEN_PROPERTY_LABELS,
+            ),
+            'from' => $this->tweenNumber($this->tweenFrom, 0.0),
+            'to' => $this->tweenNumber($this->tweenTo, 0.0),
+            'duration' => $this->tweenNumber($this->tweenDuration, 1.0),
+            'delay' => $this->tweenNumber($this->tweenDelay, 0.0),
+            'easing' => $this->tweenOptionValue(
+                $this->tweenEasing,
+                self::TWEEN_EASING_LABELS,
+            ),
+            'mode' => $this->tweenOptionValue(
+                $this->tweenMode,
+                self::TWEEN_MODE_LABELS,
+            ),
+        ]);
+
+        if ($updated === null) {
+            return;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Animation appliquée', true);
+    }
+
+    /** @param array<string, string> $labels */
+    private function tweenOptionValue(Select $select, array $labels): string
+    {
+        $keys = array_keys($labels);
+        $index = $select->selectedIndex();
+
+        return (string) ($keys[$index] ?? $keys[0]);
+    }
+
+    /** @param array<string, string> $labels */
+    private function tweenOptionIndex(array $labels, string $value): int
+    {
+        $keys = array_keys($labels);
+        $index = array_search($value, $keys, true);
+
+        return $index === false ? 0 : (int) $index;
+    }
+
+    private function tweenNumber(Entry $entry, float $fallback): float
+    {
+        if (!is_numeric($entry->text())) {
+            $entry->setText((string) $fallback);
+
+            return $fallback;
+        }
+
+        return (float) $entry->text();
+    }
+
+    private function updateTweenControls(): void
+    {
+        if (!isset($this->tweenEnabled)) {
+            return;
+        }
+
+        $enabled = $this->selectedId !== null && $this->tweenEnabled->active();
+
+        foreach ([
+            $this->tweenProperty,
+            $this->tweenFrom,
+            $this->tweenTo,
+            $this->tweenDuration,
+            $this->tweenDelay,
+            $this->tweenEasing,
+            $this->tweenMode,
+        ] as $widget) {
+            $widget->sensitive($enabled);
+        }
     }
 
     public function applySceneSettings(): void
@@ -1872,6 +2068,18 @@ final class SceneEditorWindow
             });
         $this->tileSizeEntry = new Entry('32');
         $this->tileColumnsEntry = new Entry('2');
+        $this->tweenEnabled = (new Checkbox('Activer une animation'))
+            ->onChanged(fn () => $this->updateTweenControls());
+        $this->tweenProperty = new Select(array_values(self::TWEEN_PROPERTY_LABELS));
+        $this->tweenFrom = new Entry('1.0');
+        $this->tweenTo = new Entry('0.2');
+        $this->tweenDuration = new Entry('1.0');
+        $this->tweenDelay = new Entry('0.0');
+        $this->tweenEasing = new Select(array_values(self::TWEEN_EASING_LABELS));
+        $this->tweenMode = new Select(array_values(self::TWEEN_MODE_LABELS));
+        $this->tweenApplyButton = $this
+            ->iconButton('Appliquer l’animation', 'media-playback-start-symbolic')
+            ->onClicked(fn () => $this->applyTween());
         $this->paintButton = (new Button('Peindre : désactivé'))
             ->onClicked(fn () => $this->setPaintMode(!$this->paintMode));
         $this->fillButton = (new Button('Remplir avec la tuile'))
@@ -2001,6 +2209,22 @@ final class SceneEditorWindow
                 ),
             ),
             $this->pair($this->field('Tuile', $this->tileSizeEntry), $this->field('Colonnes', $this->tileColumnsEntry)),
+            (new SectionLabel('ANIMATION', 'media-playback-start-symbolic')),
+            $this->tweenEnabled,
+            $this->field('Propriété', $this->tweenProperty),
+            $this->pair(
+                $this->field('Départ', $this->tweenFrom),
+                $this->field('Arrivée', $this->tweenTo),
+            ),
+            $this->pair(
+                $this->field('Durée (s)', $this->tweenDuration),
+                $this->field('Délai (s)', $this->tweenDelay),
+            ),
+            $this->pair(
+                $this->field('Courbe', $this->tweenEasing),
+                $this->field('Mode', $this->tweenMode),
+            ),
+            $this->tweenApplyButton,
             (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
             $this->layerSelect,
             (new Box(Orientation::HORIZONTAL, 4))->append(
@@ -2118,7 +2342,7 @@ final class SceneEditorWindow
         }
     }
 
-    private function field(string $label, Entry $entry): Widget
+    private function field(string $label, Widget $entry): Widget
     {
         return (new Box(Orientation::VERTICAL, 2))->append(
             (new Label($label))->cssClass('scene-hint')->xalign(0.0),
@@ -2160,6 +2384,12 @@ final class SceneEditorWindow
         $this->lowerButton->sensitive($enabled);
         $this->frontButton->sensitive($enabled);
         $this->backButton->sensitive($enabled);
+
+        if (isset($this->tweenEnabled)) {
+            $this->tweenEnabled->sensitive($enabled);
+            $this->tweenApplyButton->sensitive($enabled);
+            $this->updateTweenControls();
+        }
     }
 
     private function fillProperties(): void
@@ -2185,6 +2415,49 @@ final class SceneEditorWindow
         $this->opacityValue->setText((string) (int) round($opacity * 100.0));
         $this->tileSizeEntry->setText((string) $entity['tileSize']);
         $this->tileColumnsEntry->setText((string) $entity['tileColumns']);
+
+        $tween = $this->scene->tween((string) $entity['id']);
+
+        if ($tween === null) {
+            $this->tweenEnabled->setActive(false);
+            $this->tweenProperty->setSelected(
+                $this->tweenOptionIndex(self::TWEEN_PROPERTY_LABELS, 'opacity'),
+            );
+            $this->tweenFrom->setText((string) $opacity);
+            $this->tweenTo->setText($opacity >= 0.5 ? '0.2' : '1.0');
+            $this->tweenDuration->setText('1.0');
+            $this->tweenDelay->setText('0.0');
+            $this->tweenEasing->setSelected(
+                $this->tweenOptionIndex(self::TWEEN_EASING_LABELS, 'linear'),
+            );
+            $this->tweenMode->setSelected(
+                $this->tweenOptionIndex(self::TWEEN_MODE_LABELS, 'once'),
+            );
+        } else {
+            $this->tweenEnabled->setActive(true);
+            $this->tweenProperty->setSelected(
+                $this->tweenOptionIndex(
+                    self::TWEEN_PROPERTY_LABELS,
+                    (string) $tween['property'],
+                ),
+            );
+            $this->tweenFrom->setText((string) $tween['from']);
+            $this->tweenTo->setText((string) $tween['to']);
+            $this->tweenDuration->setText((string) $tween['duration']);
+            $this->tweenDelay->setText((string) $tween['delay']);
+            $this->tweenEasing->setSelected(
+                $this->tweenOptionIndex(
+                    self::TWEEN_EASING_LABELS,
+                    (string) $tween['easing'],
+                ),
+            );
+            $this->tweenMode->setSelected(
+                $this->tweenOptionIndex(
+                    self::TWEEN_MODE_LABELS,
+                    (string) $tween['mode'],
+                ),
+            );
+        }
     }
 
     private function clearProperties(): void
@@ -2207,6 +2480,14 @@ final class SceneEditorWindow
 
         $this->opacityScale->setValue(100.0);
         $this->opacityValue->setText('100');
+        $this->tweenEnabled->setActive(false);
+        $this->tweenProperty->setSelected(0);
+        $this->tweenFrom->setText('');
+        $this->tweenTo->setText('');
+        $this->tweenDuration->setText('');
+        $this->tweenDelay->setText('');
+        $this->tweenEasing->setSelected(0);
+        $this->tweenMode->setSelected(0);
         $this->selectedId = null;
         $this->selectedIds = [];
         $this->setPropertiesEnabled(false);

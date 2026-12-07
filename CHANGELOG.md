@@ -37,6 +37,8 @@ packaging et couche jeu.
 - ordre des calques (devant/derrière, premier/arrière-plan) ;
 - tweens d’opacité et de position par entité de scène, exportés en `Tween`
   natif avec durée, délai, easing et modes `once`/`loop`/`yoyo` ;
+- panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
+  délai, courbe, mode) ;
 - sélection multiple, alignement, distribution et duplication en ligne/colonne ;
 - visibilité et verrouillage des entités ;
 - miniatures des scènes, aperçu au survol et navigation clavier ;

@@ -2219,6 +2219,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   rendu. `loop` réinitialise, `yoyo` inverse. L’interface dédiée reste à
   ajouter ; le format JSON est déjà stable.
 
+239. **Panneau d’animation de scène** : section `ANIMATION` dans l’éditeur,
+  avec activation, propriété, départ/arrivée, durée, délai, courbe et mode.
+  Les listes traduisent les valeurs du modèle en libellés français ;
+  `applyTween()` relit les champs, `updateTweenControls()` désactive les
+  champs quand l’animation est inactive. `setSelectionTween()` et
+  `clearSelectionTween()` permettent aux démos et tests d’agir sans passer par
+  les widgets.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -2134,6 +2134,13 @@ rendu. `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
 `reverse()`. `SceneDocument::setTween()`, `tween()` et `clearTween()` gèrent
 ces blocs avec validation et bornage.
 
+Le panneau **ANIMATION** de l’éditeur reprend ces champs pour l’entité
+sélectionnée : case d’activation, propriété, valeurs de départ et d’arrivée,
+durée, délai, courbe et mode. **Appliquer l’animation** écrit le bloc dans le
+document et rafraîchit l’aperçu ; décocher la case retire l’animation.
+`SceneEditorWindow::setSelectionTween()` et `clearSelectionTween()` exposent
+les mêmes opérations au code et aux scénarios de démonstration.
+
 Export :
 
 ```bash
