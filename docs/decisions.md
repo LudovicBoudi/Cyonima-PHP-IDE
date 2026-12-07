@@ -2158,6 +2158,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   une position via deux `Tween` internes ; `valueWith('in'|'out'|'smooth')`
   sélectionne une courbe. Utile pour déplacements de sprites et caméra.
 
+228. **ColorTween** : `ColorTween::between()` interpole les composantes RGBA
+  via quatre `Tween`. `Tween` expose `duration()` et `remaining()` pour de
+  futures compositions. Les séquences/groupes de tweens restent reportés : le
+  sous-ensemble natif n’autorise pas les tableaux d’objets.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

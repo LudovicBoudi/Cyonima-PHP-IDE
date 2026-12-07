@@ -1912,6 +1912,7 @@ AnimatedSprite : update, draw, bounds, setOpacity
 Tween     : opacity, of, update, value, valueWith, easedValue, easeInValue,
             easeOutValue, isComplete, reset, reverse
 Vector2Tween : between, update, value, easedValue, isComplete, reset, reverse
+ColorTween : between, update, value, easedValue, isComplete, reset, reverse
 Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
 Game3D    : fenêtre GLArea, onUpdate(float $dt), onDraw(Canvas3D), run, stop
 Canvas3D  : clear, camera, cube, cubeRotated, line, grid, width, height, error

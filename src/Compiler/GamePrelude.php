@@ -301,6 +301,20 @@ final class GamePrelude
                 return $this->value();
             }
 
+            public function duration(): float
+            {
+                return $this->duration;
+            }
+
+            public function remaining(): float
+            {
+                if ($this->complete) {
+                    return 0.0;
+                }
+
+                return $this->duration - $this->elapsed;
+            }
+
             public function isComplete(): bool
             {
                 return $this->complete;
@@ -377,6 +391,82 @@ final class GamePrelude
             {
                 $this->x->reverse();
                 $this->y->reverse();
+            }
+        }
+
+        final class ColorTween
+        {
+            private Tween $red;
+            private Tween $green;
+            private Tween $blue;
+            private Tween $alpha;
+
+            public function __construct(Color $from, Color $to, float $duration)
+            {
+                $this->red = Tween::of($from->r, $to->r, $duration);
+                $this->green = Tween::of($from->g, $to->g, $duration);
+                $this->blue = Tween::of($from->b, $to->b, $duration);
+                $this->alpha = Tween::of($from->a, $to->a, $duration);
+            }
+
+            public static function between(
+                Color $from,
+                Color $to,
+                float $duration
+            ): ColorTween {
+                return new ColorTween($from, $to, $duration);
+            }
+
+            public function update(float $delta): void
+            {
+                $this->red->update($delta);
+                $this->green->update($delta);
+                $this->blue->update($delta);
+                $this->alpha->update($delta);
+            }
+
+            public function value(): Color
+            {
+                return new Color(
+                    $this->red->value(),
+                    $this->green->value(),
+                    $this->blue->value(),
+                    $this->alpha->value()
+                );
+            }
+
+            public function easedValue(): Color
+            {
+                return new Color(
+                    $this->red->easedValue(),
+                    $this->green->easedValue(),
+                    $this->blue->easedValue(),
+                    $this->alpha->easedValue()
+                );
+            }
+
+            public function isComplete(): bool
+            {
+                return $this->red->isComplete()
+                    && $this->green->isComplete()
+                    && $this->blue->isComplete()
+                    && $this->alpha->isComplete();
+            }
+
+            public function reset(): void
+            {
+                $this->red->reset();
+                $this->green->reset();
+                $this->blue->reset();
+                $this->alpha->reset();
+            }
+
+            public function reverse(): void
+            {
+                $this->red->reverse();
+                $this->green->reverse();
+                $this->blue->reverse();
+                $this->alpha->reverse();
             }
         }
 

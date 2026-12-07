@@ -1229,7 +1229,9 @@ les frames et les collisions AABB/cercles. `Sprite`, `Animation` et
 `AnimatedSprite` se combine à celle de son animation. `Tween::opacity()` fournit un fondu linéaire ou lissé avec boucle via
 `reverse()`. `Tween::of()` interpole n’importe quelle valeur avec `easedValue()`,
 `easeInValue()`, `easeOutValue()` et `valueWith('in'|'out'|'smooth')`.
-`Vector2Tween::between()` anime positions et caméra. L’**éditeur de scènes** de l’IDE
+`Vector2Tween::between()` anime positions et caméra. `ColorTween::between()`
+interpole couleurs et alpha ; `Tween::then()` n’est pas encore disponible, les
+séquences d’objets étant hors du sous-ensemble natif. L’**éditeur de scènes** de l’IDE
 génère ces mêmes éléments en PHP prêt à compiler.
 
 La 3D passe par `Game3D` et `Canvas3D` (GtkGLArea + OpenGL 3.3 via libepoxy) :
