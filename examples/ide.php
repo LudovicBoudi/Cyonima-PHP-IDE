@@ -3299,6 +3299,10 @@ if ($auto) {
             $sceneEditor->selectEntity((string) $rect['id']);
             $sceneEditor->bringSelectionToFront();
             $sceneEditor->lowerSelection();
+            $sceneEditor->toggleVisibility();
+            $sceneEditor->toggleVisibility();
+            $sceneEditor->toggleLock();
+            $sceneEditor->toggleLock();
         }
 
         $sceneEditor->setMultiSelect(true);

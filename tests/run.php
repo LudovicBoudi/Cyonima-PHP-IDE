@@ -14184,6 +14184,22 @@ try {
 }
 T::ok($invalidTiles, 'scène : lignes de tuiles incohérentes rejetées');
 
+$visibilityScene = new SceneDocument('Visibilité', 320, 240);
+$hiddenEntity = $visibilityScene->add('rect', 0, 0);
+$visibleEntity = $visibilityScene->add('rect', 40, 40);
+$visibilityScene->update((string) $hiddenEntity['id'], ['name' => 'Cache']);
+$visibilityScene->update((string) $visibleEntity['id'], ['name' => 'Visible']);
+T::ok($visibilityScene->setVisible((string) $hiddenEntity['id'], false), 'scène : masquage');
+T::same(false, $visibilityScene->entity((string) $hiddenEntity['id'])['visible'], 'scène : entité masquée');
+T::ok($visibilityScene->setLocked((string) $visibleEntity['id'], true), 'scène : verrouillage');
+T::same(true, $visibilityScene->entity((string) $visibleEntity['id'])['locked'], 'scène : entité verrouillée');
+$visibilityExport = (new SceneCompiler($sceneRoot))->compile(
+    $visibilityScene,
+    $phpRoot . '/scenes/visibilite.php',
+);
+T::ok(!str_contains($visibilityExport['source'], 'Cache'), 'scène : entité masquée non exportée');
+T::ok(str_contains($visibilityExport['source'], 'Visible'), 'scène : entité visible exportée');
+
 $sceneExport = (new SceneCompiler($sceneRoot))->compile(
     $scene,
     $phpRoot . '/scenes/niveau-un.php',

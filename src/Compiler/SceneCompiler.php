@@ -62,6 +62,10 @@ final class SceneCompiler
         $draw = '';
 
         foreach ($scene->entities() as $entity) {
+            if (($entity['visible'] ?? true) === false) {
+                continue;
+            }
+
             $type = (string) $entity['type'];
             $name = (string) $entity['name'];
             $x = (float) $entity['x'];

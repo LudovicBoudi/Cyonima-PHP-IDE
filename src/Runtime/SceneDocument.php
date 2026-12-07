@@ -294,6 +294,16 @@ final class SceneDocument
         return true;
     }
 
+    public function setVisible(string $id, bool $visible): bool
+    {
+        return $this->update($id, ['visible' => $visible]) !== null;
+    }
+
+    public function setLocked(string $id, bool $locked): bool
+    {
+        return $this->update($id, ['locked' => $locked]) !== null;
+    }
+
     public function raise(string $id): bool
     {
         return $this->shift($id, 1);
@@ -674,6 +684,8 @@ final class SceneDocument
         $data['tileSize'] = max(1, (int) ($data['tileSize'] ?? 32));
         $data['tileColumns'] = max(1, (int) ($data['tileColumns'] ?? 2));
         $data['tiles'] = self::normalizeTiles($data['tiles'] ?? [], $type);
+        $data['visible'] = (bool) ($data['visible'] ?? true);
+        $data['locked'] = (bool) ($data['locked'] ?? false);
 
         if ($type === 'tilemap') {
             $data['width'] = strlen($data['tiles'][0]) * $data['tileSize'];

@@ -144,6 +144,10 @@ final class SceneEditorWindow
 
     private Button $multiButton;
 
+    private Button $visibleButton;
+
+    private Button $lockButton;
+
     /** @var array<string, IconButton> */
     private array $alignButtons = [];
 
@@ -403,6 +407,7 @@ final class SceneEditorWindow
             $this->setPropertiesEnabled(false);
             $this->refreshPalette();
             $this->updatePaintPanel();
+            $this->updateVisibilityButtons();
 
             return;
         }
@@ -416,6 +421,42 @@ final class SceneEditorWindow
         $this->setPropertiesEnabled(true);
         $this->refreshPalette();
         $this->updatePaintPanel();
+        $this->updateVisibilityButtons();
+    }
+
+    private function updateVisibilityButtons(): void
+    {
+        $entity = $this->selectedId === null
+            ? null
+            : $this->scene->entity($this->selectedId);
+
+        if (!isset($this->visibleButton, $this->lockButton)) {
+            return;
+        }
+
+        $this->visibleButton->sensitive($entity !== null);
+        $this->lockButton->sensitive($entity !== null);
+
+        if ($entity === null) {
+            return;
+        }
+
+        $visible = ($entity['visible'] ?? true) !== false;
+        $locked = ($entity['locked'] ?? false) === true;
+        $this->visibleButton
+            ->label($visible ? 'Visible' : 'Masqué')
+            ->removeCssClass('selected');
+        $this->lockButton
+            ->label($locked ? 'Verrouillé' : 'Déverrouillé')
+            ->removeCssClass('selected');
+
+        if ($visible) {
+            $this->visibleButton->cssClass('selected');
+        }
+
+        if ($locked) {
+            $this->lockButton->cssClass('selected');
+        }
     }
 
     private function syncSelectionClasses(): void
@@ -466,7 +507,7 @@ final class SceneEditorWindow
         foreach (array_keys($this->selectedIds) as $id) {
             $entity = $this->scene->entity($id);
 
-            if ($entity === null) {
+            if ($entity === null || ($entity['locked'] ?? false) === true) {
                 continue;
             }
 
@@ -544,7 +585,12 @@ final class SceneEditorWindow
         $count = 0;
 
         foreach (array_keys($this->selectedIds) as $id) {
-            if ($this->scene->remove($id)) {
+            $entity = $this->scene->entity($id);
+
+            if ($entity !== null
+                && ($entity['locked'] ?? false) === false
+                && $this->scene->remove($id)
+            ) {
                 $count++;
             }
         }
@@ -627,6 +673,58 @@ final class SceneEditorWindow
         return true;
     }
 
+    public function toggleVisibility(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null) {
+            return false;
+        }
+
+        $visible = ($entity['visible'] ?? true) !== false;
+
+        if (!$this->scene->setVisible($this->selectedId, !$visible)) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->applySelectionState();
+        $this->showMessage($visible ? 'Entité masquée' : 'Entité visible', true);
+
+        return true;
+    }
+
+    public function toggleLock(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null) {
+            return false;
+        }
+
+        $locked = ($entity['locked'] ?? false) === true;
+
+        if (!$this->scene->setLocked($this->selectedId, !$locked)) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->applySelectionState();
+        $this->showMessage($locked ? 'Entité déverrouillée' : 'Entité verrouillée', true);
+
+        return true;
+    }
+
     public function undo(): bool
     {
         $state = $this->history->undo();
@@ -665,6 +763,13 @@ final class SceneEditorWindow
         if ($this->snapEnabled) {
             $x = $this->snap($x);
             $y = $this->snap($y);
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity !== null && ($entity['locked'] ?? false) === true) {
+            $this->showMessage('Entité verrouillée', false);
+            return;
         }
 
         $updated = $this->scene->update($this->selectedId, [
@@ -1240,6 +1345,10 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->bringSelectionToFront());
         $this->backButton = $this->iconButton('Arrière-plan', 'go-bottom-symbolic')
             ->onClicked(fn () => $this->sendSelectionToBack());
+        $this->visibleButton = $this->iconButton('Visible', 'view-reveal-symbolic')
+            ->onClicked(fn () => $this->toggleVisibility());
+        $this->lockButton = $this->iconButton('Déverrouillé', 'changes-allow-symbolic')
+            ->onClicked(fn () => $this->toggleLock());
         $this->alignButtons = [
             'left' => $this->alignButton('left', 'format-justify-left-symbolic', 'Aligner à gauche'),
             'hcenter' => $this->alignButton('hcenter', 'format-justify-center-symbolic', 'Centrer horizontalement'),
@@ -1257,6 +1366,7 @@ final class SceneEditorWindow
             (new SectionLabel('CALQUES', 'view-list-symbolic')),
             $this->pair($this->raiseButton, $this->lowerButton),
             $this->pair($this->frontButton, $this->backButton),
+            $this->pair($this->visibleButton, $this->lockButton),
             (new SectionLabel('ALIGNEMENT', 'format-justify-left-symbolic')),
             (new Box(Orientation::HORIZONTAL, 4))->append(
                 $this->alignButtons['left'],
@@ -1488,6 +1598,10 @@ final class SceneEditorWindow
         $this->applyCss();
 
         foreach ($this->scene->entities() as $entity) {
+            if (($entity['visible'] ?? true) === false) {
+                continue;
+            }
+
             $wrapper = (new Box(Orientation::VERTICAL, 0))
                 ->cssClass($this->entityClass((string) $entity['id']))
                 ->sizeRequest(
@@ -1655,7 +1769,7 @@ final class SceneEditorWindow
             function () use ($id): void {
                 $entity = $this->scene->entity($id);
 
-                if ($entity === null) {
+                if ($entity === null || ($entity['locked'] ?? false) === true) {
                     return;
                 }
 
@@ -1787,8 +1901,18 @@ final class SceneEditorWindow
         }
 
         foreach ($this->scene->entities() as $entity) {
+            $suffix = '';
+
+            if (($entity['visible'] ?? true) === false) {
+                $suffix .= ' · masqué';
+            }
+
+            if (($entity['locked'] ?? false) === true) {
+                $suffix .= ' · verrouillé';
+            }
+
             $button = (new Button(
-                (string) $entity['name'] . '  ·  ' . $entity['type'],
+                (string) $entity['name'] . '  ·  ' . $entity['type'] . $suffix,
             ))->cssClass('scene-list-item');
 
             if (isset($this->selectedIds[(string) $entity['id']])) {

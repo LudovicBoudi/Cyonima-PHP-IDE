@@ -162,6 +162,7 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
   d’ajout illustrée ;
 - sélection au clic, déplacement à la souris ou aux flèches (`Maj` ×10) ;
 - sélection multiple et alignement (gauche, centre, droite, haut, milieu, bas) ;
+- visibilité et verrouillage des entités ;
 - ordre des calques : devant, derrière, premier plan, arrière-plan ;
 - **peinture de tilemap** : palette `0-9` et canevas avec aperçu réel des
   tuiles du tileset, pinceau au clic et remplissage complet ;

@@ -2066,6 +2066,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   actifs dès deux entités sélectionnées. Les propriétés restent éditées sur
   l’entité primaire (dernière cliquée).
 
+212. **Visibilité et verrouillage des entités** : chaque entité porte
+  `visible` et `locked`. Une entité masquée n’est plus rendue dans le canevas
+  ni exportée par `SceneCompiler` ; une entité verrouillée ne peut plus être
+  déplacée (flèches ou glisser), supprimée ni modifiée via les propriétés.
+  L’éditeur expose deux boutons illustrés et signale l’état dans la liste.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
