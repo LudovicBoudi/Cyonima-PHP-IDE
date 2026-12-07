@@ -1911,10 +1911,10 @@ Tilemap   : fromRows, filled, at, set, isSolid, draw, drawWithOpacity, rectColli
 Animation : update, frame, play, stop, reset, setOpacity, opacity, draw
 AnimatedSprite : update, draw, bounds, setOpacity
 Tween     : opacity, of, then, thenEased, with, withEased, setEasing, setCurve,
-            pause, resume, repeat, progress, update, value,
+            delay, pause, resume, repeat, progress, update, value,
             valueWith, easedValue, easeInValue, easeOutValue, isComplete,
             reset, reverse
-Easing    : cubicBezier, apply
+Easing    : cubicBezier, linear, ease, easeIn, easeOut, easeInOut, apply
 Vector2Tween : between, update, value, easedValue, isComplete, reset, reverse
 ColorTween : between, setEasing, update, value, easedValue, isComplete, reset,
              reverse

@@ -12584,6 +12584,14 @@ $curved = Tween::of(0.0, 100.0, 1.0);
 $curved->setCurve($curve);
 $curved->update(0.5);
 echo $curved->value(), "\n";
+$preset = Tween::of(0.0, 100.0, 1.0);
+$preset->setCurve(Easing::easeInOut());
+$preset->update(0.5);
+echo $preset->value(), "\n";
+$delayed = Tween::of(0.0, 100.0, 1.0);
+$delayed->delay(0.5);
+$delayed->update(0.25);
+echo $delayed->value(), "\n";
 $easedSequence = Tween::of(0.0, 10.0, 1.0);
 $easedSequence->setEasing('out');
 $easedSequence->then(Tween::of(10.0, 20.0, 1.0));
@@ -12605,10 +12613,12 @@ T::ok(str_contains($tweenCSource, 'fn_sin'), 'jeu : sinus natif');
 T::ok(str_contains($tweenCSource, '"elastic"'), 'jeu : easing élastique');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Easing'), 'jeu : courbe personnalisée');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__setCurve'), 'jeu : affectation de courbe');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__delay'), 'jeu : délai de tween');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Easing__easeInOut'), 'jeu : courbes prédéfinies');
 
 $easingSource = Cyonima\Compiler\GamePrelude::SOURCE;
 $easingStart = strpos($easingSource, 'final class Easing');
-$easingEnd = strpos($easingSource, 'final class Tween', (int) $easingStart);
+$easingEnd = strpos($easingSource, 'final class Vector2Tween', (int) $easingStart);
 $easingClass = substr($easingSource, (int) $easingStart, (int) $easingEnd - (int) $easingStart);
 $easingFile = (string) tempnam(sys_get_temp_dir(), 'cyonima-easing-');
 file_put_contents($easingFile, "<?php\ndeclare(strict_types=1);\nnamespace Cyonima\\Game;\n" . $easingClass);
@@ -12619,6 +12629,19 @@ T::ok(
     abs($bezier->apply(0.0)) < 0.000001 && abs($bezier->apply(1.0) - 1.0) < 0.000001,
     'jeu : bornes de courbe cubic-bezier',
 );
+$preset = Cyonima\Game\Easing::easeInOut();
+T::ok(abs($preset->apply(0.5) - 0.5) < 0.02, 'jeu : courbe ease-in-out');
+
+$delayed = Cyonima\Game\Tween::of(0.0, 100.0, 1.0);
+$delayed->delay(0.5);
+$delayed->update(0.25);
+T::ok(abs($delayed->value()) < 0.000001, 'jeu : délai avant démarrage');
+T::ok(!$delayed->isComplete(), 'jeu : délai non terminé');
+$delayed->update(0.75);
+T::ok(abs($delayed->value() - 50.0) < 0.000001, 'jeu : tween démarre après délai');
+$delayed->reset();
+$delayed->update(0.25);
+T::ok(abs($delayed->value()) < 0.000001, 'jeu : délai restauré par reset');
 unlink($easingFile);
 
 $game3dSource = (string) file_get_contents(

@@ -2204,6 +2204,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   puis calcule `y(t)`. Les abscisses de contrôle sont bornées à 0–1, les
   ordonnées restent libres pour autoriser les dépassements.
 
+237. **Préréglages d’easing et délai** : `Easing::linear`, `ease`, `easeIn`,
+  `easeOut` et `easeInOut` reprennent les courbes CSS usuelles.
+  `Tween::delay($seconds)` suspend le démarrage sans consommer la durée ;
+  `value()` renvoie la valeur de départ pendant l’attente, `isComplete()`
+  reste faux et `reset()` restaure le délai initial. Le délai ne s’applique
+  qu’au premier cycle d’une répétition.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

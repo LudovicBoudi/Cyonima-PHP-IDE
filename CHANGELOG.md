@@ -30,7 +30,8 @@ packaging et couche jeu.
   `Vector2Tween`, `ColorTween`, séquences `then`, groupes parallèles `with`,
   easing par segment (`thenEased`/`withEased`), courbes
   quad/cubic/quart/back/bounce/elastic, courbes cubic-bezier personnalisées,
-  héritage de courbe, pause/reprise, répétition ;
+  préréglages CSS (`ease`, `easeIn`, `easeOut`, `easeInOut`), délai de
+  démarrage, héritage de courbe, pause/reprise, répétition ;
 - repères 0/50/100 et champ numérique synchronisé sur le curseur d’opacité ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;
 - ordre des calques (devant/derrière, premier/arrière-plan) ;

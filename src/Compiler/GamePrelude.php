@@ -195,6 +195,31 @@ final class GamePrelude
                 return new Easing($x1, $y1, $x2, $y2);
             }
 
+            public static function linear(): Easing
+            {
+                return new Easing(0.0, 0.0, 1.0, 1.0);
+            }
+
+            public static function ease(): Easing
+            {
+                return new Easing(0.25, 0.1, 0.25, 1.0);
+            }
+
+            public static function easeIn(): Easing
+            {
+                return new Easing(0.42, 0.0, 1.0, 1.0);
+            }
+
+            public static function easeOut(): Easing
+            {
+                return new Easing(0.0, 0.0, 0.58, 1.0);
+            }
+
+            public static function easeInOut(): Easing
+            {
+                return new Easing(0.42, 0.0, 0.58, 1.0);
+            }
+
             public function apply(float $progress): float
             {
                 if ($progress <= 0.0) {
@@ -250,6 +275,8 @@ final class GamePrelude
             private bool $easingSet;
             private ?Easing $curve;
             private bool $curveSet;
+            private float $delay;
+            private float $initialDelay;
 
             public function __construct(
                 float $from,
@@ -276,6 +303,8 @@ final class GamePrelude
                 $this->easingSet = false;
                 $this->curve = null;
                 $this->curveSet = false;
+                $this->delay = 0.0;
+                $this->initialDelay = 0.0;
             }
 
             public function setEasing(string $easing): Tween
@@ -290,6 +319,18 @@ final class GamePrelude
             {
                 $this->curve = $curve;
                 $this->curveSet = $curve !== null;
+
+                return $this;
+            }
+
+            public function delay(float $seconds): Tween
+            {
+                if ($seconds < 0.0) {
+                    $seconds = 0.0;
+                }
+
+                $this->delay = $seconds;
+                $this->initialDelay = $seconds;
 
                 return $this;
             }
@@ -424,6 +465,21 @@ final class GamePrelude
                     return;
                 }
 
+                if ($delta < 0.0) {
+                    $delta = 0.0;
+                }
+
+                if ($this->delay > 0.0) {
+                    if ($delta < $this->delay) {
+                        $this->delay = $this->delay - $delta;
+
+                        return;
+                    }
+
+                    $delta = $delta - $this->delay;
+                    $this->delay = 0.0;
+                }
+
                 if ($this->parallel !== null) {
                     $this->parallel->update($delta);
                 }
@@ -445,10 +501,6 @@ final class GamePrelude
                     }
 
                     return;
-                }
-
-                if ($delta < 0.0) {
-                    $delta = 0.0;
                 }
 
                 $this->elapsed = $this->elapsed + $delta;
@@ -475,6 +527,10 @@ final class GamePrelude
 
             public function value(): float
             {
+                if ($this->delay > 0.0) {
+                    return $this->from;
+                }
+
                 if ($this->complete && $this->next !== null) {
                     return $this->next->value();
                 }
@@ -493,6 +549,10 @@ final class GamePrelude
 
             public function easedValue(): float
             {
+                if ($this->delay > 0.0) {
+                    return $this->from;
+                }
+
                 if ($this->complete && $this->next !== null) {
                     return $this->next->easedValue();
                 }
@@ -511,6 +571,10 @@ final class GamePrelude
 
             public function easeInValue(): float
             {
+                if ($this->delay > 0.0) {
+                    return $this->from;
+                }
+
                 if ($this->duration <= 0.0) {
                     return $this->to;
                 }
@@ -525,6 +589,10 @@ final class GamePrelude
 
             public function easeOutValue(): float
             {
+                if ($this->delay > 0.0) {
+                    return $this->from;
+                }
+
                 if ($this->duration <= 0.0) {
                     return $this->to;
                 }
@@ -654,6 +722,10 @@ final class GamePrelude
 
             public function valueWith(string $easing): float
             {
+                if ($this->delay > 0.0) {
+                    return $this->from;
+                }
+
                 if ($this->duration <= 0.0) {
                     return $this->to;
                 }
@@ -682,6 +754,10 @@ final class GamePrelude
 
             public function isComplete(): bool
             {
+                if ($this->delay > 0.0) {
+                    return false;
+                }
+
                 if (!$this->complete) {
                     return false;
                 }
@@ -703,6 +779,7 @@ final class GamePrelude
                 $this->complete = $this->duration == 0.0;
                 $this->paused = false;
                 $this->repeatsDone = 0;
+                $this->delay = $this->initialDelay;
 
                 if ($this->parallel !== null) {
                     $this->parallel->reset();
