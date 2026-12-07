@@ -12541,6 +12541,11 @@ $loop->pause();
 $loop->resume();
 $loop->update(0.6);
 echo $loop->progress(), "\n";
+$parallelA = Tween::of(0.0, 1.0, 1.0);
+$parallelB = Tween::of(0.0, 2.0, 1.0);
+$parallelA->with($parallelB);
+$parallelA->update(0.5);
+echo $parallelA->value(), ' ', $parallelB->value(), "\n";
 PHP;
 $tweenC = $compilePhp('tween-generic', $tweenSource, 'c');
 $tweenCSource = (string) file_get_contents($tweenC['cPath']);
@@ -12549,6 +12554,7 @@ T::ok(str_contains($tweenCSource, 'Cyonima__Game__Vector2Tween'), 'jeu : tween d
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__ColorTween'), 'jeu : tween de couleur');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__then'), 'jeu : séquence par chaînage');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__repeat'), 'jeu : répétition de tween');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__with'), 'jeu : groupe parallèle de tweens');
 
 $game3dSource = (string) file_get_contents(
     dirname(__DIR__) . '/examples/native-game-3d.php',

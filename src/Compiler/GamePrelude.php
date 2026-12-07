@@ -160,6 +160,7 @@ final class GamePrelude
             private bool $complete;
             private bool $clamp;
             private ?Tween $next;
+            private ?Tween $parallel;
             private bool $paused;
             private int $repeatCount;
             private int $repeatsDone;
@@ -181,6 +182,7 @@ final class GamePrelude
                 $this->complete = $duration == 0.0;
                 $this->clamp = $clamp;
                 $this->next = null;
+                $this->parallel = null;
                 $this->paused = false;
                 $this->repeatCount = 0;
                 $this->repeatsDone = 0;
@@ -239,6 +241,13 @@ final class GamePrelude
                 return $this;
             }
 
+            public function with(Tween $parallel): Tween
+            {
+                $this->parallel = $parallel;
+
+                return $parallel;
+            }
+
             public static function opacity(
                 float $from,
                 float $to,
@@ -259,6 +268,10 @@ final class GamePrelude
             {
                 if ($this->paused) {
                     return;
+                }
+
+                if ($this->parallel !== null) {
+                    $this->parallel->update($delta);
                 }
 
                 if ($this->complete) {
@@ -423,11 +436,15 @@ final class GamePrelude
                     return false;
                 }
 
-                if ($this->next !== null) {
-                    return $this->next->isComplete();
+                if ($this->repeatsDone < $this->repeatCount) {
+                    return false;
                 }
 
-                return $this->repeatsDone >= $this->repeatCount;
+                if ($this->parallel !== null && !$this->parallel->isComplete()) {
+                    return false;
+                }
+
+                return $this->next === null || $this->next->isComplete();
             }
 
             public function reset(): void
@@ -436,6 +453,10 @@ final class GamePrelude
                 $this->complete = $this->duration == 0.0;
                 $this->paused = false;
                 $this->repeatsDone = 0;
+
+                if ($this->parallel !== null) {
+                    $this->parallel->reset();
+                }
 
                 if ($this->next !== null) {
                     $this->next->reset();
@@ -448,6 +469,10 @@ final class GamePrelude
                 $this->from = $this->to;
                 $this->to = $temporary;
                 $this->reset();
+
+                if ($this->parallel !== null) {
+                    $this->parallel->reverse();
+                }
             }
         }
 

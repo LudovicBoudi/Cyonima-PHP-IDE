@@ -2174,6 +2174,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   reporte le temps excédentaire sur le cycle suivant ; les durées nulles ne
   bouclent pas.
 
+231. **Groupes parallèles de tweens** : `Tween::with()` attache un tween
+  parallèle ; `update`, `isComplete`, `reset` et `reverse` le propagent.
+  Le chaînage `$a->with($b)->with($c)` fonctionne par liste liée, sans tableau
+  d’objets.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
