@@ -142,7 +142,7 @@ jobs:
             php-cli php-ffi php-mbstring php-process php-xml php-zip php-pdo composer unzip \
             gtk4-devel libadwaita-devel gtksourceview5-devel vte291-gtk4-devel \
             sqlite-devel libcurl-devel libssh2-devel libmanette-devel libepoxy-devel \
-            appstream gcc gcc-c++ make pkgconf-pkg-config curl tar gzip which \
+            appstream gcc gcc-c++ libasan libubsan make pkgconf-pkg-config curl tar gzip which \
             xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dbus-tools \
             mesa-dri-drivers mesa-libGL libglvnd adwaita-icon-theme
 
