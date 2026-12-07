@@ -158,6 +158,9 @@ final class SceneCompiler
                     $alphaExpression,
                 );
             $rotationExpression = $tweenVariables['rotation'] ?? '';
+            $radiusExpression = $tweenVariables['radius'] ?? '';
+            $centerX = '(' . $xExpression . ' + (' . $widthExpression . ' / 2.0))';
+            $centerY = '(' . $yExpression . ' + (' . $heightExpression . ' / 2.0))';
             $entityDraw = '';
 
             if ($type === 'sprite') {
@@ -271,9 +274,15 @@ final class SceneCompiler
                 }
             }
 
+            if ($radiusExpression !== '') {
+                $entityDraw .= '    // Rayon de collision' . "\n";
+                $entityDraw .= '    $canvas->circle('
+                    . $centerX . ', ' . $centerY . ', '
+                    . $radiusExpression . '->value(), '
+                    . 'new Color(1.0, 0.9, 0.2, 0.8), false);' . "\n";
+            }
+
             if ($rotationExpression !== '') {
-                $centerX = '(' . $xExpression . ' + (' . $widthExpression . ' / 2.0))';
-                $centerY = '(' . $yExpression . ' + (' . $heightExpression . ' / 2.0))';
                 $draw .= '    $canvas->push();' . "\n";
                 $draw .= '    $canvas->translate('
                     . $centerX . ', ' . $centerY . ");\n";

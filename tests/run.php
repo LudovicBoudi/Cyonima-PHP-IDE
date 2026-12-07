@@ -14747,8 +14747,50 @@ T::same(
 );
 T::same(null, $orderTweenScene->moveTween($orderTweenId, 9, 0), 'scène : piste source absente');
 
-$multiExport = (new SceneCompiler($sceneRoot))->compile(
-    $multiScene,
+$radiusScene = new SceneDocument('Collision', 320, 240);
+$radiusRect = $radiusScene->add('rect', 10, 10);
+T::same(30.0, $radiusScene->entity((string) $radiusRect['id'])['collision']['radius'], 'scène : rayon de collision par défaut');
+$radiusScene->setTween((string) $radiusRect['id'], ['property' => 'radius']);
+$radiusTween = (array) $radiusScene->tween((string) $radiusRect['id']);
+T::same(30.0, $radiusTween['from'], 'scène : rayon initial du tween');
+T::same(62.0, $radiusTween['to'], 'scène : rayon final du tween');
+$radiusScene->setTween((string) $radiusRect['id'], [
+    'property' => 'radius',
+    'from' => 30.0,
+    'to' => 90.0,
+    'duration' => 1.0,
+]);
+$radiusExport = (new SceneCompiler($sceneRoot))->compile(
+    $radiusScene,
+    $phpRoot . '/scenes/rayon.php',
+);
+T::ok(
+    str_contains($radiusExport['source'], '$canvas->circle('),
+    'scène : cercle de collision exporté',
+);
+T::ok(
+    str_contains($radiusExport['source'], 'Rayon de collision'),
+    'scène : commentaire du rayon exporté',
+);
+$radiusCompiled = (new PhpCompiler($phpRoot))->compile(
+    $radiusExport['path'],
+    null,
+    'c',
+);
+T::ok($radiusCompiled['ok'], 'scène : rayon de collision compilé en C');
+
+$radiusPreview = SceneTween::fromArray([
+    'property' => 'radius',
+    'from' => 30.0,
+    'to' => 60.0,
+    'duration' => 1.0,
+]);
+T::ok(
+    abs($radiusPreview->valueAt(0.5) - 45.0) < 0.000001,
+    'scène tween : rayon interpolé',
+);
+
+$multiExport = (new SceneCompiler($sceneRoot))->compile(    $multiScene,
     $phpRoot . '/scenes/multi-tweens.php',
 );
 T::ok(
@@ -14972,6 +15014,15 @@ $tweenWindow->setSelectionTween([
 $tweenWindow->applyTween();
 $uiFontTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
 T::same('fontSize', $uiFontTween['property'] ?? null, 'scène UI : police appliquée');
+$tweenWindow->setSelectionTween([
+    'property' => 'radius',
+    'from' => 30.0,
+    'to' => 90.0,
+    'duration' => 0.5,
+]);
+$tweenWindow->applyTween();
+$uiRadiusTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
+T::same('radius', $uiRadiusTween['property'] ?? null, 'scène UI : rayon appliqué');
 
 $secondTweenRect = $tweenWindow->addEntity('rect');
 T::ok($secondTweenRect !== null, 'scène UI : seconde entité ajoutée');

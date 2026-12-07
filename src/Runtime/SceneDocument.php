@@ -19,7 +19,8 @@ final class SceneDocument
     public const TYPES = ['sprite', 'rect', 'text', 'tilemap'];
 
     public const TWEEN_PROPERTIES = [
-        'opacity', 'x', 'y', 'width', 'height', 'color', 'rotation', 'fontSize',
+        'opacity', 'x', 'y', 'width', 'height', 'color', 'rotation',
+        'fontSize', 'radius',
     ];
 
     public const TWEEN_EASINGS = [
@@ -1201,6 +1202,10 @@ final class SceneDocument
         $data['visible'] = (bool) ($data['visible'] ?? true);
         $data['locked'] = (bool) ($data['locked'] ?? false);
         $data['opacity'] = max(0.0, min(1.0, (float) ($data['opacity'] ?? 1.0)));
+        $data['collision'] = self::normalizeCollision(
+            $data['collision'] ?? [],
+            $data,
+        );
         $rawTweens = [];
 
         if (is_array($data['tweens'] ?? null)) {
@@ -1242,6 +1247,32 @@ final class SceneDocument
         }
 
         return $data;
+    }
+
+    /**
+     * @param mixed $collision
+     * @param array<string, mixed> $entity
+     * @return array{shape: string, width: float, height: float, radius: float, offsetX: float, offsetY: float}
+     */
+    private static function normalizeCollision(mixed $collision, array $entity): array
+    {
+        $data = is_array($collision) ? $collision : [];
+        $width = max(1.0, (float) ($entity['width'] ?? 1));
+        $height = max(1.0, (float) ($entity['height'] ?? 1));
+        $shape = (string) ($data['shape'] ?? 'aabb');
+
+        if (!in_array($shape, ['aabb', 'circle'], true)) {
+            $shape = 'aabb';
+        }
+
+        return [
+            'shape' => $shape,
+            'width' => max(0.0, (float) ($data['width'] ?? $width)),
+            'height' => max(0.0, (float) ($data['height'] ?? $height)),
+            'radius' => max(0.0, (float) ($data['radius'] ?? (min($width, $height) / 2.0))),
+            'offsetX' => (float) ($data['offsetX'] ?? 0.0),
+            'offsetY' => (float) ($data['offsetY'] ?? 0.0),
+        ];
     }
 
     /**
@@ -1305,6 +1336,10 @@ final class SceneDocument
             'height' => (float) ($entity['height'] ?? 1),
             'rotation' => 0.0,
             'fontSize' => (float) ($entity['fontSize'] ?? 18),
+            'radius' => (float) (
+                $entity['collision']['radius']
+                ?? (min((float) ($entity['width'] ?? 1), (float) ($entity['height'] ?? 1)) / 2.0)
+            ),
             default => (float) ($entity['opacity'] ?? 1.0),
         };
 
@@ -1314,7 +1349,9 @@ final class SceneDocument
                 ? $from + 360.0
                 : ($property === 'fontSize'
                     ? $from + 18.0
-                    : ($property === 'opacity' ? ($from >= 0.5 ? 0.2 : 1.0) : $from + 64.0))
+                    : ($property === 'radius'
+                        ? $from + 32.0
+                        : ($property === 'opacity' ? ($from >= 0.5 ? 0.2 : 1.0) : $from + 64.0)))
         ));
 
         if ($property === 'opacity') {
@@ -1328,6 +1365,11 @@ final class SceneDocument
         ) {
             $from = max(1.0, $from);
             $to = max(1.0, $to);
+        }
+
+        if ($property === 'radius') {
+            $from = max(0.0, $from);
+            $to = max(0.0, $to);
         }
 
         return [

@@ -2091,9 +2091,10 @@ scenes/<slug>.php          export PHP généré, compilable en natif
 
 Types d’entités : `sprite`, `rect`, `text`, `tilemap`. Chaque entité porte
 `id`, `name`, `x`, `y`, `width`, `height`, `texture`, `text`, `color`,
-`fontSize`, `tileSize`, `tileColumns`, `visible`, `locked`, `opacity`, une
-liste `tweens` optionnelle (le champ `tween` reste le miroir de la première
-piste pour la compatibilité) et, pour
+`fontSize`, `tileSize`, `tileColumns`, `visible`, `locked`, `opacity`, un
+bloc `collision` (`shape`, `width`, `height`, `radius`, `offsetX`, `offsetY`),
+une liste `tweens` optionnelle (le champ `tween` reste le miroir de la
+première piste pour la compatibilité) et, pour
 les tilemaps, `layers` (calques avec `name`, `rows`, `visible`, `locked`,
 `opacity`). `tiles` reste le miroir du premier calque pour la compatibilité.
 
@@ -2128,7 +2129,7 @@ et les tilemaps multiplient opacité d’entité et de calque dans
 
 Une entité peut aussi porter une liste `tweens` : chaque piste a une
 `property` (`opacity`, `x`, `y`,
-`width`, `height`, `color`, `rotation`, `fontSize`),
+`width`, `height`, `color`, `rotation`, `fontSize`, `radius`),
 `from`, `to`, `duration`, `delay`, `easing` (`linear`, `smooth`, `in`, `out`,
 `quad`, `cubic`, `quart`, `back`, `bounce`, `elastic`, `elastic-in`,
 `elastic-out`) et `mode` (`once`, `loop`, `yoyo`). L’export crée un `Tween`
@@ -2137,7 +2138,9 @@ rendu. Une propriété `color` passe par `ColorTween::between()` et fournit un
 `Color` au rendu des rectangles et textes ; les sprites texturés conservent
 leur image. Une propriété `rotation` (en degrés) entoure le rendu de
 `push/translate/rotate/translate/pop` autour du centre de l’entité. Une
-propriété `fontSize` module la taille et la ligne de base des textes. `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
+propriété `fontSize` module la taille et la ligne de base des textes. Une
+propriété `radius` anime le rayon de collision et dessine un cercle de debug
+autour du centre (`Canvas::circle`, couleur jaune translucide). `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
 `reverse()`. `SceneDocument::setTween()`, `tween()` et `clearTween()` gèrent
 ces blocs avec validation et bornage.
 

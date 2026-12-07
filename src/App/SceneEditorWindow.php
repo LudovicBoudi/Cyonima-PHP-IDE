@@ -57,6 +57,7 @@ final class SceneEditorWindow
         'color' => 'Couleur',
         'rotation' => 'Rotation (°)',
         'fontSize' => 'Taille de police',
+        'radius' => 'Rayon de collision',
     ];
 
     private const TWEEN_EASING_LABELS = [

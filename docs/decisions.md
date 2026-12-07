@@ -2297,6 +2297,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   limite le curseur à 5, 15 ou 60 s et redessine ses repères ;
   `GtkRange::setRange()` et `clearMarks()` complètent le pont GTK.
 
+251. **Rayon de collision** : chaque entité porte un bloc `collision`
+  (`shape`, `width`, `height`, `radius`, `offsetX`, `offsetY`) normalisé depuis
+  ses dimensions. La propriété de tween `radius` part du rayon de collision et
+  l’export dessine un cercle de debug animé autour du centre. Le rayon n’est
+  pas encore utilisé par une résolution de collisions dans l’export.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

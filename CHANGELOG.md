@@ -46,6 +46,7 @@ packaging et couche jeu.
   par piste ;
 - réordonnancement des pistes (monter/descendre) ;
 - édition directe du début et de la durée dans la timeline, fenêtre 5/15/60 s ;
+- bloc `collision` par entité et tween de rayon avec cercle de debug ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;
