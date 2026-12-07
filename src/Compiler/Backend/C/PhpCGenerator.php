@@ -2162,12 +2162,16 @@ final class PhpCGenerator
 
     private function isListType(string $type): bool
     {
+        $type = $this->unwrapNullableType($type);
+
         return $type === 'array'
             || preg_match('/^array<([^,<>]+)>$/', $type) === 1;
     }
 
     private function isMapType(string $type): bool
     {
+        $type = $this->unwrapNullableType($type);
+
         return preg_match('/^array<string,([^,<>]+)>$/', $type) === 1;
     }
 

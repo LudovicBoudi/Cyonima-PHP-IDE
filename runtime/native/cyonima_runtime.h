@@ -656,6 +656,10 @@ static inline bool cy_array_has_int(CyArray *array, cy_int index)
 
 static inline CyArray *cy_array_copy(CyArray *array)
 {
+    if (array == NULL) {
+        return NULL;
+    }
+
     CyArray *copy = cy_array_new();
     cy_array_reserve(copy, array->length);
 
@@ -867,6 +871,10 @@ static inline cy_int cy_map_count(CyMap *map)
 
 static inline CyMap *cy_map_copy(CyMap *map)
 {
+    if (map == NULL) {
+        return NULL;
+    }
+
     CyMap *copy = cy_map_new();
     cy_map_reserve(copy, map->length);
 
