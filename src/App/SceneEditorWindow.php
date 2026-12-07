@@ -95,6 +95,8 @@ final class SceneEditorWindow
 
     private OpacityScale $opacityScale;
 
+    private Entry $opacityValue;
+
     private ?int $opacityTimer = null;
 
     private Entry $tileSizeEntry;
@@ -140,6 +142,8 @@ final class SceneEditorWindow
     private Entry $layerNameEntry;
 
     private OpacityScale $layerOpacityScale;
+
+    private Entry $layerOpacityValue;
 
     private ?int $layerOpacityTimer = null;
 
@@ -607,6 +611,7 @@ final class SceneEditorWindow
         }
 
         $this->opacityScale->setValue($opacity * 100.0);
+        $this->opacityValue->setText((string) (int) round($opacity * 100.0));
         $this->applyProperties();
 
         return true;
@@ -879,6 +884,18 @@ final class SceneEditorWindow
         $this->restoreState($state);
 
         return true;
+    }
+
+    public function applyOpacityValue(): void
+    {
+        if (!is_numeric($this->opacityValue->text())) {
+            $this->opacityValue->setText((string) (int) round($this->opacityScale->value()));
+            return;
+        }
+
+        $percent = max(0.0, min(100.0, (float) $this->opacityValue->text()));
+        $this->opacityScale->setValue($percent);
+        $this->applyProperties();
     }
 
     public function applyProperties(): void
@@ -1382,6 +1399,22 @@ final class SceneEditorWindow
     public function setActiveLayerOpacity(float $opacity): bool
     {
         $this->layerOpacityScale->setValue($opacity * 100.0);
+        $this->layerOpacityValue->setText((string) (int) round($opacity * 100.0));
+        return $this->applyLayerOpacity();
+    }
+
+    public function applyLayerOpacityValue(): bool
+    {
+        if (!is_numeric($this->layerOpacityValue->text())) {
+            $this->layerOpacityValue->setText(
+                (string) (int) round($this->layerOpacityScale->value()),
+            );
+            return false;
+        }
+
+        $percent = max(0.0, min(100.0, (float) $this->layerOpacityValue->text()));
+        $this->layerOpacityScale->setValue($percent);
+
         return $this->applyLayerOpacity();
     }
 
@@ -1510,6 +1543,7 @@ final class SceneEditorWindow
         $this->layerLockButton->sensitive($isTilemap);
         $this->layerNameEntry->sensitive($isTilemap);
         $this->layerOpacityScale->sensitive($isTilemap);
+        $this->layerOpacityValue->sensitive($isTilemap);
         $this->layerUpButton->sensitive($isTilemap);
         $this->layerDownButton->sensitive($isTilemap);
         $this->layerRenameButton->sensitive($isTilemap);
@@ -1541,9 +1575,9 @@ final class SceneEditorWindow
         }
 
         $this->layerNameEntry->setText((string) $layer['name']);
-        $this->layerOpacityScale->setValue(
-            max(0.0, min(1.0, (float) ($layer['opacity'] ?? 1.0))) * 100.0,
-        );
+        $opacity = max(0.0, min(1.0, (float) ($layer['opacity'] ?? 1.0)));
+        $this->layerOpacityScale->setValue($opacity * 100.0);
+        $this->layerOpacityValue->setText((string) (int) round($opacity * 100.0));
         $position = array_search($layer['id'], $this->layerChoices, true);
         $this->layerUpButton->sensitive(
             $position !== false && $position < count($this->layerChoices) - 1,
@@ -1820,8 +1854,13 @@ final class SceneEditorWindow
         $this->textureEntry = new Entry('assets/…');
         $this->colorEntry = new Entry('#3ddc97');
         $this->fontSizeEntry = new Entry('18');
+        $this->opacityValue = (new Entry('100', '100'))
+            ->sizeRequest(54, -1)
+            ->onActivate(fn () => $this->applyOpacityValue());
         $this->opacityScale = (new OpacityScale(100.0))
             ->onChanged(function (float $value): void {
+                $this->opacityValue->setText((string) (int) round($value));
+
                 if ($this->opacityTimer !== null) {
                     Loop::cancelTimer($this->opacityTimer);
                 }
@@ -1853,11 +1892,16 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->toggleTileLayerLock());
         $this->layerNameEntry = (new Entry('Nom du calque…'))
             ->onActivate(fn () => $this->renameTileLayer());
+        $this->layerOpacityValue = (new Entry('100', '100'))
+            ->sizeRequest(54, -1)
+            ->onActivate(fn () => $this->applyLayerOpacityValue());
         $this->layerOpacityScale = (new OpacityScale(100.0))
             ->onChanged(function (float $value): void {
                 if ($this->layerControlsUpdating) {
                     return;
                 }
+
+                $this->layerOpacityValue->setText((string) (int) round($value));
 
                 if ($this->layerOpacityTimer !== null) {
                     Loop::cancelTimer($this->layerOpacityTimer);
@@ -1950,7 +1994,11 @@ final class SceneEditorWindow
             $this->pair($this->field('Couleur', $this->colorEntry), $this->field('Police', $this->fontSizeEntry)),
             (new Box(Orientation::VERTICAL, 2))->append(
                 (new Label('Opacité'))->cssClass('scene-hint')->xalign(0.0),
-                $this->opacityScale,
+                (new Box(Orientation::HORIZONTAL, 6))->append(
+                    $this->opacityScale,
+                    $this->opacityValue,
+                    (new Label('%'))->cssClass('scene-hint'),
+                ),
             ),
             $this->pair($this->field('Tuile', $this->tileSizeEntry), $this->field('Colonnes', $this->tileColumnsEntry)),
             (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
@@ -1968,7 +2016,11 @@ final class SceneEditorWindow
                 $this->layerDownButton,
                 $this->layerRenameButton,
             ),
-            $this->layerOpacityScale,
+            (new Box(Orientation::HORIZONTAL, 6))->append(
+                $this->layerOpacityScale,
+                $this->layerOpacityValue,
+                (new Label('%'))->cssClass('scene-hint'),
+            ),
             (new SectionLabel('PEINTURE', 'color-select-symbolic')),
             $this->paintButton,
             $this->palette,
@@ -2094,6 +2146,7 @@ final class SceneEditorWindow
             $this->colorEntry,
             $this->fontSizeEntry,
             $this->opacityScale,
+            $this->opacityValue,
             $this->tileSizeEntry,
             $this->tileColumnsEntry,
         ] as $entry) {
@@ -2127,9 +2180,9 @@ final class SceneEditorWindow
         $this->textureEntry->setText((string) $entity['texture']);
         $this->colorEntry->setText((string) $entity['color']);
         $this->fontSizeEntry->setText((string) $entity['fontSize']);
-        $this->opacityScale->setValue(
-            max(0.0, min(1.0, (float) ($entity['opacity'] ?? 1.0))) * 100.0,
-        );
+        $opacity = max(0.0, min(1.0, (float) ($entity['opacity'] ?? 1.0)));
+        $this->opacityScale->setValue($opacity * 100.0);
+        $this->opacityValue->setText((string) (int) round($opacity * 100.0));
         $this->tileSizeEntry->setText((string) $entity['tileSize']);
         $this->tileColumnsEntry->setText((string) $entity['tileColumns']);
     }
@@ -2153,6 +2206,7 @@ final class SceneEditorWindow
         }
 
         $this->opacityScale->setValue(100.0);
+        $this->opacityValue->setText('100');
         $this->selectedId = null;
         $this->selectedIds = [];
         $this->setPropertiesEnabled(false);

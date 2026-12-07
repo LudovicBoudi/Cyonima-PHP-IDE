@@ -2139,6 +2139,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   `imagePartAlpha` en dessous de 1. `Animation::drawWithOpacity` permet à
   `AnimatedSprite` de combiner son opacité avec celle de l’animation.
 
+224. **Champ d’opacité synchronisé** : entité et calque affichent un curseur
+  et un champ pourcentage liés dans les deux sens. Le curseur met à jour le
+  champ ; Entrée dans le champ applique la valeur au curseur puis déclenche
+  l’application. Les valeurs sont bornées 0–100 %.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
