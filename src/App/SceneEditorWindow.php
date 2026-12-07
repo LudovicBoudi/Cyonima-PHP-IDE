@@ -16,6 +16,7 @@ use Cyonima\Gtk\Raw\StyleContext;
 use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\SceneDocument;
+use Cyonima\Runtime\SceneTween;
 use Cyonima\Runtime\UndoStack;
 use Cyonima\UI\AdwWindow;
 use Cyonima\UI\Box;
@@ -148,6 +149,16 @@ final class SceneEditorWindow
     private Select $tweenMode;
 
     private Button $tweenApplyButton;
+
+    private Button $tweenPreviewButton;
+
+    private ?RawCssProvider $previewCss = null;
+
+    private bool $tweenPreviewPlaying = false;
+
+    private float $tweenPreviewTime = 0.0;
+
+    private float $tweenPreviewLast = 0.0;
 
     private Button $paintButton;
 
@@ -311,6 +322,12 @@ final class SceneEditorWindow
         $this->window->addCss(self::css());
 
         $this->window->onCloseRequest(function (): void {
+            $this->tweenPreviewPlaying = false;
+
+            if ($this->previewCss !== null) {
+                $this->previewCss->loadFromString('');
+            }
+
             if ($this->onClosed !== null) {
                 ($this->onClosed)();
             }
@@ -320,6 +337,9 @@ final class SceneEditorWindow
         $this->renderScene();
         $this->refreshSceneList();
         $this->syncHistoryButtons();
+        Loop::onTick(function (): void {
+            $this->advanceTweenPreview();
+        });
     }
 
     public static function css(): string
@@ -700,6 +720,63 @@ final class SceneEditorWindow
         $this->selectEntity((string) $updated['id']);
 
         return true;
+    }
+
+    public function toggleTweenPreview(): bool
+    {
+        if ($this->tweenPreviewPlaying) {
+            $this->stopTweenPreview();
+
+            return true;
+        }
+
+        $hasTween = false;
+
+        foreach ($this->scene->entities() as $entity) {
+            if (($entity['visible'] ?? true) === false) {
+                continue;
+            }
+
+            if (is_array($entity['tween'] ?? null)) {
+                $hasTween = true;
+                break;
+            }
+        }
+
+        if (!$hasTween) {
+            $this->showMessage('Aucune animation à prévisualiser', false);
+
+            return false;
+        }
+
+        $this->tweenPreviewPlaying = true;
+        $this->tweenPreviewTime = 0.0;
+        $this->tweenPreviewLast = Loop::now();
+        $this->tweenPreviewButton
+            ->label('Arrêter l’aperçu')
+            ->cssClass('selected');
+        $this->patchTweenPreviewCss();
+
+        return true;
+    }
+
+    public function stopTweenPreview(): void
+    {
+        if (!$this->tweenPreviewPlaying) {
+            return;
+        }
+
+        $this->tweenPreviewPlaying = false;
+        $this->tweenPreviewTime = 0.0;
+        $this->tweenPreviewButton
+            ->label('Lire l’aperçu')
+            ->removeCssClass('selected');
+
+        if ($this->previewCss !== null) {
+            $this->previewCss->loadFromString('');
+        }
+
+        $this->renderScene();
     }
 
     public function duplicateSelection(): bool
@@ -1138,6 +1215,95 @@ final class SceneEditorWindow
         ] as $widget) {
             $widget->sensitive($enabled);
         }
+    }
+
+    private function advanceTweenPreview(): void
+    {
+        if (!$this->tweenPreviewPlaying) {
+            return;
+        }
+
+        $now = Loop::now();
+        $delta = ($now - $this->tweenPreviewLast) / 1000.0;
+        $this->tweenPreviewLast = $now;
+
+        if ($delta < 0.0) {
+            $delta = 0.0;
+        }
+
+        if ($delta > 0.1) {
+            $delta = 0.1;
+        }
+
+        $this->tweenPreviewTime += $delta;
+        $this->patchTweenPreviewCss();
+    }
+
+    private function patchTweenPreviewCss(): void
+    {
+        $rules = '';
+
+        foreach ($this->scene->entities() as $entity) {
+            if (($entity['visible'] ?? true) === false) {
+                continue;
+            }
+
+            $tween = $entity['tween'] ?? null;
+
+            if (!is_array($tween)) {
+                continue;
+            }
+
+            $id = (string) $entity['id'];
+
+            if (!isset($this->items[$id])) {
+                continue;
+            }
+
+            $evaluator = SceneTween::fromArray($tween);
+            $value = $evaluator->valueAt($this->tweenPreviewTime);
+
+            if ($evaluator->property() === 'opacity') {
+                $rules .= '.scene-entity-'
+                    . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
+                    . ' { opacity: ' . max(0.0, min(1.0, $value)) . '; }'
+                    . "\n";
+
+                continue;
+            }
+
+            $x = (float) $entity['x'];
+            $y = (float) $entity['y'];
+
+            if ($evaluator->property() === 'x') {
+                $x = $value;
+            }
+
+            if ($evaluator->property() === 'y') {
+                $y = $value;
+            }
+
+            $this->canvas->move(
+                $this->items[$id]['wrapper'],
+                (int) round($x * $this->zoom),
+                (int) round($y * $this->zoom),
+            );
+        }
+
+        if ($this->previewCss === null) {
+            $this->previewCss = RawCssProvider::new();
+            $display = $this->window->raw()->getDisplay();
+
+            if ($display !== null) {
+                StyleContext::addProviderForDisplay(
+                    $display,
+                    $this->previewCss->handle(),
+                    800,
+                );
+            }
+        }
+
+        $this->previewCss->loadFromString($rules);
     }
 
     public function applySceneSettings(): void
@@ -2080,6 +2246,9 @@ final class SceneEditorWindow
         $this->tweenApplyButton = $this
             ->iconButton('Appliquer l’animation', 'media-playback-start-symbolic')
             ->onClicked(fn () => $this->applyTween());
+        $this->tweenPreviewButton = $this
+            ->iconButton('Lire l’aperçu', 'media-playback-start-symbolic')
+            ->onClicked(fn () => $this->toggleTweenPreview());
         $this->paintButton = (new Button('Peindre : désactivé'))
             ->onClicked(fn () => $this->setPaintMode(!$this->paintMode));
         $this->fillButton = (new Button('Remplir avec la tuile'))
@@ -2225,6 +2394,7 @@ final class SceneEditorWindow
                 $this->field('Mode', $this->tweenMode),
             ),
             $this->tweenApplyButton,
+            $this->tweenPreviewButton,
             (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
             $this->layerSelect,
             (new Box(Orientation::HORIZONTAL, 4))->append(
@@ -2388,6 +2558,7 @@ final class SceneEditorWindow
         if (isset($this->tweenEnabled)) {
             $this->tweenEnabled->sensitive($enabled);
             $this->tweenApplyButton->sensitive($enabled);
+            $this->tweenPreviewButton->sensitive($enabled);
             $this->updateTweenControls();
         }
     }

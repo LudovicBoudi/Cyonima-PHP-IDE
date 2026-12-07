@@ -2141,6 +2141,12 @@ document et rafraîchit l’aperçu ; décocher la case retire l’animation.
 `SceneEditorWindow::setSelectionTween()` et `clearSelectionTween()` exposent
 les mêmes opérations au code et aux scénarios de démonstration.
 
+**Lire l’aperçu** évalue les tweens du document avec
+`Cyonima\Runtime\SceneTween` (mêmes courbes que le runtime natif) et anime le
+canevas à chaque tick de 16 ms : opacité via un fournisseur CSS prioritaire,
+positions via `Fixed::move`. Le document n’est pas modifié ; **Arrêter
+l’aperçu** recharge le rendu statique.
+
 Export :
 
 ```bash

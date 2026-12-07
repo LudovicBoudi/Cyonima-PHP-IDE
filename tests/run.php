@@ -54,6 +54,7 @@ use Cyonima\Compiler\Template\TemplateCompiler;
 use Cyonima\Runtime\FormDocument;
 use Cyonima\Runtime\GdkPixbuf;
 use Cyonima\Runtime\SceneDocument;
+use Cyonima\Runtime\SceneTween;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ProjectSearch;
 use Cyonima\Runtime\QuickOpenMatcher;
@@ -14609,8 +14610,65 @@ T::ok(
     'scène : rendu image dans le C',
 );
 
-$tweenWindow = new Cyonima\App\SceneEditorWindow($adwApp, $sceneRoot);
-$tweenWindowRect = $tweenWindow->addEntity('rect');
+$linearPreview = SceneTween::fromArray([
+    'property' => 'opacity',
+    'from' => 0.2,
+    'to' => 1.0,
+    'duration' => 2.0,
+]);
+T::same('opacity', $linearPreview->property(), 'scène tween : propriété');
+T::ok(abs($linearPreview->valueAt(0.0) - 0.2) < 0.000001, 'scène tween : valeur initiale');
+T::ok(abs($linearPreview->valueAt(1.0) - 0.6) < 0.000001, 'scène tween : interpolation');
+T::ok(abs($linearPreview->valueAt(5.0) - 1.0) < 0.000001, 'scène tween : valeur finale');
+T::ok($linearPreview->isDone(2.0), 'scène tween : terminé');
+T::ok(!$linearPreview->isDone(1.0), 'scène tween : en cours');
+
+$delayPreview = SceneTween::fromArray([
+    'property' => 'x',
+    'from' => 0.0,
+    'to' => 1.0,
+    'duration' => 1.0,
+    'delay' => 1.0,
+]);
+T::ok(abs($delayPreview->valueAt(0.5)) < 0.000001, 'scène tween : délai');
+T::ok(abs($delayPreview->valueAt(1.5) - 0.5) < 0.000001, 'scène tween : après délai');
+
+$loopPreview = SceneTween::fromArray([
+    'property' => 'x',
+    'from' => 0.0,
+    'to' => 100.0,
+    'duration' => 1.0,
+    'mode' => 'loop',
+]);
+T::ok(abs($loopPreview->valueAt(1.5) - 50.0) < 0.000001, 'scène tween : boucle');
+
+$yoyoPreview = SceneTween::fromArray([
+    'property' => 'x',
+    'from' => 0.0,
+    'to' => 100.0,
+    'duration' => 1.0,
+    'mode' => 'yoyo',
+]);
+T::ok(abs($yoyoPreview->valueAt(1.5) - 50.0) < 0.000001, 'scène tween : aller-retour');
+T::ok(abs($yoyoPreview->valueAt(2.5) - 50.0) < 0.000001, 'scène tween : retour');
+
+$smoothPreview = SceneTween::fromArray([
+    'from' => 0.0,
+    'to' => 1.0,
+    'duration' => 1.0,
+    'easing' => 'smooth',
+]);
+T::ok(abs($smoothPreview->valueAt(0.5) - 0.5) < 0.000001, 'scène tween : easing lissé');
+
+$clampPreview = SceneTween::fromArray([
+    'property' => 'opacity',
+    'from' => 0.0,
+    'to' => 3.0,
+    'duration' => 1.0,
+]);
+T::ok(abs($clampPreview->valueAt(1.0) - 1.0) < 0.000001, 'scène tween : opacité bornée');
+
+$tweenWindow = new Cyonima\App\SceneEditorWindow($adwApp, $sceneRoot);$tweenWindowRect = $tweenWindow->addEntity('rect');
 T::ok($tweenWindowRect !== null, 'scène UI : entité ajoutée');
 $tweenWindow->selectEntity((string) $tweenWindowRect['id']);
 T::ok(
@@ -14636,6 +14694,15 @@ T::same(
     $tweenWindow->scene()->tween((string) $tweenWindowRect['id']),
     'scène UI : animation absente',
 );
+$tweenWindow->setSelectionTween([
+    'property' => 'x',
+    'from' => 20.0,
+    'to' => 120.0,
+    'duration' => 0.5,
+    'easing' => 'bounce',
+]);
+T::ok($tweenWindow->toggleTweenPreview(), 'scène UI : aperçu lancé');
+T::ok($tweenWindow->toggleTweenPreview(), 'scène UI : aperçu arrêté');
 $tweenWindow->close();
 
 $removeTree($sceneRoot);

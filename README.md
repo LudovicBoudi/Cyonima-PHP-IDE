@@ -181,7 +181,8 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
   entité, avec durée, délai, easing et mode `once`/`loop`/`yoyo`, exporté en
   `Tween` natif ;
 - **panneau ANIMATION** : activation, propriété, départ/arrivée, durée, délai,
-  courbe et mode, avec application immédiate à l’entité sélectionnée ;
+  courbe et mode, avec application immédiate et **lecture/arrêt de l’aperçu
+  animé** dans le canevas ;
 - duplication simple (`Ctrl+D`), en ligne ou en colonne, suppression
   (`Suppr`), annulation/rétablissement ;
 - sauvegarde dans `scenes/<slug>.scene.json` ;

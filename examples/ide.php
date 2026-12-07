@@ -3319,6 +3319,8 @@ if ($auto) {
                 'mode' => 'yoyo',
             ]);
             $sceneEditor->applyTween();
+            $sceneEditor->toggleTweenPreview();
+            $sceneEditor->toggleTweenPreview();
         }
 
         $sceneEditor->setMultiSelect(true);

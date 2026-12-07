@@ -2227,6 +2227,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `clearSelectionTween()` permettent aux démos et tests d’agir sans passer par
   les widgets.
 
+240. **Aperçu animé de scène** : `Cyonima\Runtime\SceneTween` évalue un bloc
+  `tween` à un temps donné (délai, `once`/`loop`/`yoyo`, courbes identiques au
+  runtime natif, bornage de l’opacité). `SceneEditorWindow` anime les entités
+  visibles à chaque tick via un second fournisseur CSS (priorité 800) pour
+  l’opacité et `Fixed::move` pour les positions ; le document reste intact et
+  l’arrêt recharge le rendu statique.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
