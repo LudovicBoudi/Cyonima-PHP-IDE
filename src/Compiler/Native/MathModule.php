@@ -26,6 +26,24 @@ final class MathModule implements NativeModule
                 'float',
             ),
             'sqrt' => new NativeFunction('sqrt', ['value' => 'float'], 'float'),
+            'sin' => new NativeFunction('sin', ['value' => 'float'], 'float'),
+            'cos' => new NativeFunction('cos', ['value' => 'float'], 'float'),
+            'tan' => new NativeFunction('tan', ['value' => 'float'], 'float'),
+            'atan2' => new NativeFunction(
+                'atan2',
+                ['y' => 'float', 'x' => 'float'],
+                'float',
+            ),
+            'deg_to_rad' => new NativeFunction(
+                'deg_to_rad',
+                ['value' => 'float'],
+                'float',
+            ),
+            'rad_to_deg' => new NativeFunction(
+                'rad_to_deg',
+                ['value' => 'float'],
+                'float',
+            ),
             'log' => new NativeFunction('log', ['value' => 'float'], 'float'),
             'log10' => new NativeFunction('log10', ['value' => 'float'], 'float'),
             'exp' => new NativeFunction('exp', ['value' => 'float'], 'float'),
@@ -78,6 +96,36 @@ final class MathModule implements NativeModule
             static cy_float fn_sqrt(cy_float value)
             {
                 return sqrt(value);
+            }
+
+            static cy_float fn_sin(cy_float value)
+            {
+                return sin(value);
+            }
+
+            static cy_float fn_cos(cy_float value)
+            {
+                return cos(value);
+            }
+
+            static cy_float fn_tan(cy_float value)
+            {
+                return tan(value);
+            }
+
+            static cy_float fn_atan2(cy_float y, cy_float x)
+            {
+                return atan2(y, x);
+            }
+
+            static cy_float fn_deg_to_rad(cy_float value)
+            {
+                return value * (3.14159265358979323846 / 180.0);
+            }
+
+            static cy_float fn_rad_to_deg(cy_float value)
+            {
+                return value * (180.0 / 3.14159265358979323846);
             }
 
             static cy_float fn_log(cy_float value)

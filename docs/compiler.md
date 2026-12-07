@@ -1554,7 +1554,8 @@ Les variantes `Full` prennent la valeur future et le mode début/fin de
 période. Le sous-ensemble ne supportant pas les paramètres par défaut, les
 variantes simples existent pour les cas courants.
 
-Le module natif `math` ajoute `pow`, `sqrt`, `log`, `log10`, `exp`, `floor`,
+Le module natif `math` ajoute `pow`, `sqrt`, `sin`, `cos`, `tan`, `atan2`,
+`deg_to_rad`, `rad_to_deg`, `log`, `log10`, `exp`, `floor`,
 `ceil`, `round`, `round_to`, `fmod`, `intdiv`, `fmin`, `fmax`, `is_nan` et
 `math_pi`. Il est activé automatiquement dès qu’une de ces fonctions est
 appelée.

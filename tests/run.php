@@ -11159,6 +11159,30 @@ if (sqrt(16.0) == 4.0) {
 if (round_to(1.239, 2) == 1.24) {
     echo "round=ok\n";
 }
+
+if (abs(sin(0.0)) < 0.000001) {
+    echo "sin=ok\n";
+}
+
+if (abs(cos(0.0) - 1.0) < 0.000001) {
+    echo "cos=ok\n";
+}
+
+if (abs(tan(0.0)) < 0.000001) {
+    echo "tan=ok\n";
+}
+
+if (abs(atan2(1.0, 1.0) - (math_pi() / 4.0)) < 0.000001) {
+    echo "atan2=ok\n";
+}
+
+if (abs(deg_to_rad(180.0) - math_pi()) < 0.000001) {
+    echo "deg=ok\n";
+}
+
+if (abs(rad_to_deg(math_pi()) - 180.0) < 0.000001) {
+    echo "rad=ok\n";
+}
 PHP;
 
 $mathC = $compilePhp('math-builtins', $mathSource, 'c');
@@ -11168,7 +11192,7 @@ T::ok(str_contains($mathCSource, 'fn_pow'), 'math : module auto-activé');
 if ($hasGcc) {
     $mathElf = $compilePhp('math-builtins', $mathSource, 'elf');
     T::same(
-        "pow=ok\nsqrt=ok\nround=ok\n",
+        "pow=ok\nsqrt=ok\nround=ok\nsin=ok\ncos=ok\ntan=ok\natan2=ok\ndeg=ok\nrad=ok\n",
         shell_exec(escapeshellarg((string) $mathElf['binaryPath']) . ' 2>&1'),
         'math : fonctions scalaires natives',
     );
@@ -12550,6 +12574,10 @@ $eased = Tween::of(0.0, 100.0, 1.0);
 $eased->setEasing('back');
 $eased->update(0.5);
 echo $eased->value(), "\n";
+$elastic = Tween::of(0.0, 100.0, 1.0);
+$elastic->setEasing('elastic');
+$elastic->update(0.25);
+echo $elastic->valueWith('elastic-in'), "\n";
 $easedSequence = Tween::of(0.0, 10.0, 1.0);
 $easedSequence->setEasing('out');
 $easedSequence->then(Tween::of(10.0, 20.0, 1.0));
@@ -12567,6 +12595,8 @@ T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__repeat'), 'jeu : répé
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__with'), 'jeu : groupe parallèle de tweens');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__thenEased'), 'jeu : easing par segment');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__ColorTween__setEasing'), 'jeu : easing de couleur');
+T::ok(str_contains($tweenCSource, 'fn_sin'), 'jeu : sinus natif');
+T::ok(str_contains($tweenCSource, '"elastic"'), 'jeu : easing élastique');
 
 $game3dSource = (string) file_get_contents(
     dirname(__DIR__) . '/examples/native-game-3d.php',

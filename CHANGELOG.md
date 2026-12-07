@@ -29,7 +29,7 @@ packaging et couche jeu.
 - tween de fondu d’opacité (`Tween::opacity`), tween générique (`Tween::of`),
   `Vector2Tween`, `ColorTween`, séquences `then`, groupes parallèles `with`,
   easing par segment (`thenEased`/`withEased`), courbes
-  quad/cubic/quart/back/bounce, héritage de courbe, pause/reprise,
+  quad/cubic/quart/back/bounce/elastic, héritage de courbe, pause/reprise,
   répétition ;
 - repères 0/50/100 et champ numérique synchronisé sur le curseur d’opacité ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;

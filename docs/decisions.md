@@ -2192,6 +2192,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   (constantes 7,5625 / 2,75). `then()` et `with()` transmettent l’easing du
   tween courant aux tweens qui n’en définissent pas explicitement.
 
+235. **Easing élastique et trigonométrie native** : le module `math` expose
+  `sin`, `cos`, `tan`, `atan2`, `deg_to_rad` et `rad_to_deg`. Les courbes
+  `elastic` (`easeOutElastic`) et `elastic-in` utilisent `pow` et `sin` avec
+  la constante `(2π)/3` ; `elastic` dépasse la cible avant de se stabiliser.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
