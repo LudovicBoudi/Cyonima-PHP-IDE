@@ -1029,7 +1029,7 @@ final class GLModule implements NativeModule
                 cy_float g,
                 cy_float b,
                 cy_float a,
-                cy_str path
+                const char *path
             ) {
                 CyGlCanvas *canvas = cy_gl_find(area);
 
