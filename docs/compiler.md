@@ -2082,8 +2082,9 @@ scenes/<slug>.php          export PHP généré, compilable en natif
 
 Types d’entités : `sprite`, `rect`, `text`, `tilemap`. Chaque entité porte
 `id`, `name`, `x`, `y`, `width`, `height`, `texture`, `text`, `color`,
-`fontSize`, `tileSize`, `tileColumns` et, pour les tilemaps, `tiles`
-(lignes de chiffres `0-9`).
+`fontSize`, `tileSize`, `tileColumns`, `visible`, `locked`, `opacity` et, pour
+les tilemaps, `layers` (calques avec `name`, `rows`, `visible`, `locked`,
+`opacity`). `tiles` reste le miroir du premier calque pour la compatibilité.
 
 L’aperçu de l’éditeur est un `GtkFixed` : rectangles colorés, images,
 textes et grilles de tuiles. Il ne dépend ni de Cairo ni du compilateur, ce
@@ -2103,8 +2104,16 @@ choisissez une tuile `0-9` dans la palette puis cliquez les cases. La palette
 et le canevas affichent les vraies tuiles découpées dans le tileset
 (`GdkPixbuf`), avec repli sur les index colorés si l’image est absente. La
 tuile `0` est vide et **Remplir avec la tuile** applique le pinceau à toute la
-grille. `SceneDocument::setTile()` et `fillTile()` valident les bornes et la
-plage `0-9`.
+grille. Les tilemaps peuvent contenir plusieurs calques : ajout, duplication,
+renommage, ordre, visibilité, verrouillage et opacité par calque. La peinture
+ne modifie que le calque actif ; un calque verrouillé bloque la peinture.
+`SceneDocument::setTile()` et `fillTile()` valident les bornes, la plage `0-9`
+et le calque ciblé.
+
+À l’export, chaque entité possède une opacité : rectangles et textes modulent
+l’alpha de leur couleur, les sprites passent par `Canvas::imagePartAlpha()`,
+et les tilemaps multiplient opacité d’entité et de calque dans
+`Tilemap::drawWithOpacity()`.
 
 Export :
 

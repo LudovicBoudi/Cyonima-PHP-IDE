@@ -67,12 +67,13 @@ final class SceneCompiler
             }
 
             $type = (string) $entity['type'];
+            $entityOpacity = max(0.0, min(1.0, (float) ($entity['opacity'] ?? 1.0)));
             $name = (string) $entity['name'];
             $x = (float) $entity['x'];
             $y = (float) $entity['y'];
             $width = (float) $entity['width'];
             $height = (float) $entity['height'];
-            $color = $this->color((string) $entity['color']);
+            $color = $this->color((string) $entity['color'], $entityOpacity);
 
             if ($type === 'sprite') {
                 $texture = (string) $entity['texture'];
@@ -87,12 +88,24 @@ final class SceneCompiler
                     }
 
                     $draw .= '    // ' . $this->comment($name) . "\n";
-                    $draw .= '    $canvas->image('
-                        . var_export($texture, true)
-                        . ', ' . $this->number($x)
-                        . ', ' . $this->number($y)
-                        . ', ' . $this->number($width)
-                        . ', ' . $this->number($height) . ");\n";
+                    if ($entityOpacity >= 0.999) {
+                        $draw .= '    $canvas->image('
+                            . var_export($texture, true)
+                            . ', ' . $this->number($x)
+                            . ', ' . $this->number($y)
+                            . ', ' . $this->number($width)
+                            . ', ' . $this->number($height) . ");\n";
+                    } else {
+                        $draw .= '    $canvas->imagePartAlpha('
+                            . var_export($texture, true)
+                            . ', 0.0, 0.0, '
+                            . 'floatval(game_image_width(' . var_export($texture, true) . ')), '
+                            . 'floatval(game_image_height(' . var_export($texture, true) . ')), '
+                            . $this->number($x) . ', ' . $this->number($y)
+                            . ', ' . $this->number($width)
+                            . ', ' . $this->number($height)
+                            . ', ' . $this->number($entityOpacity) . ");\n";
+                    }
                 } else {
                     $draw .= '    // ' . $this->comment($name) . "\n";
                     $draw .= '    $canvas->rect('
@@ -172,7 +185,9 @@ final class SceneCompiler
                     $draw .= '    $' . $tilemap . '->drawWithOpacity($canvas, $'
                         . $textures[$texture] . ', '
                         . (int) $entity['tileColumns'] . ', 1.0, '
-                        . $this->number((float) ($layer['opacity'] ?? 1.0))
+                        . $this->number(
+                            $entityOpacity * (float) ($layer['opacity'] ?? 1.0),
+                        )
                         . ");\n";
                     $draw .= '    $canvas->pop();' . "\n";
                 }
@@ -221,7 +236,7 @@ final class SceneCompiler
             PHP;
     }
 
-    private function color(string $hex): string
+    private function color(string $hex, float $alpha = 1.0): string
     {
         $hex = ltrim($hex, '#');
 
@@ -238,7 +253,7 @@ final class SceneCompiler
         return 'new Color('
             . $this->number($r) . ', '
             . $this->number($g) . ', '
-            . $this->number($b) . ', 1.0)';
+            . $this->number($b) . ', ' . $this->number($alpha) . ')';
     }
 
     private function number(float $value): string

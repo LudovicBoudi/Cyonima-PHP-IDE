@@ -1059,6 +1059,7 @@ final class SceneDocument
         $data['tiles'] = self::normalizeTiles($data['tiles'] ?? [], $type);
         $data['visible'] = (bool) ($data['visible'] ?? true);
         $data['locked'] = (bool) ($data['locked'] ?? false);
+        $data['opacity'] = max(0.0, min(1.0, (float) ($data['opacity'] ?? 1.0)));
 
         if ($type === 'tilemap') {
             $data['layers'] = self::normalizeLayers(

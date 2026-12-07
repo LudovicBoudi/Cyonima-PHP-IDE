@@ -175,7 +175,7 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - **peinture de tilemap** : palette `0-9` et canevas avec aperçu réel des
   tuiles du tileset, pinceau au clic et remplissage complet ;
 - panneau de propriétés avec sections illustrées : nom, position, taille,
-  texture, couleur, police, tuile et colonnes de tileset ;
+  texture, couleur, police, opacité, tuile et colonnes de tileset ;
 - duplication simple (`Ctrl+D`), en ligne ou en colonne, suppression
   (`Suppr`), annulation/rétablissement ;
 - sauvegarde dans `scenes/<slug>.scene.json` ;

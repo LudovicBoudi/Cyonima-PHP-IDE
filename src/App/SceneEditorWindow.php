@@ -92,6 +92,8 @@ final class SceneEditorWindow
 
     private Entry $fontSizeEntry;
 
+    private Entry $opacityEntry;
+
     private Entry $tileSizeEntry;
 
     private Entry $tileColumnsEntry;
@@ -593,6 +595,18 @@ final class SceneEditorWindow
         return true;
     }
 
+    public function setSelectionOpacity(float $opacity): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $this->opacityEntry->setText(number_format($opacity, 2, '.', ''));
+        $this->applyProperties();
+
+        return true;
+    }
+
     public function duplicateSelection(): bool
     {
         if ($this->selectedIds === []) {
@@ -893,6 +907,7 @@ final class SceneEditorWindow
             'texture' => $this->textureEntry->text(),
             'color' => $this->colorEntry->text(),
             'fontSize' => (int) $this->fontSizeEntry->text(),
+            'opacity' => (float) $this->opacityEntry->text(),
             'tileSize' => (int) $this->tileSizeEntry->text(),
             'tileColumns' => (int) $this->tileColumnsEntry->text(),
         ]);
@@ -1805,6 +1820,7 @@ final class SceneEditorWindow
         $this->textureEntry = new Entry('assets/…');
         $this->colorEntry = new Entry('#3ddc97');
         $this->fontSizeEntry = new Entry('18');
+        $this->opacityEntry = new Entry('1.0');
         $this->tileSizeEntry = new Entry('32');
         $this->tileColumnsEntry = new Entry('2');
         $this->paintButton = (new Button('Peindre : désactivé'))
@@ -1909,6 +1925,7 @@ final class SceneEditorWindow
             $this->field('Texte', $this->textEntry),
             $this->field('Texture', $this->textureEntry),
             $this->pair($this->field('Couleur', $this->colorEntry), $this->field('Police', $this->fontSizeEntry)),
+            $this->field('Opacité (0–1)', $this->opacityEntry),
             $this->pair($this->field('Tuile', $this->tileSizeEntry), $this->field('Colonnes', $this->tileColumnsEntry)),
             (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
             $this->layerSelect,
@@ -2050,6 +2067,7 @@ final class SceneEditorWindow
             $this->textureEntry,
             $this->colorEntry,
             $this->fontSizeEntry,
+            $this->opacityEntry,
             $this->tileSizeEntry,
             $this->tileColumnsEntry,
         ] as $entry) {
@@ -2083,6 +2101,9 @@ final class SceneEditorWindow
         $this->textureEntry->setText((string) $entity['texture']);
         $this->colorEntry->setText((string) $entity['color']);
         $this->fontSizeEntry->setText((string) $entity['fontSize']);
+        $this->opacityEntry->setText(
+            number_format((float) ($entity['opacity'] ?? 1.0), 2, '.', ''),
+        );
         $this->tileSizeEntry->setText((string) $entity['tileSize']);
         $this->tileColumnsEntry->setText((string) $entity['tileColumns']);
     }
@@ -2099,6 +2120,7 @@ final class SceneEditorWindow
             $this->textureEntry,
             $this->colorEntry,
             $this->fontSizeEntry,
+            $this->opacityEntry,
             $this->tileSizeEntry,
             $this->tileColumnsEntry,
         ] as $entry) {
@@ -2428,7 +2450,8 @@ final class SceneEditorWindow
         foreach ($this->scene->entities() as $entity) {
             $selector = '.scene-entity-' . preg_replace('/[^a-zA-Z0-9_-]/', '-', (string) $entity['id']);
             $rules .= $selector . ' { color: ' . $entity['color'] . '; font-size: '
-                . (int) round((int) $entity['fontSize'] * $this->zoom) . 'px; ';
+                . (int) round((int) $entity['fontSize'] * $this->zoom) . 'px; opacity: '
+                . max(0.0, min(1.0, (float) ($entity['opacity'] ?? 1.0))) . '; ';
 
             if ($entity['type'] === 'rect') {
                 $rules .= 'background-color: ' . $entity['color'] . '; ';

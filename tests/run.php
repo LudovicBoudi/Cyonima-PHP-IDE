@@ -14302,6 +14302,31 @@ $visibilityExport = (new SceneCompiler($sceneRoot))->compile(
 T::ok(!str_contains($visibilityExport['source'], 'Cache'), 'scène : entité masquée non exportée');
 T::ok(str_contains($visibilityExport['source'], 'Visible'), 'scène : entité visible exportée');
 
+$opacityScene = new SceneDocument('Opacité entités', 320, 240);
+$opacityRect = $opacityScene->add('rect', 10, 10);
+$opacitySprite = $opacityScene->add('sprite', 80, 80);
+$opacityScene->update((string) $opacityRect['id'], ['opacity' => 0.5]);
+$opacityScene->update((string) $opacitySprite['id'], ['opacity' => 0.4]);
+T::same(0.5, $opacityScene->entity((string) $opacityRect['id'])['opacity'], 'scène : opacité d’entité');
+$opacityExport = (new SceneCompiler($sceneRoot))->compile(
+    $opacityScene,
+    $phpRoot . '/scenes/opacite-entites.php',
+);
+T::ok(
+    str_contains($opacityExport['source'], 'imagePartAlpha('),
+    'scène : sprite avec opacité exporté',
+);
+T::ok(
+    str_contains($opacityExport['source'], '0.5'),
+    'scène : opacité de rectangle exportée',
+);
+$opacityCompiled = (new PhpCompiler($phpRoot))->compile(
+    $opacityExport['path'],
+    null,
+    'c',
+);
+T::ok($opacityCompiled['ok'], 'scène : opacité d’entité compilée en C');
+
 $sceneExport = (new SceneCompiler($sceneRoot))->compile(
     $scene,
     $phpRoot . '/scenes/niveau-un.php',

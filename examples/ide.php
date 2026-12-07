@@ -3307,6 +3307,8 @@ if ($auto) {
             $sceneEditor->toggleVisibility();
             $sceneEditor->toggleLock();
             $sceneEditor->toggleLock();
+            $sceneEditor->setSelectionOpacity(0.5);
+            $sceneEditor->setSelectionOpacity(1.0);
         }
 
         $sceneEditor->setMultiSelect(true);

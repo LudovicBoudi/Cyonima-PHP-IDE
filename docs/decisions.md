@@ -2121,6 +2121,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   `cy_game_draw_image_part_alpha` et `cy_game_draw_image_part` reste un
   wrapper à opacité 1.
 
+221. **Opacité des entités** : chaque entité porte une opacité `0..1`.
+  L’aperçu applique `opacity` au wrapper CSS. À l’export, rectangles et textes
+  modulent l’alpha de `Color`, les sprites utilisent
+  `Canvas::imagePartAlpha`, et les tilemaps multiplient opacité d’entité et de
+  calque dans `Tilemap::drawWithOpacity`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
