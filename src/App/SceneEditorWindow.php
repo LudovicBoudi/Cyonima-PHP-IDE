@@ -107,7 +107,7 @@ final class SceneEditorWindow
     /** @var list<Widget> */
     private array $paletteWidgets = [];
 
-    /** @var array<string, array{box: Box, label: Label}> */
+    /** @var array<string, array{box: Box, label: null|Label, image: null|TileImage}> */
     private array $tileCells = [];
 
     private Button $applyButton;
@@ -669,13 +669,50 @@ final class SceneEditorWindow
         }
 
         $cell = $this->tileCells[$key];
+        $entity = $this->scene->entity($id);
+        $texture = $entity === null ? '' : (string) $entity['texture'];
+        $texturePath = $texture === ''
+            ? null
+            : ($this->root . '/' . ltrim($texture, '/'));
+
+        if ($texturePath !== null && !is_file($texturePath)) {
+            $texturePath = null;
+        }
 
         for ($value = 0; $value <= 9; $value++) {
             $cell['box']->removeCssClass('scene-tile-' . $value);
         }
 
         $cell['box']->cssClass('scene-tile-' . $tile);
-        $cell['label']->text((string) $tile);
+
+        if ($texturePath !== null && $entity !== null) {
+            if ($cell['image'] !== null) {
+                $cell['box']->remove($cell['image']);
+            }
+
+            $tileSize = max(1, (int) $entity['tileSize']);
+            $columns = max(1, (int) $entity['tileColumns']);
+            $sourceX = ($tile % $columns) * $tileSize;
+            $sourceY = intdiv($tile, $columns) * $tileSize;
+            $display = max(4, min(48, $tileSize));
+            $image = new TileImage(
+                $texturePath,
+                $sourceX,
+                $sourceY,
+                $tileSize,
+                $tileSize,
+                $display,
+            );
+            $cell['box']->append($image);
+            $this->tileCells[$key]['image'] = $image;
+            $this->tileCells[$key]['label'] = null;
+
+            return;
+        }
+
+        if ($cell['label'] !== null) {
+            $cell['label']->text((string) $tile);
+        }
     }
 
     // --- Construction de l’interface --------------------------------------
@@ -1112,7 +1149,18 @@ final class SceneEditorWindow
 
         if ($type === 'tilemap') {
             $grid = new Box(Orientation::VERTICAL, 0);
-            $tileSize = max(4, min(48, (int) $entity['tileSize']));
+            $actualTileSize = max(1, (int) $entity['tileSize']);
+            $tileSize = max(4, min(48, $actualTileSize));
+            $columns = max(1, (int) $entity['tileColumns']);
+            $texture = (string) $entity['texture'];
+            $texturePath = $texture === ''
+                ? null
+                : ($this->root . '/' . ltrim($texture, '/'));
+
+            if ($texturePath !== null && !is_file($texturePath)) {
+                $texturePath = null;
+            }
+
             $rows = array_slice((array) $entity['tiles'], 0, 12);
             $entityId = (string) $entity['id'];
             $rowIndex = 0;
@@ -1122,18 +1170,37 @@ final class SceneEditorWindow
                 $cells = substr((string) $row, 0, 16);
 
                 for ($index = 0; $index < strlen($cells); $index++) {
-                    $value = $cells[$index];
+                    $value = (int) $cells[$index];
                     $cell = (new Box(Orientation::VERTICAL, 0))
                         ->cssClass('scene-tile')
                         ->cssClass('scene-tile-' . $value)
                         ->sizeRequest($tileSize, $tileSize);
-                    $digit = (new Label($value))
-                        ->cssClass('scene-tile-label')
-                        ->xalign(0.5);
-                    $cell->append($digit);
+                    $label = null;
+                    $image = null;
+
+                    if ($texturePath !== null) {
+                        $sourceX = ($value % $columns) * $actualTileSize;
+                        $sourceY = intdiv($value, $columns) * $actualTileSize;
+                        $image = new TileImage(
+                            $texturePath,
+                            $sourceX,
+                            $sourceY,
+                            $actualTileSize,
+                            $actualTileSize,
+                            $tileSize,
+                        );
+                        $cell->append($image);
+                    } else {
+                        $label = (new Label((string) $value))
+                            ->cssClass('scene-tile-label')
+                            ->xalign(0.5);
+                        $cell->append($label);
+                    }
+
                     $this->tileCells[$entityId . ':' . $rowIndex . ':' . $index] = [
                         'box' => $cell,
-                        'label' => $digit,
+                        'label' => $label,
+                        'image' => $image,
                     ];
                     $this->attachTileGesture($cell, $entityId, $index, $rowIndex);
                     $line->append($cell);

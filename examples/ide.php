@@ -3273,6 +3273,11 @@ if ($auto) {
     Loop::after(1400, function () use ($app, &$sceneEditor): void {
         $sceneRoot = sys_get_temp_dir() . '/cyonima_scene_demo';
         @mkdir($sceneRoot . '/scenes', 0775, true);
+        @mkdir($sceneRoot . '/assets', 0775, true);
+        @copy(
+            dirname(__DIR__) . '/examples/assets/tileset.png',
+            $sceneRoot . '/assets/tileset.png',
+        );
         $sceneEditor = new SceneEditorWindow($app, $sceneRoot);
         $sceneEditor->present();
 

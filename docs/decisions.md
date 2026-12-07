@@ -2028,6 +2028,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   si le fichier manque. Les références GdkPixbuf sont libérées explicitement.
   Le canevas de scène reste schématique.
 
+206. **Canevas de scène avec vraies tuiles** : l’aperçu d’une tilemap découpe
+  chaque case depuis le tileset via `UI\TileImage` ; la peinture met à jour
+  l’image de la case sans reconstruire toute la scène. Repli automatique sur
+  les index colorés si le tileset est absent. Les sprites, images et textes
+  restent inchangés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

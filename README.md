@@ -159,8 +159,8 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - entités **sprite**, **rectangle**, **texte** et **tilemap**, avec palette
   d’ajout illustrée ;
 - sélection au clic, déplacement à la souris ou aux flèches (`Maj` ×10) ;
-- **peinture de tilemap** : palette `0-9` avec aperçu réel des tuiles du
-  tileset, pinceau au clic et remplissage complet ;
+- **peinture de tilemap** : palette `0-9` et canevas avec aperçu réel des
+  tuiles du tileset, pinceau au clic et remplissage complet ;
 - panneau de propriétés avec sections illustrées : nom, position, taille,
   texture, couleur, police, tuile et colonnes de tileset ;
 - duplication (`Ctrl+D`), suppression (`Suppr`), annulation/rétablissement ;
