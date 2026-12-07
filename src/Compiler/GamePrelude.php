@@ -159,6 +159,7 @@ final class GamePrelude
             private float $elapsed;
             private bool $complete;
             private bool $clamp;
+            private ?Tween $next;
 
             public function __construct(
                 float $from,
@@ -176,6 +177,14 @@ final class GamePrelude
                 $this->elapsed = 0.0;
                 $this->complete = $duration == 0.0;
                 $this->clamp = $clamp;
+                $this->next = null;
+            }
+
+            public function then(Tween $next): Tween
+            {
+                $this->next = $next;
+
+                return $this;
             }
 
             public static function opacity(
@@ -197,6 +206,10 @@ final class GamePrelude
             public function update(float $delta): void
             {
                 if ($this->complete) {
+                    if ($this->next !== null) {
+                        $this->next->update($delta);
+                    }
+
                     return;
                 }
 
@@ -207,13 +220,22 @@ final class GamePrelude
                 $this->elapsed = $this->elapsed + $delta;
 
                 if ($this->elapsed >= $this->duration) {
+                    $overflow = $this->elapsed - $this->duration;
                     $this->elapsed = $this->duration;
                     $this->complete = true;
+
+                    if ($this->next !== null && $overflow > 0.0) {
+                        $this->next->update($overflow);
+                    }
                 }
             }
 
             public function value(): float
             {
+                if ($this->complete && $this->next !== null) {
+                    return $this->next->value();
+                }
+
                 if ($this->duration <= 0.0) {
                     return $this->to;
                 }
@@ -227,6 +249,10 @@ final class GamePrelude
 
             public function easedValue(): float
             {
+                if ($this->complete && $this->next !== null) {
+                    return $this->next->easedValue();
+                }
+
                 if ($this->duration <= 0.0) {
                     return $this->to;
                 }
@@ -317,13 +343,21 @@ final class GamePrelude
 
             public function isComplete(): bool
             {
-                return $this->complete;
+                if (!$this->complete) {
+                    return false;
+                }
+
+                return $this->next === null || $this->next->isComplete();
             }
 
             public function reset(): void
             {
                 $this->elapsed = 0.0;
                 $this->complete = $this->duration == 0.0;
+
+                if ($this->next !== null) {
+                    $this->next->reset();
+                }
             }
 
             public function reverse(): void

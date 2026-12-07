@@ -12532,12 +12532,17 @@ echo $move->value()->x, ' ', $move->value()->y, "\n";
 $color = ColorTween::between(Color::white(), new Color(0.0, 0.0, 0.0, 1.0), 1.0);
 $color->update(0.5);
 echo $color->value()->r, "\n";
+$sequence = Tween::of(0.0, 10.0, 1.0);
+$sequence->then(Tween::of(10.0, 20.0, 1.0));
+$sequence->update(1.5);
+echo $sequence->value(), "\n";
 PHP;
 $tweenC = $compilePhp('tween-generic', $tweenSource, 'c');
 $tweenCSource = (string) file_get_contents($tweenC['cPath']);
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween'), 'jeu : tween générique');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__Vector2Tween'), 'jeu : tween de position');
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__ColorTween'), 'jeu : tween de couleur');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__then'), 'jeu : séquence par chaînage');
 
 $game3dSource = (string) file_get_contents(
     dirname(__DIR__) . '/examples/native-game-3d.php',

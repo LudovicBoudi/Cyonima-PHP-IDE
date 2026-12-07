@@ -2163,6 +2163,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   futures compositions. Les séquences/groupes de tweens restent reportés : le
   sous-ensemble natif n’autorise pas les tableaux d’objets.
 
+229. **Séquences de tweens par chaînage** : `Tween::then()` crée une liste
+  liée de tweens (`?Tween $next`), sans tableau d’objets. Le delta excédentaire
+  est transmis au tween suivant ; `value`, `easedValue`, `isComplete` et
+  `reset` suivent la chaîne. Évite la limitation du compilateur sur les
+  tableaux d’objets.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
