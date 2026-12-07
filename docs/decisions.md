@@ -2360,6 +2360,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   caméra (tri par insertion, sans `usort`) puis les dessine. Les cubes
   texturés et non texturés partagent la même file.
 
+262. **Tableaux d’objets typés** : `array<T>` et `array<string,T>` acceptent
+  désormais un nom de classe comme élément (syntaxe du parser). Les tableaux
+  locaux et les propriétés typées fonctionnent ; l’ajout et la lecture
+  passent par une copie locale (`$items = $this->items; ...;
+  $this->items = $items;`). Les tableaux associatifs vides sont coercés vers
+  le type déclaré lors d’une affectation de propriété.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

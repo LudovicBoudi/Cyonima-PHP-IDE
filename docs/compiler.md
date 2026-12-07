@@ -816,6 +816,9 @@ function indexByName(array $users): array {
 
 - `array<T>` : tableau indexé homogène (`T` scalaire, classe ou interface) ;
 - `array<string,T>` : table associative `string => T` ;
+- l’indexation directe d’une propriété tableau (`$this->items[$i]`) et
+  l’ajout direct (`$this->items[] = ...`) ne sont pas supportés : copiez la
+  propriété dans une variable locale, modifiez-la, puis réaffectez-la.
 - annotations acceptées : `@param`, `@return`, `@var` ;
 - l’annotation est obligatoire dans une signature : `array` seul est refusé ;
 - une annotation ne raffine que le type PHP `array` ;

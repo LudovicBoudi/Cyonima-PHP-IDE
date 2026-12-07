@@ -1818,6 +1818,11 @@ final class SemanticAnalyzer
 
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
             $propertyType = $class->properties[$expression->property];
+
+            if ($this->coerceEmptyArrayType($expression->value, $propertyType)) {
+                $valueType = $propertyType;
+            }
+
             $this->requireType(
                 $valueType,
                 $propertyType,

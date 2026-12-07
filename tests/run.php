@@ -11237,6 +11237,107 @@ if ($hasGcc) {
     );
 }
 
+$objectArraySource = <<<'PHP'
+<?php
+final class Item
+{
+    public int $value;
+
+    public function __construct(int $value)
+    {
+        $this->value = $value;
+    }
+}
+
+final class Bag
+{
+    private array<Item> $items;
+
+    public function __construct()
+    {
+        $this->items = [];
+    }
+
+    public function add(Item $item): void
+    {
+        $items = $this->items;
+        $items[] = $item;
+        $this->items = $items;
+    }
+
+    public function at(int $index): Item
+    {
+        $items = $this->items;
+
+        return $items[$index];
+    }
+
+    public function count(): int
+    {
+        return count($this->items);
+    }
+}
+
+final class MapBag
+{
+    private array<string, Item> $items;
+
+    public function __construct()
+    {
+        $this->items = [];
+    }
+
+    public function add(string $key, Item $item): void
+    {
+        $items = $this->items;
+        $items[$key] = $item;
+        $this->items = $items;
+    }
+
+    public function at(string $key): Item
+    {
+        $items = $this->items;
+
+        return $items[$key];
+    }
+
+    public function count(): int
+    {
+        return count($this->items);
+    }
+}
+
+$bag = new Bag();
+$bag->add(new Item(4));
+$bag->add(new Item(9));
+echo $bag->count(), ' ', $bag->at(0)->value, ' ', $bag->at(1)->value, "\n";
+
+$map = new MapBag();
+$map->add('a', new Item(5));
+$map->add('b', new Item(11));
+echo $map->count(), ' ', $map->at('a')->value, ' ', $map->at('b')->value, "\n";
+PHP;
+
+$objectArrayC = $compilePhp('object-arrays', $objectArraySource, 'c');
+$objectArrayCSource = (string) file_get_contents($objectArrayC['cPath']);
+T::ok(
+    str_contains($objectArrayCSource, 'cy_array_push_object'),
+    'tableaux d’objets : ajout natif',
+);
+T::ok(
+    str_contains($objectArrayCSource, 'cy_array_get_object'),
+    'tableaux d’objets : lecture native',
+);
+
+if ($hasGcc) {
+    $objectArrayElf = $compilePhp('object-arrays', $objectArraySource, 'elf');
+    T::same(
+        "2 4 9\n2 5 11\n",
+        shell_exec(escapeshellarg((string) $objectArrayElf['binaryPath']) . ' 2>&1'),
+        'tableaux d’objets : exécution native',
+    );
+}
+
 // ---------------------------------------------------------------------------
 T::section('60d. Decimal et Money — montants exacts');
 

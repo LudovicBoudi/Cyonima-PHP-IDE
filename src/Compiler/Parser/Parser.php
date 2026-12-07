@@ -1741,6 +1741,21 @@ final class Parser
 
     private function parseArrayElementType(Token $token): string
     {
+        if ($this->peek()->type === TokenType::Identifier
+            || $this->peek()->type === TokenType::Backslash
+        ) {
+            [$name, $absolute] = $this->parseQualifiedName();
+            $lower = strtolower($name);
+
+            if ($lower === 'array' || $lower === 'callable') {
+                throw new CompilerException(
+                    "ligne {$token->line} : tableau imbriqué non supporté",
+                );
+            }
+
+            return $this->resolveClassName($name, $absolute);
+        }
+
         $element = match ($this->peek()->type) {
             TokenType::IntType => 'int',
             TokenType::FloatType => 'float',
@@ -1751,7 +1766,7 @@ final class Parser
 
         if ($element === null) {
             throw new CompilerException(
-                "ligne {$token->line} : élément de tableau scalaire attendu (int, float, bool, string)",
+                "ligne {$token->line} : élément de tableau attendu (scalaire ou classe)",
             );
         }
 
