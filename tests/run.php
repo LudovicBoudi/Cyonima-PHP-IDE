@@ -12543,6 +12543,7 @@ $tweenSource = <<<'PHP'
 <?php
 use Cyonima\Game\Color;
 use Cyonima\Game\ColorTween;
+use Cyonima\Game\Easing;
 use Cyonima\Game\Tween;
 use Cyonima\Game\Vector2;
 use Cyonima\Game\Vector2Tween;
@@ -12578,6 +12579,11 @@ $elastic = Tween::of(0.0, 100.0, 1.0);
 $elastic->setEasing('elastic');
 $elastic->update(0.25);
 echo $elastic->valueWith('elastic-in'), "\n";
+$curve = Easing::cubicBezier(0.42, 0.0, 0.58, 1.0);
+$curved = Tween::of(0.0, 100.0, 1.0);
+$curved->setCurve($curve);
+$curved->update(0.5);
+echo $curved->value(), "\n";
 $easedSequence = Tween::of(0.0, 10.0, 1.0);
 $easedSequence->setEasing('out');
 $easedSequence->then(Tween::of(10.0, 20.0, 1.0));
@@ -12597,6 +12603,23 @@ T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__thenEased'), 'jeu : eas
 T::ok(str_contains($tweenCSource, 'Cyonima__Game__ColorTween__setEasing'), 'jeu : easing de couleur');
 T::ok(str_contains($tweenCSource, 'fn_sin'), 'jeu : sinus natif');
 T::ok(str_contains($tweenCSource, '"elastic"'), 'jeu : easing élastique');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Easing'), 'jeu : courbe personnalisée');
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween__setCurve'), 'jeu : affectation de courbe');
+
+$easingSource = Cyonima\Compiler\GamePrelude::SOURCE;
+$easingStart = strpos($easingSource, 'final class Easing');
+$easingEnd = strpos($easingSource, 'final class Tween', (int) $easingStart);
+$easingClass = substr($easingSource, (int) $easingStart, (int) $easingEnd - (int) $easingStart);
+$easingFile = (string) tempnam(sys_get_temp_dir(), 'cyonima-easing-');
+file_put_contents($easingFile, "<?php\ndeclare(strict_types=1);\nnamespace Cyonima\\Game;\n" . $easingClass);
+require $easingFile;
+$bezier = Cyonima\Game\Easing::cubicBezier(0.42, 0.0, 0.58, 1.0);
+T::ok(abs($bezier->apply(0.5) - 0.5) < 0.02, 'jeu : courbe cubic-bezier');
+T::ok(
+    abs($bezier->apply(0.0)) < 0.000001 && abs($bezier->apply(1.0) - 1.0) < 0.000001,
+    'jeu : bornes de courbe cubic-bezier',
+);
+unlink($easingFile);
 
 $game3dSource = (string) file_get_contents(
     dirname(__DIR__) . '/examples/native-game-3d.php',

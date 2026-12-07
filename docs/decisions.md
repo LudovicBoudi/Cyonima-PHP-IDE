@@ -2196,6 +2196,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `sin`, `cos`, `tan`, `atan2`, `deg_to_rad` et `rad_to_deg`. Les courbes
   `elastic` (`easeOutElastic`) et `elastic-in` utilisent `pow` et `sin` avec
   la constante `(2π)/3` ; `elastic` dépasse la cible avant de se stabiliser.
+  `elastic-out` est accepté comme alias de `elastic`.
+
+236. **Courbes cubic-bezier** : `Easing::cubicBezier(x1, y1, x2, y2)` crée une
+  courbe de type CSS ; `Tween::setCurve()` la branche sur le tween et
+  `then()`/`with()` l’héritent. L’évaluation résout `x(t)` par 24 dichotomies
+  puis calcule `y(t)`. Les abscisses de contrôle sont bornées à 0–1, les
+  ordonnées restent libres pour autoriser les dépassements.
 
 ## Références de version (machine de développement)
 

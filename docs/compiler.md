@@ -1910,10 +1910,11 @@ Gamepad   : init, connected, name, button, axis, rumble,
 Tilemap   : fromRows, filled, at, set, isSolid, draw, drawWithOpacity, rectCollides
 Animation : update, frame, play, stop, reset, setOpacity, opacity, draw
 AnimatedSprite : update, draw, bounds, setOpacity
-Tween     : opacity, of, then, thenEased, with, withEased, setEasing, pause,
-            resume, repeat, progress, update, value,
+Tween     : opacity, of, then, thenEased, with, withEased, setEasing, setCurve,
+            pause, resume, repeat, progress, update, value,
             valueWith, easedValue, easeInValue, easeOutValue, isComplete,
             reset, reverse
+Easing    : cubicBezier, apply
 Vector2Tween : between, update, value, easedValue, isComplete, reset, reverse
 ColorTween : between, setEasing, update, value, easedValue, isComplete, reset,
              reverse

@@ -151,6 +151,88 @@ final class GamePrelude
             }
         }
 
+        final class Easing
+        {
+            private float $x1;
+            private float $y1;
+            private float $x2;
+            private float $y2;
+
+            public function __construct(
+                float $x1,
+                float $y1,
+                float $x2,
+                float $y2
+            ) {
+                if ($x1 < 0.0) {
+                    $x1 = 0.0;
+                }
+
+                if ($x1 > 1.0) {
+                    $x1 = 1.0;
+                }
+
+                if ($x2 < 0.0) {
+                    $x2 = 0.0;
+                }
+
+                if ($x2 > 1.0) {
+                    $x2 = 1.0;
+                }
+
+                $this->x1 = $x1;
+                $this->y1 = $y1;
+                $this->x2 = $x2;
+                $this->y2 = $y2;
+            }
+
+            public static function cubicBezier(
+                float $x1,
+                float $y1,
+                float $x2,
+                float $y2
+            ): Easing {
+                return new Easing($x1, $y1, $x2, $y2);
+            }
+
+            public function apply(float $progress): float
+            {
+                if ($progress <= 0.0) {
+                    return 0.0;
+                }
+
+                if ($progress >= 1.0) {
+                    return 1.0;
+                }
+
+                $low = 0.0;
+                $high = 1.0;
+                $t = $progress;
+
+                for ($iteration = 0; $iteration < 24; $iteration = $iteration + 1) {
+                    $t = ($low + $high) / 2.0;
+                    $x = $this->bezier($t, $this->x1, $this->x2);
+
+                    if ($x < $progress) {
+                        $low = $t;
+                    } else {
+                        $high = $t;
+                    }
+                }
+
+                return $this->bezier($t, $this->y1, $this->y2);
+            }
+
+            private function bezier(float $t, float $first, float $second): float
+            {
+                $inverse = 1.0 - $t;
+
+                return (3.0 * $inverse * $inverse * $t * $first)
+                    + (3.0 * $inverse * $t * $t * $second)
+                    + ($t * $t * $t);
+            }
+        }
+
         final class Tween
         {
             private float $from;
@@ -166,6 +248,8 @@ final class GamePrelude
             private int $repeatsDone;
             private string $easing;
             private bool $easingSet;
+            private ?Easing $curve;
+            private bool $curveSet;
 
             public function __construct(
                 float $from,
@@ -190,12 +274,22 @@ final class GamePrelude
                 $this->repeatsDone = 0;
                 $this->easing = 'linear';
                 $this->easingSet = false;
+                $this->curve = null;
+                $this->curveSet = false;
             }
 
             public function setEasing(string $easing): Tween
             {
                 $this->easing = $easing;
                 $this->easingSet = true;
+
+                return $this;
+            }
+
+            public function setCurve(?Easing $curve): Tween
+            {
+                $this->curve = $curve;
+                $this->curveSet = $curve !== null;
 
                 return $this;
             }
@@ -284,6 +378,10 @@ final class GamePrelude
                     $next->setEasing($this->easing);
                 }
 
+                if (!$next->curveSet && $this->curve !== null) {
+                    $next->setCurve($this->curve);
+                }
+
                 $this->next = $next;
 
                 return $this;
@@ -293,6 +391,10 @@ final class GamePrelude
             {
                 if (!$parallel->easingSet) {
                     $parallel->setEasing($this->easing);
+                }
+
+                if (!$parallel->curveSet && $this->curve !== null) {
+                    $parallel->setCurve($this->curve);
                 }
 
                 $this->parallel = $parallel;
@@ -437,6 +539,10 @@ final class GamePrelude
 
             private function easeProgress(float $progress, string $easing): float
             {
+                if ($this->curve !== null) {
+                    return $this->curve->apply($progress);
+                }
+
                 if ($easing === 'smooth') {
                     return $progress * $progress * (3.0 - (2.0 * $progress));
                 }
@@ -470,7 +576,7 @@ final class GamePrelude
                         + ($back * $shifted * $shifted);
                 }
 
-                if ($easing === 'elastic') {
+                if ($easing === 'elastic' || $easing === 'elastic-out') {
                     if ($progress <= 0.0) {
                         return 0.0;
                     }

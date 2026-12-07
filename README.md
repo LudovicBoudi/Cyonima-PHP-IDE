@@ -1236,7 +1236,8 @@ la lecture. `with()` crée un groupe parallèle de tweens. `setEasing()`, `thenE
 `withEased()` choisissent la courbe par segment (`linear`, `smooth`, `in`,
 `out`, `quad`, `cubic`, `quart`, `back`, `bounce`, `elastic`,
 `elastic-in`). L’easing est hérité par
-les segments suivants s’ils n’en définissent pas. L’**éditeur de scènes** de l’IDE
+les segments suivants s’ils n’en définissent pas. `Easing::cubicBezier()` et
+`Tween::setCurve()` appliquent une courbe personnalisée de type CSS. L’**éditeur de scènes** de l’IDE
 génère ces mêmes éléments en PHP prêt à compiler.
 
 La 3D passe par `Game3D` et `Canvas3D` (GtkGLArea + OpenGL 3.3 via libepoxy) :
