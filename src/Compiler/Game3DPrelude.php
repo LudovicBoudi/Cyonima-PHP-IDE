@@ -320,6 +320,15 @@ final class Game3DPrelude
                 );
             }
 
+            public function light(
+                float $x,
+                float $y,
+                float $z,
+                float $ambient
+            ): void {
+                gl_light($this->handle, $x, $y, $z, $ambient);
+            }
+
             public function cube(
                 float $x,
                 float $y,

@@ -66,8 +66,18 @@ final class GLModule implements NativeModule
                 ],
                 'void',
             ),
-            'gl_cube' => new NativeFunction(
-                'gl_cube',
+            'gl_light' => new NativeFunction(
+                'gl_light',
+                [
+                    'area' => 'int',
+                    'x' => 'float',
+                    'y' => 'float',
+                    'z' => 'float',
+                    'ambient' => 'float',
+                ],
+                'void',
+            ),
+            'gl_cube' => new NativeFunction(                'gl_cube',
                 [
                     'area' => 'int',
                     'x' => 'float',
@@ -163,6 +173,12 @@ final class GLModule implements NativeModule
                 GLuint vbo;
                 GLint u_mvp;
                 GLint u_color;
+                GLint u_model;
+                GLint u_light;
+                GLint u_ambient;
+                GLint u_lit;
+                float light[3];
+                float ambient;
                 float mvp[16];
                 float eye[3];
                 float target[3];
@@ -384,17 +400,32 @@ final class GLModule implements NativeModule
                 static const char *vertex_source =
                     "#version 330 core\n"
                     "layout(location = 0) in vec3 a_position;\n"
+                    "layout(location = 1) in vec3 a_normal;\n"
                     "uniform mat4 u_mvp;\n"
+                    "uniform mat4 u_model;\n"
+                    "out vec3 v_normal;\n"
                     "void main() {\n"
                     "    gl_Position = u_mvp * vec4(a_position, 1.0);\n"
+                    "    v_normal = mat3(u_model) * a_normal;\n"
                     "}\n";
 
                 static const char *fragment_source =
                     "#version 330 core\n"
                     "uniform vec4 u_color;\n"
+                    "uniform vec3 u_light;\n"
+                    "uniform float u_ambient;\n"
+                    "uniform float u_lit;\n"
+                    "in vec3 v_normal;\n"
                     "out vec4 frag_color;\n"
                     "void main() {\n"
-                    "    frag_color = u_color;\n"
+                    "    if (u_lit < 0.5) {\n"
+                    "        frag_color = u_color;\n"
+                    "        return;\n"
+                    "    }\n"
+                    "    vec3 normal = normalize(v_normal);\n"
+                    "    float diffuse = max(dot(normal, normalize(-u_light)), 0.0);\n"
+                    "    float factor = u_ambient + (1.0 - u_ambient) * diffuse;\n"
+                    "    frag_color = vec4(u_color.rgb * factor, u_color.a);\n"
                     "}\n";
 
                 GLuint vertex = cy_gl_compile_shader(GL_VERTEX_SHADER, vertex_source);
@@ -429,13 +460,23 @@ final class GLModule implements NativeModule
                 canvas->program = program;
                 canvas->u_mvp = glGetUniformLocation(program, "u_mvp");
                 canvas->u_color = glGetUniformLocation(program, "u_color");
+                canvas->u_model = glGetUniformLocation(program, "u_model");
+                canvas->u_light = glGetUniformLocation(program, "u_light");
+                canvas->u_ambient = glGetUniformLocation(program, "u_ambient");
+                canvas->u_lit = glGetUniformLocation(program, "u_lit");
+                canvas->light[0] = 0.35f;
+                canvas->light[1] = -0.8f;
+                canvas->light[2] = -0.5f;
+                canvas->ambient = 0.35f;
 
                 glGenVertexArrays(1, &canvas->vao);
                 glGenBuffers(1, &canvas->vbo);
                 glBindVertexArray(canvas->vao);
                 glBindBuffer(GL_ARRAY_BUFFER, canvas->vbo);
                 glEnableVertexAttribArray(0);
-                glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *) 0);
+                glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *) 0);
+                glEnableVertexAttribArray(1);
+                glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *) (3 * sizeof(float)));
 
                 glEnable(GL_DEPTH_TEST);
                 glDepthFunc(GL_LEQUAL);
@@ -452,20 +493,37 @@ final class GLModule implements NativeModule
                 float r,
                 float g,
                 float b,
-                float a
+                float a,
+                const float *model
             ) {
                 if (!cy_gl_init(canvas)) {
                     return;
                 }
 
+                float identity[16];
+                cy_gl_mat_identity(identity);
                 glUseProgram(canvas->program);
                 glUniformMatrix4fv(canvas->u_mvp, 1, GL_FALSE, canvas->mvp);
+                glUniformMatrix4fv(
+                    canvas->u_model,
+                    1,
+                    GL_FALSE,
+                    model != NULL ? model : identity
+                );
                 glUniform4f(canvas->u_color, r, g, b, a);
+                glUniform3f(
+                    canvas->u_light,
+                    canvas->light[0],
+                    canvas->light[1],
+                    canvas->light[2]
+                );
+                glUniform1f(canvas->u_ambient, canvas->ambient);
+                glUniform1f(canvas->u_lit, model != NULL ? 1.0f : 0.0f);
                 glBindVertexArray(canvas->vao);
                 glBindBuffer(GL_ARRAY_BUFFER, canvas->vbo);
                 glBufferData(
                     GL_ARRAY_BUFFER,
-                    (GLsizeiptr) (count * 3 * (int) sizeof(float)),
+                    (GLsizeiptr) (count * 6 * (int) sizeof(float)),
                     vertices,
                     GL_STREAM_DRAW
                 );
@@ -725,6 +783,35 @@ final class GLModule implements NativeModule
                 cy_gl_mat_mul(canvas->mvp, projection, view);
             }
 
+            static void fn_gl_light(
+                cy_int area,
+                cy_float x,
+                cy_float y,
+                cy_float z,
+                cy_float ambient
+            ) {
+                CyGlCanvas *canvas = cy_gl_find(area);
+
+                if (canvas == NULL) {
+                    return;
+                }
+
+                canvas->light[0] = (float) x;
+                canvas->light[1] = (float) y;
+                canvas->light[2] = (float) z;
+                float value = (float) ambient;
+
+                if (value < 0.0f) {
+                    value = 0.0f;
+                }
+
+                if (value > 1.0f) {
+                    value = 1.0f;
+                }
+
+                canvas->ambient = value;
+            }
+
             static void fn_gl_cube(
                 cy_int area,
                 cy_float x,
@@ -743,18 +830,42 @@ final class GLModule implements NativeModule
                 }
 
                 static const float cube[] = {
-                    -0.5f, -0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f,  0.5f,  0.5f,
-                    -0.5f, -0.5f,  0.5f,  0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f,
-                     0.5f, -0.5f, -0.5f, -0.5f, -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,
-                     0.5f, -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,  0.5f, -0.5f,
-                    -0.5f, -0.5f, -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,  0.5f,
-                    -0.5f, -0.5f, -0.5f, -0.5f,  0.5f,  0.5f, -0.5f,  0.5f, -0.5f,
-                     0.5f, -0.5f,  0.5f,  0.5f, -0.5f, -0.5f,  0.5f,  0.5f, -0.5f,
-                     0.5f, -0.5f,  0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f,  0.5f,
-                    -0.5f,  0.5f,  0.5f,  0.5f,  0.5f,  0.5f,  0.5f,  0.5f, -0.5f,
-                    -0.5f,  0.5f,  0.5f,  0.5f,  0.5f, -0.5f, -0.5f,  0.5f, -0.5f,
-                    -0.5f, -0.5f, -0.5f,  0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,
-                    -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f, -0.5f, -0.5f,  0.5f,
+                    -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    -0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    -0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    -0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    -0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, -0.5f, 0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, 0.5f, -0.5f, -1.0f, 0.0f, 0.0f,
+                    0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, 0.5f, 0.5f, 1.0f, 0.0f, 0.0f,
+                    -0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f,
+                    0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f,
+                    0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
+                    -0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f,
+                    0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
+                    -0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
+                    -0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f,
+                    0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f,
+                    0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f,
+                    -0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f,
+                    0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f,
+                    -0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f,
                 };
                 float base[16];
                 float model[16];
@@ -763,7 +874,7 @@ final class GLModule implements NativeModule
                 cy_gl_mat_model(base, x, y, z, size, 0.0f, 0.0f, 0.0f);
                 cy_gl_mat_mul(model, canvas->mvp, base);
                 memcpy(canvas->mvp, model, sizeof model);
-                cy_gl_draw(canvas, cube, 36, GL_TRIANGLES, r, g, b, a);
+                cy_gl_draw(canvas, cube, 36, GL_TRIANGLES, r, g, b, a, base);
             }
 
             static void fn_gl_cube_rotated(
@@ -787,18 +898,42 @@ final class GLModule implements NativeModule
                 }
 
                 static const float cube[] = {
-                    -0.5f, -0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f,  0.5f,  0.5f,
-                    -0.5f, -0.5f,  0.5f,  0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f,
-                     0.5f, -0.5f, -0.5f, -0.5f, -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,
-                     0.5f, -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,  0.5f, -0.5f,
-                    -0.5f, -0.5f, -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,  0.5f,
-                    -0.5f, -0.5f, -0.5f, -0.5f,  0.5f,  0.5f, -0.5f,  0.5f, -0.5f,
-                     0.5f, -0.5f,  0.5f,  0.5f, -0.5f, -0.5f,  0.5f,  0.5f, -0.5f,
-                     0.5f, -0.5f,  0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f,  0.5f,
-                    -0.5f,  0.5f,  0.5f,  0.5f,  0.5f,  0.5f,  0.5f,  0.5f, -0.5f,
-                    -0.5f,  0.5f,  0.5f,  0.5f,  0.5f, -0.5f, -0.5f,  0.5f, -0.5f,
-                    -0.5f, -0.5f, -0.5f,  0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,
-                    -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f, -0.5f, -0.5f,  0.5f,
+                    -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    -0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+                    0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    -0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    -0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f,
+                    -0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, -0.5f, 0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f,
+                    -0.5f, 0.5f, -0.5f, -1.0f, 0.0f, 0.0f,
+                    0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
+                    0.5f, 0.5f, 0.5f, 1.0f, 0.0f, 0.0f,
+                    -0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f,
+                    0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f,
+                    0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
+                    -0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f,
+                    0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
+                    -0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
+                    -0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f,
+                    0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f,
+                    0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f,
+                    -0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f,
+                    0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f,
+                    -0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f,
                 };
                 float base[16];
                 float model[16];
@@ -807,7 +942,7 @@ final class GLModule implements NativeModule
                 cy_gl_mat_model(base, x, y, z, size, rx, ry, rz);
                 cy_gl_mat_mul(model, canvas->mvp, base);
                 memcpy(canvas->mvp, model, sizeof model);
-                cy_gl_draw(canvas, cube, 36, GL_TRIANGLES, r, g, b, a);
+                cy_gl_draw(canvas, cube, 36, GL_TRIANGLES, r, g, b, a, base);
             }
 
             static void fn_gl_line(
@@ -829,13 +964,13 @@ final class GLModule implements NativeModule
                     return;
                 }
 
-                float vertices[6] = {
-                    (float) x1, (float) y1, (float) z1,
-                    (float) x2, (float) y2, (float) z2,
+                float vertices[12] = {
+                    (float) x1, (float) y1, (float) z1, 0.0f, 0.0f, 1.0f,
+                    (float) x2, (float) y2, (float) z2, 0.0f, 0.0f, 1.0f,
                 };
 
                 cy_gl_update_matrices(canvas);
-                cy_gl_draw(canvas, vertices, 2, GL_LINES, r, g, b, a);
+                cy_gl_draw(canvas, vertices, 2, GL_LINES, r, g, b, a, NULL);
             }
 
             static void fn_gl_grid(
@@ -865,7 +1000,7 @@ final class GLModule implements NativeModule
                 }
 
                 int vertex_count = (count * 2 + 1) * 4;
-                float *vertices = g_new(float, vertex_count * 3);
+                float *vertices = g_new(float, vertex_count * 6);
                 int index = 0;
 
                 for (int i = -count; i <= count; i++) {
@@ -874,20 +1009,32 @@ final class GLModule implements NativeModule
                     vertices[index++] = offset;
                     vertices[index++] = (float) y;
                     vertices[index++] = -extent;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = 1.0f;
                     vertices[index++] = offset;
                     vertices[index++] = (float) y;
                     vertices[index++] = extent;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = 1.0f;
 
                     vertices[index++] = -extent;
                     vertices[index++] = (float) y;
                     vertices[index++] = offset;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = 1.0f;
                     vertices[index++] = extent;
                     vertices[index++] = (float) y;
                     vertices[index++] = offset;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = 1.0f;
                 }
 
                 cy_gl_update_matrices(canvas);
-                cy_gl_draw(canvas, vertices, vertex_count, GL_LINES, r, g, b, a);
+                cy_gl_draw(canvas, vertices, vertex_count, GL_LINES, r, g, b, a, NULL);
                 g_free(vertices);
             }
 

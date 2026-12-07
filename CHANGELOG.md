@@ -52,6 +52,7 @@ packaging et couche jeu.
   AABB ;
 - animations de sprites exportées (frames, fps, boucle) ;
 - collisions 3D (`Vector3`, `Aabb3D`, `Collision3D`) ;
+- éclairage 3D directionnel avec normales et ambiance ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

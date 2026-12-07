@@ -2327,6 +2327,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’axe de pénétration minimale et renvoie un vecteur de correction. Les
   formules évitent les ternaires non supportés par le compilateur natif.
 
+256. **Éclairage 3D** : le format de sommet passe à position + normale
+  (6 floats), avec attributs 0 et 1. Les shaders reçoivent `u_model`,
+  `u_light`, `u_ambient` et `u_lit` ; les cubes utilisent un facteur diffus,
+  lignes et grilles restent non éclairées. `Canvas3D::light()` règle direction
+  et ambiance.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

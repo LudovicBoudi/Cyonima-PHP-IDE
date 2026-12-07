@@ -12654,6 +12654,11 @@ T::ok(str_contains($game3dCSource, '#include <epoxy/gl.h>'), 'jeu 3D : libepoxy 
 T::ok(str_contains($game3dCSource, 'gtk_gl_area_new'), 'jeu 3D : GtkGLArea');
 T::ok(str_contains($game3dCSource, 'cy_gl_render'), 'jeu 3D : boucle de rendu');
 T::ok(str_contains($game3dCSource, 'u_mvp'), 'jeu 3D : matrice MVP');
+T::ok(str_contains($game3dCSource, 'u_model'), 'jeu 3D : matrice modèle');
+T::ok(str_contains($game3dCSource, 'u_light'), 'jeu 3D : lumière directionnelle');
+T::ok(str_contains($game3dCSource, 'u_ambient'), 'jeu 3D : lumière ambiante');
+T::ok(str_contains($game3dCSource, 'v_normal'), 'jeu 3D : normales');
+T::ok(str_contains($game3dCSource, 'fn_gl_light'), 'jeu 3D : réglage de lumière');
 T::ok(str_contains($game3dCSource, 'glDrawArrays'), 'jeu 3D : primitives OpenGL');
 T::ok(str_contains($game3dCSource, 'fn_gl_cube'), 'jeu 3D : cube natif');
 T::ok(str_contains($game3dCSource, 'fn_gl_grid'), 'jeu 3D : grille native');

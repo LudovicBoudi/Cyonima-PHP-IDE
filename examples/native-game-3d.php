@@ -22,6 +22,7 @@ $game->onUpdate(function (float $delta) use (&$angle): void {
 
 $game->onDraw(function (Canvas3D $canvas) use (&$angle): void {
     $canvas->clear(new Color(0.03, 0.04, 0.07, 1.0));
+    $canvas->light(-0.4, -0.8, -0.6, 0.3);
     $canvas->camera(
         7.0,
         5.0,
