@@ -2273,6 +2273,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   L’aperçu applique `transform: rotate(…deg)` avec origine au centre. Le
   compilateur natif accepte l’expression de translation négative.
 
+247. **Tweens de police** : `fontSize` anime la taille des textes (18 → 36 par
+  défaut, minimum 1 px). L’export utilise `$tween->value()` pour la taille et
+  recalcule la ligne de base `y + taille` ; l’aperçu applique `font-size` en
+  tenant compte du zoom.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

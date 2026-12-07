@@ -56,6 +56,7 @@ final class SceneEditorWindow
         'height' => 'Hauteur',
         'color' => 'Couleur',
         'rotation' => 'Rotation (°)',
+        'fontSize' => 'Taille de police',
     ];
 
     private const TWEEN_EASING_LABELS = [
@@ -1525,6 +1526,16 @@ final class SceneEditorWindow
                     . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
                     . ' { transform: rotate(' . $value
                     . 'deg); transform-origin: center; }' . "\n";
+
+                continue;
+            }
+
+            if ($evaluator->property() === 'fontSize') {
+                $rules .= '.scene-entity-'
+                    . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
+                    . ' { font-size: '
+                    . max(1, (int) round($value * $this->zoom))
+                    . 'px; }' . "\n";
 
                 continue;
             }

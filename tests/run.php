@@ -14639,6 +14639,45 @@ T::ok(
     'scène tween : rotation interpolée',
 );
 
+$fontScene = new SceneDocument('Polices', 320, 240);
+$fontText = $fontScene->add('text', 10, 10);
+$fontScene->setTween((string) $fontText['id'], ['property' => 'fontSize']);
+$fontTween = (array) $fontScene->tween((string) $fontText['id']);
+T::same(18.0, $fontTween['from'], 'scène : police initiale du tween');
+T::same(36.0, $fontTween['to'], 'scène : police finale du tween');
+$fontScene->setTween((string) $fontText['id'], [
+    'property' => 'fontSize',
+    'from' => 18.0,
+    'to' => 48.0,
+    'duration' => 1.0,
+]);
+$fontExport = (new SceneCompiler($sceneRoot))->compile(
+    $fontScene,
+    $phpRoot . '/scenes/polices.php',
+);
+T::ok(
+    str_contains($fontExport['source'], '$tween1->value()')
+        && str_contains($fontExport['source'], '$canvas->text('),
+    'scène : police animée dans le rendu',
+);
+$fontCompiled = (new PhpCompiler($phpRoot))->compile(
+    $fontExport['path'],
+    null,
+    'c',
+);
+T::ok($fontCompiled['ok'], 'scène : tween de police compilé en C');
+
+$fontPreview = SceneTween::fromArray([
+    'property' => 'fontSize',
+    'from' => 18.0,
+    'to' => 36.0,
+    'duration' => 1.0,
+]);
+T::ok(
+    abs($fontPreview->valueAt(0.5) - 27.0) < 0.000001,
+    'scène tween : police interpolée',
+);
+
 $tweenExport = (new SceneCompiler($sceneRoot))->compile(
     $tweenScene,
     $phpRoot . '/scenes/animations.php',
@@ -14832,6 +14871,15 @@ $tweenWindow->setSelectionTween([
 $tweenWindow->applyTween();
 $uiRotationTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
 T::same('rotation', $uiRotationTween['property'] ?? null, 'scène UI : rotation appliquée');
+$tweenWindow->setSelectionTween([
+    'property' => 'fontSize',
+    'from' => 18.0,
+    'to' => 36.0,
+    'duration' => 0.5,
+]);
+$tweenWindow->applyTween();
+$uiFontTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
+T::same('fontSize', $uiFontTween['property'] ?? null, 'scène UI : police appliquée');
 
 $secondTweenRect = $tweenWindow->addEntity('rect');
 T::ok($secondTweenRect !== null, 'scène UI : seconde entité ajoutée');

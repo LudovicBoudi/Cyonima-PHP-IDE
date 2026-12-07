@@ -2126,7 +2126,7 @@ et les tilemaps multiplient opacité d’entité et de calque dans
 `Tilemap::drawWithOpacity()`.
 
 Une entité peut aussi porter un `tween` : `property` (`opacity`, `x`, `y`,
-`width`, `height`, `color`, `rotation`),
+`width`, `height`, `color`, `rotation`, `fontSize`),
 `from`, `to`, `duration`, `delay`, `easing` (`linear`, `smooth`, `in`, `out`,
 `quad`, `cubic`, `quart`, `back`, `bounce`, `elastic`, `elastic-in`,
 `elastic-out`) et `mode` (`once`, `loop`, `yoyo`). L’export crée un `Tween`
@@ -2134,7 +2134,8 @@ dans le préambule, l’anime dans `onUpdate($delta)` et lit `value()` dans le
 rendu. Une propriété `color` passe par `ColorTween::between()` et fournit un
 `Color` au rendu des rectangles et textes ; les sprites texturés conservent
 leur image. Une propriété `rotation` (en degrés) entoure le rendu de
-`push/translate/rotate/translate/pop` autour du centre de l’entité. `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
+`push/translate/rotate/translate/pop` autour du centre de l’entité. Une
+propriété `fontSize` module la taille et la ligne de base des textes. `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
 `reverse()`. `SceneDocument::setTween()`, `tween()` et `clearTween()` gèrent
 ces blocs avec validation et bornage.
 

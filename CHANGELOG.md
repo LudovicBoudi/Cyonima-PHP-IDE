@@ -41,6 +41,7 @@ packaging et couche jeu.
   RGB ;
 - tweens de rotation par entité, exportés en `rotate(deg_to_rad(...))` et
   prévisualisés en CSS ;
+- tweens de taille de police pour les textes ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

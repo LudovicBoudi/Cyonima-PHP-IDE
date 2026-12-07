@@ -140,6 +140,9 @@ final class SceneCompiler
             $heightExpression = $tweenProperty === 'height'
                 ? $tweenVariable . '->value()'
                 : $this->number($height);
+            $fontSizeExpression = $tweenProperty === 'fontSize'
+                ? $tweenVariable . '->value()'
+                : $this->number((float) $entity['fontSize']);
             $color = $tweenProperty === 'color'
                 ? $tweenVariable . '->value()'
                 : $this->colorExpression(
@@ -195,13 +198,14 @@ final class SceneCompiler
 
             } elseif ($type === 'text') {
                 $textYExpression = $tweenProperty === 'y'
-                    ? '(' . $yExpression . ' + ' . $this->number((float) $entity['fontSize']) . ')'
+                    || $tweenProperty === 'fontSize'
+                    ? '(' . $yExpression . ' + ' . $fontSizeExpression . ')'
                     : $this->number($y + (float) $entity['fontSize']);
                 $entityDraw .= '    // ' . $this->comment($name) . "\n";
                 $entityDraw .= '    $canvas->text('
                     . var_export((string) $entity['text'], true) . ', '
                     . $xExpression . ', ' . $textYExpression
-                    . ', ' . $this->number((float) $entity['fontSize'])
+                    . ', ' . $fontSizeExpression
                     . ', ' . $color . ");\n";
 
             } elseif ($type === 'tilemap') {

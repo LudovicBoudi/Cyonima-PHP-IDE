@@ -19,7 +19,7 @@ final class SceneDocument
     public const TYPES = ['sprite', 'rect', 'text', 'tilemap'];
 
     public const TWEEN_PROPERTIES = [
-        'opacity', 'x', 'y', 'width', 'height', 'color', 'rotation',
+        'opacity', 'x', 'y', 'width', 'height', 'color', 'rotation', 'fontSize',
     ];
 
     public const TWEEN_EASINGS = [
@@ -1177,6 +1177,7 @@ final class SceneDocument
             'width' => (float) ($entity['width'] ?? 1),
             'height' => (float) ($entity['height'] ?? 1),
             'rotation' => 0.0,
+            'fontSize' => (float) ($entity['fontSize'] ?? 18),
             default => (float) ($entity['opacity'] ?? 1.0),
         };
 
@@ -1184,7 +1185,9 @@ final class SceneDocument
         $to = (float) ($tween['to'] ?? (
             $property === 'rotation'
                 ? $from + 360.0
-                : ($property === 'opacity' ? ($from >= 0.5 ? 0.2 : 1.0) : $from + 64.0)
+                : ($property === 'fontSize'
+                    ? $from + 18.0
+                    : ($property === 'opacity' ? ($from >= 0.5 ? 0.2 : 1.0) : $from + 64.0))
         ));
 
         if ($property === 'opacity') {
@@ -1192,7 +1195,10 @@ final class SceneDocument
             $to = max(0.0, min(1.0, $to));
         }
 
-        if ($property === 'width' || $property === 'height') {
+        if ($property === 'width'
+            || $property === 'height'
+            || $property === 'fontSize'
+        ) {
             $from = max(1.0, $from);
             $to = max(1.0, $to);
         }
