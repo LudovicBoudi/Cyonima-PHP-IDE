@@ -3353,6 +3353,10 @@ if ($auto) {
 
         $sceneEditor->saveScene();
         $sceneEditor->exportScene();
+        $sceneEditor->createScene('Scène secondaire');
+        $sceneEditor->saveScene();
+        $sceneEditor->previousScene();
+        $sceneEditor->nextScene();
     });
     Loop::after(1680, function () use (&$sceneEditor): void {
         $sceneEditor?->close();

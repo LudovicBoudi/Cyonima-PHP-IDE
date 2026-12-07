@@ -2077,6 +2077,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   entre la première et la dernière. L’éditeur expose deux boutons illustrés,
   actifs dès trois entités sélectionnées.
 
+214. **Navigation clavier des scènes** : chaque bouton de scène accepte ↑/↓
+  pour charger la scène précédente/suivante, avec focus conservé sur l’entrée
+  correspondante après reconstruction de la liste. Les boutons indiquent le
+  raccourci dans leur tooltip.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -24,7 +24,7 @@ packaging et couche jeu.
 - ordre des calques (devant/derrière, premier/arrière-plan) ;
 - sélection multiple, alignement et distribution des entités ;
 - visibilité et verrouillage des entités ;
-- miniatures des scènes et aperçu agrandi au survol ;
+- miniatures des scènes, aperçu au survol et navigation clavier ;
 - en-têtes de sections illustrés dans le concepteur et l’éditeur de scènes ;
 - éditeur de scènes 2D : sprites, rectangles, textes, tilemaps et peinture de
   tuiles ;

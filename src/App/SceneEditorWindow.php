@@ -14,6 +14,7 @@ use Cyonima\Gtk\Raw\GestureDrag as RawGestureDrag;
 use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Gtk\Raw\StyleContext;
 use Cyonima\Runtime\AdwApplication;
+use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\SceneDocument;
 use Cyonima\Runtime\UndoStack;
 use Cyonima\UI\AdwWindow;
@@ -184,6 +185,9 @@ final class SceneEditorWindow
 
     /** @var list<Widget> */
     private array $sceneListWidgets = [];
+
+    /** @var array<string, Button> */
+    private array $sceneButtons = [];
 
     /** @var null|\Closure(string): void */
     private ?\Closure $onExported;
@@ -879,6 +883,53 @@ final class SceneEditorWindow
         }
 
         return false;
+    }
+
+    public function nextScene(): bool
+    {
+        return $this->navigateScene(1);
+    }
+
+    public function previousScene(): bool
+    {
+        return $this->navigateScene(-1);
+    }
+
+    private function navigateScene(int $delta): bool
+    {
+        $scenes = SceneDocument::listScenes($this->root);
+
+        if ($scenes === []) {
+            return false;
+        }
+
+        $index = 0;
+
+        foreach ($scenes as $position => $candidate) {
+            if ($candidate['path'] === $this->scenePath) {
+                $index = $position;
+                break;
+            }
+        }
+
+        $target = max(0, min(count($scenes) - 1, $index + $delta));
+
+        if ($target === $index) {
+            return false;
+        }
+
+        $name = $scenes[$target]['name'];
+
+        if (!$this->loadScene($name)) {
+            return false;
+        }
+
+        if (isset($this->sceneButtons[$name])) {
+            $button = $this->sceneButtons[$name];
+            Loop::after(0, fn () => $button->grabFocus());
+        }
+
+        return true;
     }
 
     public function saveScene(): bool
@@ -1975,6 +2026,7 @@ final class SceneEditorWindow
         }
 
         $this->sceneListWidgets = [];
+        $this->sceneButtons = [];
         $scenes = SceneDocument::listScenes($this->root);
 
         if ($scenes === []) {
@@ -1999,10 +2051,12 @@ final class SceneEditorWindow
                     ->child($content)
                     ->tooltip(
                         $document->width() . ' × ' . $document->height()
-                        . ' · ' . $document->entityCount() . ' entité(s)',
+                        . ' · ' . $document->entityCount() . ' entité(s)'
+                        . ' · ↑↓ changer de scène',
                     );
             } catch (\Throwable) {
-                $button = new Button($scene['name']);
+                $button = (new Button($scene['name']))
+                    ->tooltip('↑↓ changer de scène');
             }
 
             $button->cssClass('scene-list-item');
@@ -2025,9 +2079,31 @@ final class SceneEditorWindow
                 $this->controllers[] = $motion;
             }
 
+            $keys = RawEventControllerKey::new();
+            $keys->onKeyPressed(
+                function (
+                    $controller,
+                    int $keyval,
+                    int $keycode,
+                    int $state,
+                ): bool {
+                    if ($keyval === 0xff52) { // Haut
+                        return $this->navigateScene(-1);
+                    }
+
+                    if ($keyval === 0xff54) { // Bas
+                        return $this->navigateScene(1);
+                    }
+
+                    return false;
+                },
+            );
+            $button->raw()->addController($keys);
+            $this->controllers[] = $keys;
             $button->onClicked(fn () => $this->loadScene($scene['name']));
             $this->sceneList->append($button);
             $this->sceneListWidgets[] = $button;
+            $this->sceneButtons[$scene['name']] = $button;
         }
     }
 
