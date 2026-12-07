@@ -722,7 +722,7 @@ ligne :
   sont acceptés mais ignorés) ;
 - `static::`, `parent::` statique, méthodes statiques abstraites ou
   d’interface, valeurs par défaut de propriétés statiques ;
-- `?int`, `?float`, `?bool`, `?array`, `array<?T>` et les callables avec
+- `?int`, `?float`, `?bool`, `array<?T>` et les callables avec
   tableaux ou scalaires nullables ;
 - plusieurs namespaces par fichier, namespaces avec accolades, `use function`,
   `use const`, `use` groupé, autoload Composer et `require`/`include` ;
@@ -855,7 +855,8 @@ function greet(?string $name): string {
 }
 ```
 
-- supportés : `?string`, `?Classe`, `?Interface`, `?callable(signature)` ;
+- supportés : `?string`, `?array<T>`, `?array<string,T>`, `?Classe`,
+  `?Interface`, `?callable(signature)` ;
 - utilisables en paramètres, retours, propriétés instance/statiques et
   captures de closures ;
 - `null` est assignable/retournable/passable vers un type nullable ;
@@ -876,7 +877,9 @@ Limites actuelles :
 
 - `?int`, `?float`, `?bool` ne sont pas supportés (représentation optionnelle
   non encore définie) ;
-- `?array` et les éléments de tableau nullables (`array<?User>`) sont refusés ;
+- `array<?User>` (éléments nullables) reste refusé ;
+- un tableau nullable doit être testé (`=== null`) puis copié dans une
+  variable locale avant `count`, `foreach` ou indexation ;
 - les paramètres/retours de closures et callables nullables sont limités aux
   objets et à `?string` ; `?int`, `?float`, `?bool` restent refusés ;
 - une variable locale doit provenir d’une expression nullable typée : on ne

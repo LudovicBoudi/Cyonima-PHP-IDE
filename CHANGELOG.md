@@ -60,6 +60,7 @@ packaging et couche jeu.
 - transparence triée (`blend`, `queueCube`, `flushCubes`) ;
 - tableaux d’objets typés (`array<T>`, `array<string,T>`) ;
 - `break` et `continue` dans les boucles ;
+- tableaux nullables `?array<T>` et `?array<string,T>` ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

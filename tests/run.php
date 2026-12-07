@@ -6051,7 +6051,7 @@ PHP, 'elf');
 
 $nullableErrors = [
     ['scalaire nullable', '<?php function f(?int $x): void {}', 'scalaire nullable non supporté'],
-    ['tableau nullable', '<?php function f(?array $x): void {}', 'tableau nullable non supporté'],
+    ['tableau nullable', '<?php function f(?array $x): void {}', 'tableau nullable incomplet'],
     ['void nullable', '<?php function f(?void $x): void {}', 'type nullable invalide'],
     ['variable null non typée', '<?php $x = null;', 'affectation de null à une variable non typée'],
     ['null vers non nullable', '<?php class User {} $user = new User(); $user = null;', 'n’est pas nullable'],
@@ -11416,6 +11416,78 @@ if ($hasGcc) {
         "13\n9 10\n8\n3 6\n",
         shell_exec(escapeshellarg((string) $loopControlElf['binaryPath']) . ' 2>&1'),
         'boucles : break/continue natifs',
+    );
+}
+
+$nullableArraySource = <<<'PHP'
+<?php
+final class Store
+{
+    private ?array<int> $values;
+    private ?array<string, int> $map;
+
+    public function __construct()
+    {
+        $this->values = null;
+        $this->map = null;
+    }
+
+    public function set(array<int> $values): void
+    {
+        $this->values = $values;
+    }
+
+    public function reset(): void
+    {
+        $this->values = null;
+    }
+
+    public function count(): int
+    {
+        if ($this->values === null) {
+            return -1;
+        }
+
+        $values = $this->values;
+
+        return count($values);
+    }
+
+    public function setMap(array<string, int> $map): void
+    {
+        $this->map = $map;
+    }
+
+    public function mapCount(): int
+    {
+        if ($this->map === null) {
+            return -1;
+        }
+
+        $map = $this->map;
+
+        return count($map);
+    }
+}
+
+$store = new Store();
+echo $store->count(), ' ', $store->mapCount(), "\n";
+$store->set([4, 8, 12]);
+$store->setMap(['a' => 1, 'b' => 2]);
+echo $store->count(), ' ', $store->mapCount(), "\n";
+$store->reset();
+echo $store->count(), "\n";
+PHP;
+
+$nullableArrayC = $compilePhp('nullable-arrays', $nullableArraySource, 'c');
+T::ok($nullableArrayC['ok'], 'nullables : tableaux nullables compilés en C');
+
+if ($hasGcc) {
+    $nullableArrayElf = $compilePhp('nullable-arrays', $nullableArraySource, 'elf');
+    T::same(
+        "-1 -1\n3 2\n-1\n",
+        shell_exec(escapeshellarg((string) $nullableArrayElf['binaryPath']) . ' 2>&1'),
+        'nullables : tableaux nullables natifs',
     );
 }
 

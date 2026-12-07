@@ -2373,6 +2373,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `break` de `switch` reste indépendant, et `continue` dans un `switch`
   vise la boucle englobante. `continue` dans `try/finally` est refusé.
 
+264. **Tableaux nullables** : `?array<T>` et `?array<string,T>` sont acceptés
+  en propriétés, paramètres et retours. Comme les tableaux sont des pointeurs,
+  `null` est représenté par `NULL` ; `isListType`/`isMapType` ignorent le
+  préfixe `?`. Le motif supporté est de tester `=== null`, puis de copier dans
+  une variable locale avant `count`, `foreach` ou indexation. Les scalaires
+  nullables restent refusés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

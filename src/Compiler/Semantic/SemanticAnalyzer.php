@@ -1030,10 +1030,16 @@ final class SemanticAnalyzer
                 );
             }
 
-            if ($inner === 'array' || $this->isArrayType($inner)) {
+            if ($inner === 'array') {
                 throw new CompilerException(
-                    "ligne {$line} : tableau nullable non supporté pour {$context}",
+                    "ligne {$line} : tableau nullable incomplet pour {$context}",
                 );
+            }
+
+            if ($this->isArrayType($inner)) {
+                $this->validateDeclaredType($inner, $line, $context, false);
+
+                return;
             }
 
             if (in_array($inner, ['int', 'float', 'bool'], true)) {
@@ -3479,12 +3485,16 @@ final class SemanticAnalyzer
 
     private function isListType(string $type): bool
     {
+        $type = $this->unwrapNullable($type);
+
         return $type === 'array'
             || preg_match('/^array<([^,<>]+)>$/', $type) === 1;
     }
 
     private function isMapType(string $type): bool
     {
+        $type = $this->unwrapNullable($type);
+
         return preg_match('/^array<string,([^,<>]+)>$/', $type) === 1;
     }
 
