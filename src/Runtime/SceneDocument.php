@@ -304,6 +304,52 @@ final class SceneDocument
         return $this->update($id, ['locked' => $locked]) !== null;
     }
 
+    /**
+     * Répartit régulièrement les entités entre la première et la dernière
+     * position sur l’axe demandé.
+     *
+     * @param list<string> $ids
+     * @param string $axis x|y
+     */
+    public function distribute(array $ids, string $axis): bool
+    {
+        if ($axis !== 'x' && $axis !== 'y') {
+            return false;
+        }
+
+        $selected = [];
+
+        foreach ($this->entities as $index => $entity) {
+            if (in_array($entity['id'], $ids, true)) {
+                $selected[$index] = $entity;
+            }
+        }
+
+        if (count($selected) < 3) {
+            return false;
+        }
+
+        uasort(
+            $selected,
+            static fn (array $left, array $right): int =>
+                ((int) $left[$axis]) <=> ((int) $right[$axis]),
+        );
+
+        $positions = array_keys($selected);
+        $first = (int) $selected[$positions[0]][$axis];
+        $last = (int) $selected[$positions[count($positions) - 1]][$axis];
+        $step = ($last - $first) / (count($positions) - 1);
+
+        foreach ($positions as $offset => $index) {
+            $this->entities[$index][$axis] = max(
+                0,
+                (int) round($first + ($step * $offset)),
+            );
+        }
+
+        return true;
+    }
+
     public function raise(string $id): bool
     {
         return $this->shift($id, 1);

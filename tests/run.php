@@ -14120,6 +14120,33 @@ T::ok($alignScene->align([(string) $alignA['id'], (string) $alignB['id']], 'bott
 T::same(40, $alignScene->entity((string) $alignB['id'])['y'], 'scène : alignement bas appliqué');
 T::ok(!$alignScene->align([(string) $alignA['id']], 'left'), 'scène : alignement nécessite deux entités');
 
+$distributeScene = new SceneDocument('Distribution', 400, 300);
+$distA = $distributeScene->add('rect', 0, 0);
+$distB = $distributeScene->add('rect', 50, 30);
+$distC = $distributeScene->add('rect', 200, 90);
+T::ok(
+    $distributeScene->distribute(
+        [(string) $distA['id'], (string) $distB['id'], (string) $distC['id']],
+        'x',
+    ),
+    'scène : distribution horizontale',
+);
+T::same(0, $distributeScene->entity((string) $distA['id'])['x'], 'scène : distribution début');
+T::same(100, $distributeScene->entity((string) $distB['id'])['x'], 'scène : distribution milieu');
+T::same(200, $distributeScene->entity((string) $distC['id'])['x'], 'scène : distribution fin');
+T::ok(
+    $distributeScene->distribute(
+        [(string) $distA['id'], (string) $distB['id'], (string) $distC['id']],
+        'y',
+    ),
+    'scène : distribution verticale',
+);
+T::same(45, $distributeScene->entity((string) $distB['id'])['y'], 'scène : distribution verticale milieu');
+T::ok(
+    !$distributeScene->distribute([(string) $distA['id'], (string) $distB['id']], 'x'),
+    'scène : distribution nécessite trois entités',
+);
+
 $thumbnailLayout = UI\SceneThumbnail::layout($scene, 80, 60);
 T::same(4, count($thumbnailLayout), 'scène : miniature, quatre entités');
 $thumbnailValid = true;

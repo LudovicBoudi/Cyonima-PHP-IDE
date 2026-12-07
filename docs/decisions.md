@@ -2072,6 +2072,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   déplacée (flèches ou glisser), supprimée ni modifiée via les propriétés.
   L’éditeur expose deux boutons illustrés et signale l’état dans la liste.
 
+213. **Distribution des entités** : `SceneDocument::distribute($ids, 'x'|'y')`
+  trie les entités sélectionnées puis répartit régulièrement leurs positions
+  entre la première et la dernière. L’éditeur expose deux boutons illustrés,
+  actifs dès trois entités sélectionnées.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -151,6 +151,9 @@ final class SceneEditorWindow
     /** @var array<string, IconButton> */
     private array $alignButtons = [];
 
+    /** @var array<string, IconButton> */
+    private array $distributeButtons = [];
+
     private IconButton $undoButton;
 
     private IconButton $redoButton;
@@ -487,6 +490,10 @@ final class SceneEditorWindow
         foreach ($this->alignButtons as $button) {
             $button->sensitive($enabled);
         }
+
+        foreach ($this->distributeButtons as $button) {
+            $button->sensitive(count($this->selectedIds) >= 3);
+        }
     }
 
     private function alignButton(string $mode, string $icon, string $tooltip): IconButton
@@ -494,6 +501,13 @@ final class SceneEditorWindow
         return (new IconButton($icon, $tooltip))
             ->sensitive(false)
             ->onClicked(fn () => $this->alignSelection($mode));
+    }
+
+    private function distributeButton(string $axis, string $icon, string $tooltip): IconButton
+    {
+        return (new IconButton($icon, $tooltip))
+            ->sensitive(false)
+            ->onClicked(fn () => $this->distributeSelection($axis));
     }
 
     public function nudgeSelection(int $dx, int $dy): bool
@@ -651,6 +665,24 @@ final class SceneEditorWindow
         $this->selectEntity($this->selectedId);
         $this->commitState();
         $this->showMessage($message, true);
+
+        return true;
+    }
+
+    public function distributeSelection(string $axis): bool
+    {
+        if (count($this->selectedIds) < 3) {
+            return false;
+        }
+
+        if (!$this->scene->distribute(array_keys($this->selectedIds), $axis)) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->applySelectionState();
+        $this->showMessage('Distribution appliquée : ' . $axis, true);
 
         return true;
     }
@@ -1349,6 +1381,10 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->toggleVisibility());
         $this->lockButton = $this->iconButton('Déverrouillé', 'changes-allow-symbolic')
             ->onClicked(fn () => $this->toggleLock());
+        $this->distributeButtons = [
+            'x' => $this->distributeButton('x', 'object-flip-horizontal-symbolic', 'Distribuer horizontalement'),
+            'y' => $this->distributeButton('y', 'object-flip-vertical-symbolic', 'Distribuer verticalement'),
+        ];
         $this->alignButtons = [
             'left' => $this->alignButton('left', 'format-justify-left-symbolic', 'Aligner à gauche'),
             'hcenter' => $this->alignButton('hcenter', 'format-justify-center-symbolic', 'Centrer horizontalement'),
@@ -1377,6 +1413,10 @@ final class SceneEditorWindow
                 $this->alignButtons['top'],
                 $this->alignButtons['vcenter'],
                 $this->alignButtons['bottom'],
+            ),
+            (new Box(Orientation::HORIZONTAL, 4))->append(
+                $this->distributeButtons['x'],
+                $this->distributeButtons['y'],
             ),
             (new SectionLabel('PROPRIÉTÉS', 'document-properties-symbolic')),
             $this->field('Nom', $this->nameEntry),

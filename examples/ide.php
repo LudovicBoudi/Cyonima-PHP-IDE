@@ -3282,7 +3282,7 @@ if ($auto) {
         $sceneEditor->present();
 
         $rect = $sceneEditor->addEntity('rect');
-        $sceneEditor->addEntity('sprite');
+        $sprite = $sceneEditor->addEntity('sprite');
         $sceneEditor->addEntity('text');
         $tilemap = $sceneEditor->addEntity('tilemap');
 
@@ -3314,6 +3314,16 @@ if ($auto) {
                 $sceneEditor->toggleEntity((string) $tilemap['id']);
                 $sceneEditor->alignSelection('left');
             }
+        }
+
+        $sceneEditor->selectEntity((string) $rect['id']);
+
+        if ($tilemap !== null) {
+            $sceneEditor->toggleEntity((string) $tilemap['id']);
+            if ($sprite !== null) {
+                $sceneEditor->toggleEntity((string) $sprite['id']);
+            }
+            $sceneEditor->distributeSelection('x');
         }
 
         $sceneEditor->setMultiSelect(false);
