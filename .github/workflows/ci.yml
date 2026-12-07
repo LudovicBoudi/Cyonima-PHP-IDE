@@ -70,7 +70,7 @@ jobs:
           tar -xzf /tmp/ta-lib.tar.gz -C /tmp
           cd /tmp/ta-lib
           ./configure --prefix=/usr/local
-          make -j2
+          make -j1
           sudo make install
           sudo ldconfig
 
@@ -150,7 +150,7 @@ jobs:
           tar -xzf /tmp/ta-lib.tar.gz -C /tmp
           cd /tmp/ta-lib
           ./configure --prefix=/usr/local
-          make -j2
+          make -j1
           make install
           ldconfig
 
