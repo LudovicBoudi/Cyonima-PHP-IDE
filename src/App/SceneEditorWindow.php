@@ -53,6 +53,7 @@ final class SceneEditorWindow
         'y' => 'Position Y',
         'width' => 'Largeur',
         'height' => 'Hauteur',
+        'color' => 'Couleur',
     ];
 
     private const TWEEN_EASING_LABELS = [
@@ -1140,13 +1141,26 @@ final class SceneEditorWindow
             return;
         }
 
+        $property = $this->tweenOptionValue(
+            $this->tweenProperty,
+            self::TWEEN_PROPERTY_LABELS,
+        );
+
+        if ($property === 'color') {
+            $fromValue = $this->tweenColor(
+                $this->tweenFrom,
+                (string) ($entity['color'] ?? '#ffffff'),
+            );
+            $toValue = $this->tweenColor($this->tweenTo, '#ffffff');
+        } else {
+            $fromValue = $this->tweenNumber($this->tweenFrom, 0.0);
+            $toValue = $this->tweenNumber($this->tweenTo, 0.0);
+        }
+
         $updated = $this->scene->setTween($this->selectedId, [
-            'property' => $this->tweenOptionValue(
-                $this->tweenProperty,
-                self::TWEEN_PROPERTY_LABELS,
-            ),
-            'from' => $this->tweenNumber($this->tweenFrom, 0.0),
-            'to' => $this->tweenNumber($this->tweenTo, 0.0),
+            'property' => $property,
+            'from' => $fromValue,
+            'to' => $toValue,
             'duration' => $this->tweenNumber($this->tweenDuration, 1.0),
             'delay' => $this->tweenNumber($this->tweenDelay, 0.0),
             'easing' => $this->tweenOptionValue(
@@ -1196,6 +1210,19 @@ final class SceneEditorWindow
         }
 
         return (float) $entry->text();
+    }
+
+    private function tweenColor(Entry $entry, string $fallback): string
+    {
+        $color = strtolower(trim($entry->text()));
+
+        if (preg_match('/^#[0-9a-f]{3}([0-9a-f]{3})?$/', $color) !== 1) {
+            $entry->setText($fallback);
+
+            return $fallback;
+        }
+
+        return $color;
     }
 
     private function updateTweenControls(): void
@@ -1270,6 +1297,16 @@ final class SceneEditorWindow
                     . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
                     . ' { opacity: ' . max(0.0, min(1.0, $value)) . '; }'
                     . "\n";
+
+                continue;
+            }
+
+            if ($evaluator->property() === 'color') {
+                $color = $evaluator->colorAt($this->tweenPreviewTime);
+                $rules .= '.scene-entity-'
+                    . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
+                    . ' { color: ' . $color . '; background-color: '
+                    . $color . '; }' . "\n";
 
                 continue;
             }

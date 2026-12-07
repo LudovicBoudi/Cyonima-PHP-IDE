@@ -2240,6 +2240,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   le widget via `sizeRequest`. Les textes restent pilotés par `fontSize` et
   les tilemaps par leur grille, indépendamment de ces tweens.
 
+242. **Tweens de couleur** : `SceneDocument` stocke `from`/`to` en hexadécimal
+  pour `property = color` et les normalise. `SceneCompiler` émet
+  `ColorTween::between()` et l’utilise comme `Color` du rendu ; `ColorTween`
+  gagne `delay()` par délégation aux quatre canaux. `SceneTween::colorAt()`
+  interpole en RGB pour l’aperçu CSS. Les sprites texturés ne sont pas
+  recolorés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

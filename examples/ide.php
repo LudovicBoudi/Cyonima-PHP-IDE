@@ -3287,7 +3287,7 @@ if ($auto) {
 
         $rect = $sceneEditor->addEntity('rect');
         $sprite = $sceneEditor->addEntity('sprite');
-        $sceneEditor->addEntity('text');
+        $text = $sceneEditor->addEntity('text');
         $tilemap = $sceneEditor->addEntity('tilemap');
 
         if ($rect !== null) {
@@ -3333,6 +3333,21 @@ if ($auto) {
                 'easing' => 'bounce',
                 'mode' => 'loop',
             ]);
+            $sceneEditor->toggleTweenPreview();
+            $sceneEditor->toggleTweenPreview();
+        }
+
+        if ($text !== null) {
+            $sceneEditor->selectEntity((string) $text['id']);
+            $sceneEditor->setSelectionTween([
+                'property' => 'color',
+                'from' => '#ffffff',
+                'to' => '#3ddc97',
+                'duration' => 1.0,
+                'easing' => 'smooth',
+                'mode' => 'yoyo',
+            ]);
+            $sceneEditor->applyTween();
             $sceneEditor->toggleTweenPreview();
             $sceneEditor->toggleTweenPreview();
         }

@@ -21,6 +21,10 @@ final class SceneTween
 
     private float $to;
 
+    private string $fromColor = '#000000';
+
+    private string $toColor = '#000000';
+
     private float $duration;
 
     private float $delay;
@@ -33,8 +37,17 @@ final class SceneTween
     public function __construct(array $tween)
     {
         $this->property = (string) ($tween['property'] ?? 'opacity');
-        $this->from = (float) ($tween['from'] ?? 0.0);
-        $this->to = (float) ($tween['to'] ?? 0.0);
+
+        if ($this->property === 'color') {
+            $this->from = 0.0;
+            $this->to = 0.0;
+            $this->fromColor = (string) ($tween['from'] ?? '#000000');
+            $this->toColor = (string) ($tween['to'] ?? '#000000');
+        } else {
+            $this->from = (float) ($tween['from'] ?? 0.0);
+            $this->to = (float) ($tween['to'] ?? 0.0);
+        }
+
         $this->duration = max(0.05, (float) ($tween['duration'] ?? 1.0));
         $this->delay = max(0.0, (float) ($tween['delay'] ?? 0.0));
         $this->easing = (string) ($tween['easing'] ?? 'linear');
@@ -58,6 +71,45 @@ final class SceneTween
             return $this->from;
         }
 
+        $progress = $this->easedProgress($elapsed);
+
+        if ($this->property === 'color') {
+            return $progress;
+        }
+
+        $value = $this->from + (($this->to - $this->from) * $progress);
+
+        if ($this->property === 'opacity') {
+            return max(0.0, min(1.0, $value));
+        }
+
+        return $value;
+    }
+
+    public function colorAt(float $elapsed): string
+    {
+        $progress = $elapsed < $this->delay
+            ? 0.0
+            : $this->easedProgress($elapsed);
+        $from = $this->rgb($this->fromColor);
+        $to = $this->rgb($this->toColor);
+
+        return sprintf(
+            '#%02x%02x%02x',
+            $this->channel($from[0], $to[0], $progress),
+            $this->channel($from[1], $to[1], $progress),
+            $this->channel($from[2], $to[2], $progress),
+        );
+    }
+
+    public function isDone(float $elapsed): bool
+    {
+        return $this->mode === 'once'
+            && $elapsed >= $this->delay + $this->duration;
+    }
+
+    private function easedProgress(float $elapsed): float
+    {
         $time = $elapsed - $this->delay;
 
         if ($this->mode === 'loop') {
@@ -73,21 +125,36 @@ final class SceneTween
             $time = $this->duration;
         }
 
-        $progress = $time / $this->duration;
-        $progress = $this->ease($progress, $this->easing);
-        $value = $this->from + (($this->to - $this->from) * $progress);
-
-        if ($this->property === 'opacity') {
-            return max(0.0, min(1.0, $value));
-        }
-
-        return $value;
+        return $this->ease($time / $this->duration, $this->easing);
     }
 
-    public function isDone(float $elapsed): bool
+    /** @return array{int, int, int} */
+    private function rgb(string $hex): array
     {
-        return $this->mode === 'once'
-            && $elapsed >= $this->delay + $this->duration;
+        $hex = ltrim(trim($hex), '#');
+
+        if (strlen($hex) === 3) {
+            $hex = $hex[0] . $hex[0]
+                . $hex[1] . $hex[1]
+                . $hex[2] . $hex[2];
+        }
+
+        if (strlen($hex) !== 6) {
+            return [0, 0, 0];
+        }
+
+        return [
+            (int) hexdec(substr($hex, 0, 2)),
+            (int) hexdec(substr($hex, 2, 2)),
+            (int) hexdec(substr($hex, 4, 2)),
+        ];
+    }
+
+    private function channel(int $from, int $to, float $progress): int
+    {
+        $value = (int) round($from + (($to - $from) * $progress));
+
+        return max(0, min(255, $value));
     }
 
     private function wrap(float $time, float $length): float

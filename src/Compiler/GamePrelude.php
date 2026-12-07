@@ -895,6 +895,16 @@ final class GamePrelude
                 return $this;
             }
 
+            public function delay(float $seconds): ColorTween
+            {
+                $this->red->delay($seconds);
+                $this->green->delay($seconds);
+                $this->blue->delay($seconds);
+                $this->alpha->delay($seconds);
+
+                return $this;
+            }
+
             public function update(float $delta): void
             {
                 $this->red->update($delta);

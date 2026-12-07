@@ -14561,6 +14561,46 @@ T::ok(
     'scène tween : largeur interpolée',
 );
 
+$colorScene = new SceneDocument('Couleurs', 320, 240);
+$colorRect = $colorScene->add('rect', 10, 10);
+$colorScene->update((string) $colorRect['id'], ['color' => '#ff0000']);
+$colorScene->setTween((string) $colorRect['id'], ['property' => 'color']);
+$colorTween = (array) $colorScene->tween((string) $colorRect['id']);
+T::same('#ff0000', $colorTween['from'], 'scène : couleur initiale du tween');
+T::same('#ffffff', $colorTween['to'], 'scène : couleur finale du tween');
+$colorScene->setTween((string) $colorRect['id'], [
+    'property' => 'color',
+    'from' => '#000000',
+    'to' => '#00ff00',
+    'duration' => 1.0,
+]);
+$colorExport = (new SceneCompiler($sceneRoot))->compile(
+    $colorScene,
+    $phpRoot . '/scenes/couleurs.php',
+);
+T::ok(
+    str_contains($colorExport['source'], 'ColorTween::between('),
+    'scène : tween de couleur exporté',
+);
+T::ok(
+    str_contains($colorExport['source'], 'use Cyonima\\Game\\ColorTween;'),
+    'scène : import ColorTween',
+);
+$colorCompiled = (new PhpCompiler($phpRoot))->compile(
+    $colorExport['path'],
+    null,
+    'c',
+);
+T::ok($colorCompiled['ok'], 'scène : tween de couleur compilé en C');
+
+$colorPreviewTween = SceneTween::fromArray([
+    'property' => 'color',
+    'from' => '#000000',
+    'to' => '#ffffff',
+    'duration' => 1.0,
+]);
+T::same('#808080', $colorPreviewTween->colorAt(0.5), 'scène tween : couleur interpolée');
+
 $tweenExport = (new SceneCompiler($sceneRoot))->compile(
     $tweenScene,
     $phpRoot . '/scenes/animations.php',
@@ -14736,6 +14776,15 @@ T::same(
     $tweenWindow->scene()->tween((string) $tweenWindowRect['id']),
     'scène UI : animation absente',
 );
+$tweenWindow->setSelectionTween([
+    'property' => 'color',
+    'from' => '#ff0000',
+    'to' => '#00ff00',
+    'duration' => 0.5,
+]);
+$tweenWindow->applyTween();
+$uiColorTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
+T::same('#00ff00', $uiColorTween['to'] ?? null, 'scène UI : couleur appliquée');
 $tweenWindow->setSelectionTween([
     'property' => 'x',
     'from' => 20.0,

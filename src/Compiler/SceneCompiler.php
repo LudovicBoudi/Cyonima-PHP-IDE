@@ -62,6 +62,7 @@ final class SceneCompiler
         $draw = '';
         $updates = '';
         $tweens = 0;
+        $colorTweens = 0;
 
         foreach ($scene->entities() as $entity) {
             if (($entity['visible'] ?? true) === false) {
@@ -84,13 +85,24 @@ final class SceneCompiler
                 $tweens++;
                 $tweenVariable = '$tween' . $tweens;
                 $tweenProperty = (string) $tween['property'];
-                $factory = $tweenProperty === 'opacity'
-                    ? 'Tween::opacity'
-                    : 'Tween::of';
-                $prologue .= $tweenVariable . ' = ' . $factory . '('
-                    . $this->number((float) $tween['from']) . ', '
-                    . $this->number((float) $tween['to']) . ', '
-                    . $this->number((float) $tween['duration']) . ");\n";
+
+                if ($tweenProperty === 'color') {
+                    $colorTweens++;
+                    $prologue .= $tweenVariable . ' = ColorTween::between('
+                        . $this->colorExpression((string) $tween['from'], '1.0')
+                        . ', '
+                        . $this->colorExpression((string) $tween['to'], '1.0')
+                        . ', '
+                        . $this->number((float) $tween['duration']) . ");\n";
+                } else {
+                    $factory = $tweenProperty === 'opacity'
+                        ? 'Tween::opacity'
+                        : 'Tween::of';
+                    $prologue .= $tweenVariable . ' = ' . $factory . '('
+                        . $this->number((float) $tween['from']) . ', '
+                        . $this->number((float) $tween['to']) . ', '
+                        . $this->number((float) $tween['duration']) . ");\n";
+                }
 
                 if ((float) $tween['delay'] > 0.0) {
                     $prologue .= $tweenVariable . '->delay('
@@ -128,10 +140,12 @@ final class SceneCompiler
             $heightExpression = $tweenProperty === 'height'
                 ? $tweenVariable . '->value()'
                 : $this->number($height);
-            $color = $this->colorExpression(
-                (string) $entity['color'],
-                $alphaExpression,
-            );
+            $color = $tweenProperty === 'color'
+                ? $tweenVariable . '->value()'
+                : $this->colorExpression(
+                    (string) $entity['color'],
+                    $alphaExpression,
+                );
 
             if ($type === 'sprite') {
                 $texture = (string) $entity['texture'];
@@ -262,6 +276,10 @@ final class SceneCompiler
 
         if ($tweens > 0) {
             $uses .= "use Cyonima\\Game\\Tween;\n";
+        }
+
+        if ($colorTweens > 0) {
+            $uses .= "use Cyonima\\Game\\ColorTween;\n";
         }
 
         $prologueBlock = $prologue !== '' ? "\n" . $prologue : '';

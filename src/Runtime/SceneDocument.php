@@ -18,7 +18,7 @@ final class SceneDocument
 {
     public const TYPES = ['sprite', 'rect', 'text', 'tilemap'];
 
-    public const TWEEN_PROPERTIES = ['opacity', 'x', 'y', 'width', 'height'];
+    public const TWEEN_PROPERTIES = ['opacity', 'x', 'y', 'width', 'height', 'color'];
 
     public const TWEEN_EASINGS = [
         'linear', 'smooth', 'in', 'out', 'quad', 'cubic', 'quart',
@@ -1132,6 +1132,43 @@ final class SceneDocument
             $property = 'opacity';
         }
 
+        $duration = max(0.05, (float) ($tween['duration'] ?? 1.0));
+        $delay = max(0.0, (float) ($tween['delay'] ?? 0.0));
+        $easing = (string) ($tween['easing'] ?? 'linear');
+
+        if (!in_array($easing, self::TWEEN_EASINGS, true)) {
+            $easing = 'linear';
+        }
+
+        $mode = (string) ($tween['mode'] ?? 'once');
+
+        if (!in_array($mode, self::TWEEN_MODES, true)) {
+            $mode = 'once';
+        }
+
+        if ($property === 'color') {
+            $baseColor = self::normalizeColor(
+                (string) ($entity['color'] ?? '#ffffff'),
+            );
+
+            return [
+                'enabled' => true,
+                'property' => 'color',
+                'from' => self::normalizeColor(
+                    (string) ($tween['from'] ?? $baseColor),
+                ),
+                'to' => self::normalizeColor(
+                    (string) ($tween['to'] ?? (
+                        $baseColor === '#ffffff' ? '#3ddc97' : '#ffffff'
+                    )),
+                ),
+                'duration' => $duration,
+                'delay' => $delay,
+                'easing' => $easing,
+                'mode' => $mode,
+            ];
+        }
+
         $base = match ($property) {
             'x' => (float) ($entity['x'] ?? 0),
             'y' => (float) ($entity['y'] ?? 0),
@@ -1153,20 +1190,6 @@ final class SceneDocument
         if ($property === 'width' || $property === 'height') {
             $from = max(1.0, $from);
             $to = max(1.0, $to);
-        }
-
-        $duration = max(0.05, (float) ($tween['duration'] ?? 1.0));
-        $delay = max(0.0, (float) ($tween['delay'] ?? 0.0));
-        $easing = (string) ($tween['easing'] ?? 'linear');
-
-        if (!in_array($easing, self::TWEEN_EASINGS, true)) {
-            $easing = 'linear';
-        }
-
-        $mode = (string) ($tween['mode'] ?? 'once');
-
-        if (!in_array($mode, self::TWEEN_MODES, true)) {
-            $mode = 'once';
         }
 
         return [
