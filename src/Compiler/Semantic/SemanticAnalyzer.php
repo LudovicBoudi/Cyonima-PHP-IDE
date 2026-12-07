@@ -9,6 +9,7 @@ use Cyonima\Compiler\Ast\ArrayExpr;
 use Cyonima\Compiler\Ast\AssignExpr;
 use Cyonima\Compiler\Ast\BinaryExpr;
 use Cyonima\Compiler\Ast\Block;
+use Cyonima\Compiler\Ast\ContinueStmt;
 use Cyonima\Compiler\Ast\BreakStmt;
 use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
@@ -55,6 +56,7 @@ use Cyonima\Compiler\CompilerException;
 final class SemanticAnalyzer
 {
     private int $breakDepth = 0;
+    private int $loopDepth = 0;
 
     /** @var array<string, ClassInfo> */
     private array $classes = [];
@@ -1184,7 +1186,14 @@ final class SemanticAnalyzer
         if ($statement instanceof WhileStmt) {
             $condition = $this->analyzeExpr($statement->condition, $scope, $functions);
             $this->requireType($condition, 'bool', $statement->line, 'condition while');
-            $this->analyzeStatement($statement->body, $scope, $returnType, $functions);
+            $this->loopDepth++;
+
+            try {
+                $this->analyzeStatement($statement->body, $scope, $returnType, $functions);
+            } finally {
+                $this->loopDepth--;
+            }
+
             return;
         }
 
@@ -1202,7 +1211,14 @@ final class SemanticAnalyzer
                 $this->analyzeExpr($statement->step, $scope, $functions);
             }
 
-            $this->analyzeStatement($statement->body, $scope, $returnType, $functions);
+            $this->loopDepth++;
+
+            try {
+                $this->analyzeStatement($statement->body, $scope, $returnType, $functions);
+            } finally {
+                $this->loopDepth--;
+            }
+
             return;
         }
 
@@ -1267,7 +1283,14 @@ final class SemanticAnalyzer
             $scope->define($statement->valueName, $valueType);
             $statement->keyType = $keyType;
             $statement->valueType = $valueType;
-            $this->analyzeStatement($statement->body, $scope, $returnType, $functions);
+            $this->loopDepth++;
+
+            try {
+                $this->analyzeStatement($statement->body, $scope, $returnType, $functions);
+            } finally {
+                $this->loopDepth--;
+            }
+
             return;
         }
 
@@ -1309,9 +1332,19 @@ final class SemanticAnalyzer
         }
 
         if ($statement instanceof BreakStmt) {
-            if ($this->breakDepth === 0) {
+            if ($this->breakDepth === 0 && $this->loopDepth === 0) {
                 throw new CompilerException(
-                    "ligne {$statement->line} : break autorisé uniquement dans un switch",
+                    "ligne {$statement->line} : break autorisé uniquement dans une boucle ou un switch",
+                );
+            }
+
+            return;
+        }
+
+        if ($statement instanceof ContinueStmt) {
+            if ($this->loopDepth === 0) {
+                throw new CompilerException(
+                    "ligne {$statement->line} : continue autorisé uniquement dans une boucle",
                 );
             }
 
@@ -1506,7 +1539,9 @@ final class SemanticAnalyzer
             $closureScope = new Scope($params + $captures);
             $returnType = $expression->returnType;
             $savedBreakDepth = $this->breakDepth;
+            $savedLoopDepth = $this->loopDepth;
             $this->breakDepth = 0;
+            $this->loopDepth = 0;
 
             if ($expression->arrow) {
                 if ($expression->expression === null) {
@@ -1580,6 +1615,7 @@ final class SemanticAnalyzer
             }
 
             $this->breakDepth = $savedBreakDepth;
+            $this->loopDepth = $savedLoopDepth;
             $expression->type = $this->callableType(array_values($params), (string) $returnType);
 
             return $expression->type;
@@ -2893,6 +2929,10 @@ final class SemanticAnalyzer
         }
 
         if ($statement instanceof BreakStmt) {
+            return [$assigned, false];
+        }
+
+        if ($statement instanceof ContinueStmt) {
             return [$assigned, false];
         }
 

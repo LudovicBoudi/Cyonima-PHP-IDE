@@ -233,6 +233,7 @@ final class Lexer
             'case' => TokenType::Case,
             'default' => TokenType::Default,
             'break' => TokenType::Break,
+            'continue' => TokenType::Continue,
             'match' => TokenType::Match,
             'try' => TokenType::Try,
             'catch' => TokenType::Catch,

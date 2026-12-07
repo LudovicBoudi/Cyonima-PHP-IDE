@@ -9,6 +9,7 @@ use Cyonima\Compiler\Ast\ArrayExpr;
 use Cyonima\Compiler\Ast\AssignExpr;
 use Cyonima\Compiler\Ast\BinaryExpr;
 use Cyonima\Compiler\Ast\Block;
+use Cyonima\Compiler\Ast\ContinueStmt;
 use Cyonima\Compiler\Ast\BreakStmt;
 use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
@@ -56,6 +57,9 @@ final class IrBuilder
 
     /** @var list<string> */
     private array $breakLabels = [];
+
+    /** @var list<string> */
+    private array $continueLabels = [];
 
     /** @var list<string> */
     private array $exceptionLabels = [];
@@ -106,6 +110,7 @@ final class IrBuilder
             $exceptionLabel = $this->newLabel();
             $normalEnd = $this->newLabel();
             $this->breakLabels = [];
+            $this->continueLabels = [];
             $this->exceptionLabels = [$exceptionLabel];
             $this->lowerStatements($function->body->statements, $ir);
             $this->exceptionLabels = [];
@@ -158,6 +163,7 @@ final class IrBuilder
                 $exceptionLabel = $this->newLabel();
                 $normalEnd = $this->newLabel();
                 $this->breakLabels = [];
+                $this->continueLabels = [];
                 $this->exceptionLabels = [$exceptionLabel];
                 $this->currentClass = $classDeclaration->name;
                 $this->lowerStatements($method->body->statements, $ir);
@@ -184,6 +190,7 @@ final class IrBuilder
         $exceptionLabel = $this->newLabel();
         $normalEnd = $this->newLabel();
         $this->breakLabels = [];
+        $this->continueLabels = [];
         $this->exceptionLabels = [$exceptionLabel];
         $this->lowerStatements($program->statements, $main);
         $this->exceptionLabels = [];
@@ -258,7 +265,11 @@ final class IrBuilder
             $function->instructions[] = new LabelInstruction($start);
             $condition = $this->lowerExpr($statement->condition, $function);
             $function->instructions[] = new JumpIfFalseInstruction($condition, $end);
+            $this->breakLabels[] = $end;
+            $this->continueLabels[] = $start;
             $this->lowerStatement($statement->body, $function);
+            array_pop($this->continueLabels);
+            array_pop($this->breakLabels);
             $function->instructions[] = new GcInstruction();
             $function->instructions[] = new JumpInstruction($start);
             $function->instructions[] = new LabelInstruction($end);
@@ -271,6 +282,7 @@ final class IrBuilder
             }
 
             $start = $this->newLabel();
+            $continue = $this->newLabel();
             $end = $this->newLabel();
             $function->instructions[] = new LabelInstruction($start);
 
@@ -279,7 +291,12 @@ final class IrBuilder
                 $function->instructions[] = new JumpIfFalseInstruction($condition, $end);
             }
 
+            $this->breakLabels[] = $end;
+            $this->continueLabels[] = $continue;
             $this->lowerStatement($statement->body, $function);
+            array_pop($this->continueLabels);
+            array_pop($this->breakLabels);
+            $function->instructions[] = new LabelInstruction($continue);
 
             if ($statement->step !== null) {
                 $this->lowerExpr($statement->step, $function);
@@ -374,7 +391,13 @@ final class IrBuilder
                 );
             }
 
+            $this->breakLabels[] = $end;
+            $continue = $this->newLabel();
+            $this->continueLabels[] = $continue;
             $this->lowerStatement($statement->body, $function);
+            array_pop($this->continueLabels);
+            array_pop($this->breakLabels);
+            $function->instructions[] = new LabelInstruction($continue);
             $function->instructions[] = new BinaryInstruction(
                 '+',
                 $index,
@@ -439,7 +462,7 @@ final class IrBuilder
         if ($statement instanceof BreakStmt) {
             if ($this->breakLabels === []) {
                 throw new CompilerException(
-                    "ligne {$statement->line} : break hors switch",
+                    "ligne {$statement->line} : break hors boucle ou switch",
                 );
             }
 
@@ -451,6 +474,25 @@ final class IrBuilder
 
             $function->instructions[] = new JumpInstruction(
                 $this->breakLabels[count($this->breakLabels) - 1],
+            );
+            return;
+        }
+
+        if ($statement instanceof ContinueStmt) {
+            if ($this->continueLabels === []) {
+                throw new CompilerException(
+                    "ligne {$statement->line} : continue hors boucle",
+                );
+            }
+
+            if ($this->finallyReturnStack !== []) {
+                throw new CompilerException(
+                    "ligne {$statement->line} : continue dans try/finally non supporté",
+                );
+            }
+
+            $function->instructions[] = new JumpInstruction(
+                $this->continueLabels[count($this->continueLabels) - 1],
             );
             return;
         }
@@ -662,11 +704,13 @@ final class IrBuilder
                 $variables,
             );
             $savedBreakLabels = $this->breakLabels;
+            $savedContinueLabels = $this->continueLabels;
             $savedExceptionLabels = $this->exceptionLabels;
             $savedByRefCaptures = $this->currentByRefCaptures;
             $exceptionLabel = $this->newLabel();
             $normalEnd = $this->newLabel();
             $this->breakLabels = [];
+            $this->continueLabels = [];
             $this->exceptionLabels = [$exceptionLabel];
             $this->currentByRefCaptures = $expression->captureByRef;
 
@@ -700,6 +744,7 @@ final class IrBuilder
                 $this->defaultOperand($signature['return']),
             );
             $this->breakLabels = $savedBreakLabels;
+            $this->continueLabels = $savedContinueLabels;
             $this->exceptionLabels = $savedExceptionLabels;
             $this->currentByRefCaptures = $savedByRefCaptures;
             $closure = new IrClosure(

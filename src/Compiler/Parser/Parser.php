@@ -10,6 +10,7 @@ use Cyonima\Compiler\Ast\ArrayItem;
 use Cyonima\Compiler\Ast\AssignExpr;
 use Cyonima\Compiler\Ast\BinaryExpr;
 use Cyonima\Compiler\Ast\Block;
+use Cyonima\Compiler\Ast\ContinueStmt;
 use Cyonima\Compiler\Ast\BreakStmt;
 use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
@@ -647,6 +648,12 @@ final class Parser
             $this->consume(TokenType::Semicolon, 'attendu : ; après break');
 
             return new BreakStmt($token->line);
+        }
+
+        if ($this->match(TokenType::Continue)) {
+            $this->consume(TokenType::Semicolon, 'attendu : ; après continue');
+
+            return new ContinueStmt($token->line);
         }
 
         if ($this->match(TokenType::Try)) {

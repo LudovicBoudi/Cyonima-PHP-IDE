@@ -47,6 +47,7 @@ enum TokenType: string
     case Case = 'case';
     case Default = 'default';
     case Break = 'break';
+    case Continue = 'continue';
     case Match = 'match';
     case Try = 'try';
     case Catch = 'catch';

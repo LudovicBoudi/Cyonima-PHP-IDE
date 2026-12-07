@@ -3476,7 +3476,8 @@ PHP, 'elf');
 }
 
 $flowErrors = [
-    ['break hors switch', '<?php break;', 'break autorisé uniquement dans un switch'],
+    ['break hors switch', '<?php break;', 'break autorisé uniquement dans une boucle ou un switch'],
+    ['continue hors boucle', '<?php continue;', 'continue autorisé uniquement dans une boucle'],
     ['default switch dupliqué', '<?php switch (1) { default: break; default: break; }', 'plusieurs blocs default'],
     ['case incompatible', '<?php switch (1) { case "x": break; }', 'case de type string incompatible'],
     ['switch tableau', '<?php switch ([1]) { case 1: break; }', 'switch attend une valeur scalaire'],
@@ -11335,6 +11336,86 @@ if ($hasGcc) {
         "2 4 9\n2 5 11\n",
         shell_exec(escapeshellarg((string) $objectArrayElf['binaryPath']) . ' 2>&1'),
         'tableaux d’objets : exécution native',
+    );
+}
+
+$loopControlSource = <<<'PHP'
+<?php
+$sum = 0;
+
+for ($i = 0; $i < 10; $i = $i + 1) {
+    if ($i === 2) {
+        continue;
+    }
+
+    if ($i === 6) {
+        break;
+    }
+
+    $sum = $sum + $i;
+}
+
+echo $sum, "\n";
+
+$count = 0;
+$value = 0;
+
+while ($value < 10) {
+    $value = $value + 1;
+
+    if ($value === 3) {
+        continue;
+    }
+
+    $count = $count + 1;
+}
+
+echo $count, ' ', $value, "\n";
+
+$items = [1, 2, 3, 4, 5];
+$total = 0;
+
+foreach ($items as $item) {
+    if ($item === 2) {
+        continue;
+    }
+
+    if ($item === 5) {
+        break;
+    }
+
+    $total = $total + $item;
+}
+
+echo $total, "\n";
+
+$outer = 0;
+$innerTotal = 0;
+
+for ($i = 0; $i < 3; $i = $i + 1) {
+    for ($j = 0; $j < 5; $j = $j + 1) {
+        if ($j === 2) {
+            break;
+        }
+
+        $innerTotal = $innerTotal + 1;
+    }
+
+    $outer = $outer + 1;
+}
+
+echo $outer, ' ', $innerTotal, "\n";
+PHP;
+
+$loopControlC = $compilePhp('loop-control', $loopControlSource, 'c');
+T::ok($loopControlC['ok'], 'boucles : break/continue compilés en C');
+
+if ($hasGcc) {
+    $loopControlElf = $compilePhp('loop-control', $loopControlSource, 'elf');
+    T::same(
+        "13\n9 10\n8\n3 6\n",
+        shell_exec(escapeshellarg((string) $loopControlElf['binaryPath']) . ' 2>&1'),
+        'boucles : break/continue natifs',
     );
 }
 

@@ -127,7 +127,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Tableaux associatifs | `['clé' => valeur]`, `$a['clé']`, `foreach` clé/valeur, `count` |
 | Signatures de tableaux | `array<T>`, `array<string,T>`, `T` scalaire ou classe/interface |
 | Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!` |
-| Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match` |
+| Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
 | Vérification | `isset($a[$clé])` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
@@ -717,7 +717,6 @@ ligne :
 - clés associatives entières (les tables associatives sont `string => valeur`) ;
 - tableaux imbriqués, tableaux dans les signatures de closures et de
   callables ;
-- `break`/`continue` dans les boucles (seul `break` de `switch` est supporté) ;
 - `match` sans `default` et `isset` avec plusieurs arguments ;
 - héritage multiple de classes, application de la visibilité (les mots-clés
   sont acceptés mais ignorés) ;

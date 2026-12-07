@@ -59,6 +59,7 @@ packaging et couche jeu.
 - textures 3D PNG sur cubes (`texturedCube`, UV et cache GL) ;
 - transparence triée (`blend`, `queueCube`, `flushCubes`) ;
 - tableaux d’objets typés (`array<T>`, `array<string,T>`) ;
+- `break` et `continue` dans les boucles ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

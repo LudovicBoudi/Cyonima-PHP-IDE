@@ -2367,6 +2367,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   $this->items = $items;`). Les tableaux associatifs vides sont coercés vers
   le type déclaré lors d’une affectation de propriété.
 
+263. **`break`/`continue` dans les boucles** : `continue` est ajouté au lexer,
+  au parser et à l’IR. Chaque boucle empile sa cible `break` et `continue`
+  (`for` : étiquette avant le pas ; `foreach` : avant l’incrément). Le
+  `break` de `switch` reste indépendant, et `continue` dans un `switch`
+  vise la boucle englobante. `continue` dans `try/finally` est refusé.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
