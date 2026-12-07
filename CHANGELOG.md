@@ -18,6 +18,7 @@ packaging et couche jeu.
 - recherche/remplacement, navigation rapide fichiers et symboles ;
 - concepteur d’interfaces GTK avec formulaires, événements et export natif ;
 - palette du concepteur illustrée par icônes, descriptions et catégories ;
+- colonne gauche scrollable et boutons maximiser/plein écran ;
 - palette de l’éditeur de scènes et actions principales avec icônes ;
 - aperçu réel des tuiles du tileset dans la palette et le canevas de scène ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;

@@ -3265,6 +3265,10 @@ if ($auto) {
             $designer->resetPreferences();
         }
         $designer->setCanvasSize(760, 500);
+        $designer->toggleMaximize();
+        $designer->toggleMaximize();
+        $designer->toggleFullscreen();
+        $designer->toggleFullscreen();
     });
     Loop::after(1500, function () use (&$designer): void {
         $designer?->close();

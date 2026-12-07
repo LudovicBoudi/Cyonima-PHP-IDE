@@ -13,6 +13,7 @@ use Cyonima\Adw\Raw\ToolbarView;
 use Cyonima\Adw\Raw\WindowTitle;
 use Cyonima\Gtk\Raw\CssProvider;
 use Cyonima\Gtk\Raw\StyleContext;
+use Cyonima\Runtime\GtkWindow;
 use LogicException;
 
 /**
@@ -107,6 +108,54 @@ final class AdwWindow
     {
         $this->raw->present();
         return $this;
+    }
+
+    public function maximize(): static
+    {
+        GtkWindow::maximize($this->raw->handle());
+        return $this;
+    }
+
+    public function unmaximize(): static
+    {
+        GtkWindow::unmaximize($this->raw->handle());
+        return $this;
+    }
+
+    public function toggleMaximize(): static
+    {
+        return GtkWindow::isMaximized($this->raw->handle())
+            ? $this->unmaximize()
+            : $this->maximize();
+    }
+
+    public function fullscreen(): static
+    {
+        GtkWindow::fullscreen($this->raw->handle());
+        return $this;
+    }
+
+    public function unfullscreen(): static
+    {
+        GtkWindow::unfullscreen($this->raw->handle());
+        return $this;
+    }
+
+    public function toggleFullscreen(): static
+    {
+        return GtkWindow::isFullscreen($this->raw->handle())
+            ? $this->unfullscreen()
+            : $this->fullscreen();
+    }
+
+    public function isMaximized(): bool
+    {
+        return GtkWindow::isMaximized($this->raw->handle());
+    }
+
+    public function isFullscreen(): bool
+    {
+        return GtkWindow::isFullscreen($this->raw->handle());
     }
 
     /** Applique une feuille CSS à toute l'application. */

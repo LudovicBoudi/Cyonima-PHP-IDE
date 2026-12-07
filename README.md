@@ -124,6 +124,7 @@ menu **Affichage**) permet de dessiner plusieurs formulaires sans écrire de
 code :
 
 - liste des **formulaires du projet** et création de nouveaux formulaires ;
+- colonne gauche défilante (formulaires, palette de contrôles) ;
 - palette de contrôles illustrée par icônes et groupée par catégories
   (Texte, Interactions, Média, Structure) : texte, bouton, champ de saisie,
   interrupteur, case à cocher, liste déroulante, **image**, **vidéo**,
@@ -136,7 +137,9 @@ code :
 - suppression d’un contrôle ;
 - enregistrement du modèle et génération du code PHP.
 
-Le concepteur écrit un jeu de fichiers par formulaire :
+La fenêtre du concepteur se maximise ou passe en plein écran via les boutons
+de la barre de titre (ou **F11**). Le concepteur écrit un jeu de fichiers par
+formulaire :
 
 ```
 .cyonima/forms/main-form.form.json   modèle du formulaire

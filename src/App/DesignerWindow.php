@@ -419,6 +419,16 @@ final class DesignerWindow
         $this->applyGridCss();
     }
 
+    public function toggleMaximize(): void
+    {
+        $this->window->toggleMaximize();
+    }
+
+    public function toggleFullscreen(): void
+    {
+        $this->window->toggleFullscreen();
+    }
+
     public function close(): void
     {
         $this->window->raw()->close();
@@ -1207,9 +1217,20 @@ final class DesignerWindow
     {
         $properties = (new ScrolledWindow($this->propertiesPanel()))->expand(false, true);
         $properties->raw()->setSizeRequest(300, -1);
+        $palette = (new ScrolledWindow($this->palette()))
+            ->cssClass('designer-palette-scroll')
+            ->expand(false, true);
+        $palette->raw()->setSizeRequest(232, -1);
 
         $root = (new Box(Orientation::HORIZONTAL, 0))->expand();
-        $root->append($this->palette(), $this->canvasArea(), $properties);
+        $root->append($palette, $this->canvasArea(), $properties);
+
+        $this->window->headerEnd(
+            (new IconButton('window-maximize-symbolic', 'Maximiser / restaurer'))
+                ->onClicked(fn () => $this->window->toggleMaximize()),
+            (new IconButton('view-fullscreen-symbolic', 'Plein écran (F11)'))
+                ->onClicked(fn () => $this->window->toggleFullscreen()),
+        );
 
         $this->window->content($root);
         $this->renderForm();
@@ -2763,6 +2784,11 @@ final class DesignerWindow
 
         if ($control && $keyval === 0x64) { // Ctrl+D
             return $this->duplicateSelection();
+        }
+
+        if ($keyval === 0xffc8) { // F11
+            $this->window->toggleFullscreen();
+            return true;
         }
 
         if ($keyval === 0xffff || $keyval === 0xff08) { // Suppr / Retour arrière

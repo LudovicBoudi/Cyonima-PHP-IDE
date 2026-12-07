@@ -2087,6 +2087,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   configurable. Deux boutons illustrés créent trois copies en ligne (32 px) ou
   en colonne (0, 32) ; l’opération est une seule entrée d’historique.
 
+216. **Ergonomie du concepteur** : la colonne gauche est enveloppée dans un
+  `GtkScrolledWindow`, ce qui rend accessibles tous les contrôles même sur une
+  fenêtre courte. `Runtime\GtkWindow` expose maximisation, restauration et
+  plein écran ; `AdwWindow` fournit les bascules et le concepteur ajoute deux
+  boutons dans la barre de titre, avec F11 pour le plein écran.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

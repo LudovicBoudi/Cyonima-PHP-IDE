@@ -1024,6 +1024,11 @@ scrollbar slider:hover {
     padding: 10px;
 }
 
+.designer-palette-scroll {
+    background-color: #252526;
+    border-right: 1px solid #3f3f46;
+}
+
 .designer-properties {
     background-color: #252526;
     border-left: 1px solid #3f3f46;
