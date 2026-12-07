@@ -3295,6 +3295,12 @@ if ($auto) {
         $sceneEditor->undo();
         $sceneEditor->redo();
 
+        if ($rect !== null) {
+            $sceneEditor->selectEntity((string) $rect['id']);
+            $sceneEditor->bringSelectionToFront();
+            $sceneEditor->lowerSelection();
+        }
+
         if ($tilemap !== null) {
             $sceneEditor->selectEntity((string) $tilemap['id']);
             $sceneEditor->setBrush(3);

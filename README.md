@@ -160,6 +160,7 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - entités **sprite**, **rectangle**, **texte** et **tilemap**, avec palette
   d’ajout illustrée ;
 - sélection au clic, déplacement à la souris ou aux flèches (`Maj` ×10) ;
+- ordre des calques : devant, derrière, premier plan, arrière-plan ;
 - **peinture de tilemap** : palette `0-9` et canevas avec aperçu réel des
   tuiles du tileset, pinceau au clic et remplissage complet ;
 - panneau de propriétés avec sections illustrées : nom, position, taille,

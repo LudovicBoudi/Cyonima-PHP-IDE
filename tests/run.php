@@ -14092,6 +14092,22 @@ T::same(44, $sceneRect['x'], 'scène : mise à jour X');
 T::same(52, $sceneRect['y'], 'scène : mise à jour Y');
 T::same(200, $sceneRect['width'], 'scène : mise à jour largeur');
 
+$orderScene = new SceneDocument('Ordre', 320, 240);
+$orderA = $orderScene->add('rect', 0, 0);
+$orderB = $orderScene->add('sprite', 0, 0);
+$orderC = $orderScene->add('text', 0, 0);
+T::same(['entity-1', 'entity-2', 'entity-3'], array_column($orderScene->entities(), 'id'), 'scène : ordre initial');
+T::ok($orderScene->raise('entity-1'), 'scène : monter une entité');
+T::same(['entity-2', 'entity-1', 'entity-3'], array_column($orderScene->entities(), 'id'), 'scène : ordre après montée');
+T::ok($orderScene->lower('entity-1'), 'scène : descendre une entité');
+T::same(['entity-1', 'entity-2', 'entity-3'], array_column($orderScene->entities(), 'id'), 'scène : ordre après descente');
+T::ok($orderScene->bringToFront('entity-1'), 'scène : premier plan');
+T::same('entity-1', $orderScene->entities()[2]['id'], 'scène : entité au premier plan');
+T::ok($orderScene->sendToBack('entity-1'), 'scène : arrière-plan');
+T::same('entity-1', $orderScene->entities()[0]['id'], 'scène : entité à l’arrière-plan');
+T::ok(!$orderScene->lower('entity-1'), 'scène : descente impossible en bas');
+T::ok(!$orderScene->raise('entity-3'), 'scène : montée impossible en haut');
+
 $sceneCopy = $scene->duplicate('entity-1');
 T::ok($sceneCopy !== null, 'scène : duplication');
 T::same(5, $scene->entityCount(), 'scène : copie ajoutée');

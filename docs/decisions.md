@@ -2046,6 +2046,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   aussi la grille visuelle ; le pas reste exprimé en coordonnées de scène, donc
   indépendant du zoom.
 
+209. **Ordre des calques de scène** : `SceneDocument` expose `raise`, `lower`,
+  `bringToFront` et `sendToBack` (l’ordre du tableau est l’ordre de rendu,
+  l’index le plus grand étant au premier plan). L’éditeur propose quatre
+  actions illustrées « Devant », « Derrière », « Premier plan » et
+  « Arrière-plan ». L’export PHP conserve cet ordre.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

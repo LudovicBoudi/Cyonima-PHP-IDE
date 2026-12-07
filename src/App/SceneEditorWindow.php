@@ -131,6 +131,14 @@ final class SceneEditorWindow
 
     private Button $deleteButton;
 
+    private Button $raiseButton;
+
+    private Button $lowerButton;
+
+    private Button $frontButton;
+
+    private Button $backButton;
+
     private IconButton $undoButton;
 
     private IconButton $redoButton;
@@ -397,6 +405,52 @@ final class SceneEditorWindow
         $this->renderScene();
         $this->clearProperties();
         $this->showMessage('Entité supprimée', true);
+
+        return true;
+    }
+
+    public function raiseSelection(): bool
+    {
+        return $this->reorderSelection('raise', 'Entité avancée');
+    }
+
+    public function lowerSelection(): bool
+    {
+        return $this->reorderSelection('lower', 'Entité reculée');
+    }
+
+    public function bringSelectionToFront(): bool
+    {
+        return $this->reorderSelection('front', 'Entité au premier plan');
+    }
+
+    public function sendSelectionToBack(): bool
+    {
+        return $this->reorderSelection('back', 'Entité à l’arrière-plan');
+    }
+
+    private function reorderSelection(string $operation, string $message): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $changed = match ($operation) {
+            'raise' => $this->scene->raise($this->selectedId),
+            'lower' => $this->scene->lower($this->selectedId),
+            'front' => $this->scene->bringToFront($this->selectedId),
+            'back' => $this->scene->sendToBack($this->selectedId),
+            default => false,
+        };
+
+        if (!$changed) {
+            return false;
+        }
+
+        $this->renderScene();
+        $this->selectEntity($this->selectedId);
+        $this->commitState();
+        $this->showMessage($message, true);
 
         return true;
     }
@@ -1002,12 +1056,23 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->duplicateSelection());
         $this->deleteButton = $this->iconButton('Supprimer', 'edit-delete-symbolic')
             ->onClicked(fn () => $this->deleteSelection());
+        $this->raiseButton = $this->iconButton('Devant', 'go-up-symbolic')
+            ->onClicked(fn () => $this->raiseSelection());
+        $this->lowerButton = $this->iconButton('Derrière', 'go-down-symbolic')
+            ->onClicked(fn () => $this->lowerSelection());
+        $this->frontButton = $this->iconButton('Premier plan', 'go-top-symbolic')
+            ->onClicked(fn () => $this->bringSelectionToFront());
+        $this->backButton = $this->iconButton('Arrière-plan', 'go-bottom-symbolic')
+            ->onClicked(fn () => $this->sendSelectionToBack());
 
         $this->status = (new Label('Prêt'))->cssClass('scene-hint')->wrap(true)->xalign(0.0);
 
         $this->properties->append(
             (new SectionLabel('ENTITÉS', 'view-grid-symbolic')),
             (new ScrolledWindow($this->entityList))->sizeRequest(280, 130),
+            (new SectionLabel('CALQUES', 'view-list-symbolic')),
+            $this->pair($this->raiseButton, $this->lowerButton),
+            $this->pair($this->frontButton, $this->backButton),
             (new SectionLabel('PROPRIÉTÉS', 'document-properties-symbolic')),
             $this->field('Nom', $this->nameEntry),
             $this->pair($this->field('X', $this->xEntry), $this->field('Y', $this->yEntry)),
@@ -1152,6 +1217,10 @@ final class SceneEditorWindow
         $this->applyButton->sensitive($enabled);
         $this->duplicateButton->sensitive($enabled);
         $this->deleteButton->sensitive($enabled);
+        $this->raiseButton->sensitive($enabled);
+        $this->lowerButton->sensitive($enabled);
+        $this->frontButton->sensitive($enabled);
+        $this->backButton->sensitive($enabled);
     }
 
     private function fillProperties(): void

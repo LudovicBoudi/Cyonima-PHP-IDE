@@ -21,6 +21,7 @@ packaging et couche jeu.
 - palette de l’éditeur de scènes et actions principales avec icônes ;
 - aperçu réel des tuiles du tileset dans la palette et le canevas de scène ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;
+- ordre des calques (devant/derrière, premier/arrière-plan) ;
 - en-têtes de sections illustrés dans le concepteur et l’éditeur de scènes ;
 - éditeur de scènes 2D : sprites, rectangles, textes, tilemaps et peinture de
   tuiles ;

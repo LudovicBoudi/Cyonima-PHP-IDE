@@ -234,6 +234,58 @@ final class SceneDocument
         return false;
     }
 
+    public function raise(string $id): bool
+    {
+        return $this->shift($id, 1);
+    }
+
+    public function lower(string $id): bool
+    {
+        return $this->shift($id, -1);
+    }
+
+    public function bringToFront(string $id): bool
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id) {
+                continue;
+            }
+
+            if ($index === count($this->entities) - 1) {
+                return false;
+            }
+
+            $entity = $this->entities[$index];
+            array_splice($this->entities, $index, 1);
+            $this->entities[] = $entity;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public function sendToBack(string $id): bool
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id) {
+                continue;
+            }
+
+            if ($index === 0) {
+                return false;
+            }
+
+            $entity = $this->entities[$index];
+            array_splice($this->entities, $index, 1);
+            array_unshift($this->entities, $entity);
+
+            return true;
+        }
+
+        return false;
+    }
+
     public function remove(string $id): bool
     {
         foreach ($this->entities as $index => $entity) {
@@ -241,6 +293,29 @@ final class SceneDocument
                 array_splice($this->entities, $index, 1);
                 return true;
             }
+        }
+
+        return false;
+    }
+
+    private function shift(string $id, int $direction): bool
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id) {
+                continue;
+            }
+
+            $target = $index + $direction;
+
+            if ($target < 0 || $target >= count($this->entities)) {
+                return false;
+            }
+
+            $temporary = $this->entities[$index];
+            $this->entities[$index] = $this->entities[$target];
+            $this->entities[$target] = $temporary;
+
+            return true;
         }
 
         return false;
