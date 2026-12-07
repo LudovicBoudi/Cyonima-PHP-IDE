@@ -2052,6 +2052,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   actions illustrées « Devant », « Derrière », « Premier plan » et
   « Arrière-plan ». L’export PHP conserve cet ordre.
 
+210. **Miniatures de scènes** : `UI\SceneThumbnail` calcule une mise en page
+  proportionnelle des entités et dessine des rectangles colorés par type
+  (rect, sprite, texte, tilemap). La liste des scènes affiche la miniature,
+  le nom et un tooltip dimensions/nombre d’entités. Aucun widget de jeu n’est
+  instancié.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

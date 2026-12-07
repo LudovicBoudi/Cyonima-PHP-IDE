@@ -24,6 +24,7 @@ use Cyonima\UI\Icon;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
+use Cyonima\UI\SceneThumbnail;
 use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SectionLabel;
 use Cyonima\UI\Select;
@@ -1625,7 +1626,23 @@ final class SceneEditorWindow
         }
 
         foreach ($scenes as $scene) {
-            $button = (new Button($scene['name']))->cssClass('scene-list-item');
+            try {
+                $document = SceneDocument::open($scene['path']);
+                $content = (new Box(Orientation::HORIZONTAL, 8))->append(
+                    SceneThumbnail::render($document, 64, 40),
+                    (new Label($scene['name']))->xalign(0.0),
+                );
+                $button = (new Button(''))
+                    ->child($content)
+                    ->tooltip(
+                        $document->width() . ' × ' . $document->height()
+                        . ' · ' . $document->entityCount() . ' entité(s)',
+                    );
+            } catch (\Throwable) {
+                $button = new Button($scene['name']);
+            }
+
+            $button->cssClass('scene-list-item');
 
             if ($this->scenePath !== '' && $scene['path'] === $this->scenePath) {
                 $button->cssClass('selected');

@@ -14108,6 +14108,20 @@ T::same('entity-1', $orderScene->entities()[0]['id'], 'scène : entité à l’a
 T::ok(!$orderScene->lower('entity-1'), 'scène : descente impossible en bas');
 T::ok(!$orderScene->raise('entity-3'), 'scène : montée impossible en haut');
 
+$thumbnailLayout = UI\SceneThumbnail::layout($scene, 80, 60);
+T::same(4, count($thumbnailLayout), 'scène : miniature, quatre entités');
+$thumbnailValid = true;
+foreach ($thumbnailLayout as $thumbnailEntity) {
+    if ($thumbnailEntity['x'] < 0
+        || $thumbnailEntity['y'] < 0
+        || $thumbnailEntity['x'] + $thumbnailEntity['width'] > 80
+        || $thumbnailEntity['y'] + $thumbnailEntity['height'] > 60
+    ) {
+        $thumbnailValid = false;
+    }
+}
+T::ok($thumbnailValid, 'scène : miniature bornée');
+
 $sceneCopy = $scene->duplicate('entity-1');
 T::ok($sceneCopy !== null, 'scène : duplication');
 T::same(5, $scene->entityCount(), 'scène : copie ajoutée');
