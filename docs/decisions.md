@@ -2278,6 +2278,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   recalcule la ligne de base `y + taille` ; l’aperçu applique `font-size` en
   tenant compte du zoom.
 
+248. **Plusieurs tweens par entité** : le document stocke une liste `tweens` ;
+  `tween` reste le miroir de la première piste pour les anciens fichiers.
+  `tweens()`, `setTweens()`, `addTween()` et `removeTween()` complètent
+  l’API. `SceneCompiler` émet un `Tween` par piste et utilise la dernière
+  piste de chaque propriété. L’éditeur expose un sélecteur de piste et des
+  boutons ajouter/dupliquer/supprimer ; la timeline liste chaque piste.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

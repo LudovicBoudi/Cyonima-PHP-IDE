@@ -77,14 +77,22 @@ final class SceneCompiler
             $width = (float) $entity['width'];
             $height = (float) $entity['height'];
 
-            $tween = is_array($entity['tween'] ?? null) ? $entity['tween'] : null;
-            $tweenVariable = '';
-            $tweenProperty = '';
+            $entityTweens = is_array($entity['tweens'] ?? null)
+                ? array_values(array_filter((array) $entity['tweens'], 'is_array'))
+                : [];
 
-            if ($tween !== null) {
+            if ($entityTweens === [] && is_array($entity['tween'] ?? null)) {
+                $entityTweens[] = $entity['tween'];
+            }
+
+            /** @var array<string, string> $tweenVariables */
+            $tweenVariables = [];
+
+            foreach ($entityTweens as $tween) {
                 $tweens++;
                 $tweenVariable = '$tween' . $tweens;
                 $tweenProperty = (string) $tween['property'];
+                $tweenVariables[$tweenProperty] = $tweenVariable;
 
                 if ($tweenProperty === 'color') {
                     $colorTweens++;
@@ -125,30 +133,31 @@ final class SceneCompiler
                 }
             }
 
-            $xExpression = $tweenProperty === 'x'
-                ? $tweenVariable . '->value()'
+            $xExpression = isset($tweenVariables['x'])
+                ? $tweenVariables['x'] . '->value()'
                 : $this->number($x);
-            $yExpression = $tweenProperty === 'y'
-                ? $tweenVariable . '->value()'
+            $yExpression = isset($tweenVariables['y'])
+                ? $tweenVariables['y'] . '->value()'
                 : $this->number($y);
-            $alphaExpression = $tweenProperty === 'opacity'
-                ? $tweenVariable . '->value()'
+            $alphaExpression = isset($tweenVariables['opacity'])
+                ? $tweenVariables['opacity'] . '->value()'
                 : $this->number($entityOpacity);
-            $widthExpression = $tweenProperty === 'width'
-                ? $tweenVariable . '->value()'
+            $widthExpression = isset($tweenVariables['width'])
+                ? $tweenVariables['width'] . '->value()'
                 : $this->number($width);
-            $heightExpression = $tweenProperty === 'height'
-                ? $tweenVariable . '->value()'
+            $heightExpression = isset($tweenVariables['height'])
+                ? $tweenVariables['height'] . '->value()'
                 : $this->number($height);
-            $fontSizeExpression = $tweenProperty === 'fontSize'
-                ? $tweenVariable . '->value()'
+            $fontSizeExpression = isset($tweenVariables['fontSize'])
+                ? $tweenVariables['fontSize'] . '->value()'
                 : $this->number((float) $entity['fontSize']);
-            $color = $tweenProperty === 'color'
-                ? $tweenVariable . '->value()'
+            $color = isset($tweenVariables['color'])
+                ? $tweenVariables['color'] . '->value()'
                 : $this->colorExpression(
                     (string) $entity['color'],
                     $alphaExpression,
                 );
+            $rotationExpression = $tweenVariables['rotation'] ?? '';
             $entityDraw = '';
 
             if ($type === 'sprite') {
@@ -262,14 +271,14 @@ final class SceneCompiler
                 }
             }
 
-            if ($tweenProperty === 'rotation') {
+            if ($rotationExpression !== '') {
                 $centerX = '(' . $xExpression . ' + (' . $widthExpression . ' / 2.0))';
                 $centerY = '(' . $yExpression . ' + (' . $heightExpression . ' / 2.0))';
                 $draw .= '    $canvas->push();' . "\n";
                 $draw .= '    $canvas->translate('
                     . $centerX . ', ' . $centerY . ");\n";
                 $draw .= '    $canvas->rotate(deg_to_rad('
-                    . $tweenVariable . "->value()));\n";
+                    . $rotationExpression . "->value()));\n";
                 $draw .= '    $canvas->translate(-'
                     . $centerX . ', -' . $centerY . ");\n";
                 $draw .= $entityDraw;

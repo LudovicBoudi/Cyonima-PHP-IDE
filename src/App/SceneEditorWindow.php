@@ -160,6 +160,18 @@ final class SceneEditorWindow
 
     private Button $tweenSelectionButton;
 
+    private int $activeTweenIndex = 0;
+
+    private Select $tweenTrack;
+
+    private IconButton $tweenAddButton;
+
+    private IconButton $tweenDuplicateButton;
+
+    private IconButton $tweenRemoveButton;
+
+    private bool $tweenTrackUpdating = false;
+
     private ?RawCssProvider $previewCss = null;
 
     private bool $tweenPreviewPlaying = false;
@@ -758,7 +770,7 @@ final class SceneEditorWindow
                 continue;
             }
 
-            if (is_array($entity['tween'] ?? null)) {
+            if ($this->scene->tweens((string) $entity['id']) !== []) {
                 $hasTween = true;
                 break;
             }
@@ -803,7 +815,7 @@ final class SceneEditorWindow
     }
 
     /**
-     * @return list<array{id: string, name: string, property: string, duration: float, delay: float, end: float}>
+     * @return list<array{id: string, name: string, index: int, property: string, duration: float, delay: float, end: float}>
      */
     public function timelineEntries(): array
     {
@@ -814,23 +826,20 @@ final class SceneEditorWindow
                 continue;
             }
 
-            $tween = $entity['tween'] ?? null;
+            foreach ($this->scene->tweens((string) $entity['id']) as $index => $tween) {
+                $delay = max(0.0, (float) ($tween['delay'] ?? 0.0));
+                $duration = max(0.0, (float) ($tween['duration'] ?? 0.0));
 
-            if (!is_array($tween)) {
-                continue;
+                $entries[] = [
+                    'id' => (string) $entity['id'],
+                    'name' => (string) $entity['name'],
+                    'index' => $index,
+                    'property' => (string) $tween['property'],
+                    'duration' => $duration,
+                    'delay' => $delay,
+                    'end' => $delay + $duration,
+                ];
             }
-
-            $delay = max(0.0, (float) ($tween['delay'] ?? 0.0));
-            $duration = max(0.0, (float) ($tween['duration'] ?? 0.0));
-
-            $entries[] = [
-                'id' => (string) $entity['id'],
-                'name' => (string) $entity['name'],
-                'property' => (string) $tween['property'],
-                'duration' => $duration,
-                'delay' => $delay,
-                'end' => $delay + $duration,
-            ];
         }
 
         return $entries;
@@ -890,18 +899,24 @@ final class SceneEditorWindow
         }
 
         foreach ($entries as $entry) {
+            $property = (string) $entry['property'];
             $button = (new Button(
-                $entry['name'] . ' · ' . $entry['property'] . ' · '
-                . number_format($entry['end'], 1, '.', '') . ' s',
+                $entry['name'] . ' · Piste ' . ($entry['index'] + 1)
+                . ' · ' . (self::TWEEN_PROPERTY_LABELS[$property] ?? $property)
+                . ' · ' . number_format($entry['end'], 1, '.', '') . ' s',
             ))
                 ->cssClass('scene-timeline-row')
-                ->onClicked(fn () => $this->selectEntity($entry['id']));
+                ->onClicked(function () use ($entry): void {
+                    $this->selectEntity($entry['id']);
+                    $this->activeTweenIndex = $entry['index'];
+                    $this->fillProperties();
+                });
             $this->timelineList->append($button);
             $this->timelineWidgets[] = $button;
         }
 
         $this->timelineHint->text(
-            count($entries) . ' entité(s) animée(s) · '
+            count($entries) . ' piste(s) animée(s) · '
             . number_format($this->timelineDuration(), 1, '.', '') . ' s',
         );
     }
@@ -1251,12 +1266,19 @@ final class SceneEditorWindow
         }
 
         if (!$this->tweenEnabled->active()) {
-            $updated = $this->scene->clearTween($this->selectedId);
+            $tweens = $this->scene->tweens($this->selectedId);
+            $updated = $tweens === []
+                ? $this->scene->clearTween($this->selectedId)
+                : $this->scene->removeTween(
+                    $this->selectedId,
+                    min($this->activeTweenIndex, count($tweens) - 1),
+                );
 
             if ($updated === null) {
                 return;
             }
 
+            $this->activeTweenIndex = max(0, $this->activeTweenIndex - 1);
             $this->commitState();
             $this->renderScene();
             $this->selectEntity((string) $updated['id']);
@@ -1271,16 +1293,140 @@ final class SceneEditorWindow
             return;
         }
 
-        $updated = $this->scene->setTween($this->selectedId, $changes);
+        $tweens = $this->scene->tweens($this->selectedId);
+        $index = min(
+            $this->activeTweenIndex,
+            max(0, count($tweens) - 1),
+        );
+
+        if ($tweens === []) {
+            $tweens[] = $changes;
+            $index = 0;
+        } else {
+            $tweens[$index] = array_merge($tweens[$index], $changes);
+        }
+
+        $updated = $this->scene->setTweens($this->selectedId, $tweens);
 
         if ($updated === null) {
             return;
         }
 
+        $this->activeTweenIndex = $index;
         $this->commitState();
         $this->renderScene();
         $this->selectEntity((string) $updated['id']);
         $this->showMessage('Animation appliquée', true);
+    }
+
+    public function addTweenTrack(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null || ($entity['locked'] ?? false) === true) {
+            $this->showMessage('Entité verrouillée', false);
+
+            return false;
+        }
+
+        $updated = $this->scene->addTween($this->selectedId, [
+            'property' => 'opacity',
+            'from' => (float) ($entity['opacity'] ?? 1.0),
+            'to' => 0.2,
+            'duration' => 1.0,
+        ]);
+
+        if ($updated === null) {
+            return false;
+        }
+
+        $this->activeTweenIndex = max(
+            0,
+            count($this->scene->tweens((string) $updated['id'])) - 1,
+        );
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Piste ajoutée', true);
+
+        return true;
+    }
+
+    public function duplicateTweenTrack(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+        $tweens = $this->scene->tweens($this->selectedId);
+
+        if ($entity === null
+            || ($entity['locked'] ?? false) === true
+            || !isset($tweens[$this->activeTweenIndex])
+        ) {
+            $this->showMessage('Aucune piste à dupliquer', false);
+
+            return false;
+        }
+
+        $updated = $this->scene->addTween(
+            $this->selectedId,
+            $tweens[$this->activeTweenIndex],
+        );
+
+        if ($updated === null) {
+            return false;
+        }
+
+        $this->activeTweenIndex = max(
+            0,
+            count($this->scene->tweens((string) $updated['id'])) - 1,
+        );
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Piste dupliquée', true);
+
+        return true;
+    }
+
+    public function removeTweenTrack(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null || ($entity['locked'] ?? false) === true) {
+            $this->showMessage('Entité verrouillée', false);
+
+            return false;
+        }
+
+        $updated = $this->scene->removeTween(
+            $this->selectedId,
+            $this->activeTweenIndex,
+        );
+
+        if ($updated === null) {
+            $this->showMessage('Aucune piste à supprimer', false);
+
+            return false;
+        }
+
+        $this->activeTweenIndex = max(0, $this->activeTweenIndex - 1);
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Piste supprimée', true);
+
+        return true;
     }
 
     public function applyTweenSelection(): bool
@@ -1453,6 +1599,23 @@ final class SceneEditorWindow
         }
     }
 
+    private function updateTweenTrackControls(): void
+    {
+        if (!isset($this->tweenTrack)) {
+            return;
+        }
+
+        $tweens = $this->selectedId === null
+            ? []
+            : $this->scene->tweens($this->selectedId);
+        $hasTween = isset($tweens[$this->activeTweenIndex]);
+
+        $this->tweenTrack->sensitive($tweens !== []);
+        $this->tweenAddButton->sensitive($this->selectedId !== null);
+        $this->tweenDuplicateButton->sensitive($hasTween);
+        $this->tweenRemoveButton->sensitive($hasTween);
+    }
+
     private function advanceTweenPreview(): void
     {
         if (!$this->tweenPreviewPlaying) {
@@ -1487,95 +1650,92 @@ final class SceneEditorWindow
                 continue;
             }
 
-            $tween = $entity['tween'] ?? null;
-
-            if (!is_array($tween)) {
-                continue;
-            }
-
             $id = (string) $entity['id'];
+            $tweens = $this->scene->tweens($id);
 
-            if (!isset($this->items[$id])) {
+            if ($tweens === [] || !isset($this->items[$id])) {
                 continue;
             }
 
-            $evaluator = SceneTween::fromArray($tween);
-            $value = $evaluator->valueAt($this->tweenPreviewTime);
+            foreach ($tweens as $tween) {
+                $evaluator = SceneTween::fromArray($tween);
+                $value = $evaluator->valueAt($this->tweenPreviewTime);
 
-            if ($evaluator->property() === 'opacity') {
-                $rules .= '.scene-entity-'
-                    . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
-                    . ' { opacity: ' . max(0.0, min(1.0, $value)) . '; }'
-                    . "\n";
+                if ($evaluator->property() === 'opacity') {
+                    $rules .= '.scene-entity-'
+                        . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
+                        . ' { opacity: ' . max(0.0, min(1.0, $value)) . '; }'
+                        . "\n";
 
-                continue;
-            }
-
-            if ($evaluator->property() === 'color') {
-                $color = $evaluator->colorAt($this->tweenPreviewTime);
-                $rules .= '.scene-entity-'
-                    . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
-                    . ' { color: ' . $color . '; background-color: '
-                    . $color . '; }' . "\n";
-
-                continue;
-            }
-
-            if ($evaluator->property() === 'rotation') {
-                $rules .= '.scene-entity-'
-                    . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
-                    . ' { transform: rotate(' . $value
-                    . 'deg); transform-origin: center; }' . "\n";
-
-                continue;
-            }
-
-            if ($evaluator->property() === 'fontSize') {
-                $rules .= '.scene-entity-'
-                    . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
-                    . ' { font-size: '
-                    . max(1, (int) round($value * $this->zoom))
-                    . 'px; }' . "\n";
-
-                continue;
-            }
-
-            if ($evaluator->property() === 'width'
-                || $evaluator->property() === 'height'
-            ) {
-                $widthValue = (float) $entity['width'];
-                $heightValue = (float) $entity['height'];
-
-                if ($evaluator->property() === 'width') {
-                    $widthValue = $value;
-                } else {
-                    $heightValue = $value;
+                    continue;
                 }
 
-                $this->items[$id]['wrapper']->sizeRequest(
-                    max(1, (int) round($widthValue * $this->zoom)),
-                    max(1, (int) round($heightValue * $this->zoom)),
+                if ($evaluator->property() === 'color') {
+                    $color = $evaluator->colorAt($this->tweenPreviewTime);
+                    $rules .= '.scene-entity-'
+                        . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
+                        . ' { color: ' . $color . '; background-color: '
+                        . $color . '; }' . "\n";
+
+                    continue;
+                }
+
+                if ($evaluator->property() === 'rotation') {
+                    $rules .= '.scene-entity-'
+                        . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
+                        . ' { transform: rotate(' . $value
+                        . 'deg); transform-origin: center; }' . "\n";
+
+                    continue;
+                }
+
+                if ($evaluator->property() === 'fontSize') {
+                    $rules .= '.scene-entity-'
+                        . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
+                        . ' { font-size: '
+                        . max(1, (int) round($value * $this->zoom))
+                        . 'px; }' . "\n";
+
+                    continue;
+                }
+
+                if ($evaluator->property() === 'width'
+                    || $evaluator->property() === 'height'
+                ) {
+                    $widthValue = (float) $entity['width'];
+                    $heightValue = (float) $entity['height'];
+
+                    if ($evaluator->property() === 'width') {
+                        $widthValue = $value;
+                    } else {
+                        $heightValue = $value;
+                    }
+
+                    $this->items[$id]['wrapper']->sizeRequest(
+                        max(1, (int) round($widthValue * $this->zoom)),
+                        max(1, (int) round($heightValue * $this->zoom)),
+                    );
+
+                    continue;
+                }
+
+                $x = (float) $entity['x'];
+                $y = (float) $entity['y'];
+
+                if ($evaluator->property() === 'x') {
+                    $x = $value;
+                }
+
+                if ($evaluator->property() === 'y') {
+                    $y = $value;
+                }
+
+                $this->canvas->move(
+                    $this->items[$id]['wrapper'],
+                    (int) round($x * $this->zoom),
+                    (int) round($y * $this->zoom),
                 );
-
-                continue;
             }
-
-            $x = (float) $entity['x'];
-            $y = (float) $entity['y'];
-
-            if ($evaluator->property() === 'x') {
-                $x = $value;
-            }
-
-            if ($evaluator->property() === 'y') {
-                $y = $value;
-            }
-
-            $this->canvas->move(
-                $this->items[$id]['wrapper'],
-                (int) round($x * $this->zoom),
-                (int) round($y * $this->zoom),
-            );
         }
 
         if ($this->previewCss === null) {
@@ -2531,6 +2691,27 @@ final class SceneEditorWindow
         $this->tweenDelay = new Entry('0.0');
         $this->tweenEasing = new Select(array_values(self::TWEEN_EASING_LABELS));
         $this->tweenMode = new Select(array_values(self::TWEEN_MODE_LABELS));
+        $this->tweenTrack = (new Select(['Piste 1']))
+            ->onChanged(function (Select $select): void {
+                if ($this->tweenTrackUpdating) {
+                    return;
+                }
+
+                $this->activeTweenIndex = $select->selectedIndex();
+                $this->fillProperties();
+            });
+        $this->tweenAddButton = (new IconButton(
+            'list-add-symbolic',
+            'Ajouter une piste',
+        ))->onClicked(fn () => $this->addTweenTrack());
+        $this->tweenDuplicateButton = (new IconButton(
+            'edit-copy-symbolic',
+            'Dupliquer la piste',
+        ))->onClicked(fn () => $this->duplicateTweenTrack());
+        $this->tweenRemoveButton = (new IconButton(
+            'list-remove-symbolic',
+            'Supprimer la piste',
+        ))->onClicked(fn () => $this->removeTweenTrack());
         $this->tweenApplyButton = $this
             ->iconButton('Appliquer l’animation', 'media-playback-start-symbolic')
             ->onClicked(fn () => $this->applyTween());
@@ -2677,6 +2858,12 @@ final class SceneEditorWindow
             $this->pair($this->field('Tuile', $this->tileSizeEntry), $this->field('Colonnes', $this->tileColumnsEntry)),
             (new SectionLabel('ANIMATION', 'media-playback-start-symbolic')),
             $this->tweenEnabled,
+            $this->field('Piste', $this->tweenTrack),
+            (new Box(Orientation::HORIZONTAL, 4))->append(
+                $this->tweenAddButton,
+                $this->tweenDuplicateButton,
+                $this->tweenRemoveButton,
+            ),
             $this->field('Propriété', $this->tweenProperty),
             $this->pair(
                 $this->field('Départ', $this->tweenFrom),
@@ -2862,6 +3049,7 @@ final class SceneEditorWindow
             $this->tweenPreviewButton->sensitive($enabled);
             $this->tweenSelectionButton->sensitive($enabled);
             $this->updateTweenControls();
+            $this->updateTweenTrackControls();
         }
     }
 
@@ -2889,7 +3077,30 @@ final class SceneEditorWindow
         $this->tileSizeEntry->setText((string) $entity['tileSize']);
         $this->tileColumnsEntry->setText((string) $entity['tileColumns']);
 
-        $tween = $this->scene->tween((string) $entity['id']);
+        $tweens = $this->scene->tweens((string) $entity['id']);
+
+        if ($this->activeTweenIndex >= count($tweens)) {
+            $this->activeTweenIndex = max(0, count($tweens) - 1);
+        }
+
+        $trackLabels = [];
+
+        foreach ($tweens as $index => $track) {
+            $property = (string) $track['property'];
+            $trackLabels[] = 'Piste ' . ($index + 1) . ' · '
+                . (self::TWEEN_PROPERTY_LABELS[$property] ?? $property);
+        }
+
+        if ($trackLabels === []) {
+            $trackLabels[] = 'Piste 1';
+        }
+
+        $this->tweenTrackUpdating = true;
+        $this->tweenTrack->setOptions($trackLabels);
+        $this->tweenTrack->setSelected($this->activeTweenIndex);
+        $this->tweenTrackUpdating = false;
+
+        $tween = $tweens[$this->activeTweenIndex] ?? null;
 
         if ($tween === null) {
             $this->tweenEnabled->setActive(false);
@@ -2931,6 +3142,8 @@ final class SceneEditorWindow
                 ),
             );
         }
+
+        $this->updateTweenTrackControls();
     }
 
     private function clearProperties(): void
@@ -2961,6 +3174,11 @@ final class SceneEditorWindow
         $this->tweenDelay->setText('');
         $this->tweenEasing->setSelected(0);
         $this->tweenMode->setSelected(0);
+        $this->activeTweenIndex = 0;
+        $this->tweenTrackUpdating = true;
+        $this->tweenTrack->setOptions(['Piste 1']);
+        $this->tweenTrack->setSelected(0);
+        $this->tweenTrackUpdating = false;
         $this->selectedId = null;
         $this->selectedIds = [];
         $this->setPropertiesEnabled(false);

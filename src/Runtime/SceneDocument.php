@@ -162,6 +162,15 @@ final class SceneDocument
                 unset($changes['tiles']);
             }
 
+            if (array_key_exists('tween', $changes)
+                && !array_key_exists('tweens', $changes)
+            ) {
+                $changes['tweens'] = is_array($changes['tween'])
+                    ? [$changes['tween']]
+                    : [];
+                unset($changes['tween']);
+            }
+
             $updated = array_merge($entity, $changes);
             $updated['id'] = $id;
             $updated['type'] = $entity['type'];
@@ -177,10 +186,29 @@ final class SceneDocument
     /** @return null|array<string, mixed> */
     public function tween(string $id): ?array
     {
+        $tweens = $this->tweens($id);
+
+        return $tweens[0] ?? null;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function tweens(string $id): array
+    {
         $entity = $this->entity($id);
+
+        if ($entity === null) {
+            return [];
+        }
+
+        $tweens = $entity['tweens'] ?? null;
+
+        if (is_array($tweens)) {
+            return array_values(array_filter($tweens, 'is_array'));
+        }
+
         $tween = $entity['tween'] ?? null;
 
-        return is_array($tween) ? $tween : null;
+        return is_array($tween) ? [$tween] : [];
     }
 
     /** @param array<string, mixed> $changes */
@@ -192,17 +220,57 @@ final class SceneDocument
             return null;
         }
 
-        $current = is_array($entity['tween'] ?? null) ? $entity['tween'] : [];
+        $tweens = $this->tweens($id);
         $changes['enabled'] = array_key_exists('enabled', $changes)
             ? (bool) $changes['enabled']
             : true;
 
-        return $this->update($id, ['tween' => array_merge($current, $changes)]);
+        if ($tweens === []) {
+            $tweens[] = $changes;
+        } else {
+            $tweens[0] = array_merge($tweens[0], $changes);
+        }
+
+        return $this->update($id, ['tweens' => $tweens]);
+    }
+
+    /** @param list<array<string, mixed>> $tweens */
+    public function setTweens(string $id, array $tweens): ?array
+    {
+        return $this->update($id, [
+            'tweens' => array_values(array_filter($tweens, 'is_array')),
+        ]);
+    }
+
+    /** @param array<string, mixed> $changes */
+    public function addTween(string $id, array $changes = []): ?array
+    {
+        if ($this->entity($id) === null) {
+            return null;
+        }
+
+        $tweens = $this->tweens($id);
+        $tweens[] = array_merge(['enabled' => true], $changes);
+
+        return $this->update($id, ['tweens' => $tweens]);
+    }
+
+    public function removeTween(string $id, int $index): ?array
+    {
+        $tweens = $this->tweens($id);
+
+        if (!isset($tweens[$index])) {
+            return null;
+        }
+
+        array_splice($tweens, $index, 1);
+
+        return $this->update($id, ['tweens' => $tweens]);
     }
 
     public function clearTween(string $id): ?array
     {
-        return $this->update($id, ['tween' => null]);
+        return $this->update($id, ['tweens' => []]);
     }
 
     /** @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool, opacity: float}> */
@@ -1102,7 +1170,35 @@ final class SceneDocument
         $data['visible'] = (bool) ($data['visible'] ?? true);
         $data['locked'] = (bool) ($data['locked'] ?? false);
         $data['opacity'] = max(0.0, min(1.0, (float) ($data['opacity'] ?? 1.0)));
-        $data['tween'] = self::normalizeTween($data['tween'] ?? null, $data);
+        $rawTweens = [];
+
+        if (is_array($data['tweens'] ?? null)) {
+            foreach ((array) $data['tweens'] as $rawTween) {
+                if (is_array($rawTween)) {
+                    $rawTweens[] = $rawTween;
+                }
+            }
+        }
+
+        if ($rawTweens === []
+            && !array_key_exists('tweens', $data)
+            && is_array($data['tween'] ?? null)
+        ) {
+            $rawTweens[] = $data['tween'];
+        }
+
+        $normalizedTweens = [];
+
+        foreach ($rawTweens as $rawTween) {
+            $normalizedTween = self::normalizeTween($rawTween, $data);
+
+            if ($normalizedTween !== null) {
+                $normalizedTweens[] = $normalizedTween;
+            }
+        }
+
+        $data['tweens'] = $normalizedTweens;
+        $data['tween'] = $normalizedTweens[0] ?? null;
 
         if ($type === 'tilemap') {
             $data['layers'] = self::normalizeLayers(

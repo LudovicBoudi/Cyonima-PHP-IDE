@@ -14678,6 +14678,66 @@ T::ok(
     'scène tween : police interpolée',
 );
 
+$multiScene = new SceneDocument('Multi tweens', 320, 240);
+$multiRect = $multiScene->add('rect', 10, 10);
+$multiId = (string) $multiRect['id'];
+$multiScene->setTween($multiId, [
+    'property' => 'opacity',
+    'from' => 1.0,
+    'to' => 0.5,
+    'duration' => 1.0,
+]);
+$multiScene->addTween($multiId, [
+    'property' => 'x',
+    'from' => 10.0,
+    'to' => 110.0,
+    'duration' => 2.0,
+]);
+$multiTweens = $multiScene->tweens($multiId);
+T::same(2, count($multiTweens), 'scène : deux tweens par entité');
+T::same('opacity', $multiTweens[0]['property'], 'scène : première piste');
+T::same('x', $multiTweens[1]['property'], 'scène : seconde piste');
+T::same('opacity', $multiScene->tween($multiId)['property'] ?? null, 'scène : tween historique');
+$multiScene->setTween($multiId, ['to' => 0.2]);
+$multiTweens = $multiScene->tweens($multiId);
+T::same(0.2, $multiTweens[0]['to'], 'scène : première piste mise à jour');
+T::same(2, count($multiTweens), 'scène : pistes conservées');
+T::same(null, $multiScene->removeTween($multiId, 5), 'scène : piste absente');
+T::ok($multiScene->removeTween($multiId, 1) !== null, 'scène : piste supprimée');
+T::same(1, count($multiScene->tweens($multiId)), 'scène : une piste restante');
+$multiScene->addTween($multiId, ['property' => 'y', 'from' => 10.0, 'to' => 80.0]);
+$multiScene->clearTween($multiId);
+T::same([], $multiScene->tweens($multiId), 'scène : toutes les pistes retirées');
+T::same(null, $multiScene->tween($multiId), 'scène : tween absent après clear');
+
+$multiScene->setTween($multiId, ['property' => 'opacity', 'from' => 1.0, 'to' => 0.4, 'duration' => 1.0]);
+$multiScene->addTween($multiId, ['property' => 'x', 'from' => 10.0, 'to' => 110.0, 'duration' => 2.0]);
+$multiScene->addTween($multiId, ['property' => 'rotation', 'from' => 0.0, 'to' => 90.0, 'duration' => 1.5]);
+$multiRestored = SceneDocument::fromJson($multiScene->toJson());
+T::same(3, count($multiRestored->tweens($multiId)), 'scène : pistes sérialisées');
+$multiExport = (new SceneCompiler($sceneRoot))->compile(
+    $multiScene,
+    $phpRoot . '/scenes/multi-tweens.php',
+);
+T::ok(
+    str_contains($multiExport['source'], 'Tween::opacity('),
+    'scène : piste d’opacité exportée',
+);
+T::ok(
+    substr_count($multiExport['source'], 'Tween::of(') >= 2,
+    'scène : pistes numériques exportées',
+);
+T::ok(
+    str_contains($multiExport['source'], 'deg_to_rad('),
+    'scène : piste de rotation exportée',
+);
+$multiCompiled = (new PhpCompiler($phpRoot))->compile(
+    $multiExport['path'],
+    null,
+    'c',
+);
+T::ok($multiCompiled['ok'], 'scène : multi-pistes compilées en C');
+
 $tweenExport = (new SceneCompiler($sceneRoot))->compile(
     $tweenScene,
     $phpRoot . '/scenes/animations.php',
@@ -14904,6 +14964,31 @@ T::ok(
     'scène UI : durée de timeline',
 );
 T::ok($tweenWindow->scrubTimeline(0.3), 'scène UI : scrubbing de timeline');
+$tweenWindow->selectEntity((string) $tweenWindowRect['id']);
+T::ok($tweenWindow->addTweenTrack(), 'scène UI : piste ajoutée');
+T::same(
+    2,
+    count($tweenWindow->scene()->tweens((string) $tweenWindowRect['id'])),
+    'scène UI : deux pistes',
+);
+T::ok($tweenWindow->duplicateTweenTrack(), 'scène UI : piste dupliquée');
+T::same(
+    3,
+    count($tweenWindow->scene()->tweens((string) $tweenWindowRect['id'])),
+    'scène UI : trois pistes',
+);
+T::ok($tweenWindow->removeTweenTrack(), 'scène UI : piste supprimée');
+T::same(
+    2,
+    count($tweenWindow->scene()->tweens((string) $tweenWindowRect['id'])),
+    'scène UI : retour à deux pistes',
+);
+$tweenWindow->clearSelectionTween();
+T::same(
+    [],
+    $tweenWindow->scene()->tweens((string) $tweenWindowRect['id']),
+    'scène UI : pistes effacées',
+);
 $timelineScale = new Cyonima\UI\TimelineScale();
 $timelineScale->setValue(12.5);
 T::ok(abs($timelineScale->value() - 12.5) < 0.01, 'timeline : valeur');

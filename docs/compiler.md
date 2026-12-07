@@ -2091,8 +2091,9 @@ scenes/<slug>.php          export PHP généré, compilable en natif
 
 Types d’entités : `sprite`, `rect`, `text`, `tilemap`. Chaque entité porte
 `id`, `name`, `x`, `y`, `width`, `height`, `texture`, `text`, `color`,
-`fontSize`, `tileSize`, `tileColumns`, `visible`, `locked`, `opacity`, un
-bloc `tween` optionnel et, pour
+`fontSize`, `tileSize`, `tileColumns`, `visible`, `locked`, `opacity`, une
+liste `tweens` optionnelle (le champ `tween` reste le miroir de la première
+piste pour la compatibilité) et, pour
 les tilemaps, `layers` (calques avec `name`, `rows`, `visible`, `locked`,
 `opacity`). `tiles` reste le miroir du premier calque pour la compatibilité.
 
@@ -2125,7 +2126,8 @@ l’alpha de leur couleur, les sprites passent par `Canvas::imagePartAlpha()`,
 et les tilemaps multiplient opacité d’entité et de calque dans
 `Tilemap::drawWithOpacity()`.
 
-Une entité peut aussi porter un `tween` : `property` (`opacity`, `x`, `y`,
+Une entité peut aussi porter une liste `tweens` : chaque piste a une
+`property` (`opacity`, `x`, `y`,
 `width`, `height`, `color`, `rotation`, `fontSize`),
 `from`, `to`, `duration`, `delay`, `easing` (`linear`, `smooth`, `in`, `out`,
 `quad`, `cubic`, `quart`, `back`, `bounce`, `elastic`, `elastic-in`,
@@ -2140,9 +2142,10 @@ propriété `fontSize` module la taille et la ligne de base des textes. `loop` r
 ces blocs avec validation et bornage.
 
 Le panneau **ANIMATION** de l’éditeur reprend ces champs pour l’entité
-sélectionnée : case d’activation, propriété, valeurs de départ et d’arrivée,
-durée, délai, courbe et mode. **Appliquer l’animation** écrit le bloc dans le
-document et rafraîchit l’aperçu ; décocher la case retire l’animation.
+sélectionnée : case d’activation, sélecteur de **piste**, boutons
+ajouter/dupliquer/supprimer, propriété, valeurs de départ et d’arrivée,
+durée, délai, courbe et mode. **Appliquer l’animation** écrit la piste
+courante ; décocher la case la retire.
 `SceneEditorWindow::setSelectionTween()` et `clearSelectionTween()` exposent
 les mêmes opérations au code et aux scénarios de démonstration.
 **Appliquer à la sélection** recopie les champs d’animation sur toutes les
@@ -2175,8 +2178,8 @@ définis. Les textures et tilemaps partagées sont
 mutualisées dans le préambule et capturées par les closures.
 
 Limites : l’export ne génère pas de logique de jeu (entrées, collisions,
-animations de sprites) ; une entité ne porte qu’une seule piste de tween
-(opacité, position, taille, couleur, rotation ou police), et un fichier modifié
+animations de sprites) ; plusieurs pistes peuvent viser la même propriété
+(la dernière l’emporte), et un fichier modifié
 hors de l’IDE n’est pas rechargé automatiquement.
 
 ### Modèle mémoire
