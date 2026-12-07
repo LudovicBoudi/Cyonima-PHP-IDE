@@ -23,7 +23,9 @@ packaging et couche jeu.
 - aperçu réel des tuiles du tileset dans la palette et le canevas de scène ;
 - calques de tilemap imbriqués, duplication, renommage, ordre, opacité,
   visibilité et verrouillage ;
-- opacité par entité (rectangles, textes, sprites, tilemaps) ;
+- opacité par entité (rectangles, textes, sprites, tilemaps) avec curseur
+  graphique ;
+- opacité des animations 2D (`Animation::setOpacity`) ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;
 - ordre des calques (devant/derrière, premier/arrière-plan) ;
 - sélection multiple, alignement, distribution et duplication en ligne/colonne ;

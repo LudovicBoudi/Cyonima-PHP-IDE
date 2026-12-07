@@ -711,6 +711,7 @@ final class GamePrelude
             private int $currentFrame;
             private float $elapsed;
             private bool $playing;
+            private float $opacity;
 
             public function __construct(
                 Texture $texture,
@@ -737,6 +738,25 @@ final class GamePrelude
                 $this->currentFrame = 0;
                 $this->elapsed = 0.0;
                 $this->playing = true;
+                $this->opacity = 1.0;
+            }
+
+            public function setOpacity(float $opacity): void
+            {
+                if ($opacity < 0.0) {
+                    $opacity = 0.0;
+                }
+
+                if ($opacity > 1.0) {
+                    $opacity = 1.0;
+                }
+
+                $this->opacity = $opacity;
+            }
+
+            public function opacity(): float
+            {
+                return $this->opacity;
             }
 
             public function update(float $delta): void
@@ -802,7 +822,7 @@ final class GamePrelude
             ): void {
                 $sourceX = $this->currentFrame * $this->frameWidth;
 
-                $canvas->imagePart(
+                $canvas->imagePartAlpha(
                     $this->texture->path(),
                     floatval($sourceX),
                     0.0,
@@ -811,7 +831,8 @@ final class GamePrelude
                     $x,
                     $y,
                     $width,
-                    $height
+                    $height,
+                    $this->opacity
                 );
             }
         }
@@ -841,6 +862,11 @@ final class GamePrelude
             public function update(float $delta): void
             {
                 $this->animation->update($delta);
+            }
+
+            public function setOpacity(float $opacity): void
+            {
+                $this->animation->setOpacity($opacity);
             }
 
             public function draw(Canvas $canvas): void

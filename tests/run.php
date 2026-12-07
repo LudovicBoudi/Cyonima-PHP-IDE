@@ -12472,6 +12472,7 @@ T::ok(str_contains($tilemapCSource, 'Cyonima__Game__Animation'), 'jeu : classe A
 T::ok(str_contains($tilemapCSource, 'Cyonima__Game__AnimatedSprite'), 'jeu : sprite animé');
 T::ok(str_contains($tilemapCSource, 'Cyonima__Game__Collision'), 'jeu : collisions');
 T::ok(str_contains($tilemapCSource, 'cy_game_draw_image_part'), 'jeu : rendu tilemap');
+T::ok(str_contains($tilemapCSource, 'cy_game_draw_image_part_alpha'), 'jeu : opacité animation');
 T::ok(
     is_file(dirname(__DIR__) . '/examples/assets/tileset.png'),
     'jeu : asset tileset présent',

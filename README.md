@@ -175,7 +175,8 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - **peinture de tilemap** : palette `0-9` et canevas avec aperçu réel des
   tuiles du tileset, pinceau au clic et remplissage complet ;
 - panneau de propriétés avec sections illustrées : nom, position, taille,
-  texture, couleur, police, opacité, tuile et colonnes de tileset ;
+  texture, couleur, police, **curseur d’opacité**, tuile et colonnes de
+  tileset ;
 - duplication simple (`Ctrl+D`), en ligne ou en colonne, suppression
   (`Suppr`), annulation/rétablissement ;
 - sauvegarde dans `scenes/<slug>.scene.json` ;
@@ -1223,7 +1224,8 @@ Les textures PNG/JPEG et les sprites sont disponibles via `Texture` et `Sprite`
 WAV/MP3/FLAC) : `play`, `loop`, `music`, `stop`, volume. Les manettes passent
 par `Gamepad` (libmanette, Linux) : boutons, axes, rumble, hotplug.
 `Tilemap`, `Animation`, `AnimatedSprite` et `Collision` couvrent les niveaux,
-les frames et les collisions AABB/cercles. L’**éditeur de scènes** de l’IDE
+les frames et les collisions AABB/cercles. Les animations acceptent une
+opacité via `Animation::setOpacity()` / `AnimatedSprite::setOpacity()`. L’**éditeur de scènes** de l’IDE
 génère ces mêmes éléments en PHP prêt à compiler.
 
 La 3D passe par `Game3D` et `Canvas3D` (GtkGLArea + OpenGL 3.3 via libepoxy) :

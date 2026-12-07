@@ -2127,6 +2127,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `Canvas::imagePartAlpha`, et les tilemaps multiplient opacité d’entité et de
   calque dans `Tilemap::drawWithOpacity`.
 
+222. **Curseur d’opacité et animations** : `Runtime\GtkRange` expose
+  `GtkScale` ; `UI\OpacityScale` fournit un curseur 0–100 % avec valeur
+  affichée et debounce d’application. Il remplace les champs numériques dans
+  les propriétés d’entité et de calque. `Animation::setOpacity()` applique
+  l’alpha aux frames via `Canvas::imagePartAlpha` ; `AnimatedSprite` relaie
+  l’opacité.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

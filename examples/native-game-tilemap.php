@@ -36,6 +36,7 @@ $rows = [
 
 $map = Tilemap::fromRows($rows, 32, 32);
 $animation = new Animation($sheet, 32, 32, 4, 0.12, true);
+$animation->setOpacity(0.85);
 $player = new AnimatedSprite($animation, 96.0, 96.0, 32.0, 32.0);
 $solid = [1];
 $speed = 120.0;
