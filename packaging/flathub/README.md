@@ -3,9 +3,16 @@
 Ce dossier prépare une soumission Flathub sans modifier le manifeste de
 développement (`packaging/flatpak/com.cyonima.Ide.json`).
 
+Le manifeste `com.cyonima.Ide.json` présent dans ce dossier est généré pour la
+release `v0.1.0` et pointe sur le tag Git publié. Il peut être copié tel quel
+dans le dépôt Flathub après revue de l’App ID.
+
 ## 1. Créer une release source
 
 Flathub refuse `type: dir` : la source doit être un tag ou un commit distant.
+La release `v0.1.0` est publiée :
+
+<https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.1.0>
 
 ```bash
 git tag -a v0.1.0 -m "Cyonima IDE 0.1.0"
@@ -43,7 +50,12 @@ flatpak-builder-lint manifest packaging/flathub/com.cyonima.Ide.json
 1. Forker <https://github.com/flathub/flathub>.
 2. Créer une branche `com.cyonima.Ide`.
 3. Copier `packaging/flathub/com.cyonima.Ide.json` à la racine sous le nom
-   `com.cyonima.Ide.json`.
+   `com.cyonima.Ide.json` :
+
+   ```bash
+   cp packaging/flathub/com.cyonima.Ide.json /chemin/vers/flathub/com.cyonima.Ide.json
+   ```
+
 4. Ouvrir une pull request « New app: com.cyonima.Ide ».
 5. Répondre aux demandes du bot `flathubbot` (build, lint, permissions).
 

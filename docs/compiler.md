@@ -2175,8 +2175,8 @@ définis. Les textures et tilemaps partagées sont
 mutualisées dans le préambule et capturées par les closures.
 
 Limites : l’export ne génère pas de logique de jeu (entrées, collisions,
-animations de sprites) ; les tweens se limitent à l’opacité et à la position,
-et un fichier modifié
+animations de sprites) ; une entité ne porte qu’une seule piste de tween
+(opacité, position, taille, couleur, rotation ou police), et un fichier modifié
 hors de l’IDE n’est pas rechargé automatiquement.
 
 ### Modèle mémoire

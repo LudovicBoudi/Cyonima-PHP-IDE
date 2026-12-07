@@ -45,11 +45,15 @@ Le push du tag déclenche `.github/workflows/build.yml` :
 
 ## 4. Flathub
 
+La release `v0.1.0` est publiée :
+<https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.1.0>
+
 ```bash
-php packaging/flathub/prepare.php --tag v0.1.0 --output packaging/flathub/com.cyonima.Ide.json
+php packaging/flathub/prepare.php --tag v0.1.0
 ```
 
-Points manuels :
+Le manifeste généré est versionné dans
+`packaging/flathub/com.cyonima.Ide.json`. Points manuels :
 
 - vérifier la propriété de l’App ID `com.cyonima.Ide` ;
 - fournir les captures AppStream (écran de démarrage, IDE, concepteur, scènes) ;

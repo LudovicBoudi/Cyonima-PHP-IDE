@@ -2216,8 +2216,8 @@ Trois écarts assumés par rapport au miroir strict du C :
   valide et borne les valeurs ; `setTween`, `tween` et `clearTween` les
   manipulent. `SceneCompiler` émet un `Tween::opacity` ou `Tween::of` dans le
   préambule, un `onUpdate($delta)` pour l’animer et lit `value()` dans le
-  rendu. `loop` réinitialise, `yoyo` inverse. L’interface dédiée reste à
-  ajouter ; le format JSON est déjà stable.
+  rendu. `loop` réinitialise, `yoyo` inverse. L’interface dédiée est décrite
+  dans la décision 239 ; le format JSON est stable.
 
 239. **Panneau d’animation de scène** : section `ANIMATION` dans l’éditeur,
   avec activation, propriété, départ/arrivée, durée, délai, courbe et mode.
