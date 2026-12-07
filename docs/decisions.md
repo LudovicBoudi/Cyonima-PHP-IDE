@@ -2354,6 +2354,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   en cache par canvas (`glTexImage2D`) et dessine un cube UV-mappé. Les
   modèles OBJ ne sont pas encore texturés.
 
+261. **Transparence triée** : `blend(true)` active le blending alpha et coupe
+  l’écriture de profondeur. `queueCube()` mémorise les cubes dans des tableaux
+  parallèles ; `flushCubes()` les trie par distance décroissante à l’œil de la
+  caméra (tri par insertion, sans `usort`) puis les dessine. Les cubes
+  texturés et non texturés partagent la même file.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

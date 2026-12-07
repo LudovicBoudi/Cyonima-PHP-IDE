@@ -443,10 +443,36 @@ final class Game3DPrelude
         final class Canvas3D
         {
             private int $handle;
+            private float $eyeX;
+            private float $eyeY;
+            private float $eyeZ;
+            private array<float> $pendingX;
+            private array<float> $pendingY;
+            private array<float> $pendingZ;
+            private array<float> $pendingSize;
+            private array<float> $pendingR;
+            private array<float> $pendingG;
+            private array<float> $pendingB;
+            private array<float> $pendingA;
+            private array<string> $pendingTexture;
+            private array<int> $pendingOrder;
 
             public function __construct(int $handle)
             {
                 $this->handle = $handle;
+                $this->eyeX = 0.0;
+                $this->eyeY = 0.0;
+                $this->eyeZ = 0.0;
+                $this->pendingX = [];
+                $this->pendingY = [];
+                $this->pendingZ = [];
+                $this->pendingSize = [];
+                $this->pendingR = [];
+                $this->pendingG = [];
+                $this->pendingB = [];
+                $this->pendingA = [];
+                $this->pendingTexture = [];
+                $this->pendingOrder = [];
             }
 
             public function clear(Color $color): void
@@ -471,6 +497,9 @@ final class Game3DPrelude
                 float $near,
                 float $far
             ): void {
+                $this->eyeX = $eyeX;
+                $this->eyeY = $eyeY;
+                $this->eyeZ = $eyeZ;
                 gl_camera(
                     $this->handle,
                     $eyeX,
@@ -483,6 +512,137 @@ final class Game3DPrelude
                     $near,
                     $far
                 );
+            }
+
+            public function blend(bool $enabled): void
+            {
+                gl_blend($this->handle, $enabled);
+            }
+
+            public function queueCube(
+                float $x,
+                float $y,
+                float $z,
+                float $size,
+                string $texture,
+                Color $color
+            ): void {
+                $xs = $this->pendingX;
+                $xs[] = $x;
+                $this->pendingX = $xs;
+                $ys = $this->pendingY;
+                $ys[] = $y;
+                $this->pendingY = $ys;
+                $zs = $this->pendingZ;
+                $zs[] = $z;
+                $this->pendingZ = $zs;
+                $sizes = $this->pendingSize;
+                $sizes[] = $size;
+                $this->pendingSize = $sizes;
+                $rs = $this->pendingR;
+                $rs[] = $color->r;
+                $this->pendingR = $rs;
+                $gs = $this->pendingG;
+                $gs[] = $color->g;
+                $this->pendingG = $gs;
+                $bs = $this->pendingB;
+                $bs[] = $color->b;
+                $this->pendingB = $bs;
+                $as = $this->pendingA;
+                $as[] = $color->a;
+                $this->pendingA = $as;
+                $textures = $this->pendingTexture;
+                $textures[] = $texture;
+                $this->pendingTexture = $textures;
+            }
+
+            public function flushCubes(): void
+            {
+                $xs = $this->pendingX;
+                $ys = $this->pendingY;
+                $zs = $this->pendingZ;
+                $sizes = $this->pendingSize;
+                $rs = $this->pendingR;
+                $gs = $this->pendingG;
+                $bs = $this->pendingB;
+                $as = $this->pendingA;
+                $textures = $this->pendingTexture;
+                $order = $this->pendingOrder;
+                $count = count($xs);
+                $ex = $this->eyeX;
+                $ey = $this->eyeY;
+                $ez = $this->eyeZ;
+
+                for ($index = 0; $index < $count; $index = $index + 1) {
+                    $order[] = $index;
+                }
+
+                for ($index = 1; $index < $count; $index = $index + 1) {
+                    $current = $order[$index];
+                    $cx = $xs[$current] - $ex;
+                    $cy = $ys[$current] - $ey;
+                    $cz = $zs[$current] - $ez;
+                    $distance = ($cx * $cx) + ($cy * $cy) + ($cz * $cz);
+                    $position = $index - 1;
+                    $moving = true;
+
+                    while ($position >= 0 && $moving) {
+                        $other = $order[$position];
+                        $ox = $xs[$other] - $ex;
+                        $oy = $ys[$other] - $ey;
+                        $oz = $zs[$other] - $ez;
+                        $otherDistance = ($ox * $ox) + ($oy * $oy) + ($oz * $oz);
+
+                        if ($otherDistance >= $distance) {
+                            $moving = false;
+                        } else {
+                            $order[$position + 1] = $other;
+                            $position = $position - 1;
+                        }
+                    }
+
+                    $order[$position + 1] = $current;
+                }
+
+                for ($index = 0; $index < $count; $index = $index + 1) {
+                    $cube = $order[$index];
+                    $texture = $textures[$cube];
+                    $color = new Color(
+                        $rs[$cube],
+                        $gs[$cube],
+                        $bs[$cube],
+                        $as[$cube]
+                    );
+
+                    if ($texture === '') {
+                        $this->cube(
+                            $xs[$cube],
+                            $ys[$cube],
+                            $zs[$cube],
+                            $sizes[$cube],
+                            $color
+                        );
+                    } else {
+                        $this->texturedCube(
+                            $xs[$cube],
+                            $ys[$cube],
+                            $zs[$cube],
+                            $sizes[$cube],
+                            $texture,
+                            $color
+                        );
+                    }
+                }
+
+                $this->pendingX = [];
+                $this->pendingY = [];
+                $this->pendingZ = [];
+                $this->pendingSize = [];
+                $this->pendingR = [];
+                $this->pendingG = [];
+                $this->pendingB = [];
+                $this->pendingA = [];
+                $this->pendingTexture = [];
             }
 
             public function light(

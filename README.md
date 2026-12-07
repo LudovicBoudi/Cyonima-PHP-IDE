@@ -1261,7 +1261,9 @@ caméra, cubes, cubes orientés, lignes et grilles, éclairage directionnel avec
 normales, avec shaders intégrés. `Node3D` fournit une hiérarchie de
 transformations et `Canvas3D::cubeNode()` / `lineBetween()` dessinent aux
 positions monde. `ObjModel::load()` charge un modèle OBJ et le dessine en
-fil de fer ; `Canvas3D::texturedCube()` applique une texture PNG aux cubes.
+fil de fer ; `Canvas3D::texturedCube()` applique une texture PNG aux cubes ;
+`queueCube()`/`flushCubes()` trient les cubes transparents du plus lointain au
+plus proche.
 `Collision3D`, `Aabb3D` et `Vector3` fournissent les tests et résolutions de
 collisions 3D.
 

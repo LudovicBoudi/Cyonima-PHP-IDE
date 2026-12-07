@@ -12827,6 +12827,45 @@ T::same(3, count($objCanvas->lines), 'jeu 3D : arêtes OBJ');
 unlink($objFile);
 unlink($objModelFile);
 
+$canvasSource = Cyonima\Compiler\Game3DPrelude::SOURCE;
+$canvasStart = strpos($canvasSource, 'final class Canvas3D');
+$canvasEnd = strpos($canvasSource, 'final class ObjModel', (int) $canvasStart);
+$canvasClass = substr(
+    $canvasSource,
+    (int) $canvasStart,
+    (int) $canvasEnd - (int) $canvasStart,
+);
+$canvasFile = (string) tempnam(sys_get_temp_dir(), 'cyonima-canvas3d-');
+$canvasPhp = "<?php\ndeclare(strict_types=1);\nnamespace Cyonima\\GameCanvas;\n"
+    . "final class Color { public float \$r; public float \$g; public float \$b; public float \$a;\n"
+    . "public function __construct(float \$r,float \$g,float \$b,float \$a){\$this->r=\$r;\$this->g=\$g;\$this->b=\$b;\$this->a=\$a;} }\n"
+    . "final class GLRecorder { public static array \$cubes = []; public static array \$blends = []; }\n"
+    . "function gl_clear(int \$h,float \$r,float \$g,float \$b,float \$a): void {}\n"
+    . "function gl_camera(int \$h,float \$ex,float \$ey,float \$ez,float \$tx,float \$ty,float \$tz,float \$fov,float \$n,float \$f): void {}\n"
+    . "function gl_light(int \$h,float \$x,float \$y,float \$z,float \$a): void {}\n"
+    . "function gl_blend(int \$h,bool \$e): void { GLRecorder::\$blends[] = \$e; }\n"
+    . "function gl_cube(int \$h,float \$x,float \$y,float \$z,float \$s,float \$r,float \$g,float \$b,float \$a): void { GLRecorder::\$cubes[] = [\$x,\$y,\$z]; }\n"
+    . "function gl_texture_cube(int \$h,float \$x,float \$y,float \$z,float \$s,float \$r,float \$g,float \$b,float \$a,string \$p): void { GLRecorder::\$cubes[] = [\$x,\$y,\$z]; }\n"
+    . "function gl_cube_rotated(int \$h,float \$x,float \$y,float \$z,float \$s,float \$rx,float \$ry,float \$rz,float \$r,float \$g,float \$b,float \$a): void {}\n"
+    . "function gl_line(int \$h,float \$x1,float \$y1,float \$z1,float \$x2,float \$y2,float \$z2,float \$r,float \$g,float \$b,float \$a): void {}\n"
+    . "function gl_grid(int \$h,float \$y,float \$e,float \$s,float \$r,float \$g,float \$b,float \$a): void {}\n"
+    . "function gl_width(int \$h): int { return 640; }\n"
+    . "function gl_height(int \$h): int { return 480; }\n"
+    . "function gl_error(int \$h): string { return ''; }\n"
+    . (string) preg_replace('/array<[^>]+>/', 'array', $canvasClass);
+file_put_contents($canvasFile, $canvasPhp);
+require $canvasFile;
+$canvas3d = new Cyonima\GameCanvas\Canvas3D(0);
+$canvas3d->camera(0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 55.0, 0.1, 100.0);
+$canvas3d->blend(true);
+$canvas3d->queueCube(0.0, 0.0, -5.0, 1.0, '', new Cyonima\GameCanvas\Color(1.0, 0.0, 0.0, 0.5));
+$canvas3d->queueCube(0.0, 0.0, 0.0, 1.0, 'tex.png', new Cyonima\GameCanvas\Color(0.0, 1.0, 0.0, 0.5));
+$canvas3d->queueCube(0.0, 0.0, 5.0, 1.0, '', new Cyonima\GameCanvas\Color(0.0, 0.0, 1.0, 0.5));
+$canvas3d->flushCubes();
+T::same([-5.0, 0.0, 5.0], array_column(Cyonima\GameCanvas\GLRecorder::$cubes, 2), 'jeu 3D : transparence triée');
+T::same([true], Cyonima\GameCanvas\GLRecorder::$blends, 'jeu 3D : blending activé');
+unlink($canvasFile);
+
 $gamepadPkg = trim((string) shell_exec(
     'pkg-config --exists manette-0.2 2>/dev/null && echo yes || true',
 )) === 'yes';

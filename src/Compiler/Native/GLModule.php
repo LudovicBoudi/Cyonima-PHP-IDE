@@ -66,8 +66,12 @@ final class GLModule implements NativeModule
                 ],
                 'void',
             ),
-            'gl_light' => new NativeFunction(
-                'gl_light',
+            'gl_blend' => new NativeFunction(
+                'gl_blend',
+                ['area' => 'int', 'enabled' => 'bool'],
+                'void',
+            ),
+            'gl_light' => new NativeFunction(                'gl_light',
                 [
                     'area' => 'int',
                     'x' => 'float',
@@ -931,6 +935,24 @@ final class GLModule implements NativeModule
                 );
                 cy_gl_mat_look_at(view, canvas->eye, canvas->target, up);
                 cy_gl_mat_mul(canvas->mvp, projection, view);
+            }
+
+            static void fn_gl_blend(cy_int area, cy_bool enabled)
+            {
+                CyGlCanvas *canvas = cy_gl_find(area);
+
+                if (canvas == NULL) {
+                    return;
+                }
+
+                if (enabled) {
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    glDepthMask(GL_FALSE);
+                } else {
+                    glDisable(GL_BLEND);
+                    glDepthMask(GL_TRUE);
+                }
             }
 
             static void fn_gl_light(

@@ -57,6 +57,7 @@ packaging et couche jeu.
 - primitives de chaînes `explode`, `implode`, `strpos` ;
 - chargement de modèles OBJ en fil de fer (`ObjModel`) ;
 - textures 3D PNG sur cubes (`texturedCube`, UV et cache GL) ;
+- transparence triée (`blend`, `queueCube`, `flushCubes`) ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;
