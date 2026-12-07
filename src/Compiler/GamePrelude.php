@@ -438,6 +438,27 @@ final class GamePrelude
                     return 1.0 - ((1.0 - $progress) * (1.0 - $progress));
                 }
 
+                if ($easing === 'quad') {
+                    return $progress * $progress;
+                }
+
+                if ($easing === 'cubic') {
+                    return $progress * $progress * $progress;
+                }
+
+                if ($easing === 'quart') {
+                    return $progress * $progress * $progress * $progress;
+                }
+
+                if ($easing === 'back') {
+                    $back = 1.70158;
+                    $shifted = $progress - 1.0;
+
+                    return 1.0
+                        + (($back + 1.0) * $shifted * $shifted * $shifted)
+                        + ($back * $shifted * $shifted);
+                }
+
                 return $progress;
             }
 
@@ -460,19 +481,16 @@ final class GamePrelude
 
             public function valueWith(string $easing): float
             {
-                if ($easing === 'smooth') {
-                    return $this->easedValue();
+                if ($this->duration <= 0.0) {
+                    return $this->to;
                 }
 
-                if ($easing === 'in') {
-                    return $this->easeInValue();
-                }
+                $progress = $this->elapsed / $this->duration;
+                $progress = $this->easeProgress($progress, $easing);
 
-                if ($easing === 'out') {
-                    return $this->easeOutValue();
-                }
-
-                return $this->value();
+                return $this->normalize(
+                    $this->from + (($this->to - $this->from) * $progress)
+                );
             }
 
             public function duration(): float

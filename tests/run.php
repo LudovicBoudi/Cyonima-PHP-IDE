@@ -12525,7 +12525,7 @@ use Cyonima\Game\Vector2Tween;
 
 $tween = Tween::of(0.0, 200.0, 1.0);
 $tween->update(0.5);
-echo $tween->value(), ' ', $tween->valueWith('in'), ' ', $tween->easedValue(), "\n";
+echo $tween->value(), ' ', $tween->valueWith('cubic'), ' ', $tween->valueWith('back'), "\n";
 $move = Vector2Tween::between(new Vector2(0.0, 0.0), new Vector2(100.0, 50.0), 1.0);
 $move->update(0.5);
 echo $move->value()->x, ' ', $move->value()->y, "\n";
@@ -12547,7 +12547,7 @@ $parallelA->with($parallelB);
 $parallelA->update(0.5);
 echo $parallelA->value(), ' ', $parallelB->value(), "\n";
 $eased = Tween::of(0.0, 100.0, 1.0);
-$eased->setEasing('in');
+$eased->setEasing('back');
 $eased->update(0.5);
 echo $eased->value(), "\n";
 $easedSequence = Tween::of(0.0, 10.0, 1.0);

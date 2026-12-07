@@ -2184,6 +2184,10 @@ Trois écarts assumés par rapport au miroir strict du C :
   séquence ou d’un groupe. `ColorTween::setEasing` applique la courbe aux
   quatre composantes.
 
+233. **Courbes d’easing supplémentaires** : `quad`, `cubic`, `quart` et `back`
+  rejoignent `linear`, `smooth`, `in` et `out` dans `easeProgress` /
+  `valueWith`. `back` dépasse légèrement la cible avant stabilisation.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
