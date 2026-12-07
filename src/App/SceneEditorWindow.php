@@ -8,6 +8,7 @@ use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\SceneCompiler;
 use Cyonima\Gtk\Raw\CssProvider as RawCssProvider;
 use Cyonima\Gtk\Raw\EventControllerKey as RawEventControllerKey;
+use Cyonima\Gtk\Raw\EventControllerMotion as RawEventControllerMotion;
 use Cyonima\Gtk\Raw\GestureClick as RawGestureClick;
 use Cyonima\Gtk\Raw\GestureDrag as RawGestureDrag;
 use Cyonima\Gtk\Raw\Orientation;
@@ -24,6 +25,7 @@ use Cyonima\UI\Icon;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
+use Cyonima\UI\ScenePreviewPopover;
 use Cyonima\UI\SceneThumbnail;
 use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SectionLabel;
@@ -176,6 +178,8 @@ final class SceneEditorWindow
 
     private int $cascade = 16;
 
+    private ScenePreviewPopover $scenePreview;
+
     public function __construct(
         AdwApplication $app,
         string $root,
@@ -195,6 +199,7 @@ final class SceneEditorWindow
 
         $this->window = $app->window('Éditeur de scènes', basename($this->root));
         $this->window->raw()->setDefaultSize(1240, 780);
+        $this->scenePreview = new ScenePreviewPopover();
         Theme::apply($this->window);
         $this->window->addCss(self::css());
 
@@ -1610,6 +1615,8 @@ final class SceneEditorWindow
 
     private function refreshSceneList(): void
     {
+        $this->scenePreview->hide();
+
         foreach ($this->sceneListWidgets as $widget) {
             $this->sceneList->remove($widget);
         }
@@ -1626,8 +1633,11 @@ final class SceneEditorWindow
         }
 
         foreach ($scenes as $scene) {
+            $previewDocument = null;
+
             try {
                 $document = SceneDocument::open($scene['path']);
+                $previewDocument = $document;
                 $content = (new Box(Orientation::HORIZONTAL, 8))->append(
                     SceneThumbnail::render($document, 64, 40),
                     (new Label($scene['name']))->xalign(0.0),
@@ -1646,6 +1656,20 @@ final class SceneEditorWindow
 
             if ($this->scenePath !== '' && $scene['path'] === $this->scenePath) {
                 $button->cssClass('selected');
+            }
+
+            if ($previewDocument !== null) {
+                $motion = RawEventControllerMotion::new();
+                $motion->onEnter(
+                    fn () => $this->scenePreview->show(
+                        $button,
+                        $scene['name'],
+                        $previewDocument,
+                    ),
+                );
+                $motion->onLeave(fn () => $this->scenePreview->hide());
+                $button->raw()->addController($motion);
+                $this->controllers[] = $motion;
             }
 
             $button->onClicked(fn () => $this->loadScene($scene['name']));

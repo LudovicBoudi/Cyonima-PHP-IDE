@@ -2055,8 +2055,9 @@ Trois écarts assumés par rapport au miroir strict du C :
 210. **Miniatures de scènes** : `UI\SceneThumbnail` calcule une mise en page
   proportionnelle des entités et dessine des rectangles colorés par type
   (rect, sprite, texte, tilemap). La liste des scènes affiche la miniature,
-  le nom et un tooltip dimensions/nombre d’entités. Aucun widget de jeu n’est
-  instancié.
+  le nom et un tooltip dimensions/nombre d’entités. Au survol, un popover
+  affiche une miniature 320×220 avec dimensions et nombre d’entités. Aucun
+  widget de jeu n’est instancié.
 
 ## Références de version (machine de développement)
 

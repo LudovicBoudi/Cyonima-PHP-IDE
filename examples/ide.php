@@ -3271,7 +3271,7 @@ if ($auto) {
         $designer = null;
     });
     Loop::after(1400, function () use ($app, &$sceneEditor): void {
-        $sceneRoot = sys_get_temp_dir() . '/cyonima_scene_demo';
+        $sceneRoot = sys_get_temp_dir() . '/cyonima_scene_demo_' . getmypid();
         @mkdir($sceneRoot . '/scenes', 0775, true);
         @mkdir($sceneRoot . '/assets', 0775, true);
         @copy(

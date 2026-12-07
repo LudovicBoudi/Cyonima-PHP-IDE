@@ -157,7 +157,7 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 
 - canevas à taille et couleur de fond réglables, **zoom 50–150 %**, grille
   visuelle et magnétisme 16 px ;
-- liste des scènes avec **miniatures** ;
+- liste des scènes avec **miniatures** et aperçu agrandi au survol ;
 - entités **sprite**, **rectangle**, **texte** et **tilemap**, avec palette
   d’ajout illustrée ;
 - sélection au clic, déplacement à la souris ou aux flèches (`Maj` ×10) ;
