@@ -124,7 +124,8 @@ menu **Affichage**) permet de dessiner plusieurs formulaires sans écrire de
 code :
 
 - liste des **formulaires du projet** et création de nouveaux formulaires ;
-- palette de contrôles illustrée par icônes : texte, bouton, champ de saisie,
+- palette de contrôles illustrée par icônes et groupée par catégories
+  (Texte, Interactions, Média, Structure) : texte, bouton, champ de saisie,
   interrupteur, case à cocher, liste déroulante, **image**, **vidéo**,
   séparateur et barre de menus ;
 - ajout par clic ou **glisser-déposer** sur le canevas ;
@@ -155,7 +156,8 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 **Affichage**) compose des niveaux 2D pour `Cyonima\Game` :
 
 - canevas à taille et couleur de fond réglables ;
-- entités **sprite**, **rectangle**, **texte** et **tilemap** ;
+- entités **sprite**, **rectangle**, **texte** et **tilemap**, avec palette
+  d’ajout illustrée ;
 - sélection au clic, déplacement à la souris ou aux flèches (`Maj` ×10) ;
 - **peinture de tilemap** : palette de tuiles `0-9`, pinceau au clic et
   remplissage complet avec la tuile courante ;

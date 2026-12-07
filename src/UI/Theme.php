@@ -1057,6 +1057,18 @@ scrollbar slider:hover {
     border-color: #007acc;
 }
 
+.designer-action-icon {
+    color: #6cb6ff;
+}
+
+.designer-palette-category {
+    color: #8a8a8a;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin: 10px 2px 2px;
+}
+
 .designer-palette-icon {
     color: #6cb6ff;
 }

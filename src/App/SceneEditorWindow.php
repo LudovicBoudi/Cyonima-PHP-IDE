@@ -20,6 +20,7 @@ use Cyonima\UI\Box;
 use Cyonima\UI\Button;
 use Cyonima\UI\Entry;
 use Cyonima\UI\Fixed;
+use Cyonima\UI\Icon;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
@@ -691,10 +692,10 @@ final class SceneEditorWindow
         $this->window->headerEnd(
             $this->undoButton,
             $this->redoButton,
-            (new Button('Exporter en PHP'))
+            $this->iconButton('Exporter en PHP', 'document-save-as-symbolic')
                 ->cssClass('suggested-action')
                 ->onClicked(fn () => $this->exportScene()),
-            (new Button('Enregistrer'))
+            $this->iconButton('Enregistrer', 'document-save-symbolic')
                 ->onClicked(fn () => $this->saveScene()),
         );
     }
@@ -719,13 +720,13 @@ final class SceneEditorWindow
 
         $panel->append(
             $this->sceneNameEntry,
-            (new Button('Nouvelle scène'))
+            $this->iconButton('Nouvelle scène', 'list-add-symbolic')
                 ->onClicked(fn () => $this->createScene($this->sceneNameEntry->text())),
             (new Label('AJOUTER'))->cssClass('scene-section')->xalign(0.0),
-            $this->paletteButton('Sprite', 'sprite'),
-            $this->paletteButton('Rectangle', 'rect'),
-            $this->paletteButton('Texte', 'text'),
-            $this->paletteButton('Tilemap', 'tilemap'),
+            $this->paletteButton('Sprite', 'sprite', 'image-x-generic-symbolic'),
+            $this->paletteButton('Rectangle', 'rect', 'view-grid-symbolic'),
+            $this->paletteButton('Texte', 'text', 'format-text-plaintext-symbolic'),
+            $this->paletteButton('Tilemap', 'tilemap', 'view-paged-symbolic'),
             (new Label(
                 'Cliquez pour sélectionner. Flèches : déplacer (Maj ×10), '
                 . 'Ctrl+D : dupliquer, Suppr : supprimer.',
@@ -738,10 +739,24 @@ final class SceneEditorWindow
         return $panel;
     }
 
-    private function paletteButton(string $label, string $type): Button
+    private function paletteButton(string $label, string $type, string $icon): Button
     {
-        return (new Button($label))
+        return $this->iconButton($label, $icon)
+            ->cssClass('scene-palette-button')
+            ->tooltip('Cliquer pour ajouter ' . $label)
             ->onClicked(fn () => $this->addEntity($type));
+    }
+
+    private function iconButton(string $label, string $icon): Button
+    {
+        $content = (new Box(Orientation::HORIZONTAL, 7))->append(
+            (new Icon($icon, 17))->cssClass('scene-action-icon'),
+            (new Label($label))->xalign(0.0),
+        );
+
+        return (new Button(''))
+            ->cssClass('scene-action-button')
+            ->child($content);
     }
 
     private function canvasArea(): Box
@@ -815,11 +830,13 @@ final class SceneEditorWindow
         $this->palette = new Box(Orientation::VERTICAL, 4);
         $this->buildPalette();
 
-        $this->applyButton = (new Button('Appliquer les propriétés'))
-            ->onClicked(fn () => $this->applyProperties());
-        $this->duplicateButton = (new Button('Dupliquer'))
+        $this->applyButton = $this->iconButton(
+            'Appliquer les propriétés',
+            'emblem-ok-symbolic',
+        )->onClicked(fn () => $this->applyProperties());
+        $this->duplicateButton = $this->iconButton('Dupliquer', 'edit-copy-symbolic')
             ->onClicked(fn () => $this->duplicateSelection());
-        $this->deleteButton = (new Button('Supprimer'))
+        $this->deleteButton = $this->iconButton('Supprimer', 'edit-delete-symbolic')
             ->onClicked(fn () => $this->deleteSelection());
 
         $this->status = (new Label('Prêt'))->cssClass('scene-hint')->wrap(true)->xalign(0.0);

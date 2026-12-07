@@ -2007,6 +2007,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   d’un chemin de fichier ; `UI\Icon` l’expose. Les icônes restent dans le
   thème système et s’adaptent à la couleur CSS.
 
+203. **Design graphique des palettes** : la palette du concepteur est groupée
+  en quatre catégories (Texte, Interactions, Média, Structure) avec en-têtes
+  discrets, icônes symboliques et descriptions. Les actions d’enregistrement,
+  compilation et les boutons de l’éditeur de scènes utilisent aussi des icônes.
+  L’objectif est de réduire le texte répétitif et d’accélérer la reconnaissance
+  visuelle des contrôles.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

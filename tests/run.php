@@ -1081,6 +1081,12 @@ foreach ($paletteDefinition as $definition) {
     }
 }
 T::ok($paletteHintsValid, 'concepteur : icônes et descriptions renseignées');
+$paletteCategories = array_values(array_unique(array_column($paletteDefinition, 'category')));
+T::same(
+    ['TEXTE', 'INTERACTIONS', 'MÉDIA', 'STRUCTURE'],
+    $paletteCategories,
+    'concepteur : palette groupée par catégories',
+);
 
 $form = new FormDocument('Main Form', 720, 480);
 $labelItem = $form->add('label', 20, 30, 'Bonjour');

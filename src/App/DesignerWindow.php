@@ -73,42 +73,52 @@ final class DesignerWindow
         'label' => [
             'icon' => 'format-text-plaintext-symbolic',
             'hint' => 'Texte statique',
+            'category' => 'TEXTE',
         ],
         'button' => [
             'icon' => 'insert-object-symbolic',
             'hint' => 'Bouton cliquable',
+            'category' => 'INTERACTIONS',
         ],
         'entry' => [
             'icon' => 'input-keyboard-symbolic',
             'hint' => 'Saisie d’une ligne',
+            'category' => 'INTERACTIONS',
         ],
         'switch' => [
             'icon' => 'preferences-system-symbolic',
             'hint' => 'Activer / désactiver',
+            'category' => 'INTERACTIONS',
         ],
         'image' => [
             'icon' => 'image-x-generic-symbolic',
             'hint' => 'Image locale',
+            'category' => 'MÉDIA',
         ],
         'video' => [
             'icon' => 'video-x-generic-symbolic',
             'hint' => 'Vidéo locale',
+            'category' => 'MÉDIA',
         ],
         'separator' => [
             'icon' => 'list-drag-handle-symbolic',
             'hint' => 'Ligne de séparation',
+            'category' => 'STRUCTURE',
         ],
         'checkbox' => [
             'icon' => 'checkbox-checked-symbolic',
             'hint' => 'Case à cocher',
+            'category' => 'INTERACTIONS',
         ],
         'select' => [
             'icon' => 'pan-down-symbolic',
             'hint' => 'Liste d’options',
+            'category' => 'INTERACTIONS',
         ],
         'menu' => [
             'icon' => 'open-menu-symbolic',
             'hint' => 'Barre de menus',
+            'category' => 'STRUCTURE',
         ],
     ];
 
@@ -1209,6 +1219,16 @@ final class DesignerWindow
         $this->syncHistoryButtons();
     }
 
+    private function iconButton(string $label, string $icon): Button
+    {
+        $content = (new Box(Orientation::HORIZONTAL, 7))->append(
+            (new Icon($icon, 17))->cssClass('designer-action-icon'),
+            (new Label($label))->xalign(0.0),
+        );
+
+        return (new Button(''))->child($content);
+    }
+
     // --- Palette -----------------------------------------------------------
 
     private function palette(): Box
@@ -1265,35 +1285,54 @@ final class DesignerWindow
                 ->cssClass('designer-hint')->xalign(0.0)->wrap(true),
         );
 
+        $categories = [];
+
         foreach (FormDocument::types() as $type => $definition) {
             $palette = self::PALETTE[$type] ?? [
                 'icon' => 'insert-object-symbolic',
                 'hint' => 'Contrôle',
+                'category' => 'STRUCTURE',
             ];
-            $labels = (new Box(Orientation::VERTICAL, 0))
-                ->append(
-                    (new Label($definition['name']))
-                        ->cssClass('designer-palette-name')
-                        ->xalign(0.0),
-                    (new Label($palette['hint']))
-                        ->cssClass('designer-palette-hint')
-                        ->xalign(0.0),
-                )
-                ->expand(true, false);
+            $categories[$palette['category']][$type] = $definition;
+        }
 
-            $item = (new Box(Orientation::HORIZONTAL, 10))
-                ->cssClass('designer-palette-item')
-                ->append(
-                    (new Icon($palette['icon'], 24))
-                        ->cssClass('designer-palette-icon'),
-                    $labels,
-                )
-                ->expand(true, false)
-                ->tooltip('Cliquer ou glisser sur le canevas');
+        foreach ($categories as $category => $definitions) {
+            $panel->append(
+                (new Label($category))
+                    ->cssClass('designer-palette-category')
+                    ->xalign(0.0),
+            );
 
-            $this->attachPaletteGestures($item, $type);
-            $panel->append($item);
-            $this->keepAlive[] = $item;
+            foreach ($definitions as $type => $definition) {
+                $palette = self::PALETTE[$type] ?? [
+                    'icon' => 'insert-object-symbolic',
+                    'hint' => 'Contrôle',
+                ];
+                $labels = (new Box(Orientation::VERTICAL, 0))
+                    ->append(
+                        (new Label($definition['name']))
+                            ->cssClass('designer-palette-name')
+                            ->xalign(0.0),
+                        (new Label($palette['hint']))
+                            ->cssClass('designer-palette-hint')
+                            ->xalign(0.0),
+                    )
+                    ->expand(true, false);
+
+                $item = (new Box(Orientation::HORIZONTAL, 10))
+                    ->cssClass('designer-palette-item')
+                    ->append(
+                        (new Icon($palette['icon'], 24))
+                            ->cssClass('designer-palette-icon'),
+                        $labels,
+                    )
+                    ->expand(true, false)
+                    ->tooltip('Cliquer ou glisser sur le canevas');
+
+                $this->attachPaletteGestures($item, $type);
+                $panel->append($item);
+                $this->keepAlive[] = $item;
+            }
         }
 
         $panel->append((new Box(Orientation::VERTICAL, 0))->expand(false, true));
@@ -2459,11 +2498,17 @@ final class DesignerWindow
             ->cssClass('designer-apply')
             ->onClicked(fn () => $this->applyFormSize());
 
-        $this->saveButton = (new Button('Enregistrer et générer'))
+        $this->saveButton = $this->iconButton(
+            'Enregistrer et générer',
+            'document-save-symbolic',
+        )
             ->cssClass('designer-save')
             ->onClicked(fn () => $this->saveForm());
 
-        $this->nativeButton = (new Button('Compiler en natif'))
+        $this->nativeButton = $this->iconButton(
+            'Compiler en natif',
+            'application-x-executable-symbolic',
+        )
             ->cssClass('designer-native')
             ->onClicked(fn () => $this->compileNative());
 
