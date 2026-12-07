@@ -1231,7 +1231,8 @@ les frames et les collisions AABB/cercles. `Sprite`, `Animation` et
 `easeInValue()`, `easeOutValue()` et `valueWith('in'|'out'|'smooth')`.
 `Vector2Tween::between()` anime positions et caméra. `ColorTween::between()`
 interpole couleurs et alpha. `Tween::then()` chaîne plusieurs tweens sans
-tableau d’objets. L’**éditeur de scènes** de l’IDE
+tableau d’objets. `pause()`, `resume()`, `repeat()` et `progress()` contrôlent
+la lecture. L’**éditeur de scènes** de l’IDE
 génère ces mêmes éléments en PHP prêt à compiler.
 
 La 3D passe par `Game3D` et `Canvas3D` (GtkGLArea + OpenGL 3.3 via libepoxy) :

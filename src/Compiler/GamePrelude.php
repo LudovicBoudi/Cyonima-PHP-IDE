@@ -160,6 +160,9 @@ final class GamePrelude
             private bool $complete;
             private bool $clamp;
             private ?Tween $next;
+            private bool $paused;
+            private int $repeatCount;
+            private int $repeatsDone;
 
             public function __construct(
                 float $from,
@@ -178,6 +181,55 @@ final class GamePrelude
                 $this->complete = $duration == 0.0;
                 $this->clamp = $clamp;
                 $this->next = null;
+                $this->paused = false;
+                $this->repeatCount = 0;
+                $this->repeatsDone = 0;
+            }
+
+            public function pause(): void
+            {
+                $this->paused = true;
+            }
+
+            public function resume(): void
+            {
+                $this->paused = false;
+            }
+
+            public function isPaused(): bool
+            {
+                return $this->paused;
+            }
+
+            public function repeat(int $times): Tween
+            {
+                if ($times < 0) {
+                    $times = 0;
+                }
+
+                $this->repeatCount = $times;
+                $this->repeatsDone = 0;
+
+                return $this;
+            }
+
+            public function progress(): float
+            {
+                if ($this->duration <= 0.0) {
+                    return 1.0;
+                }
+
+                $progress = $this->elapsed / $this->duration;
+
+                if ($progress < 0.0) {
+                    return 0.0;
+                }
+
+                if ($progress > 1.0) {
+                    return 1.0;
+                }
+
+                return $progress;
             }
 
             public function then(Tween $next): Tween
@@ -205,9 +257,24 @@ final class GamePrelude
 
             public function update(float $delta): void
             {
+                if ($this->paused) {
+                    return;
+                }
+
                 if ($this->complete) {
                     if ($this->next !== null) {
                         $this->next->update($delta);
+                        return;
+                    }
+
+                    if ($this->duration > 0.0 && $this->repeatsDone < $this->repeatCount) {
+                        $this->repeatsDone = $this->repeatsDone + 1;
+                        $this->elapsed = 0.0;
+                        $this->complete = false;
+
+                        if ($delta > 0.0) {
+                            $this->update($delta);
+                        }
                     }
 
                     return;
@@ -226,6 +293,15 @@ final class GamePrelude
 
                     if ($this->next !== null && $overflow > 0.0) {
                         $this->next->update($overflow);
+                    } elseif ($this->next === null
+                        && $this->duration > 0.0
+                        && $this->repeatsDone < $this->repeatCount
+                        && $overflow > 0.0
+                    ) {
+                        $this->repeatsDone = $this->repeatsDone + 1;
+                        $this->elapsed = 0.0;
+                        $this->complete = false;
+                        $this->update($overflow);
                     }
                 }
             }
@@ -347,13 +423,19 @@ final class GamePrelude
                     return false;
                 }
 
-                return $this->next === null || $this->next->isComplete();
+                if ($this->next !== null) {
+                    return $this->next->isComplete();
+                }
+
+                return $this->repeatsDone >= $this->repeatCount;
             }
 
             public function reset(): void
             {
                 $this->elapsed = 0.0;
                 $this->complete = $this->duration == 0.0;
+                $this->paused = false;
+                $this->repeatsDone = 0;
 
                 if ($this->next !== null) {
                     $this->next->reset();

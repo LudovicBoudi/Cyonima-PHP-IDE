@@ -2169,6 +2169,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   `reset` suivent la chaîne. Évite la limitation du compilateur sur les
   tableaux d’objets.
 
+230. **Contrôle de lecture des tweens** : `pause`, `resume`, `isPaused`,
+  `repeat(int $additionalRuns)` et `progress()` sur `Tween`. La répétition
+  reporte le temps excédentaire sur le cycle suivant ; les durées nulles ne
+  bouclent pas.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
