@@ -176,7 +176,7 @@ final class ProjectBuilder
     {
         $manifest = ProjectFactory::manifest($project);
         $name = is_string($manifest['name'] ?? null) ? $manifest['name'] : basename($project);
-        $version = is_string($manifest['version'] ?? null) ? $manifest['version'] : '0.1.0';
+        $version = is_string($manifest['version'] ?? null) ? $manifest['version'] : Version::string();
 
         return rtrim($project, '/') . '/dist/'
             . ProjectFactory::slug($name) . '-' . $version . '-' . $suffix;

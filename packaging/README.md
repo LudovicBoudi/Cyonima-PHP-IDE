@@ -256,8 +256,10 @@ icône et bits exécutables.
 
 ## Versionnement
 
-`VERSION=1.2.3 packaging/build-portable.sh` contrôle le nom des artefacts.
-Le lanceur expose `cyonima --version`.
+La version unique est dans le fichier `VERSION` à la racine, lu par
+`Cyonima\Runtime\Version`. Les scripts de packaging l’utilisent par défaut ;
+`VERSION=1.2.3 packaging/build-portable.sh` reste possible pour un override
+ponctuel. Le lanceur expose `cyonima --version`.
 
 
 ## Extensions PHP natives

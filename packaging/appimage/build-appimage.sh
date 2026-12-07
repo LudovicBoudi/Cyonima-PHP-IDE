@@ -13,7 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-VERSION="${VERSION:-0.1.0}"
+DEFAULT_VERSION="$(cat "$ROOT/VERSION" 2>/dev/null || echo 0.1.0)"
+VERSION="${VERSION:-$DEFAULT_VERSION}"
 PHP_DIR="${CYONIMA_PHP_DIR:-$ROOT/build/appimage-php/php}"
 APPDIR="$ROOT/dist/Cyonima.AppDir"
 OUTPUT="$ROOT/dist/Cyonima-$VERSION-x86_64.AppImage"
@@ -83,6 +84,9 @@ fi
 
 mkdir -p "$APPDIR/usr/share/cyonima/bin" "$APPDIR/usr/share/cyonima/packaging/appimage" "$APPDIR/usr/share/cyonima/packaging/flatpak" "$APPDIR/usr/share/cyonima/packaging/icon"
 install -m 0644 "$ROOT/bin/cyonima.php" "$APPDIR/usr/share/cyonima/bin/cyonima.php"
+install -m 0644 "$ROOT/VERSION" "$APPDIR/usr/share/cyonima/VERSION"
+install -m 0644 "$ROOT/CHANGELOG.md" "$APPDIR/usr/share/cyonima/CHANGELOG.md"
+install -m 0644 "$ROOT/CONTRIBUTING.md" "$APPDIR/usr/share/cyonima/CONTRIBUTING.md"
 install -m 0755 "$ROOT/bin/cyonima-compile" "$APPDIR/usr/share/cyonima/bin/cyonima-compile"
 install -m 0755 "$ROOT/packaging/appimage/build-project.sh" "$APPDIR/usr/share/cyonima/packaging/appimage/build-project.sh"
 install -m 0755 "$ROOT/packaging/appimage/build-project-bundle.sh" "$APPDIR/usr/share/cyonima/packaging/appimage/build-project-bundle.sh"

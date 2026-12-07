@@ -24,7 +24,8 @@ if ($commandName !== null && isset($migrationCommands[$commandName])) {
 }
 
 if (in_array('--version', $arguments, true)) {
-    echo "Cyonima IDE 0.1.0\n";
+    require_once $root . '/autoload.php';
+    echo \Cyonima\Runtime\Version::label() . "\n";
     exit(0);
 }
 

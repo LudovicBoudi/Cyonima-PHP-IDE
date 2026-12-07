@@ -1,0 +1,52 @@
+# Changelog
+
+Toutes les dates sont au format AAAA-MM-JJ.
+
+## [0.1.0] — 2026-12-07
+
+Première version publique de Cyonima IDE : IDE PHP GTK4, compilateur natif,
+packaging et couche jeu.
+
+### IDE
+
+- fenêtre de démarrage, création/ouverture de projets, licences et assets ;
+- éditeur PHP multi-onglets (GtkSourceView 5), LSP, IntelliSense, Xdebug ;
+- navigation LSP : définition, références, renommage, code actions,
+  formatage de sélection ;
+- Git, terminal VTE, problèmes, sortie, diff, aperçu Markdown ;
+- recherche/remplacement, navigation rapide fichiers et symboles ;
+- concepteur d’interfaces GTK avec formulaires, événements et export natif ;
+- éditeur de scènes 2D : sprites, rectangles, textes, tilemaps et peinture de
+  tuiles ;
+- session, autosave, récupération après arrêt brutal ;
+- préférences globales et configurations d’exécution par projet ;
+- outils PHP : `php -l`, Pint/php-cs-fixer, PHPStan/Psalm.
+
+### Compilateur et runtime
+
+- pipeline lexer → parser → AST → analyse sémantique → IR → C11 → `gcc` ;
+- classes, héritage, interfaces, closures, collections, namespaces,
+  multi-fichiers ;
+- runtime mémoire centralisé avec GC mark-sweep ;
+- modules natifs SQLite, fichiers, math, TA-Lib, Ops/SSH, audio, manettes,
+  OpenGL, libcurl et libssh2 ;
+- couche jeu 2D/3D : Cairo, textures, audio miniaudio, libmanette, tilemaps,
+  animations, collisions et GtkGLArea.
+
+### Packaging et CI
+
+- bundle portable, AppImage et Flatpak ;
+- métadonnées AppStream et préparation Flathub ;
+- CI Ubuntu 24.04 et Fedora 41, TA-Lib compilé depuis les sources ;
+- 1850+ tests automatisés.
+
+### Limites connues
+
+- sous-ensemble PHP strict, pas de compatibilité PHP complète ;
+- positions LSP en UTF-8, pas encore UTF-16 ;
+- pas de thème clair ni d’internationalisation ;
+- éditeur de scènes 2D uniquement, sans calques ;
+- moteur 3D immédiat sans modèles ni éclairage avancé ;
+- pas encore de soumission Flathub effective.
+
+[0.1.0]: https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.1.0

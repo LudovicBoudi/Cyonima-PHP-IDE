@@ -28,6 +28,7 @@ use Cyonima\Runtime\Markdown;
 use Cyonima\Runtime\LspClient;
 use Cyonima\Runtime\PhpTooling;
 use Cyonima\Runtime\TextEdit;
+use Cyonima\Runtime\Version;
 use Cyonima\Runtime\MigrationRunner;
 use Cyonima\Runtime\OutputLog;
 use Cyonima\Runtime\PhpIntellisense;
@@ -817,6 +818,9 @@ $panel->showVariables([
 ]);
 T::same(2, $panel->frameCount(), 'panneau : deux frames');
 T::same(2, $panel->variableCount(), 'panneau : deux variables');
+T::same(4, $panel->actionCount(), 'panneau : quatre actions de pas-à-pas');
+$panel->onAction(static function (string $action): void {
+});
 $panel->clear();
 T::same(0, $panel->frameCount() + $panel->variableCount(), 'panneau vidé');
 
@@ -927,6 +931,23 @@ $recent->remove($first);
 T::same(1, count($recent->all()), 'projets récents : suppression');
 $recent->clear();
 T::same([], $recent->all(), 'projets récents : vidage');
+
+$third = $base . '/recent-trois';
+mkdir($third);
+$limited = new RecentProjects($base . '/recent-limited.json', 2);
+$limited->add($first, 'A');
+$limited->add($second, 'B');
+$limited->add($third, 'C');
+T::same(2, count($limited->all()), 'projets récents : limite personnalisée');
+T::same('C', $limited->all()[0]['name'] ?? null, 'projets récents : limite conserve le plus récent');
+
+$versionFile = dirname(__DIR__) . '/VERSION';
+T::same(
+    trim((string) file_get_contents($versionFile)),
+    Version::string(),
+    'version : source unique VERSION',
+);
+T::same('Cyonima IDE ' . Version::string(), Version::label(), 'version : libellé');
 
 T::same(3, count(ProjectFactory::templates()), 'modèles : GTK, console et bibliothèque');
 T::same(4, count(ProjectFactory::licenses()), 'licences de projet : quatre choix');

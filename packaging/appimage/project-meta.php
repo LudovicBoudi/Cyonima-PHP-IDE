@@ -43,9 +43,11 @@ $entry = is_string($manifest['entry'] ?? null) && trim($manifest['entry']) !== '
     ? ltrim(trim($manifest['entry']), '/')
     : 'src/main.php';
 
+$runtimeVersion = @file_get_contents(dirname(__DIR__, 2) . '/VERSION');
+$runtimeVersion = is_string($runtimeVersion) ? trim($runtimeVersion) : '';
 $version = is_string($manifest['version'] ?? null) && trim($manifest['version']) !== ''
     ? trim($manifest['version'])
-    : '0.1.0';
+    : ($runtimeVersion !== '' ? $runtimeVersion : '0.1.0');
 
 echo $name . "\n";
 echo $slug . "\n";

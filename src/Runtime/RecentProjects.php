@@ -12,13 +12,16 @@ namespace Cyonima\Runtime;
  */
 final class RecentProjects
 {
-    private const LIMIT = 8;
+    public const LIMIT = 8;
 
     private string $file;
 
-    public function __construct(?string $file = null)
+    private int $limit;
+
+    public function __construct(?string $file = null, int $limit = self::LIMIT)
     {
         $this->file = $file ?? Config::file('recent-projects.json');
+        $this->limit = max(1, min(50, $limit));
     }
 
     public function file(): string
@@ -77,7 +80,7 @@ final class RecentProjects
             'exists' => is_dir($canonical),
         ]);
 
-        $this->write(array_slice($entries, 0, self::LIMIT));
+        $this->write(array_slice($entries, 0, $this->limit));
     }
 
     public function remove(string $path): void

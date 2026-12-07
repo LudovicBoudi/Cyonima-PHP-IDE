@@ -6,6 +6,7 @@ namespace Cyonima\Compiler\Packaging;
 
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\Native\NativeModule;
+use Cyonima\Runtime\Version;
 
 /**
  * Packaging direct d’un binaire natif en AppImage ou Flatpak.
@@ -117,7 +118,7 @@ final class NativePackager
             : 'com.example.' . str_replace('-', '', $slug);
         $version = is_string($manifest['version'] ?? null) && trim($manifest['version']) !== ''
             ? trim($manifest['version'])
-            : '0.1.0';
+            : Version::string();
 
         return [
             'name' => $name,

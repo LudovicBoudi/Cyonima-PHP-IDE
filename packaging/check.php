@@ -141,6 +141,9 @@ if (!is_file($root . '/packaging/icon/com.cyonima.Ide.svg')) {
 }
 
 foreach ([
+    'VERSION',
+    'CHANGELOG.md',
+    'CONTRIBUTING.md',
     'packaging/com.cyonima.Ide.metainfo.xml',
     'packaging/flathub/README.md',
 ] as $file) {

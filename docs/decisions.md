@@ -1971,6 +1971,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   qui installe les dépendances DNF, compile TA-Lib et exécute la suite de
   tests.
 
+199. **Release candidate et finitions** : la version est centralisée dans le
+  fichier `VERSION`, lu par `Cyonima\Runtime\Version` ; les scripts de
+  packaging, `bin/cyonima --version`, l’AppStream et les manifestes
+  l’utilisent. Ajout de `CHANGELOG.md` et `CONTRIBUTING.md`. La préférence
+  « projets récents » est désormais appliquée par `RecentProjects`. Le panneau
+  de débogage expose quatre actions (continuer, pas principal, entrer,
+  sortir) reliées à Xdebug. La limite connue reste l’absence de points d’arrêt
+  dans la marge et de watch expressions.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -87,6 +87,19 @@ $window->raw()->setDefaultSize(1280, 800);
 $editor = (new CodeEditor('php'))->tabWidth($preferences->editorTabWidth());
 $terminal = new Terminal(5000);
 $debugPanel = new DebugPanel();
+$debugPanel->onAction(function (string $action) use (&$debug, $window): void {
+    if ($debug === null || !$debug->isConnected()) {
+        $window->toast('Aucune session de débogage active');
+        return;
+    }
+
+    match ($action) {
+        'over' => $debug->stepOver(),
+        'into' => $debug->stepInto(),
+        'out' => $debug->stepOut(),
+        default => $debug->run(),
+    };
+});
 
 Theme::apply($window, $editor);
 

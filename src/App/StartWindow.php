@@ -8,7 +8,9 @@ use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\ProjectFactory;
+use Cyonima\Runtime\Preferences;
 use Cyonima\Runtime\RecentProjects;
+use Cyonima\Runtime\Version;
 use Cyonima\UI\AdwWindow;
 use Cyonima\UI\Box;
 use Cyonima\UI\Button;
@@ -79,7 +81,10 @@ final class StartWindow
     public function __construct(?string $home = null)
     {
         $this->home = rtrim($home ?? dirname(__DIR__, 2), '/');
-        $this->recents = new RecentProjects();
+        $this->recents = new RecentProjects(
+            null,
+            Preferences::load()->recentProjectsLimit(),
+        );
         $this->app = new AdwApplication('com.cyonima.start');
         $this->window = $this->app->window('Cyonima IDE', 'Démarrer');
         $this->window->raw()->setDefaultSize(1180, 840);
@@ -168,7 +173,7 @@ final class StartWindow
 
         $recentScroll = (new ScrolledWindow($this->recentBox))->expand();
 
-        $this->sidebarFooter = (new Label('Cyonima IDE 0.1.0 · MIT · open source'))
+        $this->sidebarFooter = (new Label(Version::label() . ' · MIT · open source'))
             ->cssClass('start-footer');
 
         $sidebar->append(

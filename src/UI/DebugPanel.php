@@ -25,6 +25,11 @@ final class DebugPanel extends Widget
     /** @var list<RawListBoxRow> */
     private array $variableRows = [];
 
+    /** @var null|\Closure(string): void */
+    private ?\Closure $onAction = null;
+
+    private int $actionCount = 0;
+
     public function __construct()
     {
         parent::__construct(RawBox::new(Orientation::VERTICAL, 6));
@@ -34,10 +39,26 @@ final class DebugPanel extends Widget
         $this->variableList = RawListBox::new();
         $this->variableList->setSelectionMode(0);
 
+        $actions = (new Box(Orientation::HORIZONTAL, 2))
+            ->cssClass('debug-actions');
+        $actions->append(
+            $this->actionButton('media-playback-start-symbolic', 'Continuer (F5)', 'continue'),
+            $this->actionButton('go-down-symbolic', 'Pas à pas principal (F10)', 'over'),
+            $this->actionButton('go-next-symbolic', 'Entrer dans la fonction (F11)', 'into'),
+            $this->actionButton('go-up-symbolic', 'Sortir de la fonction (Maj+F11)', 'out'),
+        );
+
+        $this->raw()->append($actions->raw());
         $this->raw()->append($this->sectionTitle('Pile'));
         $this->raw()->append($this->stackList);
         $this->raw()->append($this->sectionTitle('Variables'));
         $this->raw()->append($this->variableList);
+    }
+
+    public function onAction(callable $handler): static
+    {
+        $this->onAction = $handler(...);
+        return $this;
     }
 
     public function raw(): RawBox
@@ -111,6 +132,23 @@ final class DebugPanel extends Widget
     public function variableCount(): int
     {
         return count($this->variableRows);
+    }
+
+    public function actionCount(): int
+    {
+        return $this->actionCount;
+    }
+
+    private function actionButton(string $icon, string $tooltip, string $action): IconButton
+    {
+        $this->actionCount++;
+
+        return (new IconButton($icon, $tooltip))
+            ->onClicked(function () use ($action): void {
+                if ($this->onAction !== null) {
+                    ($this->onAction)($action);
+                }
+            });
     }
 
     private function sectionTitle(string $text): RawLabel

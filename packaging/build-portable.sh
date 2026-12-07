@@ -6,7 +6,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-0.1.0}"
+DEFAULT_VERSION="$(cat "$ROOT/VERSION" 2>/dev/null || echo 0.1.0)"
+VERSION="${VERSION:-$DEFAULT_VERSION}"
 NAME="cyonima-${VERSION}"
 DEST="$ROOT/dist/$NAME"
 ARCHIVE="$ROOT/dist/${NAME}-linux-x86_64.tar.gz"
@@ -24,7 +25,10 @@ cp -r \
     "$ROOT/packaging" \
     "$ROOT/composer.json" \
     "$ROOT/README.md" \
+    "$ROOT/CHANGELOG.md" \
+    "$ROOT/CONTRIBUTING.md" \
     "$ROOT/LICENSE" \
+    "$ROOT/VERSION" \
     "$DEST/"
 
 if [ -d "$ROOT/vendor" ]; then

@@ -53,7 +53,8 @@ NAME="${META[0]:-Application}"
 SLUG="${META[1]:-application}"
 APP_ID="${META[2]:-com.example.application}"
 ENTRY="${META[3]:-src/main.php}"
-VERSION="${META[4]:-0.1.0}"
+DEFAULT_VERSION="$(cat "$ROOT/VERSION" 2>/dev/null || echo 0.1.0)"
+VERSION="${META[4]:-$DEFAULT_VERSION}"
 
 case "$ENTRY" in
     /*|../*|*/../*)
