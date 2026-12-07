@@ -17,6 +17,7 @@ packaging et couche jeu.
 - Git, terminal VTE, problèmes, sortie, diff, aperçu Markdown ;
 - recherche/remplacement, navigation rapide fichiers et symboles ;
 - concepteur d’interfaces GTK avec formulaires, événements et export natif ;
+- palette du concepteur illustrée par icônes et descriptions d’usage ;
 - éditeur de scènes 2D : sprites, rectangles, textes, tilemaps et peinture de
   tuiles ;
 - session, autosave, récupération après arrêt brutal ;

@@ -36,6 +36,7 @@ use Cyonima\UI\FormRestorePrompt;
 use Cyonima\UI\FormThumbnail;
 use Cyonima\UI\FormThumbnailPreview;
 use Cyonima\UI\FormTrashPopover;
+use Cyonima\UI\Icon;
 use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
@@ -66,6 +67,56 @@ final class DesignerWindow
     private const DISTANCE_LABEL_WIDTH = 58;
 
     private const DISTANCE_LABEL_HEIGHT = 20;
+
+    /** @var array<string, array{icon: string, hint: string}> */
+    private const PALETTE = [
+        'label' => [
+            'icon' => 'format-text-plaintext-symbolic',
+            'hint' => 'Texte statique',
+        ],
+        'button' => [
+            'icon' => 'insert-object-symbolic',
+            'hint' => 'Bouton cliquable',
+        ],
+        'entry' => [
+            'icon' => 'input-keyboard-symbolic',
+            'hint' => 'Saisie d’une ligne',
+        ],
+        'switch' => [
+            'icon' => 'preferences-system-symbolic',
+            'hint' => 'Activer / désactiver',
+        ],
+        'image' => [
+            'icon' => 'image-x-generic-symbolic',
+            'hint' => 'Image locale',
+        ],
+        'video' => [
+            'icon' => 'video-x-generic-symbolic',
+            'hint' => 'Vidéo locale',
+        ],
+        'separator' => [
+            'icon' => 'list-drag-handle-symbolic',
+            'hint' => 'Ligne de séparation',
+        ],
+        'checkbox' => [
+            'icon' => 'checkbox-checked-symbolic',
+            'hint' => 'Case à cocher',
+        ],
+        'select' => [
+            'icon' => 'pan-down-symbolic',
+            'hint' => 'Liste d’options',
+        ],
+        'menu' => [
+            'icon' => 'open-menu-symbolic',
+            'hint' => 'Barre de menus',
+        ],
+    ];
+
+    /** @return array<string, array{icon: string, hint: string}> */
+    public static function paletteDefinition(): array
+    {
+        return self::PALETTE;
+    }
 
     private AdwWindow $window;
     private FormDocument $form;
@@ -1215,13 +1266,30 @@ final class DesignerWindow
         );
 
         foreach (FormDocument::types() as $type => $definition) {
-            $item = (new Box(Orientation::VERTICAL, 2))
-                ->cssClass('designer-palette-item')
+            $palette = self::PALETTE[$type] ?? [
+                'icon' => 'insert-object-symbolic',
+                'hint' => 'Contrôle',
+            ];
+            $labels = (new Box(Orientation::VERTICAL, 0))
                 ->append(
-                    (new Label($definition['name']))->cssClass('designer-palette-name')->xalign(0.0),
-                    (new Label('Glisser-déposer'))->cssClass('designer-palette-hint')->xalign(0.0),
+                    (new Label($definition['name']))
+                        ->cssClass('designer-palette-name')
+                        ->xalign(0.0),
+                    (new Label($palette['hint']))
+                        ->cssClass('designer-palette-hint')
+                        ->xalign(0.0),
                 )
                 ->expand(true, false);
+
+            $item = (new Box(Orientation::HORIZONTAL, 10))
+                ->cssClass('designer-palette-item')
+                ->append(
+                    (new Icon($palette['icon'], 24))
+                        ->cssClass('designer-palette-icon'),
+                    $labels,
+                )
+                ->expand(true, false)
+                ->tooltip('Cliquer ou glisser sur le canevas');
 
             $this->attachPaletteGestures($item, $type);
             $panel->append($item);

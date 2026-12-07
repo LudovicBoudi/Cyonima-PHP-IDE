@@ -124,8 +124,9 @@ menu **Affichage**) permet de dessiner plusieurs formulaires sans écrire de
 code :
 
 - liste des **formulaires du projet** et création de nouveaux formulaires ;
-- palette de contrôles : texte, bouton, champ de saisie, interrupteur,
-  **image**, **vidéo** et séparateur ;
+- palette de contrôles illustrée par icônes : texte, bouton, champ de saisie,
+  interrupteur, case à cocher, liste déroulante, **image**, **vidéo**,
+  séparateur et barre de menus ;
 - ajout par clic ou **glisser-déposer** sur le canevas ;
 - sélection, déplacement à la souris et redimensionnement via les propriétés ;
 - nom du contrôle et événements prédéfinis ;

@@ -1046,14 +1046,23 @@ scrollbar slider:hover {
 .designer-palette-item {
     background-color: #2d2d30;
     border: 1px solid #3f3f46;
-    border-radius: 3px;
-    padding: 8px 10px;
+    border-radius: 4px;
+    padding: 7px 10px;
     margin: 3px 0;
+    min-height: 38px;
 }
 
 .designer-palette-item:hover {
     background-color: #333337;
     border-color: #007acc;
+}
+
+.designer-palette-icon {
+    color: #6cb6ff;
+}
+
+.designer-palette-item:hover .designer-palette-icon {
+    color: #ffffff;
 }
 
 .form-thumbnail {

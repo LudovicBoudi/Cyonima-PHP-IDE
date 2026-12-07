@@ -2000,6 +2000,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   confiance est liée au chemin, pas à une signature de contenu, et le terminal
   reste accessible.
 
+202. **Palette du concepteur iconographique** : chaque type de contrôle possède
+  une icône symbolique Adwaita et une description courte. La palette affiche
+  une carte horizontale icône + nom + usage, avec survol accentué. Le pont
+  `GtkIcon` (runtime) crée un `GtkImage` depuis un nom d’icône sans dépendre
+  d’un chemin de fichier ; `UI\Icon` l’expose. Les icônes restent dans le
+  thème système et s’adaptent à la couleur CSS.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -1065,6 +1065,22 @@ $removeTree($base);
 T::section('13. Concepteur visuel et formulaires');
 
 T::same(10, count(FormDocument::types()), 'concepteur : dix types de contrôles');
+$paletteDefinition = Cyonima\App\DesignerWindow::paletteDefinition();
+T::same(10, count($paletteDefinition), 'concepteur : dix entrées de palette');
+T::same(
+    array_keys(FormDocument::types()),
+    array_keys($paletteDefinition),
+    'concepteur : palette alignée sur les types',
+);
+$paletteIcons = array_column($paletteDefinition, 'icon');
+T::same(10, count(array_unique($paletteIcons)), 'concepteur : icônes distinctes');
+$paletteHintsValid = true;
+foreach ($paletteDefinition as $definition) {
+    if (($definition['icon'] ?? '') === '' || ($definition['hint'] ?? '') === '') {
+        $paletteHintsValid = false;
+    }
+}
+T::ok($paletteHintsValid, 'concepteur : icônes et descriptions renseignées');
 
 $form = new FormDocument('Main Form', 720, 480);
 $labelItem = $form->add('label', 20, 30, 'Bonjour');
