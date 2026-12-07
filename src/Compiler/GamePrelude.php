@@ -165,6 +165,7 @@ final class GamePrelude
             private int $repeatCount;
             private int $repeatsDone;
             private string $easing;
+            private bool $easingSet;
 
             public function __construct(
                 float $from,
@@ -188,11 +189,13 @@ final class GamePrelude
                 $this->repeatCount = 0;
                 $this->repeatsDone = 0;
                 $this->easing = 'linear';
+                $this->easingSet = false;
             }
 
             public function setEasing(string $easing): Tween
             {
                 $this->easing = $easing;
+                $this->easingSet = true;
 
                 return $this;
             }
@@ -277,6 +280,10 @@ final class GamePrelude
 
             public function then(Tween $next): Tween
             {
+                if (!$next->easingSet) {
+                    $next->setEasing($this->easing);
+                }
+
                 $this->next = $next;
 
                 return $this;
@@ -284,6 +291,10 @@ final class GamePrelude
 
             public function with(Tween $parallel): Tween
             {
+                if (!$parallel->easingSet) {
+                    $parallel->setEasing($this->easing);
+                }
+
                 $this->parallel = $parallel;
 
                 return $parallel;
@@ -457,6 +468,31 @@ final class GamePrelude
                     return 1.0
                         + (($back + 1.0) * $shifted * $shifted * $shifted)
                         + ($back * $shifted * $shifted);
+                }
+
+                if ($easing === 'bounce') {
+                    $n = 7.5625;
+                    $d = 2.75;
+
+                    if ($progress < (1.0 / $d)) {
+                        return $n * $progress * $progress;
+                    }
+
+                    if ($progress < (2.0 / $d)) {
+                        $shifted = $progress - (1.5 / $d);
+
+                        return ($n * $shifted * $shifted) + 0.75;
+                    }
+
+                    if ($progress < (2.5 / $d)) {
+                        $shifted = $progress - (2.25 / $d);
+
+                        return ($n * $shifted * $shifted) + 0.9375;
+                    }
+
+                    $shifted = $progress - (2.625 / $d);
+
+                    return ($n * $shifted * $shifted) + 0.984375;
                 }
 
                 return $progress;

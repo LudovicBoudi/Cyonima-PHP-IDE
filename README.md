@@ -1234,7 +1234,8 @@ interpole couleurs et alpha. `Tween::then()` chaîne plusieurs tweens sans
 tableau d’objets. `pause()`, `resume()`, `repeat()` et `progress()` contrôlent
 la lecture. `with()` crée un groupe parallèle de tweens. `setEasing()`, `thenEased()` et
 `withEased()` choisissent la courbe par segment (`linear`, `smooth`, `in`,
-`out`, `quad`, `cubic`, `quart`, `back`). L’**éditeur de scènes** de l’IDE
+`out`, `quad`, `cubic`, `quart`, `back`, `bounce`). L’easing est hérité par
+les segments suivants s’ils n’en définissent pas. L’**éditeur de scènes** de l’IDE
 génère ces mêmes éléments en PHP prêt à compiler.
 
 La 3D passe par `Game3D` et `Canvas3D` (GtkGLArea + OpenGL 3.3 via libepoxy) :

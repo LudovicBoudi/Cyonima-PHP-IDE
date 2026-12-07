@@ -2188,6 +2188,10 @@ Trois écarts assumés par rapport au miroir strict du C :
   rejoignent `linear`, `smooth`, `in` et `out` dans `easeProgress` /
   `valueWith`. `back` dépasse légèrement la cible avant stabilisation.
 
+234. **Easing bounce et héritage** : ajout de la courbe `bounce` par morceaux
+  (constantes 7,5625 / 2,75). `then()` et `with()` transmettent l’easing du
+  tween courant aux tweens qui n’en définissent pas explicitement.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
