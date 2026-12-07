@@ -64,12 +64,36 @@ final class SceneCompiler
         $tweens = 0;
         $colorTweens = 0;
 
+        $logic = $scene->logic();
+        $logicEnabled = (bool) ($logic['enabled'] ?? false);
+        $playerId = '';
+        $playerEntity = null;
+
+        if ($logicEnabled && (string) ($logic['player'] ?? '') !== '') {
+            $candidate = $scene->entity((string) $logic['player']);
+
+            if ($candidate !== null && ($candidate['visible'] ?? true) !== false) {
+                $playerId = (string) $candidate['id'];
+                $playerEntity = $candidate;
+            }
+        }
+
+        $solidVariables = [];
+
+        if ($playerId !== '' && $playerEntity !== null) {
+            $prologue .= '$playerPosition = new Vector2('
+                . $this->number((float) $playerEntity['x']) . ', '
+                . $this->number((float) $playerEntity['y']) . ");\n";
+            $captures[] = '$playerPosition';
+        }
+
         foreach ($scene->entities() as $entity) {
             if (($entity['visible'] ?? true) === false) {
                 continue;
             }
 
             $type = (string) $entity['type'];
+            $entityId = (string) $entity['id'];
             $entityOpacity = max(0.0, min(1.0, (float) ($entity['opacity'] ?? 1.0)));
             $name = (string) $entity['name'];
             $x = (float) $entity['x'];
@@ -159,8 +183,31 @@ final class SceneCompiler
                 );
             $rotationExpression = $tweenVariables['rotation'] ?? '';
             $radiusExpression = $tweenVariables['radius'] ?? '';
+
+            if ($entityId === $playerId) {
+                $xExpression = '$playerPosition->x';
+                $yExpression = '$playerPosition->y';
+            }
+
             $centerX = '(' . $xExpression . ' + (' . $widthExpression . ' / 2.0))';
             $centerY = '(' . $yExpression . ' + (' . $heightExpression . ' / 2.0))';
+
+            if ($logicEnabled
+                && ($logic['collide'] ?? true) === true
+                && $playerId !== ''
+                && $entityId !== $playerId
+            ) {
+                $solidVariables[] = '$solid' . (count($solidVariables) + 1);
+                $solid = (string) end($solidVariables);
+                $collision = (array) ($entity['collision'] ?? []);
+                $prologue .= $solid . ' = new Rect('
+                    . $this->number($x + (float) ($collision['offsetX'] ?? 0.0)) . ', '
+                    . $this->number($y + (float) ($collision['offsetY'] ?? 0.0)) . ', '
+                    . $this->number((float) ($collision['width'] ?? $width)) . ', '
+                    . $this->number((float) ($collision['height'] ?? $height)) . ");\n";
+                $captures[] = $solid;
+            }
+
             $entityDraw = '';
 
             if ($type === 'sprite') {
@@ -297,6 +344,53 @@ final class SceneCompiler
             }
         }
 
+        if ($playerId !== '' && $playerEntity !== null) {
+            $speed = $this->number((float) ($logic['speed'] ?? 180.0));
+            $updates .= "    \$dx = 0.0;\n    \$dy = 0.0;\n";
+            $updates .= '    if (Input::keyDown(\'Left\')) {' . "\n"
+                . '        $dx = $dx - ' . $speed . " * \$delta;\n    }\n";
+            $updates .= '    if (Input::keyDown(\'Right\')) {' . "\n"
+                . '        $dx = $dx + ' . $speed . " * \$delta;\n    }\n";
+            $updates .= '    if (Input::keyDown(\'Up\')) {' . "\n"
+                . '        $dy = $dy - ' . $speed . " * \$delta;\n    }\n";
+            $updates .= '    if (Input::keyDown(\'Down\')) {' . "\n"
+                . '        $dy = $dy + ' . $speed . " * \$delta;\n    }\n";
+            $updates .= "    \$previousX = \$playerPosition->x;\n";
+            $updates .= "    \$playerPosition->x = \$playerPosition->x + \$dx;\n";
+
+            if (($logic['collide'] ?? true) === true && $solidVariables !== []) {
+                $collision = (array) $playerEntity['collision'];
+                $playerWidth = $this->number((float) ($collision['width'] ?? $playerEntity['width']));
+                $playerHeight = $this->number((float) ($collision['height'] ?? $playerEntity['height']));
+                $playerOffsetX = $this->number((float) ($collision['offsetX'] ?? 0.0));
+                $playerOffsetY = $this->number((float) ($collision['offsetY'] ?? 0.0));
+                $updates .= '    $playerRect = new Rect('
+                    . '$playerPosition->x + ' . $playerOffsetX . ', '
+                    . '$playerPosition->y + ' . $playerOffsetY . ', '
+                    . $playerWidth . ', ' . $playerHeight . ");\n";
+
+                foreach ($solidVariables as $solid) {
+                    $updates .= '    if (Collision::aabb($playerRect, ' . $solid . ")) {\n"
+                        . "        \$playerPosition->x = \$previousX;\n    }\n";
+                }
+            }
+
+            $updates .= "    \$previousY = \$playerPosition->y;\n";
+            $updates .= "    \$playerPosition->y = \$playerPosition->y + \$dy;\n";
+
+            if (($logic['collide'] ?? true) === true && $solidVariables !== []) {
+                $updates .= '    $playerRect = new Rect('
+                    . '$playerPosition->x + ' . $playerOffsetX . ', '
+                    . '$playerPosition->y + ' . $playerOffsetY . ', '
+                    . $playerWidth . ', ' . $playerHeight . ");\n";
+
+                foreach ($solidVariables as $solid) {
+                    $updates .= '    if (Collision::aabb($playerRect, ' . $solid . ")) {\n"
+                        . "        \$playerPosition->y = \$previousY;\n    }\n";
+                }
+            }
+        }
+
         $uses = "use Cyonima\\Game\\Canvas;\n"
             . "use Cyonima\\Game\\Color;\n"
             . "use Cyonima\\Game\\Game;\n"
@@ -309,6 +403,13 @@ final class SceneCompiler
 
         if ($colorTweens > 0) {
             $uses .= "use Cyonima\\Game\\ColorTween;\n";
+        }
+
+        if ($playerId !== '') {
+            $uses .= "use Cyonima\\Game\\Collision;\n"
+                . "use Cyonima\\Game\\Input;\n"
+                . "use Cyonima\\Game\\Rect;\n"
+                . "use Cyonima\\Game\\Vector2;\n";
         }
 
         $prologueBlock = $prologue !== '' ? "\n" . $prologue : '';

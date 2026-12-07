@@ -2098,6 +2098,10 @@ première piste pour la compatibilité) et, pour
 les tilemaps, `layers` (calques avec `name`, `rows`, `visible`, `locked`,
 `opacity`). `tiles` reste le miroir du premier calque pour la compatibilité.
 
+Au niveau de la scène, un bloc `logic` (`enabled`, `player`, `speed`,
+`collide`) sélectionne l’entité joueur, la vitesse en pixels/seconde et
+l’activation des collisions.
+
 L’aperçu de l’éditeur est un `GtkFixed` : rectangles colorés, images,
 textes et grilles de tuiles. Il ne dépend ni de Cairo ni du compilateur, ce
 qui permet de l’utiliser dans l’IDE interprété. Le canevas supporte un zoom
@@ -2140,7 +2144,13 @@ leur image. Une propriété `rotation` (en degrés) entoure le rendu de
 `push/translate/rotate/translate/pop` autour du centre de l’entité. Une
 propriété `fontSize` module la taille et la ligne de base des textes. Une
 propriété `radius` anime le rayon de collision et dessine un cercle de debug
-autour du centre (`Canvas::circle`, couleur jaune translucide). `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
+autour du centre (`Canvas::circle`, couleur jaune translucide).
+
+Si `logic.enabled` est vrai et que `logic.player` désigne une entité visible,
+l’export crée `$playerPosition` (`Vector2`), un `Rect` par entité solide et un
+`onUpdate` qui lit `Input::keyDown('Left'|'Right'|'Up'|'Down')`, déplace le
+joueur axe par axe et annule le déplacement en cas de collision AABB
+(`Collision::aabb`). `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
 `reverse()`. `SceneDocument::setTween()`, `tween()` et `clearTween()` gèrent
 ces blocs avec validation et bornage.
 
@@ -2181,9 +2191,10 @@ sprites, les textes et les tilemaps, plus un `onUpdate` si des tweens sont
 définis. Les textures et tilemaps partagées sont
 mutualisées dans le préambule et capturées par les closures.
 
-Limites : l’export ne génère pas de logique de jeu (entrées, collisions,
-animations de sprites) ; plusieurs pistes peuvent viser la même propriété
-(la dernière l’emporte), et un fichier modifié
+Limites : l’export ne génère pas d’animations de sprites ; la logique se
+limite aux déplacements aux flèches et aux collisions AABB avec les entités
+visibles ; plusieurs pistes peuvent viser la même propriété (la dernière
+l’emporte), et un fichier modifié
 hors de l’IDE n’est pas rechargé automatiquement.
 
 ### Modèle mémoire

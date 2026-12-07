@@ -48,6 +48,8 @@ packaging et couche jeu.
 - édition directe du début et de la durée dans la timeline, fenêtre 5/15/60 s ;
 - bloc `collision` par entité et tween de rayon avec cercle de debug ;
 - tilemaps hexadécimales (16 tuiles, palette `0-9`/`A-F`) ;
+- logique de jeu exportée : joueur, vitesse, entrées flèches et collisions
+  AABB ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

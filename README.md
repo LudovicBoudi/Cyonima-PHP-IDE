@@ -184,6 +184,8 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - **panneau ANIMATION** : activation, propriété, départ/arrivée, durée, délai,
   courbe et mode, avec application immédiate, **duplication vers la
   sélection** et **lecture/arrêt de l’aperçu animé** dans le canevas ;
+- **logique de jeu exportée** : choix du joueur, vitesse, déplacement aux
+  flèches et collisions AABB avec les autres entités ;
 - **timeline** : liste des entités animées, durée totale, curseur temporel
   avec fenêtre 5/15/60 s pour scrubbing, et champs début/durée pour ajuster la
   piste active ;

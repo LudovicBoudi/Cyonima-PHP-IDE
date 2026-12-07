@@ -45,6 +45,14 @@ final class SceneDocument
 
     private int $nextEntity = 1;
 
+    /** @var array{enabled: bool, player: string, speed: float, collide: bool} */
+    private array $logic = [
+        'enabled' => false,
+        'player' => '',
+        'speed' => 180.0,
+        'collide' => true,
+    ];
+
     public function __construct(
         string $name = 'Main Scene',
         int $width = 800,
@@ -96,6 +104,21 @@ final class SceneDocument
     public function setBackground(string $background): void
     {
         $this->background = self::normalizeColor($background);
+    }
+
+    /** @return array{enabled: bool, player: string, speed: float, collide: bool} */
+    public function logic(): array
+    {
+        return $this->logic;
+    }
+
+    /** @param array<string, mixed> $changes */
+    public function setLogic(array $changes): void
+    {
+        $this->logic = self::normalizeLogic(
+            array_merge($this->logic, $changes),
+            $this->entities,
+        );
     }
 
     /** @return list<array<string, mixed>> */
@@ -934,6 +957,7 @@ final class SceneDocument
             'height' => $this->height,
             'background' => $this->background,
             'entities' => array_values($this->entities),
+            'logic' => $this->logic,
         ];
     }
 
@@ -963,6 +987,10 @@ final class SceneDocument
 
         $scene->nextEntity = count($scene->entities) + 1;
         $scene->ensureUniqueCounter();
+        $scene->logic = self::normalizeLogic(
+            $data['logic'] ?? [],
+            $scene->entities,
+        );
 
         return $scene;
     }
@@ -1247,6 +1275,32 @@ final class SceneDocument
         }
 
         return $data;
+    }
+
+    /**
+     * @param mixed $logic
+     * @param list<array<string, mixed>> $entities
+     * @return array{enabled: bool, player: string, speed: float, collide: bool}
+     */
+    private static function normalizeLogic(mixed $logic, array $entities): array
+    {
+        $data = is_array($logic) ? $logic : [];
+        $player = (string) ($data['player'] ?? '');
+        $ids = array_map(
+            static fn (array $entity): string => (string) ($entity['id'] ?? ''),
+            $entities,
+        );
+
+        if ($player !== '' && !in_array($player, $ids, true)) {
+            $player = '';
+        }
+
+        return [
+            'enabled' => (bool) ($data['enabled'] ?? false),
+            'player' => $player,
+            'speed' => max(10.0, min(1000.0, (float) ($data['speed'] ?? 180.0))),
+            'collide' => (bool) ($data['collide'] ?? true),
+        ];
     }
 
     /**

@@ -2309,6 +2309,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `Tilemap::tileIndex()` convertit les caractères côté runtime natif ; la
   palette de l’éditeur passe à 4×4 avec libellés `A-F`.
 
+253. **Logique de jeu à l’export** : un bloc de scène `logic` (`enabled`,
+  `player`, `speed`, `collide`) est normalisé et persisté. Si un joueur valide
+  est choisi, `SceneCompiler` génère `$playerPosition`, un `Rect` par entité
+  solide, la lecture des flèches et un déplacement axe par axe avec annulation
+  sur collision AABB. L’éditeur expose une section JEU (joueur, vitesse,
+  collisions). Les animations de sprites restent à générer.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

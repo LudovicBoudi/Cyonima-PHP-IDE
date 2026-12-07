@@ -177,6 +177,19 @@ final class SceneEditorWindow
 
     private bool $tweenTrackUpdating = false;
 
+    private Checkbox $logicEnabled;
+
+    private Select $logicPlayer;
+
+    private Entry $logicSpeed;
+
+    private Checkbox $logicCollide;
+
+    private Button $logicApplyButton;
+
+    /** @var list<string> */
+    private array $logicPlayerIds = [''];
+
     private ?RawCssProvider $previewCss = null;
 
     private bool $tweenPreviewPlaying = false;
@@ -1578,6 +1591,78 @@ final class SceneEditorWindow
         $this->timelineDuration->setText((string) ($tween['duration'] ?? 1.0));
     }
 
+    public function applyLogic(): bool
+    {
+        $speed = $this->scene->logic()['speed'];
+
+        if (is_numeric($this->logicSpeed->text())) {
+            $speed = (float) $this->logicSpeed->text();
+        } else {
+            $this->logicSpeed->setText((string) $speed);
+        }
+
+        $player = $this->logicPlayerIds[$this->logicPlayer->selectedIndex()] ?? '';
+
+        return $this->setGameLogic([
+            'enabled' => $this->logicEnabled->active(),
+            'player' => $player,
+            'speed' => $speed,
+            'collide' => $this->logicCollide->active(),
+        ]);
+    }
+
+    /** @param array<string, mixed> $changes */
+    public function setGameLogic(array $changes): bool
+    {
+        $this->scene->setLogic($changes);
+        $this->commitState();
+        $this->renderScene();
+        $this->showMessage('Logique de jeu appliquée', true);
+
+        return true;
+    }
+
+    private function refreshLogicControls(): void
+    {
+        if (!isset($this->logicEnabled)) {
+            return;
+        }
+
+        $logic = $this->scene->logic();
+        $labels = ['Aucun'];
+        $ids = [''];
+
+        foreach ($this->scene->entities() as $entity) {
+            if (($entity['visible'] ?? true) === false) {
+                continue;
+            }
+
+            $labels[] = (string) $entity['name'];
+            $ids[] = (string) $entity['id'];
+        }
+
+        $this->logicPlayerIds = $ids;
+        $this->logicPlayer->setOptions($labels);
+        $index = array_search((string) $logic['player'], $ids, true);
+        $this->logicPlayer->setSelected($index === false ? 0 : (int) $index);
+        $this->logicEnabled->setActive((bool) $logic['enabled']);
+        $this->logicSpeed->setText((string) $logic['speed']);
+        $this->logicCollide->setActive((bool) $logic['collide']);
+        $this->updateLogicControls();
+    }
+
+    private function updateLogicControls(): void
+    {
+        if (!isset($this->logicEnabled)) {
+            return;
+        }
+
+        $enabled = $this->logicEnabled->active();
+        $this->logicPlayer->sensitive($enabled);
+        $this->logicSpeed->sensitive($enabled);
+        $this->logicCollide->sensitive($enabled);
+    }
+
     public function applyTweenSelection(): bool
     {
         if ($this->selectedIds === []) {
@@ -2902,6 +2987,14 @@ final class SceneEditorWindow
                     min($this->timelineScale->value(), $span),
                 );
             });
+        $this->logicEnabled = (new Checkbox('Activer la logique de jeu'))
+            ->onChanged(fn () => $this->updateLogicControls());
+        $this->logicPlayer = new Select(['Aucun']);
+        $this->logicSpeed = (new Entry('180'))->sizeRequest(70, -1);
+        $this->logicCollide = new Checkbox('Collisions AABB', true);
+        $this->logicApplyButton = $this
+            ->iconButton('Appliquer la logique', 'applications-games-symbolic')
+            ->onClicked(fn () => $this->applyLogic());
         $this->paintButton = (new Button('Peindre : désactivé'))
             ->onClicked(fn () => $this->setPaintMode(!$this->paintMode));
         $this->fillButton = (new Button('Remplir avec la tuile'))
@@ -3066,6 +3159,12 @@ final class SceneEditorWindow
                 $this->field('Durée (s)', $this->timelineDuration),
             ),
             $this->timelineApplyButton,
+            (new SectionLabel('JEU', 'applications-games-symbolic')),
+            $this->logicEnabled,
+            $this->field('Joueur', $this->logicPlayer),
+            $this->field('Vitesse (px/s)', $this->logicSpeed),
+            $this->logicCollide,
+            $this->logicApplyButton,
             (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
             $this->layerSelect,
             (new Box(Orientation::HORIZONTAL, 4))->append(
@@ -3423,6 +3522,7 @@ final class SceneEditorWindow
         $this->refreshEntityList();
         $this->applySelectionState();
         $this->refreshTimeline();
+        $this->refreshLogicControls();
     }
 
     /** @param array<string, mixed> $entity */

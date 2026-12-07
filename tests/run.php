@@ -14823,6 +14823,52 @@ T::ok(
     'scène tween : rayon interpolé',
 );
 
+$logicScene = new SceneDocument('Jeu', 320, 240);
+$logicPlayer = $logicScene->add('sprite', 20, 20);
+$logicSolid = $logicScene->add('rect', 120, 20);
+$logicScene->setLogic([
+    'enabled' => true,
+    'player' => (string) $logicPlayer['id'],
+    'speed' => 240.0,
+    'collide' => true,
+]);
+$logicData = $logicScene->logic();
+T::same(true, $logicData['enabled'], 'scène : logique activée');
+T::same((string) $logicPlayer['id'], $logicData['player'], 'scène : joueur de logique');
+T::same(240.0, $logicData['speed'], 'scène : vitesse de logique');
+$logicScene->setLogic(['speed' => 5.0]);
+T::same(10.0, $logicScene->logic()['speed'], 'scène : vitesse minimale');
+$logicScene->setLogic(['player' => 'absente']);
+T::same('', $logicScene->logic()['player'], 'scène : joueur invalide ignoré');
+$logicScene->setLogic([
+    'player' => (string) $logicPlayer['id'],
+    'speed' => 240.0,
+]);
+$logicRestored = SceneDocument::fromJson($logicScene->toJson());
+T::same(true, $logicRestored->logic()['enabled'], 'scène : logique sérialisée');
+$logicExport = (new SceneCompiler($sceneRoot))->compile(
+    $logicScene,
+    $phpRoot . '/scenes/jeu.php',
+);
+T::ok(
+    str_contains($logicExport['source'], "Input::keyDown('Left')"),
+    'scène : entrées exportées',
+);
+T::ok(
+    str_contains($logicExport['source'], 'Collision::aabb('),
+    'scène : collisions exportées',
+);
+T::ok(
+    str_contains($logicExport['source'], '$playerPosition'),
+    'scène : position du joueur exportée',
+);
+$logicCompiled = (new PhpCompiler($phpRoot))->compile(
+    $logicExport['path'],
+    null,
+    'c',
+);
+T::ok($logicCompiled['ok'], 'scène : logique compilée en C');
+
 $multiExport = (new SceneCompiler($sceneRoot))->compile(    $multiScene,
     $phpRoot . '/scenes/multi-tweens.php',
 );
@@ -15166,6 +15212,19 @@ $tweenWindow->setBrush(15);
 T::same(15, $tweenWindow->brushTile(), 'scène UI : pinceau F');
 $tweenWindow->setBrush(99);
 T::same(15, $tweenWindow->brushTile(), 'scène UI : pinceau borné à F');
+T::ok(
+    $tweenWindow->setGameLogic([
+        'enabled' => true,
+        'player' => (string) $tweenWindowRect['id'],
+        'speed' => 250.0,
+        'collide' => true,
+    ]),
+    'scène UI : logique appliquée',
+);
+$uiLogic = $tweenWindow->scene()->logic();
+T::same(true, $uiLogic['enabled'], 'scène UI : logique activée');
+T::same((string) $tweenWindowRect['id'], $uiLogic['player'], 'scène UI : joueur sélectionné');
+T::same(250.0, $uiLogic['speed'], 'scène UI : vitesse appliquée');
 $tweenWindow->close();
 
 $removeTree($sceneRoot);
