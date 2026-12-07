@@ -151,6 +151,114 @@ final class GamePrelude
             }
         }
 
+        final class Tween
+        {
+            private float $from;
+            private float $to;
+            private float $duration;
+            private float $elapsed;
+            private bool $complete;
+
+            public function __construct(float $from, float $to, float $duration)
+            {
+                if ($duration < 0.0) {
+                    $duration = 0.0;
+                }
+
+                $this->from = $from;
+                $this->to = $to;
+                $this->duration = $duration;
+                $this->elapsed = 0.0;
+                $this->complete = $duration == 0.0;
+            }
+
+            public static function opacity(
+                float $from,
+                float $to,
+                float $duration
+            ): Tween {
+                return new Tween($from, $to, $duration);
+            }
+
+            public function update(float $delta): void
+            {
+                if ($this->complete) {
+                    return;
+                }
+
+                if ($delta < 0.0) {
+                    $delta = 0.0;
+                }
+
+                $this->elapsed = $this->elapsed + $delta;
+
+                if ($this->elapsed >= $this->duration) {
+                    $this->elapsed = $this->duration;
+                    $this->complete = true;
+                }
+            }
+
+            public function value(): float
+            {
+                if ($this->duration <= 0.0) {
+                    return $this->to;
+                }
+
+                $progress = $this->elapsed / $this->duration;
+                $value = $this->from + (($this->to - $this->from) * $progress);
+
+                if ($value < 0.0) {
+                    return 0.0;
+                }
+
+                if ($value > 1.0) {
+                    return 1.0;
+                }
+
+                return $value;
+            }
+
+            public function easedValue(): float
+            {
+                if ($this->duration <= 0.0) {
+                    return $this->to;
+                }
+
+                $progress = $this->elapsed / $this->duration;
+                $progress = $progress * $progress * (3.0 - (2.0 * $progress));
+                $value = $this->from + (($this->to - $this->from) * $progress);
+
+                if ($value < 0.0) {
+                    return 0.0;
+                }
+
+                if ($value > 1.0) {
+                    return 1.0;
+                }
+
+                return $value;
+            }
+
+            public function isComplete(): bool
+            {
+                return $this->complete;
+            }
+
+            public function reset(): void
+            {
+                $this->elapsed = 0.0;
+                $this->complete = $this->duration == 0.0;
+            }
+
+            public function reverse(): void
+            {
+                $temporary = $this->from;
+                $this->from = $this->to;
+                $this->to = $temporary;
+                $this->reset();
+            }
+        }
+
         final class GameArea extends Widget
         {
             public function __construct(int $width, int $height)

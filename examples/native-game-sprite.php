@@ -15,14 +15,21 @@ use Cyonima\Game\Game;
 use Cyonima\Game\Input;
 use Cyonima\Game\Sprite;
 use Cyonima\Game\Texture;
+use Cyonima\Game\Tween;
 
 $game = new Game('com.cyonima.game-sprite', 'Cyonima Sprite', 800, 600);
 $texture = new Texture('examples/assets/sprite.png');
 $sprite = new Sprite($texture, 368.0, 268.0, 64.0, 64.0);
-$sprite->setOpacity(0.7);
+$fade = Tween::opacity(1.0, 0.35, 1.2);
 $speed = 240.0;
 
-$game->onUpdate(function (float $delta) use ($sprite, $speed): void {
+$game->onUpdate(function (float $delta) use ($sprite, $fade, $speed): void {
+    $fade->update($delta);
+    $sprite->setOpacity($fade->value());
+
+    if ($fade->isComplete()) {
+        $fade->reverse();
+    }
     if (Input::keyDown('Left')) {
         $sprite->position->x = $sprite->position->x - $speed * $delta;
     }

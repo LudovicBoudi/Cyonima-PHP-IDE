@@ -1908,7 +1908,8 @@ Gamepad   : init, connected, name, button, axis, rumble,
             dpadUp/Down/Left/Right, leftX/Y, rightX/Y, triggers
 Tilemap   : fromRows, filled, at, set, isSolid, draw, drawWithOpacity, rectCollides
 Animation : update, frame, play, stop, reset, setOpacity, opacity, draw
-AnimatedSprite : update, draw, bounds
+AnimatedSprite : update, draw, bounds, setOpacity
+Tween     : opacity, update, value, easedValue, isComplete, reset, reverse
 Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
 Game3D    : fenêtre GLArea, onUpdate(float $dt), onDraw(Canvas3D), run, stop
 Canvas3D  : clear, camera, cube, cubeRotated, line, grid, width, height, error

@@ -2144,6 +2144,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   champ ; Entrée dans le champ applique la valeur au curseur puis déclenche
   l’application. Les valeurs sont bornées 0–100 %.
 
+225. **Tween d’opacité** : `Tween::opacity($from, $to, $duration)` fournit une
+  interpolation linéaire et lissée, `update`, `value`, `easedValue`,
+  `isComplete`, `reset` et `reverse`. L’exemple sprite fait clignoter
+  doucement l’opacité entre 1 et 0,35.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

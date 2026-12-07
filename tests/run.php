@@ -12439,6 +12439,7 @@ T::ok(str_contains($gameSpriteCSource, 'cy_game_draw_image_part_alpha'), 'jeu : 
 T::ok(str_contains($gameSpriteCSource, 'cy_game_image_width'), 'jeu : dimensions de texture');
 T::ok(str_contains($gameSpriteCSource, 'Cyonima__Game__Texture'), 'jeu : classe Texture');
 T::ok(str_contains($gameSpriteCSource, 'Cyonima__Game__Sprite'), 'jeu : classe Sprite');
+T::ok(str_contains($gameSpriteCSource, 'Cyonima__Game__Tween'), 'jeu : tween de fondu');
 T::ok(
     is_file(dirname(__DIR__) . '/examples/assets/sprite.png'),
     'jeu : asset sprite présent',
