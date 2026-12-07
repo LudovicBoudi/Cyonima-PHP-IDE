@@ -12698,6 +12698,23 @@ T::ok(
     !Cyonima\Game\Collision3D::sphereAabb(0.0, 0.0, 0.0, 3.0, new Cyonima\Game\Aabb3D(4.0, 0.0, 0.0, 10.0, 10.0, 10.0)),
     'jeu 3D : sphère hors portée',
 );
+$nodeRoot = new Cyonima\Game\Node3D('racine', 1.0, 2.0, 3.0);
+$nodeChild = new Cyonima\Game\Node3D('enfant', 4.0, 5.0, 6.0);
+$nodeGrand = new Cyonima\Game\Node3D('petit', 1.0, 1.0, 1.0);
+$nodeSecond = new Cyonima\Game\Node3D('second', 0.0, 0.0, 0.0);
+$nodeRoot->addChild($nodeChild);
+$nodeRoot->addChild($nodeSecond);
+$nodeChild->addChild($nodeGrand);
+T::same(2, $nodeRoot->childCount(), 'jeu 3D : deux enfants');
+T::same('enfant', $nodeRoot->childAt(0)->name, 'jeu 3D : premier enfant');
+$nodeGrandWorld = $nodeGrand->worldPosition();
+T::same(6.0, $nodeGrandWorld->x, 'jeu 3D : position monde X');
+T::same(8.0, $nodeGrandWorld->y, 'jeu 3D : position monde Y');
+T::same(10.0, $nodeGrandWorld->z, 'jeu 3D : position monde Z');
+T::same(2, $nodeGrand->depth(), 'jeu 3D : profondeur');
+T::ok($nodeRoot->removeChild($nodeChild), 'jeu 3D : enfant retiré');
+T::same(1, $nodeRoot->childCount(), 'jeu 3D : un enfant restant');
+T::same(null, $nodeChild->parentNode, 'jeu 3D : parent détaché');
 unlink($collision3dFile);
 
 $gamepadPkg = trim((string) shell_exec(

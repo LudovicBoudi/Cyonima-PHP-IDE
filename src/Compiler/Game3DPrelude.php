@@ -275,6 +275,171 @@ final class Game3DPrelude
             }
         }
 
+        final class Node3D
+        {
+            public string $name;
+            public Vector3 $position;
+            public Vector3 $rotation;
+            public Vector3 $scale;
+            public ?Node3D $parentNode;
+            public ?Node3D $firstChild;
+            public ?Node3D $nextSibling;
+
+            public function __construct(
+                string $name,
+                float $x,
+                float $y,
+                float $z
+            ) {
+                $this->name = $name;
+                $this->position = new Vector3($x, $y, $z);
+                $this->rotation = new Vector3(0.0, 0.0, 0.0);
+                $this->scale = new Vector3(1.0, 1.0, 1.0);
+                $this->parentNode = null;
+                $this->firstChild = null;
+                $this->nextSibling = null;
+            }
+
+            public function addChild(Node3D $child): Node3D
+            {
+                $child->detach();
+                $child->parentNode = $this;
+                $child->nextSibling = null;
+
+                if ($this->firstChild === null) {
+                    $this->firstChild = $child;
+
+                    return $child;
+                }
+
+                $cursor = $this->firstChild;
+
+                while ($cursor->nextSibling !== null) {
+                    $cursor = $cursor->nextSibling;
+                }
+
+                $cursor->nextSibling = $child;
+
+                return $child;
+            }
+
+            public function removeChild(Node3D $child): bool
+            {
+                if ($this->firstChild !== null
+                    && $this->firstChild->name === $child->name
+                ) {
+                    $this->firstChild = $child->nextSibling;
+                    $child->parentNode = null;
+                    $child->nextSibling = null;
+
+                    return true;
+                }
+
+                $previous = $this->firstChild;
+
+                if ($previous === null) {
+                    return false;
+                }
+
+                while ($previous->nextSibling !== null) {
+                    if ($previous->nextSibling->name === $child->name) {
+                        $previous->nextSibling = $child->nextSibling;
+                        $child->parentNode = null;
+                        $child->nextSibling = null;
+
+                        return true;
+                    }
+
+                    $previous = $previous->nextSibling;
+                }
+
+                return false;
+            }
+
+            public function detach(): void
+            {
+                if ($this->parentNode !== null) {
+                    $this->parentNode->removeChild($this);
+                }
+            }
+
+            public function childCount(): int
+            {
+                $count = 0;
+                $cursor = $this->firstChild;
+
+                while ($cursor !== null) {
+                    $count = $count + 1;
+                    $cursor = $cursor->nextSibling;
+                }
+
+                return $count;
+            }
+
+            public function childAt(int $index): ?Node3D
+            {
+                if ($index < 0) {
+                    return null;
+                }
+
+                $cursor = $this->firstChild;
+                $position = 0;
+
+                while ($cursor !== null) {
+                    if ($position === $index) {
+                        return $cursor;
+                    }
+
+                    $position = $position + 1;
+                    $cursor = $cursor->nextSibling;
+                }
+
+                return null;
+            }
+
+            public function depth(): int
+            {
+                $depth = 0;
+                $cursor = $this->parentNode;
+
+                while ($cursor !== null) {
+                    $depth = $depth + 1;
+                    $cursor = $cursor->parentNode;
+                }
+
+                return $depth;
+            }
+
+            public function translate(
+                float $x,
+                float $y,
+                float $z
+            ): Node3D {
+                $this->position->x = $this->position->x + $x;
+                $this->position->y = $this->position->y + $y;
+                $this->position->z = $this->position->z + $z;
+
+                return $this;
+            }
+
+            public function worldPosition(): Vector3
+            {
+                $x = $this->position->x;
+                $y = $this->position->y;
+                $z = $this->position->z;
+                $cursor = $this->parentNode;
+
+                while ($cursor !== null) {
+                    $x = $x + $cursor->position->x;
+                    $y = $y + $cursor->position->y;
+                    $z = $z + $cursor->position->z;
+                    $cursor = $cursor->parentNode;
+                }
+
+                return new Vector3($x, $y, $z);
+            }
+        }
+
         final class Canvas3D
         {
             private int $handle;
@@ -349,8 +514,22 @@ final class Game3DPrelude
                 );
             }
 
-            public function cubeRotated(
-                float $x,
+            public function cubeNode(
+                Node3D $node,
+                float $size,
+                Color $color
+            ): void {
+                $position = $node->worldPosition();
+                $this->cube(
+                    $position->x,
+                    $position->y,
+                    $position->z,
+                    $size,
+                    $color
+                );
+            }
+
+            public function cubeRotated(                float $x,
                 float $y,
                 float $z,
                 float $size,
@@ -396,6 +575,24 @@ final class Game3DPrelude
                     $color->g,
                     $color->b,
                     $color->a
+                );
+            }
+
+            public function lineBetween(
+                Node3D $from,
+                Node3D $to,
+                Color $color
+            ): void {
+                $start = $from->worldPosition();
+                $end = $to->worldPosition();
+                $this->line(
+                    $start->x,
+                    $start->y,
+                    $start->z,
+                    $end->x,
+                    $end->y,
+                    $end->z,
+                    $color
                 );
             }
 

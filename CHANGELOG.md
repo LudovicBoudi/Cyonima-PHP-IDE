@@ -53,6 +53,7 @@ packaging et couche jeu.
 - animations de sprites exportées (frames, fps, boucle) ;
 - collisions 3D (`Vector3`, `Aabb3D`, `Collision3D`) ;
 - éclairage 3D directionnel avec normales et ambiance ;
+- graphe de scène `Node3D` (hiérarchie, positions monde, dessin) ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

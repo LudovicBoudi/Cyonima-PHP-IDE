@@ -1920,7 +1920,10 @@ ColorTween : between, setEasing, update, value, easedValue, isComplete, reset,
              reverse
 Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
 Game3D    : fenêtre GLArea, onUpdate(float $dt), onDraw(Canvas3D), run, stop
-Canvas3D  : clear, camera, light, cube, cubeRotated, line, grid, width, height, error
+Canvas3D  : clear, camera, light, cube, cubeNode, cubeRotated, line, lineBetween,
+            grid, width, height, error
+Node3D    : addChild, removeChild, detach, childCount, childAt, depth,
+            translate, worldPosition
 Vector3   : add, subtract, multiply, length, distanceTo
 Aabb3D    : contains, intersects, center
 Collision3D : aabb, sphereAabb, distance, resolveAabb
@@ -2066,15 +2069,18 @@ Détails d’implémentation :
 - `error()` retourne le diagnostic de compilation des shaders ou du contexte ;
 - `Collision3D` fournit `aabb`, `sphereAabb`, `distance` et `resolveAabb`
   (vecteur de résolution minimale sur l’axe le moins pénétré) ;
-- `Aabb3D` et `Vector3` servent de types de collision et de position.
+- `Aabb3D` et `Vector3` servent de types de collision et de position ;
+- `Node3D` forme un graphe parent/enfant (liste liée) avec position locale,
+  `worldPosition()`, `depth()`, `childCount()` et `childAt()` ;
+  `Canvas3D::cubeNode()` et `lineBetween()` dessinent aux positions monde.
 
 Compilation requiert `libepoxy` de développement (`pkg-config epoxy`) en plus de
 GTK4. Dans le SDK GNOME et les runtimes Flatpak GNOME, libepoxy est déjà
 présent.
 
-Limites actuelles : moteur 3D immédiat (pas de graphe de scène, de modèles
-OBJ/glTF ni de textures 3D), pas de
-transparence triée. Les animations 2D restent
+Limites actuelles : moteur 3D immédiat (pas de modèles
+OBJ/glTF ni de textures 3D), graphe de scène limité aux translations ;
+pas de transparence triée. Les animations 2D restent
 horizontales, les tilemaps limitées aux tuiles `0-9`/`A-F` et les collisions
 AABB/cercles sans moteur physique. Pour un jeu empaqueté en Flatpak avec
 audio, ajouter `--socket=pulseaudio` ; pour les manettes, `--device=all`.

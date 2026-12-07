@@ -2333,6 +2333,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   lignes et grilles restent non éclairées. `Canvas3D::light()` règle direction
   et ambiance.
 
+257. **Graphe de scène 3D** : `Node3D` stocke nom, position/rotation/échelle
+  locales, parent et enfants en liste liée (`firstChild`/`nextSibling`).
+  `worldPosition()` additionne les translations parentes ; les rotations et
+  échelles ne sont pas encore composées. `Canvas3D::cubeNode()` et
+  `lineBetween()` utilisent les positions monde.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
