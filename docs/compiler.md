@@ -1921,6 +1921,9 @@ ColorTween : between, setEasing, update, value, easedValue, isComplete, reset,
 Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
 Game3D    : fenêtre GLArea, onUpdate(float $dt), onDraw(Canvas3D), run, stop
 Canvas3D  : clear, camera, cube, cubeRotated, line, grid, width, height, error
+Vector3   : add, subtract, multiply, length, distanceTo
+Aabb3D    : contains, intersects, center
+Collision3D : aabb, sphereAabb, distance, resolveAabb
 ```
 
 Exemple sprite :
@@ -2057,7 +2060,10 @@ Détails d’implémentation :
 - `cube()` dessine un cube unitaire centré, `cubeRotated()` ajoute les
   rotations X/Y/Z en radians, `line()` et `grid()` utilisent `GL_LINES` ;
 - `camera()` prend œil, cible, focale verticale, plans near/far ;
-- `error()` retourne le diagnostic de compilation des shaders ou du contexte.
+- `error()` retourne le diagnostic de compilation des shaders ou du contexte ;
+- `Collision3D` fournit `aabb`, `sphereAabb`, `distance` et `resolveAabb`
+  (vecteur de résolution minimale sur l’axe le moins pénétré) ;
+- `Aabb3D` et `Vector3` servent de types de collision et de position.
 
 Compilation requiert `libepoxy` de développement (`pkg-config epoxy`) en plus de
 GTK4. Dans le SDK GNOME et les runtimes Flatpak GNOME, libepoxy est déjà
@@ -2065,7 +2071,7 @@ présent.
 
 Limites actuelles : moteur 3D immédiat (pas de graphe de scène, de modèles
 OBJ/glTF ni de textures 3D), éclairage constant sans normales, pas de
-transparence triée, pas de collisions 3D. Les animations 2D restent
+transparence triée. Les animations 2D restent
 horizontales, les tilemaps limitées aux tuiles `0-9`/`A-F` et les collisions
 AABB/cercles sans moteur physique. Pour un jeu empaqueté en Flatpak avec
 audio, ajouter `--socket=pulseaudio` ; pour les manettes, `--device=all`.

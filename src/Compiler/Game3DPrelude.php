@@ -30,6 +30,251 @@ final class Game3DPrelude
             }
         }
 
+        final class Vector3
+        {
+            public float $x;
+            public float $y;
+            public float $z;
+
+            public function __construct(float $x, float $y, float $z)
+            {
+                $this->x = $x;
+                $this->y = $y;
+                $this->z = $z;
+            }
+
+            public function add(Vector3 $other): Vector3
+            {
+                return new Vector3(
+                    $this->x + $other->x,
+                    $this->y + $other->y,
+                    $this->z + $other->z
+                );
+            }
+
+            public function subtract(Vector3 $other): Vector3
+            {
+                return new Vector3(
+                    $this->x - $other->x,
+                    $this->y - $other->y,
+                    $this->z - $other->z
+                );
+            }
+
+            public function multiply(float $factor): Vector3
+            {
+                return new Vector3(
+                    $this->x * $factor,
+                    $this->y * $factor,
+                    $this->z * $factor
+                );
+            }
+
+            public function length(): float
+            {
+                return sqrt(
+                    ($this->x * $this->x)
+                    + ($this->y * $this->y)
+                    + ($this->z * $this->z)
+                );
+            }
+
+            public function distanceTo(Vector3 $other): float
+            {
+                return $this->subtract($other)->length();
+            }
+        }
+
+        final class Aabb3D
+        {
+            public float $x;
+            public float $y;
+            public float $z;
+            public float $width;
+            public float $height;
+            public float $depth;
+
+            public function __construct(
+                float $x,
+                float $y,
+                float $z,
+                float $width,
+                float $height,
+                float $depth
+            ) {
+                $this->x = $x;
+                $this->y = $y;
+                $this->z = $z;
+                $this->width = $width;
+                $this->height = $height;
+                $this->depth = $depth;
+            }
+
+            public function contains(float $x, float $y, float $z): bool
+            {
+                return $x >= $this->x
+                    && $x <= $this->x + $this->width
+                    && $y >= $this->y
+                    && $y <= $this->y + $this->height
+                    && $z >= $this->z
+                    && $z <= $this->z + $this->depth;
+            }
+
+            public function intersects(Aabb3D $other): bool
+            {
+                return $this->x < $other->x + $other->width
+                    && $this->x + $this->width > $other->x
+                    && $this->y < $other->y + $other->height
+                    && $this->y + $this->height > $other->y
+                    && $this->z < $other->z + $other->depth
+                    && $this->z + $this->depth > $other->z;
+            }
+
+            public function center(): Vector3
+            {
+                return new Vector3(
+                    $this->x + ($this->width / 2.0),
+                    $this->y + ($this->height / 2.0),
+                    $this->z + ($this->depth / 2.0)
+                );
+            }
+        }
+
+        final class Collision3D
+        {
+            public static function aabb(Aabb3D $a, Aabb3D $b): bool
+            {
+                return $a->intersects($b);
+            }
+
+            public static function sphereAabb(
+                float $x,
+                float $y,
+                float $z,
+                float $radius,
+                Aabb3D $box
+            ): bool {
+                $nearestX = $x;
+
+                if ($nearestX < $box->x) {
+                    $nearestX = $box->x;
+                }
+
+                if ($nearestX > $box->x + $box->width) {
+                    $nearestX = $box->x + $box->width;
+                }
+
+                $nearestY = $y;
+
+                if ($nearestY < $box->y) {
+                    $nearestY = $box->y;
+                }
+
+                if ($nearestY > $box->y + $box->height) {
+                    $nearestY = $box->y + $box->height;
+                }
+
+                $nearestZ = $z;
+
+                if ($nearestZ < $box->z) {
+                    $nearestZ = $box->z;
+                }
+
+                if ($nearestZ > $box->z + $box->depth) {
+                    $nearestZ = $box->z + $box->depth;
+                }
+
+                return self::distance($x, $y, $z, $nearestX, $nearestY, $nearestZ)
+                    <= $radius;
+            }
+
+            public static function distance(
+                float $x1,
+                float $y1,
+                float $z1,
+                float $x2,
+                float $y2,
+                float $z2
+            ): float {
+                $dx = $x2 - $x1;
+                $dy = $y2 - $y1;
+                $dz = $z2 - $z1;
+
+                return sqrt(($dx * $dx) + ($dy * $dy) + ($dz * $dz));
+            }
+
+            public static function resolveAabb(Aabb3D $moving, Aabb3D $solid): Vector3
+            {
+                if (!$moving->intersects($solid)) {
+                    return new Vector3(0.0, 0.0, 0.0);
+                }
+
+                $right = $moving->x + $moving->width;
+
+                if ($solid->x + $solid->width < $right) {
+                    $right = $solid->x + $solid->width;
+                }
+
+                $left = $moving->x;
+
+                if ($solid->x > $left) {
+                    $left = $solid->x;
+                }
+
+                $top = $moving->y + $moving->height;
+
+                if ($solid->y + $solid->height < $top) {
+                    $top = $solid->y + $solid->height;
+                }
+
+                $bottom = $moving->y;
+
+                if ($solid->y > $bottom) {
+                    $bottom = $solid->y;
+                }
+
+                $front = $moving->z + $moving->depth;
+
+                if ($solid->z + $solid->depth < $front) {
+                    $front = $solid->z + $solid->depth;
+                }
+
+                $back = $moving->z;
+
+                if ($solid->z > $back) {
+                    $back = $solid->z;
+                }
+
+                $overlapX = $right - $left;
+                $overlapY = $top - $bottom;
+                $overlapZ = $front - $back;
+                $movingCenter = $moving->center();
+                $solidCenter = $solid->center();
+
+                if ($overlapX <= $overlapY && $overlapX <= $overlapZ) {
+                    if ($movingCenter->x < $solidCenter->x) {
+                        return new Vector3(-$overlapX, 0.0, 0.0);
+                    }
+
+                    return new Vector3($overlapX, 0.0, 0.0);
+                }
+
+                if ($overlapY <= $overlapZ) {
+                    if ($movingCenter->y < $solidCenter->y) {
+                        return new Vector3(0.0, -$overlapY, 0.0);
+                    }
+
+                    return new Vector3(0.0, $overlapY, 0.0);
+                }
+
+                if ($movingCenter->z < $solidCenter->z) {
+                    return new Vector3(0.0, 0.0, -$overlapZ);
+                }
+
+                return new Vector3(0.0, 0.0, $overlapZ);
+            }
+        }
+
         final class Canvas3D
         {
             private int $handle;

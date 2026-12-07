@@ -12660,6 +12660,41 @@ T::ok(str_contains($game3dCSource, 'fn_gl_grid'), 'jeu 3D : grille native');
 T::ok(str_contains($game3dCSource, 'Cyonima__Game__Game3D'), 'jeu 3D : classe Game3D');
 T::ok(str_contains($game3dCSource, 'Cyonima__Game__Canvas3D'), 'jeu 3D : classe Canvas3D');
 
+$collision3dSource = Cyonima\Compiler\Game3DPrelude::SOURCE;
+$collision3dStart = strpos($collision3dSource, 'final class Vector3');
+$collision3dEnd = strpos($collision3dSource, 'final class Canvas3D', (int) $collision3dStart);
+$collision3dClass = substr(
+    $collision3dSource,
+    (int) $collision3dStart,
+    (int) $collision3dEnd - (int) $collision3dStart,
+);
+$collision3dFile = (string) tempnam(sys_get_temp_dir(), 'cyonima-3d-');
+file_put_contents(
+    $collision3dFile,
+    "<?php\ndeclare(strict_types=1);\nnamespace Cyonima\\Game;\n" . $collision3dClass,
+);
+require $collision3dFile;
+$boxA = new Cyonima\Game\Aabb3D(0.0, 0.0, 0.0, 10.0, 10.0, 10.0);
+$boxB = new Cyonima\Game\Aabb3D(5.0, 5.0, 5.0, 10.0, 10.0, 10.0);
+$boxC = new Cyonima\Game\Aabb3D(20.0, 0.0, 0.0, 10.0, 10.0, 10.0);
+T::ok(Cyonima\Game\Collision3D::aabb($boxA, $boxB), 'jeu 3D : AABB en collision');
+T::ok(!Cyonima\Game\Collision3D::aabb($boxA, $boxC), 'jeu 3D : AABB séparées');
+$resolution = Cyonima\Game\Collision3D::resolveAabb($boxA, $boxB);
+T::ok(abs($resolution->x + 5.0) < 0.000001, 'jeu 3D : résolution X');
+T::ok(
+    abs(Cyonima\Game\Collision3D::distance(0.0, 0.0, 0.0, 3.0, 4.0, 0.0) - 5.0) < 0.000001,
+    'jeu 3D : distance',
+);
+T::ok(
+    Cyonima\Game\Collision3D::sphereAabb(0.0, 0.0, 0.0, 5.0, new Cyonima\Game\Aabb3D(4.0, 0.0, 0.0, 10.0, 10.0, 10.0)),
+    'jeu 3D : sphère contre AABB',
+);
+T::ok(
+    !Cyonima\Game\Collision3D::sphereAabb(0.0, 0.0, 0.0, 3.0, new Cyonima\Game\Aabb3D(4.0, 0.0, 0.0, 10.0, 10.0, 10.0)),
+    'jeu 3D : sphère hors portée',
+);
+unlink($collision3dFile);
+
 $gamepadPkg = trim((string) shell_exec(
     'pkg-config --exists manette-0.2 2>/dev/null && echo yes || true',
 )) === 'yes';

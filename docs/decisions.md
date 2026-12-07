@@ -2322,6 +2322,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   et le rend par `drawWithOpacity()`, en composant l’opacité de l’entité et de
   ses tweens. L’éditeur expose une section SPRITE ANIMÉ.
 
+255. **Collisions 3D** : ajout de `Vector3`, `Aabb3D` et `Collision3D`
+  (`aabb`, `sphereAabb`, `distance`, `resolveAabb`). La résolution choisit
+  l’axe de pénétration minimale et renvoie un vecteur de correction. Les
+  formules évitent les ternaires non supportés par le compilateur natif.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
