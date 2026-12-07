@@ -2234,6 +2234,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’opacité et `Fixed::move` pour les positions ; le document reste intact et
   l’arrêt recharge le rendu statique.
 
+241. **Tweens de taille** : `SceneDocument` accepte `width` et `height` comme
+  propriétés animées, avec minimum 1 px. `SceneCompiler` remplace les
+  dimensions littérales du rendu par `$tween->value()` ; l’aperçu redimensionne
+  le widget via `sizeRequest`. Les textes restent pilotés par `fontSize` et
+  les tilemaps par leur grille, indépendamment de ces tweens.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

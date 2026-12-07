@@ -51,6 +51,8 @@ final class SceneEditorWindow
         'opacity' => 'Opacité',
         'x' => 'Position X',
         'y' => 'Position Y',
+        'width' => 'Largeur',
+        'height' => 'Hauteur',
     ];
 
     private const TWEEN_EASING_LABELS = [
@@ -1268,6 +1270,26 @@ final class SceneEditorWindow
                     . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
                     . ' { opacity: ' . max(0.0, min(1.0, $value)) . '; }'
                     . "\n";
+
+                continue;
+            }
+
+            if ($evaluator->property() === 'width'
+                || $evaluator->property() === 'height'
+            ) {
+                $widthValue = (float) $entity['width'];
+                $heightValue = (float) $entity['height'];
+
+                if ($evaluator->property() === 'width') {
+                    $widthValue = $value;
+                } else {
+                    $heightValue = $value;
+                }
+
+                $this->items[$id]['wrapper']->sizeRequest(
+                    max(1, (int) round($widthValue * $this->zoom)),
+                    max(1, (int) round($heightValue * $this->zoom)),
+                );
 
                 continue;
             }

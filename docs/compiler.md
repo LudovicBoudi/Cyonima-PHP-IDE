@@ -2125,7 +2125,8 @@ l’alpha de leur couleur, les sprites passent par `Canvas::imagePartAlpha()`,
 et les tilemaps multiplient opacité d’entité et de calque dans
 `Tilemap::drawWithOpacity()`.
 
-Une entité peut aussi porter un `tween` : `property` (`opacity`, `x`, `y`),
+Une entité peut aussi porter un `tween` : `property` (`opacity`, `x`, `y`,
+`width`, `height`),
 `from`, `to`, `duration`, `delay`, `easing` (`linear`, `smooth`, `in`, `out`,
 `quad`, `cubic`, `quart`, `back`, `bounce`, `elastic`, `elastic-in`,
 `elastic-out`) et `mode` (`once`, `loop`, `yoyo`). L’export crée un `Tween`

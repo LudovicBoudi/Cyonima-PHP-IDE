@@ -122,6 +122,12 @@ final class SceneCompiler
             $alphaExpression = $tweenProperty === 'opacity'
                 ? $tweenVariable . '->value()'
                 : $this->number($entityOpacity);
+            $widthExpression = $tweenProperty === 'width'
+                ? $tweenVariable . '->value()'
+                : $this->number($width);
+            $heightExpression = $tweenProperty === 'height'
+                ? $tweenVariable . '->value()'
+                : $this->number($height);
             $color = $this->colorExpression(
                 (string) $entity['color'],
                 $alphaExpression,
@@ -145,8 +151,8 @@ final class SceneCompiler
                             . var_export($texture, true)
                             . ', ' . $xExpression
                             . ', ' . $yExpression
-                            . ', ' . $this->number($width)
-                            . ', ' . $this->number($height) . ");\n";
+                            . ', ' . $widthExpression
+                            . ', ' . $heightExpression . ");\n";
                     } else {
                         $draw .= '    $canvas->imagePartAlpha('
                             . var_export($texture, true)
@@ -154,15 +160,15 @@ final class SceneCompiler
                             . 'floatval(game_image_width(' . var_export($texture, true) . ')), '
                             . 'floatval(game_image_height(' . var_export($texture, true) . ')), '
                             . $xExpression . ', ' . $yExpression
-                            . ', ' . $this->number($width)
-                            . ', ' . $this->number($height)
+                            . ', ' . $widthExpression
+                            . ', ' . $heightExpression
                             . ', ' . $alphaExpression . ");\n";
                     }
                 } else {
                     $draw .= '    // ' . $this->comment($name) . "\n";
                     $draw .= '    $canvas->rect('
                         . $xExpression . ', ' . $yExpression
-                        . ', ' . $this->number($width) . ', ' . $this->number($height)
+                        . ', ' . $widthExpression . ', ' . $heightExpression
                         . ', ' . $color . ", true);\n";
                 }
 
@@ -173,7 +179,7 @@ final class SceneCompiler
                 $draw .= '    // ' . $this->comment($name) . "\n";
                 $draw .= '    $canvas->rect('
                     . $xExpression . ', ' . $yExpression
-                    . ', ' . $this->number($width) . ', ' . $this->number($height)
+                    . ', ' . $widthExpression . ', ' . $heightExpression
                     . ', ' . $color . ", true);\n";
 
                 continue;

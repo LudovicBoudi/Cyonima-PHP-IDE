@@ -3323,6 +3323,20 @@ if ($auto) {
             $sceneEditor->toggleTweenPreview();
         }
 
+        if ($sprite !== null) {
+            $sceneEditor->selectEntity((string) $sprite['id']);
+            $sceneEditor->setSelectionTween([
+                'property' => 'height',
+                'from' => 64.0,
+                'to' => 120.0,
+                'duration' => 0.9,
+                'easing' => 'bounce',
+                'mode' => 'loop',
+            ]);
+            $sceneEditor->toggleTweenPreview();
+            $sceneEditor->toggleTweenPreview();
+        }
+
         $sceneEditor->setMultiSelect(true);
 
         if ($rect !== null) {

@@ -14519,6 +14519,48 @@ T::ok(
 );
 T::same(null, $defaultsScene->tween((string) $defaultsRect['id']), 'scène : tween absent');
 
+$sizeScene = new SceneDocument('Tailles', 320, 240);
+$sizeRect = $sizeScene->add('rect', 10, 10);
+$sizeScene->setTween((string) $sizeRect['id'], ['property' => 'width']);
+$sizeTween = (array) $sizeScene->tween((string) $sizeRect['id']);
+T::same(120.0, $sizeTween['from'], 'scène : largeur initiale du tween');
+T::same(184.0, $sizeTween['to'], 'scène : largeur finale du tween');
+$sizeScene->setTween(
+    (string) $sizeRect['id'],
+    ['property' => 'height', 'from' => 0.0, 'to' => 120.0],
+);
+$sizeTween = (array) $sizeScene->tween((string) $sizeRect['id']);
+T::same(1.0, $sizeTween['from'], 'scène : hauteur minimale bornée');
+$sizeScene->setTween(
+    (string) $sizeRect['id'],
+    ['property' => 'width', 'from' => 120.0, 'to' => 240.0, 'duration' => 1.0],
+);
+$sizeExport = (new SceneCompiler($sceneRoot))->compile(
+    $sizeScene,
+    $phpRoot . '/scenes/tailles.php',
+);
+T::ok(
+    str_contains($sizeExport['source'], '$tween1->value(), 60.0'),
+    'scène : largeur animée dans le rendu',
+);
+$sizeCompiled = (new PhpCompiler($phpRoot))->compile(
+    $sizeExport['path'],
+    null,
+    'c',
+);
+T::ok($sizeCompiled['ok'], 'scène : tween de taille compilé en C');
+
+$sizePreview = SceneTween::fromArray([
+    'property' => 'width',
+    'from' => 120.0,
+    'to' => 240.0,
+    'duration' => 1.0,
+]);
+T::ok(
+    abs($sizePreview->valueAt(0.5) - 180.0) < 0.000001,
+    'scène tween : largeur interpolée',
+);
+
 $tweenExport = (new SceneCompiler($sceneRoot))->compile(
     $tweenScene,
     $phpRoot . '/scenes/animations.php',
