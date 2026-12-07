@@ -592,12 +592,12 @@ final class SceneDocument
             return null;
         }
 
-        return (int) $line[$column];
+        return (int) hexdec(strtolower($line[$column]));
     }
 
     public function setTile(string $id, int $column, int $row, int $tile, ?string $layerId = null): bool
     {
-        if ($tile < 0 || $tile > 9) {
+        if ($tile < 0 || $tile > 15) {
             return false;
         }
 
@@ -625,7 +625,7 @@ final class SceneDocument
                 return false;
             }
 
-            $tiles[$row] = substr_replace($line, (string) $tile, $column, 1);
+            $tiles[$row] = substr_replace($line, dechex($tile), $column, 1);
             $this->entities[$index]['layers'][$position]['rows'] = $tiles;
 
             if ($position === 0) {
@@ -640,7 +640,7 @@ final class SceneDocument
 
     public function fillTile(string $id, int $tile, ?string $layerId = null): bool
     {
-        if ($tile < 0 || $tile > 9) {
+        if ($tile < 0 || $tile > 15) {
             return false;
         }
 
@@ -659,7 +659,7 @@ final class SceneDocument
             $filled = [];
 
             foreach ((array) $layers[$position]['rows'] as $line) {
-                $filled[] = str_repeat((string) $tile, strlen((string) $line));
+                $filled[] = str_repeat(dechex($tile), strlen((string) $line));
             }
 
             $this->entities[$index]['layers'][$position]['rows'] = $filled;
@@ -1477,7 +1477,7 @@ final class SceneDocument
                 throw new InvalidArgumentException('ligne de tilemap invalide');
             }
 
-            if (!preg_match('/^[0-9]+$/', $row)) {
+            if (!preg_match('/^[0-9a-fA-F]+$/', $row)) {
                 throw new InvalidArgumentException('tuile invalide : ' . $row);
             }
 
@@ -1487,7 +1487,7 @@ final class SceneDocument
                 throw new InvalidArgumentException('lignes de tilemap incohérentes');
             }
 
-            $rows[] = $row;
+            $rows[] = strtolower($row);
         }
 
         return $rows;

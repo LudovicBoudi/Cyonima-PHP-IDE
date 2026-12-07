@@ -14215,10 +14215,43 @@ T::ok($scene->setTile('entity-4', 1, 1, 3), 'scène : peinture de tuile');
 T::same(3, $scene->tileAt('entity-4', 1, 1), 'scène : tuile peinte relue');
 T::ok(!$scene->setTile('entity-4', 99, 0, 1), 'scène : colonne hors limites rejetée');
 T::ok(!$scene->setTile('entity-4', 0, 99, 1), 'scène : ligne hors limites rejetée');
-T::ok(!$scene->setTile('entity-4', 0, 0, 10), 'scène : tuile hors 0-9 rejetée');
+T::ok(!$scene->setTile('entity-4', 0, 0, 16), 'scène : tuile hors 0-15 rejetée');
+T::ok($scene->setTile('entity-4', 2, 2, 10), 'scène : peinture de tuile hexadécimale');
+T::same(10, $scene->tileAt('entity-4', 2, 2), 'scène : tuile hexadécimale relue');
 T::ok($scene->fillTile('entity-4', 4), 'scène : remplissage de tilemap');
 T::same(4, $scene->tileAt('entity-4', 9, 7), 'scène : remplissage appliqué');
+T::ok($scene->fillTile('entity-4', 15), 'scène : remplissage hexadécimal');
+T::same(15, $scene->tileAt('entity-4', 9, 7), 'scène : tuile F appliquée');
 T::ok(!$scene->fillTile('entity-1', 1), 'scène : remplissage limité aux tilemaps');
+
+$tilemapPrelude = Cyonima\Compiler\GamePrelude::SOURCE;
+$tilemapStart = strpos($tilemapPrelude, 'final class Tilemap');
+$tilemapEnd = strpos($tilemapPrelude, 'final class Animation', (int) $tilemapStart);
+$tilemapClass = substr(
+    $tilemapPrelude,
+    (int) $tilemapStart,
+    (int) $tilemapEnd - (int) $tilemapStart,
+);
+$tilemapFile = (string) tempnam(sys_get_temp_dir(), 'cyonima-tilemap-');
+file_put_contents(
+    $tilemapFile,
+    "<?php\ndeclare(strict_types=1);\nnamespace Cyonima\\Game;\n"
+    . "use RuntimeException;\n"
+    . (string) preg_replace('/array<[^>]+>/', 'array', $tilemapClass),
+);
+require $tilemapFile;
+T::same(10, Cyonima\Game\Tilemap::tileIndex('a'), 'tilemap : tuile A');
+T::same(15, Cyonima\Game\Tilemap::tileIndex('F'), 'tilemap : tuile F majuscule');
+$invalidTileIndex = false;
+
+try {
+    Cyonima\Game\Tilemap::tileIndex('z');
+} catch (RuntimeException $error) {
+    $invalidTileIndex = str_contains($error->getMessage(), 'invalide');
+}
+
+T::ok($invalidTileIndex, 'tilemap : tuile invalide rejetée');
+unlink($tilemapFile);
 
 $sceneRect = (array) $scene->update('entity-1', ['x' => 44, 'y' => 52, 'width' => 200]);
 T::same(44, $sceneRect['x'], 'scène : mise à jour X');
@@ -14879,6 +14912,10 @@ T::ok(
     'scène : tilemap exportée',
 );
 T::ok(
+    str_contains($sceneExport['source'], "'ffffffffff'"),
+    'scène : tuiles hexadécimales exportées',
+);
+T::ok(
     str_contains($sceneExport['source'], '$canvas->image('),
     'scène : sprite exporté',
 );
@@ -15125,6 +15162,10 @@ $detachSelect = new Cyonima\UI\Select(['Un', 'Deux']);
 $detachSelect->detach();
 $detachSelect->detach();
 T::ok(true, 'scène UI : popover détaché deux fois');
+$tweenWindow->setBrush(15);
+T::same(15, $tweenWindow->brushTile(), 'scène UI : pinceau F');
+$tweenWindow->setBrush(99);
+T::same(15, $tweenWindow->brushTile(), 'scène UI : pinceau borné à F');
 $tweenWindow->close();
 
 $removeTree($sceneRoot);

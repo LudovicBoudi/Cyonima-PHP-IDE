@@ -1346,12 +1346,7 @@ final class GamePrelude
 
                     for ($column = 0; $column < $columns; $column = $column + 1) {
                         $character = substr_len($rows[$row], $column, 1);
-
-                        if (!str_contains('0123456789', $character)) {
-                            throw new RuntimeException('tuile invalide : ' . $character);
-                        }
-
-                        $tiles[] = intval($character);
+                        $tiles[] = self::tileIndex($character);
                     }
                 }
 
@@ -1362,6 +1357,28 @@ final class GamePrelude
                     $tileWidth,
                     $tileHeight
                 );
+            }
+
+            public static function tileIndex(string $character): int
+            {
+                if ($character === '0') { return 0; }
+                if ($character === '1') { return 1; }
+                if ($character === '2') { return 2; }
+                if ($character === '3') { return 3; }
+                if ($character === '4') { return 4; }
+                if ($character === '5') { return 5; }
+                if ($character === '6') { return 6; }
+                if ($character === '7') { return 7; }
+                if ($character === '8') { return 8; }
+                if ($character === '9') { return 9; }
+                if ($character === 'a' || $character === 'A') { return 10; }
+                if ($character === 'b' || $character === 'B') { return 11; }
+                if ($character === 'c' || $character === 'C') { return 12; }
+                if ($character === 'd' || $character === 'D') { return 13; }
+                if ($character === 'e' || $character === 'E') { return 14; }
+                if ($character === 'f' || $character === 'F') { return 15; }
+
+                throw new RuntimeException('tuile invalide : ' . $character);
             }
 
             public static function filled(

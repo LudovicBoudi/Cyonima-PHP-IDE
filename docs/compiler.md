@@ -2002,8 +2002,8 @@ if (!$map->rectCollides(new Rect($x, $y, 32.0, 32.0), $solid, 1.0)) {
 $push = Collision::resolveAabb($player->bounds(), $wall);
 ```
 
-`Tilemap::fromRows()` accepte des lignes de chiffres `0-9` (un chiffre par
-tuile). `Tilemap::draw()` découpe un tileset via `imagePart()`.
+`Tilemap::fromRows()` accepte des lignes hexadécimales `0-9`/`a-f` (un chiffre
+par tuile, 16 tuiles). `Tilemap::draw()` découpe un tileset via `imagePart()`.
 `Collision::resolveAabb()` retourne le vecteur de séparation minimal.
 
 Conventions :
@@ -2066,7 +2066,7 @@ présent.
 Limites actuelles : moteur 3D immédiat (pas de graphe de scène, de modèles
 OBJ/glTF ni de textures 3D), éclairage constant sans normales, pas de
 transparence triée, pas de collisions 3D. Les animations 2D restent
-horizontales, les tilemaps limitées aux tuiles `0-9` et les collisions
+horizontales, les tilemaps limitées aux tuiles `0-9`/`A-F` et les collisions
 AABB/cercles sans moteur physique. Pour un jeu empaqueté en Flatpak avec
 audio, ajouter `--socket=pulseaudio` ; pour les manettes, `--device=all`.
 libmanette est Linux-only.
@@ -2112,14 +2112,14 @@ entités peuvent être masquées, verrouillées et réordonnées (devant/derriè
 premier/arrière-plan) ;
 cet ordre est celui du rendu et de l’export. Les tilemaps se peignent
 directement dans l’aperçu : sélectionnez la tilemap,
-choisissez une tuile `0-9` dans la palette puis cliquez les cases. La palette
+choisissez une tuile `0-9`/`A-F` dans la palette puis cliquez les cases. La palette
 et le canevas affichent les vraies tuiles découpées dans le tileset
 (`GdkPixbuf`), avec repli sur les index colorés si l’image est absente. La
 tuile `0` est vide et **Remplir avec la tuile** applique le pinceau à toute la
 grille. Les tilemaps peuvent contenir plusieurs calques : ajout, duplication,
 renommage, ordre, visibilité, verrouillage et opacité par calque. La peinture
 ne modifie que le calque actif ; un calque verrouillé bloque la peinture.
-`SceneDocument::setTile()` et `fillTile()` valident les bornes, la plage `0-9`
+`SceneDocument::setTile()` et `fillTile()` valident les bornes, la plage `0-15`
 et le calque ciblé.
 
 À l’export, chaque entité possède une opacité : rectangles et textes modulent

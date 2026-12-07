@@ -172,7 +172,7 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - **tilemaps multi-calques** : ajout, duplication, suppression, renommage,
   réordonnancement, opacité, sélection du calque actif, visibilité et
   verrouillage par calque ;
-- **peinture de tilemap** : palette `0-9` et canevas avec aperçu réel des
+- **peinture de tilemap** : palette `0-9`/`A-F` et canevas avec aperçu réel des
   tuiles du tileset, pinceau au clic et remplissage complet ;
 - panneau de propriétés avec sections illustrées : nom, position, taille,
   texture, couleur, police, **curseur d’opacité**, tuile et colonnes de

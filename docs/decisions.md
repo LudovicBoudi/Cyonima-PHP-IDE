@@ -2303,6 +2303,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’export dessine un cercle de debug animé autour du centre. Le rayon n’est
   pas encore utilisé par une résolution de collisions dans l’export.
 
+252. **Tilemaps hexadécimales** : les lignes de tuiles acceptent `0-9` et
+  `A-F` (minuscules normalisées), soit 16 tuiles. `setTile()` et `fillTile()`
+  bornent à `0-15` et écrivent un caractère hexadécimal unique.
+  `Tilemap::tileIndex()` convertit les caractères côté runtime natif ; la
+  palette de l’éditeur passe à 4×4 avec libellés `A-F`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

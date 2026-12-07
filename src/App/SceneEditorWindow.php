@@ -406,6 +406,12 @@ final class SceneEditorWindow
             .scene-tile-7 { background-color: #f8e16c; }
             .scene-tile-8 { background-color: #9be564; }
             .scene-tile-9 { background-color: #d4d4d4; }
+            .scene-tile-10 { background-color: #c084fc; }
+            .scene-tile-11 { background-color: #f472b6; }
+            .scene-tile-12 { background-color: #facc15; }
+            .scene-tile-13 { background-color: #38bdf8; }
+            .scene-tile-14 { background-color: #34d399; }
+            .scene-tile-15 { background-color: #fb923c; }
             .scene-palette-tile { min-width: 30px; min-height: 26px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.12); }
             .scene-palette-tile.selected { box-shadow: 0 0 0 2px #3ddc97; }
             .scene-palette-tile-0 { background-color: rgba(255, 255, 255, 0.06); }
@@ -418,6 +424,12 @@ final class SceneEditorWindow
             .scene-palette-tile-7 { background-color: #f8e16c; }
             .scene-palette-tile-8 { background-color: #9be564; }
             .scene-palette-tile-9 { background-color: #d4d4d4; }
+            .scene-palette-tile-10 { background-color: #c084fc; }
+            .scene-palette-tile-11 { background-color: #f472b6; }
+            .scene-palette-tile-12 { background-color: #facc15; }
+            .scene-palette-tile-13 { background-color: #38bdf8; }
+            .scene-palette-tile-14 { background-color: #34d399; }
+            .scene-palette-tile-15 { background-color: #fb923c; }
             .scene-hint { font-size: 11px; opacity: 0.6; }
             .scene-list-item { border-radius: 4px; }
             .scene-list-item.selected { background-color: rgba(61, 220, 151, 0.18); }
@@ -2134,7 +2146,7 @@ final class SceneEditorWindow
 
     public function setBrush(int $tile): void
     {
-        $this->brushTile = max(0, min(9, $tile));
+        $this->brushTile = max(0, min(15, $tile));
 
         foreach ($this->paletteButtons as $value => $button) {
             $button->removeCssClass('selected');
@@ -3080,7 +3092,7 @@ final class SceneEditorWindow
             $this->fillButton,
             (new Label(
                 'Sélectionnez une tilemap, choisissez une tuile puis cliquez les cases. '
-                . 'La tuile 0 est vide.',
+                . 'Tuiles 0–9 et A–F ; la tuile 0 est vide.',
             ))
                 ->cssClass('scene-hint')
                 ->wrap(true)
@@ -3130,11 +3142,12 @@ final class SceneEditorWindow
             }
         }
 
-        for ($row = 0; $row < 2; $row++) {
+        for ($row = 0; $row < 4; $row++) {
             $line = new Box(Orientation::HORIZONTAL, 4);
 
-            for ($column = 0; $column < 5; $column++) {
-                $tile = $row * 5 + $column;
+            for ($column = 0; $column < 4; $column++) {
+                $tile = $row * 4 + $column;
+                $label = strtoupper(dechex($tile));
                 $button = new Button('');
 
                 if ($texturePath !== null) {
@@ -3149,14 +3162,14 @@ final class SceneEditorWindow
                         26,
                     ));
                 } else {
-                    $button->label((string) $tile)
+                    $button->label($label)
                         ->cssClass('scene-palette-tile-' . $tile);
                 }
 
                 $button
                     ->cssClass('scene-palette-tile')
                     ->sizeRequest(34, 30)
-                    ->tooltip('Tuile ' . $tile)
+                    ->tooltip('Tuile ' . $tile . ' (' . $label . ')')
                     ->onClicked(fn () => $this->setBrush($tile));
                 $line->append($button);
                 $this->paletteButtons[$tile] = $button;
@@ -3507,7 +3520,7 @@ final class SceneEditorWindow
                             );
                             $cell->append($image);
                         } elseif ($value !== 0) {
-                            $label = (new Label((string) $value))
+                            $label = (new Label(strtoupper(dechex($value))))
                                 ->cssClass('scene-tile-label')
                                 ->xalign(0.5);
                             $cell->append($label);
