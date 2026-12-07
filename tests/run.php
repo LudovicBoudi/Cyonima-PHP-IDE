@@ -14182,6 +14182,12 @@ T::same(
     $layerScene->tileAt((string) $layerMap['id'], 1, 1, (string) $layerBase['id']),
     'scène : calque de base inchangé',
 );
+T::ok($layerScene->renameLayer((string) $layerMap['id'], (string) $layerSecond['id'], 'Décor renommé'), 'scène : renommage de calque');
+T::same('Décor renommé', $layerScene->layer((string) $layerMap['id'], (string) $layerSecond['id'])['name'], 'scène : nom de calque relu');
+T::ok($layerScene->lowerLayer((string) $layerMap['id'], (string) $layerSecond['id']), 'scène : calque descendu');
+T::same('layer-2', $layerScene->layers((string) $layerMap['id'])[0]['id'], 'scène : ordre des calques après descente');
+T::ok($layerScene->raiseLayer((string) $layerMap['id'], (string) $layerSecond['id']), 'scène : calque remonté');
+T::same('layer-2', $layerScene->layers((string) $layerMap['id'])[1]['id'], 'scène : ordre des calques après montée');
 T::ok($layerScene->setLayerVisible((string) $layerMap['id'], (string) $layerSecond['id'], false), 'scène : masquage de calque');
 T::ok($layerScene->setLayerLocked((string) $layerMap['id'], (string) $layerSecond['id'], true), 'scène : verrouillage de calque');
 T::same(false, $layerScene->layer((string) $layerMap['id'], (string) $layerSecond['id'])['visible'], 'scène : calque masqué');

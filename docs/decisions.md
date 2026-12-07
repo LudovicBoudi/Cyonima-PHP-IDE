@@ -2103,6 +2103,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   superpose les calques visibles et `SceneCompiler` exporte un `Tilemap` par
   calque visible.
 
+218. **Gestion avancée des calques tilemap** : `SceneDocument` expose
+  `renameLayer`, `raiseLayer` et `lowerLayer` (l’ordre du tableau reste
+  l’ordre de rendu). L’éditeur ajoute un champ de nom, un bouton renommer et
+  deux boutons monter/descendre ; les boutons sont bornés aux extrémités.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

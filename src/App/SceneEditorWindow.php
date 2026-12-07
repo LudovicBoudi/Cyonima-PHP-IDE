@@ -130,6 +130,14 @@ final class SceneEditorWindow
 
     private IconButton $layerLockButton;
 
+    private Entry $layerNameEntry;
+
+    private IconButton $layerUpButton;
+
+    private IconButton $layerDownButton;
+
+    private IconButton $layerRenameButton;
+
     private ?string $activeLayerId = null;
 
     private bool $layerControlsUpdating = false;
@@ -1301,6 +1309,63 @@ final class SceneEditorWindow
         return true;
     }
 
+    public function renameTileLayer(): bool
+    {
+        return $this->renameActiveLayer($this->layerNameEntry->text());
+    }
+
+    public function renameActiveLayer(string $name): bool
+    {
+        $layer = $this->activeLayer();
+
+        if ($layer === null || $this->selectedId === null) {
+            return false;
+        }
+
+        if (!$this->scene->renameLayer($this->selectedId, $layer['id'], $name)) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->refreshLayerControls();
+        $this->showMessage('Calque renommé', true);
+
+        return true;
+    }
+
+    public function raiseTileLayer(): bool
+    {
+        return $this->moveTileLayer(1, 'Calque monté');
+    }
+
+    public function lowerTileLayer(): bool
+    {
+        return $this->moveTileLayer(-1, 'Calque descendu');
+    }
+
+    private function moveTileLayer(int $direction, string $message): bool
+    {
+        $layer = $this->activeLayer();
+
+        if ($layer === null || $this->selectedId === null) {
+            return false;
+        }
+
+        $changed = $direction > 0
+            ? $this->scene->raiseLayer($this->selectedId, $layer['id'])
+            : $this->scene->lowerLayer($this->selectedId, $layer['id']);
+
+        if (!$changed) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->showMessage($message, true);
+
+        return true;
+    }
+
     public function toggleTileLayerVisibility(): bool
     {
         $layer = $this->activeLayer();
@@ -1362,6 +1427,10 @@ final class SceneEditorWindow
         $this->removeLayerButton->sensitive($isTilemap);
         $this->layerVisibleButton->sensitive($isTilemap);
         $this->layerLockButton->sensitive($isTilemap);
+        $this->layerNameEntry->sensitive($isTilemap);
+        $this->layerUpButton->sensitive($isTilemap);
+        $this->layerDownButton->sensitive($isTilemap);
+        $this->layerRenameButton->sensitive($isTilemap);
 
         if (!$isTilemap) {
             $this->activeLayerId = null;
@@ -1389,6 +1458,12 @@ final class SceneEditorWindow
             return;
         }
 
+        $this->layerNameEntry->setText((string) $layer['name']);
+        $position = array_search($layer['id'], $this->layerChoices, true);
+        $this->layerUpButton->sensitive(
+            $position !== false && $position < count($this->layerChoices) - 1,
+        );
+        $this->layerDownButton->sensitive($position !== false && $position > 0);
         $this->layerVisibleButton->tooltip(
             ($layer['visible'] ?? true) ? 'Calque visible' : 'Calque masqué',
         );
@@ -1678,6 +1753,14 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->toggleTileLayerVisibility());
         $this->layerLockButton = (new IconButton('changes-allow-symbolic', 'Verrou du calque'))
             ->onClicked(fn () => $this->toggleTileLayerLock());
+        $this->layerNameEntry = (new Entry('Nom du calque…'))
+            ->onActivate(fn () => $this->renameTileLayer());
+        $this->layerUpButton = (new IconButton('go-up-symbolic', 'Monter le calque'))
+            ->onClicked(fn () => $this->raiseTileLayer());
+        $this->layerDownButton = (new IconButton('go-down-symbolic', 'Descendre le calque'))
+            ->onClicked(fn () => $this->lowerTileLayer());
+        $this->layerRenameButton = (new IconButton('document-edit-symbolic', 'Renommer le calque'))
+            ->onClicked(fn () => $this->renameTileLayer());
 
         $this->applyButton = $this->iconButton(
             'Appliquer les propriétés',
@@ -1760,6 +1843,12 @@ final class SceneEditorWindow
                 $this->removeLayerButton,
                 $this->layerVisibleButton,
                 $this->layerLockButton,
+            ),
+            $this->layerNameEntry,
+            (new Box(Orientation::HORIZONTAL, 4))->append(
+                $this->layerUpButton,
+                $this->layerDownButton,
+                $this->layerRenameButton,
             ),
             (new SectionLabel('PEINTURE', 'color-select-symbolic')),
             $this->paintButton,

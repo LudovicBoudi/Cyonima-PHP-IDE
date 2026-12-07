@@ -254,6 +254,77 @@ final class SceneDocument
         return false;
     }
 
+    public function renameLayer(string $id, string $layerId, string $name): bool
+    {
+        $name = trim($name);
+
+        if ($name === '') {
+            return false;
+        }
+
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            foreach ((array) $entity['layers'] as $position => $layer) {
+                if ($layer['id'] === $layerId) {
+                    $this->entities[$index]['layers'][$position]['name'] = $name;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
+    public function raiseLayer(string $id, string $layerId): bool
+    {
+        return $this->shiftLayer($id, $layerId, 1);
+    }
+
+    public function lowerLayer(string $id, string $layerId): bool
+    {
+        return $this->shiftLayer($id, $layerId, -1);
+    }
+
+    private function shiftLayer(string $id, string $layerId, int $direction): bool
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            $layers = (array) $entity['layers'];
+
+            foreach ($layers as $position => $layer) {
+                if ($layer['id'] !== $layerId) {
+                    continue;
+                }
+
+                $target = $position + $direction;
+
+                if ($target < 0 || $target >= count($layers)) {
+                    return false;
+                }
+
+                $temporary = $layers[$position];
+                $layers[$position] = $layers[$target];
+                $layers[$target] = $temporary;
+                $this->entities[$index]['layers'] = $layers;
+                $this->entities[$index]['tiles'] = $layers[0]['rows'];
+
+                return true;
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
     public function setLayerVisible(string $id, string $layerId, bool $visible): bool
     {
         foreach ($this->entities as $index => $entity) {

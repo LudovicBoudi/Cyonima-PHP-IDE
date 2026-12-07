@@ -3342,6 +3342,9 @@ if ($auto) {
             $sceneEditor->fillSelectedTile();
             $sceneEditor->undo();
             $sceneEditor->addTileLayer();
+            $sceneEditor->renameActiveLayer('Décor');
+            $sceneEditor->lowerTileLayer();
+            $sceneEditor->raiseTileLayer();
             $sceneEditor->paintTile(2, 2, 3);
             $sceneEditor->toggleTileLayerLock();
             $sceneEditor->toggleTileLayerLock();
