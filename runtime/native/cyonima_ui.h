@@ -1985,7 +1985,7 @@ static inline bool cy_game_draw_image(
     return true;
 }
 
-static inline bool cy_game_draw_image_part(
+static inline bool cy_game_draw_image_part_alpha(
     cy_int handle,
     const char *path,
     cy_float sourceX,
@@ -1995,7 +1995,8 @@ static inline bool cy_game_draw_image_part(
     cy_float x,
     cy_float y,
     cy_float width,
-    cy_float height
+    cy_float height,
+    cy_float alpha
 ) {
     CyGameCanvas *canvas = cy_game_canvas(handle);
     GdkPixbuf *pixbuf = cy_game_pixbuf(path);
@@ -2055,11 +2056,41 @@ static inline bool cy_game_draw_image_part(
         height / (cy_float) partHeight
     );
     gdk_cairo_set_source_pixbuf(canvas->cr, sub, 0.0, 0.0);
-    cairo_paint(canvas->cr);
+    cairo_paint_with_alpha(
+        canvas->cr,
+        alpha < 0.0 ? 0.0 : (alpha > 1.0 ? 1.0 : alpha)
+    );
     cairo_restore(canvas->cr);
     g_object_unref(sub);
 
     return true;
+}
+
+static inline bool cy_game_draw_image_part(
+    cy_int handle,
+    const char *path,
+    cy_float sourceX,
+    cy_float sourceY,
+    cy_float sourceWidth,
+    cy_float sourceHeight,
+    cy_float x,
+    cy_float y,
+    cy_float width,
+    cy_float height
+) {
+    return cy_game_draw_image_part_alpha(
+        handle,
+        path,
+        sourceX,
+        sourceY,
+        sourceWidth,
+        sourceHeight,
+        x,
+        y,
+        width,
+        height,
+        1.0
+    );
 }
 
 static inline cy_int cy_game_image_width(const char *path)

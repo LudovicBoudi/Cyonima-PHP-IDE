@@ -176,6 +176,7 @@ final class PhpCGenerator
         'game_rotate',
         'game_draw_image',
         'game_draw_image_part',
+        'game_draw_image_part_alpha',
         'game_image_width',
         'game_image_height',
         'gl_area',
@@ -1879,6 +1880,8 @@ final class PhpCGenerator
             'game_draw_image' => 'cy_game_draw_image('
                 . implode(', ', $arguments) . ')',
             'game_draw_image_part' => 'cy_game_draw_image_part('
+                . implode(', ', $arguments) . ')',
+            'game_draw_image_part_alpha' => 'cy_game_draw_image_part_alpha('
                 . implode(', ', $arguments) . ')',
             'game_image_width' => 'cy_game_image_width('
                 . ($arguments[0] ?? '""') . ')',

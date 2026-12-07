@@ -169,9 +169,11 @@ final class SceneCompiler
                     $draw .= '    $canvas->push();' . "\n";
                     $draw .= '    $canvas->translate('
                         . $this->number($x) . ', ' . $this->number($y) . ");\n";
-                    $draw .= '    $' . $tilemap . '->draw($canvas, $'
+                    $draw .= '    $' . $tilemap . '->drawWithOpacity($canvas, $'
                         . $textures[$texture] . ', '
-                        . (int) $entity['tileColumns'] . ", 1.0);\n";
+                        . (int) $entity['tileColumns'] . ', 1.0, '
+                        . $this->number((float) ($layer['opacity'] ?? 1.0))
+                        . ");\n";
                     $draw .= '    $canvas->pop();' . "\n";
                 }
             }

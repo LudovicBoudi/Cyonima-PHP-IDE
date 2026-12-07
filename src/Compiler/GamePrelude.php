@@ -343,6 +343,33 @@ final class GamePrelude
                     $height
                 );
             }
+
+            public function imagePartAlpha(
+                string $path,
+                float $sourceX,
+                float $sourceY,
+                float $sourceWidth,
+                float $sourceHeight,
+                float $x,
+                float $y,
+                float $width,
+                float $height,
+                float $alpha
+            ): bool {
+                return game_draw_image_part_alpha(
+                    $this->handle,
+                    $path,
+                    $sourceX,
+                    $sourceY,
+                    $sourceWidth,
+                    $sourceHeight,
+                    $x,
+                    $y,
+                    $width,
+                    $height,
+                    $alpha
+                );
+            }
         }
 
         final class Texture
@@ -588,8 +615,32 @@ final class GamePrelude
                 int $textureColumns,
                 float $scale
             ): void {
+                $this->drawWithOpacity(
+                    $canvas,
+                    $texture,
+                    $textureColumns,
+                    $scale,
+                    1.0
+                );
+            }
+
+            public function drawWithOpacity(
+                Canvas $canvas,
+                Texture $texture,
+                int $textureColumns,
+                float $scale,
+                float $opacity
+            ): void {
                 if ($textureColumns <= 0 || $scale <= 0.0) {
                     throw new RuntimeException('paramètres de tilemap invalides');
+                }
+
+                if ($opacity < 0.0) {
+                    $opacity = 0.0;
+                }
+
+                if ($opacity > 1.0) {
+                    $opacity = 1.0;
                 }
 
                 for ($row = 0; $row < $this->rows; $row = $row + 1) {
@@ -604,7 +655,7 @@ final class GamePrelude
                             $width = floatval($this->tileWidth) * $scale;
                             $height = floatval($this->tileHeight) * $scale;
 
-                            $canvas->imagePart(
+                            $canvas->imagePartAlpha(
                                 $texture->path(),
                                 floatval($sourceX),
                                 floatval($sourceY),
@@ -613,7 +664,8 @@ final class GamePrelude
                                 $x,
                                 $y,
                                 $width,
-                                $height
+                                $height,
+                                $opacity
                             );
                         }
                     }

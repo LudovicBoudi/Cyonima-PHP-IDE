@@ -14194,6 +14194,8 @@ T::same(3, count($layerScene->layers((string) $layerMap['id'])), 'scène : trois
 T::same('Copie de Décor renommé', $layerCopy['name'] ?? null, 'scène : nom de la copie');
 T::ok($layerScene->removeLayer((string) $layerMap['id'], (string) $layerCopy['id']), 'scène : suppression de la copie');
 T::same(2, count($layerScene->layers((string) $layerMap['id'])), 'scène : deux calques après suppression de la copie');
+T::ok($layerScene->setLayerOpacity((string) $layerMap['id'], (string) $layerSecond['id'], 0.5), 'scène : opacité de calque');
+T::same(0.5, $layerScene->layer((string) $layerMap['id'], (string) $layerSecond['id'])['opacity'], 'scène : opacité relue');
 T::ok($layerScene->setLayerVisible((string) $layerMap['id'], (string) $layerSecond['id'], false), 'scène : masquage de calque');
 T::ok($layerScene->setLayerLocked((string) $layerMap['id'], (string) $layerSecond['id'], true), 'scène : verrouillage de calque');
 T::same(false, $layerScene->layer((string) $layerMap['id'], (string) $layerSecond['id'])['visible'], 'scène : calque masqué');
@@ -14210,6 +14212,19 @@ $layeredExport = (new SceneCompiler($sceneRoot))->compile(
     $phpRoot . '/scenes/export-calques.php',
 );
 T::same(2, substr_count($layeredExport['source'], 'Tilemap::fromRows('), 'scène : export des deux calques');
+$layeredExportScene->setLayerOpacity(
+    (string) $layeredMap['id'],
+    (string) $layeredSecond['id'],
+    0.5,
+);
+$layeredOpacityExport = (new SceneCompiler($sceneRoot))->compile(
+    $layeredExportScene,
+    $phpRoot . '/scenes/export-calques-opacite.php',
+);
+T::ok(
+    str_contains($layeredOpacityExport['source'], '1.0, 0.5'),
+    'scène : opacité exportée',
+);
 $layeredExportScene->setLayerVisible(
     (string) $layeredMap['id'],
     (string) $layeredSecond['id'],

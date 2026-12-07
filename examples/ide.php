@@ -3345,6 +3345,7 @@ if ($auto) {
             $sceneEditor->renameActiveLayer('Décor');
             $sceneEditor->lowerTileLayer();
             $sceneEditor->raiseTileLayer();
+            $sceneEditor->setActiveLayerOpacity(0.5);
             $sceneEditor->paintTile(2, 2, 3);
             $sceneEditor->duplicateTileLayer();
             $sceneEditor->toggleTileLayerLock();

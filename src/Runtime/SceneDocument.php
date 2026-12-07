@@ -382,6 +382,28 @@ final class SceneDocument
         return false;
     }
 
+    public function setLayerOpacity(string $id, string $layerId, float $opacity): bool
+    {
+        $opacity = max(0.0, min(1.0, $opacity));
+
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            foreach ((array) $entity['layers'] as $position => $layer) {
+                if ($layer['id'] === $layerId) {
+                    $this->entities[$index]['layers'][$position]['opacity'] = $opacity;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
     public function setLayerLocked(string $id, string $layerId, bool $locked): bool
     {
         foreach ($this->entities as $index => $entity) {

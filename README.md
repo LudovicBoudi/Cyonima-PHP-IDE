@@ -170,8 +170,8 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - visibilité et verrouillage des entités ;
 - ordre des calques : devant, derrière, premier plan, arrière-plan ;
 - **tilemaps multi-calques** : ajout, duplication, suppression, renommage,
-  réordonnancement, sélection du calque actif, visibilité et verrouillage par
-  calque ;
+  réordonnancement, opacité, sélection du calque actif, visibilité et
+  verrouillage par calque ;
 - **peinture de tilemap** : palette `0-9` et canevas avec aperçu réel des
   tuiles du tileset, pinceau au clic et remplissage complet ;
 - panneau de propriétés avec sections illustrées : nom, position, taille,

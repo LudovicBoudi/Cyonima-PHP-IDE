@@ -134,6 +134,8 @@ final class SceneEditorWindow
 
     private Entry $layerNameEntry;
 
+    private Entry $layerOpacityEntry;
+
     private IconButton $layerUpButton;
 
     private IconButton $layerDownButton;
@@ -1357,6 +1359,40 @@ final class SceneEditorWindow
         return true;
     }
 
+    public function setActiveLayerOpacity(float $opacity): bool
+    {
+        $this->layerOpacityEntry->setText(number_format($opacity, 2, '.', ''));
+        return $this->applyLayerOpacity();
+    }
+
+    public function applyLayerOpacity(): bool
+    {
+        $layer = $this->activeLayer();
+
+        if ($layer === null || $this->selectedId === null) {
+            return false;
+        }
+
+        if (!is_numeric($this->layerOpacityEntry->text())) {
+            $this->showMessage('Opacité invalide', false);
+            return false;
+        }
+
+        if (!$this->scene->setLayerOpacity(
+            $this->selectedId,
+            $layer['id'],
+            (float) $this->layerOpacityEntry->text(),
+        )) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->showMessage('Opacité du calque mise à jour', true);
+
+        return true;
+    }
+
     public function raiseTileLayer(): bool
     {
         return $this->moveTileLayer(1, 'Calque monté');
@@ -1458,6 +1494,7 @@ final class SceneEditorWindow
         $this->layerVisibleButton->sensitive($isTilemap);
         $this->layerLockButton->sensitive($isTilemap);
         $this->layerNameEntry->sensitive($isTilemap);
+        $this->layerOpacityEntry->sensitive($isTilemap);
         $this->layerUpButton->sensitive($isTilemap);
         $this->layerDownButton->sensitive($isTilemap);
         $this->layerRenameButton->sensitive($isTilemap);
@@ -1489,6 +1526,9 @@ final class SceneEditorWindow
         }
 
         $this->layerNameEntry->setText((string) $layer['name']);
+        $this->layerOpacityEntry->setText(
+            number_format((float) ($layer['opacity'] ?? 1.0), 2, '.', ''),
+        );
         $position = array_search($layer['id'], $this->layerChoices, true);
         $this->layerUpButton->sensitive(
             $position !== false && $position < count($this->layerChoices) - 1,
@@ -1787,6 +1827,8 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->toggleTileLayerLock());
         $this->layerNameEntry = (new Entry('Nom du calque…'))
             ->onActivate(fn () => $this->renameTileLayer());
+        $this->layerOpacityEntry = (new Entry('Opacité (0–1)'))
+            ->onActivate(fn () => $this->applyLayerOpacity());
         $this->layerUpButton = (new IconButton('go-up-symbolic', 'Monter le calque'))
             ->onClicked(fn () => $this->raiseTileLayer());
         $this->layerDownButton = (new IconButton('go-down-symbolic', 'Descendre le calque'))
@@ -1883,6 +1925,7 @@ final class SceneEditorWindow
                 $this->layerDownButton,
                 $this->layerRenameButton,
             ),
+            $this->layerOpacityEntry,
             (new SectionLabel('PEINTURE', 'color-select-symbolic')),
             $this->paintButton,
             $this->palette,
@@ -2181,7 +2224,12 @@ final class SceneEditorWindow
                     continue;
                 }
 
-                $grid = new Box(Orientation::VERTICAL, 0);
+                $grid = (new Box(Orientation::VERTICAL, 0))
+                    ->cssClass('scene-layer-' . preg_replace(
+                        '/[^a-zA-Z0-9_-]/',
+                        '-',
+                        $entityId . '-' . $layer['id'],
+                    ));
                 $rows = array_slice((array) $layer['rows'], 0, $rowsCount);
                 $rowIndex = 0;
 
@@ -2387,6 +2435,19 @@ final class SceneEditorWindow
             }
 
             $rules .= '}' . "\n";
+
+            if ($entity['type'] === 'tilemap') {
+                foreach ((array) ($entity['layers'] ?? []) as $layer) {
+                    $layerSelector = '.scene-layer-' . preg_replace(
+                        '/[^a-zA-Z0-9_-]/',
+                        '-',
+                        (string) $entity['id'] . '-' . (string) $layer['id'],
+                    );
+                    $rules .= $layerSelector . ' { opacity: '
+                        . max(0.0, min(1.0, (float) ($layer['opacity'] ?? 1.0)))
+                        . '; }' . "\n";
+                }
+            }
         }
 
         $this->css->loadFromString($rules);

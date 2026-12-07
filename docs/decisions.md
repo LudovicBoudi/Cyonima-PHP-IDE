@@ -2113,6 +2113,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   (`visible`, `locked` réinitialisés). L’éditeur ajoute un bouton illustré et
   active automatiquement la copie.
 
+220. **Opacité par calque tilemap** : `SceneDocument` normalise et expose une
+  opacité `0..1` par calque. L’aperçu applique une règle CSS `opacity` au
+  groupe de cellules du calque. L’export utilise
+  `Canvas::imagePartAlpha` (`cairo_paint_with_alpha`) via
+  `Tilemap::drawWithOpacity` ; le runtime fournit
+  `cy_game_draw_image_part_alpha` et `cy_game_draw_image_part` reste un
+  wrapper à opacité 1.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

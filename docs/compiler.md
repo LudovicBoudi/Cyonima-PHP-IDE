@@ -1906,7 +1906,7 @@ Audio     : init, play, loop, music, stop, pause, resume,
 Gamepad   : init, connected, name, button, axis, rumble,
             south/east/west/north, shoulders, sticks, start/select/mode,
             dpadUp/Down/Left/Right, leftX/Y, rightX/Y, triggers
-Tilemap   : fromRows, filled, at, set, isSolid, draw, rectCollides
+Tilemap   : fromRows, filled, at, set, isSolid, draw, drawWithOpacity, rectCollides
 Animation : update, frame, play, stop, reset, draw
 AnimatedSprite : update, draw, bounds
 Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
