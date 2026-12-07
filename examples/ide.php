@@ -3324,6 +3324,8 @@ if ($auto) {
                 $sceneEditor->toggleEntity((string) $sprite['id']);
             }
             $sceneEditor->distributeSelection('x');
+            $sceneEditor->duplicateInLine(2, 24, 0);
+            $sceneEditor->undo();
         }
 
         $sceneEditor->setMultiSelect(false);

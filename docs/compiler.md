@@ -2093,8 +2093,8 @@ et un magnétisme de 16 px pour les déplacements et les propriétés.
 
 La liste des scènes affiche une miniature colorée par type d’entité et se
 parcourt avec les flèches haut/bas. Le mode
-multi-sélection permet de déplacer plusieurs entités, de les aligner et de les
-répartir régulièrement ; les
+multi-sélection permet de déplacer plusieurs entités, de les aligner, de les
+répartir régulièrement et de les dupliquer en ligne/colonne ; les
 entités peuvent être masquées, verrouillées et réordonnées (devant/derrière,
 premier/arrière-plan) ;
 cet ordre est celui du rendu et de l’export. Les tilemaps se peignent

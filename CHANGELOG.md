@@ -22,7 +22,7 @@ packaging et couche jeu.
 - aperçu réel des tuiles du tileset dans la palette et le canevas de scène ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;
 - ordre des calques (devant/derrière, premier/arrière-plan) ;
-- sélection multiple, alignement et distribution des entités ;
+- sélection multiple, alignement, distribution et duplication en ligne/colonne ;
 - visibilité et verrouillage des entités ;
 - miniatures des scènes, aperçu au survol et navigation clavier ;
 - en-têtes de sections illustrés dans le concepteur et l’éditeur de scènes ;

@@ -2082,6 +2082,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   correspondante après reconstruction de la liste. Les boutons indiquent le
   raccourci dans leur tooltip.
 
+215. **Duplication en ligne/colonne** : `SceneEditorWindow::duplicateInLine`
+  duplique chaque entité sélectionnée jusqu’à dix fois avec un décalage
+  configurable. Deux boutons illustrés créent trois copies en ligne (32 px) ou
+  en colonne (0, 32) ; l’opération est une seule entrée d’historique.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

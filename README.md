@@ -170,7 +170,8 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
   tuiles du tileset, pinceau au clic et remplissage complet ;
 - panneau de propriétés avec sections illustrées : nom, position, taille,
   texture, couleur, police, tuile et colonnes de tileset ;
-- duplication (`Ctrl+D`), suppression (`Suppr`), annulation/rétablissement ;
+- duplication simple (`Ctrl+D`), en ligne ou en colonne, suppression
+  (`Suppr`), annulation/rétablissement ;
 - sauvegarde dans `scenes/<slug>.scene.json` ;
 - export d’un fichier PHP exécutable dans `scenes/<slug>.php`, ouvrable puis
   compilable en binaire natif.

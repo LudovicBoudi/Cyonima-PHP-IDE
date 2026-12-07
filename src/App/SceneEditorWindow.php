@@ -673,6 +673,52 @@ final class SceneEditorWindow
         return true;
     }
 
+    public function duplicateInLine(int $count = 3, int $dx = 32, int $dy = 0): bool
+    {
+        if ($this->selectedIds === []) {
+            return false;
+        }
+
+        $count = max(1, min(10, $count));
+        $originals = array_keys($this->selectedIds);
+        $created = [];
+
+        for ($repeat = 1; $repeat <= $count; $repeat++) {
+            foreach ($originals as $id) {
+                $source = $this->scene->entity($id);
+
+                if ($source === null) {
+                    continue;
+                }
+
+                $copy = $this->scene->duplicate($id);
+
+                if ($copy === null) {
+                    continue;
+                }
+
+                $this->scene->update((string) $copy['id'], [
+                    'x' => (int) $source['x'] + ($dx * $repeat),
+                    'y' => (int) $source['y'] + ($dy * $repeat),
+                ]);
+                $created[(string) $copy['id']] = true;
+            }
+        }
+
+        if ($created === []) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->selectedIds = $created;
+        $this->selectedId = (string) array_key_last($created);
+        $this->renderScene();
+        $this->applySelectionState();
+        $this->showMessage(count($created) . ' copie(s) créée(s)', true);
+
+        return true;
+    }
+
     public function distributeSelection(string $axis): bool
     {
         if (count($this->selectedIds) < 3) {
@@ -1454,6 +1500,12 @@ final class SceneEditorWindow
             $this->pair($this->raiseButton, $this->lowerButton),
             $this->pair($this->frontButton, $this->backButton),
             $this->pair($this->visibleButton, $this->lockButton),
+            (new Box(Orientation::HORIZONTAL, 4))->append(
+                (new IconButton('view-list-symbolic', 'Dupliquer en ligne (×3)'))
+                    ->onClicked(fn () => $this->duplicateInLine(3, 32, 0)),
+                (new IconButton('view-grid-symbolic', 'Dupliquer en colonne (×3)'))
+                    ->onClicked(fn () => $this->duplicateInLine(3, 0, 32)),
+            ),
             (new SectionLabel('ALIGNEMENT', 'format-justify-left-symbolic')),
             (new Box(Orientation::HORIZONTAL, 4))->append(
                 $this->alignButtons['left'],
