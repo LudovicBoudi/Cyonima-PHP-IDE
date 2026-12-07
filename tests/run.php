@@ -14715,6 +14715,38 @@ $multiScene->addTween($multiId, ['property' => 'x', 'from' => 10.0, 'to' => 110.
 $multiScene->addTween($multiId, ['property' => 'rotation', 'from' => 0.0, 'to' => 90.0, 'duration' => 1.5]);
 $multiRestored = SceneDocument::fromJson($multiScene->toJson());
 T::same(3, count($multiRestored->tweens($multiId)), 'scène : pistes sérialisées');
+
+$orderTweenScene = new SceneDocument('Ordre des pistes', 320, 240);
+$orderTweenRect = $orderTweenScene->add('rect', 10, 10);
+$orderTweenId = (string) $orderTweenRect['id'];
+$orderTweenScene->setTween($orderTweenId, ['property' => 'opacity']);
+$orderTweenScene->addTween($orderTweenId, ['property' => 'x']);
+$orderTweenScene->addTween($orderTweenId, ['property' => 'y']);
+T::same(
+    ['opacity', 'x', 'y'],
+    array_column($orderTweenScene->tweens($orderTweenId), 'property'),
+    'scène : ordre initial des pistes',
+);
+T::ok($orderTweenScene->moveTween($orderTweenId, 2, 0) !== null, 'scène : piste déplacée');
+T::same(
+    ['y', 'opacity', 'x'],
+    array_column($orderTweenScene->tweens($orderTweenId), 'property'),
+    'scène : ordre après déplacement',
+);
+T::ok($orderTweenScene->raiseTween($orderTweenId, 2) !== null, 'scène : piste remontée');
+T::same(
+    ['y', 'x', 'opacity'],
+    array_column($orderTweenScene->tweens($orderTweenId), 'property'),
+    'scène : ordre après remontée',
+);
+T::ok($orderTweenScene->lowerTween($orderTweenId, 0) !== null, 'scène : piste descendue');
+T::same(
+    ['x', 'y', 'opacity'],
+    array_column($orderTweenScene->tweens($orderTweenId), 'property'),
+    'scène : ordre après descente',
+);
+T::same(null, $orderTweenScene->moveTween($orderTweenId, 9, 0), 'scène : piste source absente');
+
 $multiExport = (new SceneCompiler($sceneRoot))->compile(
     $multiScene,
     $phpRoot . '/scenes/multi-tweens.php',
@@ -14965,6 +14997,12 @@ T::ok(
 );
 T::ok($tweenWindow->scrubTimeline(0.3), 'scène UI : scrubbing de timeline');
 $tweenWindow->selectEntity((string) $tweenWindowRect['id']);
+$tweenWindow->setSelectionTween([
+    'property' => 'x',
+    'from' => 10.0,
+    'to' => 110.0,
+    'duration' => 1.0,
+]);
 T::ok($tweenWindow->addTweenTrack(), 'scène UI : piste ajoutée');
 T::same(
     2,
@@ -14983,6 +15021,18 @@ T::same(
     count($tweenWindow->scene()->tweens((string) $tweenWindowRect['id'])),
     'scène UI : retour à deux pistes',
 );
+T::ok($tweenWindow->moveTweenTrack(-1), 'scène UI : piste remontée');
+$rectTracks = array_values(array_filter(
+    $tweenWindow->timelineEntries(),
+    static fn (array $entry): bool => $entry['id'] === $tweenWindowRect['id'],
+));
+T::same(
+    ['opacity', 'x'],
+    array_column($rectTracks, 'property'),
+    'scène UI : ordre des pistes après remontée',
+);
+T::ok(!$tweenWindow->moveTweenTrack(-1), 'scène UI : remontée impossible en haut');
+T::ok($tweenWindow->moveTweenTrack(1), 'scène UI : piste descendue');
 $tweenWindow->clearSelectionTween();
 T::same(
     [],

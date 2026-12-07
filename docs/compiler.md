@@ -2143,9 +2143,9 @@ ces blocs avec validation et bornage.
 
 Le panneau **ANIMATION** de l’éditeur reprend ces champs pour l’entité
 sélectionnée : case d’activation, sélecteur de **piste**, boutons
-ajouter/dupliquer/supprimer, propriété, valeurs de départ et d’arrivée,
-durée, délai, courbe et mode. **Appliquer l’animation** écrit la piste
-courante ; décocher la case la retire.
+ajouter/dupliquer/supprimer et monter/descendre, propriété, valeurs de départ
+et d’arrivée, durée, délai, courbe et mode. **Appliquer l’animation** écrit la
+piste courante ; décocher la case la retire.
 `SceneEditorWindow::setSelectionTween()` et `clearSelectionTween()` exposent
 les mêmes opérations au code et aux scénarios de démonstration.
 **Appliquer à la sélection** recopie les champs d’animation sur toutes les

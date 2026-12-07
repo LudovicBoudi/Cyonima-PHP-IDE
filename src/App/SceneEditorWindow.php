@@ -170,6 +170,10 @@ final class SceneEditorWindow
 
     private IconButton $tweenRemoveButton;
 
+    private IconButton $tweenUpButton;
+
+    private IconButton $tweenDownButton;
+
     private bool $tweenTrackUpdating = false;
 
     private ?RawCssProvider $previewCss = null;
@@ -1429,6 +1433,49 @@ final class SceneEditorWindow
         return true;
     }
 
+    public function moveTweenTrack(int $delta): bool
+    {
+        if ($this->selectedId === null || $delta === 0) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+        $tweens = $this->scene->tweens($this->selectedId);
+
+        if ($entity === null
+            || ($entity['locked'] ?? false) === true
+            || !isset($tweens[$this->activeTweenIndex])
+        ) {
+            $this->showMessage('Aucune piste à déplacer', false);
+
+            return false;
+        }
+
+        $target = $this->activeTweenIndex + $delta;
+
+        if ($target < 0 || $target >= count($tweens)) {
+            return false;
+        }
+
+        $updated = $this->scene->moveTween(
+            $this->selectedId,
+            $this->activeTweenIndex,
+            $target,
+        );
+
+        if ($updated === null) {
+            return false;
+        }
+
+        $this->activeTweenIndex = $target;
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Piste déplacée', true);
+
+        return true;
+    }
+
     public function applyTweenSelection(): bool
     {
         if ($this->selectedIds === []) {
@@ -1614,6 +1661,10 @@ final class SceneEditorWindow
         $this->tweenAddButton->sensitive($this->selectedId !== null);
         $this->tweenDuplicateButton->sensitive($hasTween);
         $this->tweenRemoveButton->sensitive($hasTween);
+        $this->tweenUpButton->sensitive($hasTween && $this->activeTweenIndex > 0);
+        $this->tweenDownButton->sensitive(
+            $hasTween && $this->activeTweenIndex < count($tweens) - 1,
+        );
     }
 
     private function advanceTweenPreview(): void
@@ -2712,6 +2763,14 @@ final class SceneEditorWindow
             'list-remove-symbolic',
             'Supprimer la piste',
         ))->onClicked(fn () => $this->removeTweenTrack());
+        $this->tweenUpButton = (new IconButton(
+            'go-up-symbolic',
+            'Monter la piste',
+        ))->onClicked(fn () => $this->moveTweenTrack(-1));
+        $this->tweenDownButton = (new IconButton(
+            'go-down-symbolic',
+            'Descendre la piste',
+        ))->onClicked(fn () => $this->moveTweenTrack(1));
         $this->tweenApplyButton = $this
             ->iconButton('Appliquer l’animation', 'media-playback-start-symbolic')
             ->onClicked(fn () => $this->applyTween());
@@ -2863,6 +2922,8 @@ final class SceneEditorWindow
                 $this->tweenAddButton,
                 $this->tweenDuplicateButton,
                 $this->tweenRemoveButton,
+                $this->tweenUpButton,
+                $this->tweenDownButton,
             ),
             $this->field('Propriété', $this->tweenProperty),
             $this->pair(

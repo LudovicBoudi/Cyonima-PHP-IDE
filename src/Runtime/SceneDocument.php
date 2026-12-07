@@ -268,6 +268,37 @@ final class SceneDocument
         return $this->update($id, ['tweens' => $tweens]);
     }
 
+    public function moveTween(string $id, int $from, int $to): ?array
+    {
+        $tweens = $this->tweens($id);
+
+        if (!isset($tweens[$from])) {
+            return null;
+        }
+
+        $to = max(0, min(count($tweens) - 1, $to));
+
+        if ($to === $from) {
+            return $this->entity($id);
+        }
+
+        $tween = $tweens[$from];
+        array_splice($tweens, $from, 1);
+        array_splice($tweens, $to, 0, [$tween]);
+
+        return $this->update($id, ['tweens' => $tweens]);
+    }
+
+    public function raiseTween(string $id, int $index): ?array
+    {
+        return $this->moveTween($id, $index, $index - 1);
+    }
+
+    public function lowerTween(string $id, int $index): ?array
+    {
+        return $this->moveTween($id, $index, $index + 1);
+    }
+
     public function clearTween(string $id): ?array
     {
         return $this->update($id, ['tweens' => []]);

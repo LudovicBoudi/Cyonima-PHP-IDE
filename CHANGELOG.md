@@ -44,6 +44,7 @@ packaging et couche jeu.
 - tweens de taille de police pour les textes ;
 - plusieurs pistes d’animation par entité, avec sélecteur de piste et timeline
   par piste ;
+- réordonnancement des pistes (monter/descendre) ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

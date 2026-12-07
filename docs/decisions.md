@@ -2285,6 +2285,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   piste de chaque propriété. L’éditeur expose un sélecteur de piste et des
   boutons ajouter/dupliquer/supprimer ; la timeline liste chaque piste.
 
+249. **Réordonnancement des pistes** : `SceneDocument::moveTween()`,
+  `raiseTween()` et `lowerTween()` déplacent une piste dans la liste ;
+  `SceneEditorWindow::moveTweenTrack()` expose les flèches monter/descendre.
+  L’ordre est celui de l’export : pour une même propriété, la dernière piste
+  l’emporte.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

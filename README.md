@@ -178,8 +178,9 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
   texture, couleur, police, **curseur d’opacité**, tuile et colonnes de
   tileset ;
 - **modèle de scène animé** : plusieurs tweens par entité (opacité, position,
-  taille, couleur, rotation, police), avec durée, délai, easing et mode
-  `once`/`loop`/`yoyo`, exportés en `Tween`/`ColorTween` natifs ;
+  taille, couleur, rotation, police), avec durée, délai, easing, mode
+  `once`/`loop`/`yoyo` et réordonnancement des pistes, exportés en
+  `Tween`/`ColorTween` natifs ;
 - **panneau ANIMATION** : activation, propriété, départ/arrivée, durée, délai,
   courbe et mode, avec application immédiate, **duplication vers la
   sélection** et **lecture/arrêt de l’aperçu animé** dans le canevas ;
