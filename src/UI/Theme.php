@@ -1037,6 +1037,21 @@ scrollbar slider:hover {
     padding: 10px 2px 4px;
 }
 
+.section-label {
+    margin: 10px 0 3px;
+}
+
+.section-icon {
+    color: #6cb6ff;
+}
+
+.section-text {
+    color: #8a8a8a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
 .designer-hint {
     color: #8a8a8a;
     font-size: 10px;

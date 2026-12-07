@@ -25,6 +25,7 @@ use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
 use Cyonima\UI\ScrolledWindow;
+use Cyonima\UI\SectionLabel;
 use Cyonima\UI\Theme;
 use Cyonima\UI\Widget;
 
@@ -708,7 +709,7 @@ final class SceneEditorWindow
         $panel->raw()->setSizeRequest(220, -1);
 
         $panel->append(
-            (new Label('SCÈNES'))->cssClass('scene-section')->xalign(0.0),
+            (new SectionLabel('SCÈNES', 'view-list-symbolic')),
         );
 
         $this->sceneList = new Box(Orientation::VERTICAL, 2);
@@ -722,7 +723,7 @@ final class SceneEditorWindow
             $this->sceneNameEntry,
             $this->iconButton('Nouvelle scène', 'list-add-symbolic')
                 ->onClicked(fn () => $this->createScene($this->sceneNameEntry->text())),
-            (new Label('AJOUTER'))->cssClass('scene-section')->xalign(0.0),
+            (new SectionLabel('AJOUTER', 'list-add-symbolic')),
             $this->paletteButton('Sprite', 'sprite', 'image-x-generic-symbolic'),
             $this->paletteButton('Rectangle', 'rect', 'view-grid-symbolic'),
             $this->paletteButton('Texte', 'text', 'format-text-plaintext-symbolic'),
@@ -842,9 +843,9 @@ final class SceneEditorWindow
         $this->status = (new Label('Prêt'))->cssClass('scene-hint')->wrap(true)->xalign(0.0);
 
         $this->properties->append(
-            (new Label('ENTITÉS'))->cssClass('scene-section')->xalign(0.0),
+            (new SectionLabel('ENTITÉS', 'view-grid-symbolic')),
             (new ScrolledWindow($this->entityList))->sizeRequest(280, 130),
-            (new Label('PROPRIÉTÉS'))->cssClass('scene-section')->xalign(0.0),
+            (new SectionLabel('PROPRIÉTÉS', 'document-properties-symbolic')),
             $this->field('Nom', $this->nameEntry),
             $this->pair($this->field('X', $this->xEntry), $this->field('Y', $this->yEntry)),
             $this->pair(
@@ -855,7 +856,7 @@ final class SceneEditorWindow
             $this->field('Texture', $this->textureEntry),
             $this->pair($this->field('Couleur', $this->colorEntry), $this->field('Police', $this->fontSizeEntry)),
             $this->pair($this->field('Tuile', $this->tileSizeEntry), $this->field('Colonnes', $this->tileColumnsEntry)),
-            (new Label('PEINTURE'))->cssClass('scene-section')->xalign(0.0),
+            (new SectionLabel('PEINTURE', 'color-select-symbolic')),
             $this->paintButton,
             $this->palette,
             $this->fillButton,
@@ -871,7 +872,7 @@ final class SceneEditorWindow
                 $this->duplicateButton,
                 $this->deleteButton,
             )->marginTop(8),
-            (new Label('JOURNAL'))->cssClass('scene-section')->xalign(0.0),
+            (new SectionLabel('JOURNAL', 'utilities-terminal-symbolic')),
             $this->status,
         );
 

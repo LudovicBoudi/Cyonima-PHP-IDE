@@ -42,6 +42,7 @@ use Cyonima\UI\Image;
 use Cyonima\UI\Label;
 use Cyonima\UI\MenuBar;
 use Cyonima\UI\ScrolledWindow;
+use Cyonima\UI\SectionLabel;
 use Cyonima\UI\Select;
 use Cyonima\UI\Separator;
 use Cyonima\UI\SwitchRow;
@@ -1274,13 +1275,13 @@ final class DesignerWindow
         $formsScroll->raw()->setSizeRequest(198, 150);
 
         $panel->append(
-            (new Label('FORMULAIRES'))->cssClass('designer-section')->xalign(0.0),
+            (new SectionLabel('FORMULAIRES', 'view-list-symbolic')),
             $this->formSearchEntry,
             $formsScroll,
             $this->newFormButton,
             $this->duplicateFormButton,
             $this->trashPopover->button(),
-            (new Label('CONTRÔLES'))->cssClass('designer-section')->xalign(0.0),
+            (new SectionLabel('CONTRÔLES', 'insert-object-symbolic')),
             (new Label('Cliquez ou glissez sur le canevas. Flèches : déplacer, Maj+Flèches : 10 px, Ctrl+D : dupliquer, Suppr : effacer, Ctrl+Z / Ctrl+Maj+Z : annuler/rétablir.'))
                 ->cssClass('designer-hint')->xalign(0.0)->wrap(true),
         );
@@ -2188,7 +2189,7 @@ final class DesignerWindow
         $header = (new Box(Orientation::HORIZONTAL, 8))
             ->cssClass('designer-canvas-header')
             ->append(
-                (new Label('CANEVAS'))->cssClass('designer-section')->expand(true, false),
+                (new SectionLabel('CANEVAS', 'view-grid-symbolic'))->expand(true, false),
                 $this->canvasSizeLabel,
                 $this->undoButton,
                 $this->redoButton,
@@ -2541,7 +2542,7 @@ final class DesignerWindow
             ->onClicked(fn () => $this->deleteSelection());
 
         $panel->append(
-            (new Label('FORMULAIRE'))->cssClass('designer-section')->xalign(0.0),
+            (new SectionLabel('FORMULAIRE', 'document-properties-symbolic')),
             $this->field('Nom du formulaire', $this->formNameEntry),
             (new Box(Orientation::HORIZONTAL, 8))->homogeneous()->append(
                 $this->field('Largeur du canevas', $this->formWidthEntry),
@@ -2551,11 +2552,11 @@ final class DesignerWindow
             $this->saveButton,
             $this->nativeButton,
             $this->message,
-            (new Label('ÉLÉMENT SÉLECTIONNÉ'))->cssClass('designer-section')->xalign(0.0),
+            (new SectionLabel('ÉLÉMENT SÉLECTIONNÉ', 'edit-select-symbolic')),
             $this->selectionValue,
             $this->typeValue,
             $this->field('Nom du contrôle', $this->nameEntry),
-            (new Label('ÉVÉNEMENTS'))->cssClass('designer-section')->xalign(0.0),
+            (new SectionLabel('ÉVÉNEMENTS', 'system-run-symbolic')),
             $this->eventsBox,
             $this->textField(),
             $this->assetField('Image du bouton (chemin)', $this->iconEntry, $this->iconBrowseButton),

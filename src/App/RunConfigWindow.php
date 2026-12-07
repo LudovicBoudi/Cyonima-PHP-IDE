@@ -13,6 +13,7 @@ use Cyonima\UI\Button;
 use Cyonima\UI\Entry;
 use Cyonima\UI\Label;
 use Cyonima\UI\ScrolledWindow;
+use Cyonima\UI\SectionLabel;
 use Cyonima\UI\Select;
 use Cyonima\UI\Theme;
 use Cyonima\UI\Widget;
@@ -206,7 +207,7 @@ final class RunConfigWindow
             ->expand(false, true);
         $listPanel->raw()->setSizeRequest(240, -1);
         $listPanel->append(
-            (new Label('CONFIGURATIONS'))->cssClass('scene-section')->xalign(0.0),
+            (new SectionLabel('CONFIGURATIONS', 'view-list-symbolic')),
         );
 
         $this->list = new Box(Orientation::VERTICAL, 2);
@@ -253,7 +254,7 @@ final class RunConfigWindow
                     $this->deleteButton,
                 )
                 ->marginTop(10),
-            (new Label('JOURNAL'))->cssClass('scene-section')->xalign(0.0),
+            (new SectionLabel('JOURNAL', 'utilities-terminal-symbolic')),
             $this->status,
         );
 

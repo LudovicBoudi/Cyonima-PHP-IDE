@@ -161,8 +161,8 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - sélection au clic, déplacement à la souris ou aux flèches (`Maj` ×10) ;
 - **peinture de tilemap** : palette de tuiles `0-9`, pinceau au clic et
   remplissage complet avec la tuile courante ;
-- panneau de propriétés : nom, position, taille, texture, couleur, police,
-  tuile et colonnes de tileset ;
+- panneau de propriétés avec sections illustrées : nom, position, taille,
+  texture, couleur, police, tuile et colonnes de tileset ;
 - duplication (`Ctrl+D`), suppression (`Suppr`), annulation/rétablissement ;
 - sauvegarde dans `scenes/<slug>.scene.json` ;
 - export d’un fichier PHP exécutable dans `scenes/<slug>.php`, ouvrable puis

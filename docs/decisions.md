@@ -2014,6 +2014,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   L’objectif est de réduire le texte répétitif et d’accélérer la reconnaissance
   visuelle des contrôles.
 
+204. **En-têtes de section illustrés** : `UI\SectionLabel` unifie les titres de
+  panneaux (icône Adwaita + libellé). Le concepteur, l’éditeur de scènes et
+  l’éditeur d’exécutions l’utilisent pour « Formulaire », « Contrôles »,
+  « Canevas », « Propriétés », « Peinture », « Journal », etc. Les actions
+  principales de l’éditeur de scènes sont également illustrées. Objectif :
+  cohérence visuelle et lecture plus rapide des panneaux.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
