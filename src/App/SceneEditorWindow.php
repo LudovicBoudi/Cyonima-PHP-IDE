@@ -190,6 +190,14 @@ final class SceneEditorWindow
 
     private Label $timelineHint;
 
+    private Entry $timelineDelay;
+
+    private Entry $timelineDuration;
+
+    private Button $timelineApplyButton;
+
+    private Select $timelineZoom;
+
     /** @var list<Widget> */
     private array $timelineWidgets = [];
 
@@ -898,6 +906,7 @@ final class SceneEditorWindow
             $this->timelineList->append($empty);
             $this->timelineWidgets[] = $empty;
             $this->timelineHint->text('Aucune animation');
+            $this->fillTimelineEditor();
 
             return;
         }
@@ -923,6 +932,7 @@ final class SceneEditorWindow
             count($entries) . ' piste(s) animée(s) · '
             . number_format($this->timelineDuration(), 1, '.', '') . ' s',
         );
+        $this->fillTimelineEditor();
     }
 
     public function duplicateSelection(): bool
@@ -1474,6 +1484,85 @@ final class SceneEditorWindow
         $this->showMessage('Piste déplacée', true);
 
         return true;
+    }
+
+    public function applyTimelineTrack(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+        $tweens = $this->scene->tweens($this->selectedId);
+
+        if ($entity === null
+            || ($entity['locked'] ?? false) === true
+            || !isset($tweens[$this->activeTweenIndex])
+        ) {
+            $this->showMessage('Aucune piste à ajuster', false);
+
+            return false;
+        }
+
+        $current = $tweens[$this->activeTweenIndex];
+        $delay = max(0.0, $this->tweenNumber(
+            $this->timelineDelay,
+            (float) ($current['delay'] ?? 0.0),
+        ));
+        $duration = max(0.05, $this->tweenNumber(
+            $this->timelineDuration,
+            (float) ($current['duration'] ?? 1.0),
+        ));
+        $tweens[$this->activeTweenIndex] = array_merge($current, [
+            'delay' => $delay,
+            'duration' => $duration,
+        ]);
+        $updated = $this->scene->setTweens($this->selectedId, $tweens);
+
+        if ($updated === null) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Piste ajustée', true);
+
+        return true;
+    }
+
+    public function setTimelineTiming(float $delay, float $duration): bool
+    {
+        $this->timelineDelay->setText((string) $delay);
+        $this->timelineDuration->setText((string) $duration);
+
+        return $this->applyTimelineTrack();
+    }
+
+    private function fillTimelineEditor(): void
+    {
+        if (!isset($this->timelineDelay)) {
+            return;
+        }
+
+        $tween = $this->selectedId === null
+            ? null
+            : ($this->scene->tweens($this->selectedId)[$this->activeTweenIndex] ?? null);
+        $enabled = $tween !== null;
+
+        $this->timelineDelay->sensitive($enabled);
+        $this->timelineDuration->sensitive($enabled);
+        $this->timelineApplyButton->sensitive($enabled);
+
+        if ($tween === null) {
+            $this->timelineDelay->setText('');
+            $this->timelineDuration->setText('');
+
+            return;
+        }
+
+        $this->timelineDelay->setText((string) ($tween['delay'] ?? 0.0));
+        $this->timelineDuration->setText((string) ($tween['duration'] ?? 1.0));
     }
 
     public function applyTweenSelection(): bool
@@ -2786,6 +2875,20 @@ final class SceneEditorWindow
             ->cssClass('scene-hint')
             ->xalign(0.0);
         $this->timelineList = new Box(Orientation::VERTICAL, 2);
+        $this->timelineDelay = (new Entry('0.0'))->sizeRequest(60, -1);
+        $this->timelineDuration = (new Entry('1.0'))->sizeRequest(60, -1);
+        $this->timelineApplyButton = $this
+            ->iconButton('Ajuster la piste', 'emblem-ok-symbolic')
+            ->onClicked(fn () => $this->applyTimelineTrack());
+        $this->timelineZoom = (new Select(['5 s', '15 s', '60 s'], 2))
+            ->onChanged(function (Select $select): void {
+                $spans = [5.0, 15.0, 60.0];
+                $span = $spans[$select->selectedIndex()] ?? 60.0;
+                $this->timelineScale->setSpan($span);
+                $this->timelineScale->setValue(
+                    min($this->timelineScale->value(), $span),
+                );
+            });
         $this->paintButton = (new Button('Peindre : désactivé'))
             ->onClicked(fn () => $this->setPaintMode(!$this->paintMode));
         $this->fillButton = (new Button('Remplir avec la tuile'))
@@ -2942,8 +3045,14 @@ final class SceneEditorWindow
             $this->tweenSelectionButton,
             (new SectionLabel('TIMELINE', 'media-playback-start-symbolic')),
             $this->timelineScale,
+            $this->field('Fenêtre', $this->timelineZoom),
             $this->timelineHint,
             (new ScrolledWindow($this->timelineList))->sizeRequest(280, 92),
+            $this->pair(
+                $this->field('Début (s)', $this->timelineDelay),
+                $this->field('Durée (s)', $this->timelineDuration),
+            ),
+            $this->timelineApplyButton,
             (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
             $this->layerSelect,
             (new Box(Orientation::HORIZONTAL, 4))->append(
@@ -3205,6 +3314,7 @@ final class SceneEditorWindow
         }
 
         $this->updateTweenTrackControls();
+        $this->fillTimelineEditor();
     }
 
     private function clearProperties(): void
@@ -3246,6 +3356,7 @@ final class SceneEditorWindow
         $this->refreshPalette();
         $this->updatePaintPanel();
         $this->updateAlignButtons();
+        $this->fillTimelineEditor();
     }
 
     // --- Aperçu ------------------------------------------------------------

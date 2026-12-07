@@ -2158,10 +2158,11 @@ canevas à chaque tick de 16 ms : opacité via un fournisseur CSS prioritaire,
 positions via `Fixed::move`. Le document n’est pas modifié ; **Arrêter
 l’aperçu** recharge le rendu statique.
 
-La section **TIMELINE** liste les entités animées (`nom · propriété · fin`),
-affiche la durée totale et fournit un curseur `TimelineScale` de 0 à 60 s.
-Déplacer le curseur applique l’état des tweens à cet instant sans lancer la
-lecture ; cliquer une ligne sélectionne l’entité.
+La section **TIMELINE** liste les pistes animées (`nom · piste · propriété ·
+fin`), affiche la durée totale et fournit un curseur `TimelineScale` de 0 à la
+fenêtre choisie (5, 15 ou 60 s). Déplacer le curseur applique l’état des tweens
+à cet instant sans lancer la lecture ; cliquer une ligne sélectionne la piste.
+Les champs **Début (s)** et **Durée (s)** ajustent directement la piste active.
 
 Export :
 

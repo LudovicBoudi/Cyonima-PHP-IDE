@@ -2291,6 +2291,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   L’ordre est celui de l’export : pour une même propriété, la dernière piste
   l’emporte.
 
+250. **Édition temporelle dans la timeline** : la section TIMELINE expose
+  `Début (s)` et `Durée (s)` pour la piste active
+  (`applyTimelineTrack()`, `setTimelineTiming()`). `TimelineScale::setSpan()`
+  limite le curseur à 5, 15 ou 60 s et redessine ses repères ;
+  `GtkRange::setRange()` et `clearMarks()` complètent le pont GTK.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

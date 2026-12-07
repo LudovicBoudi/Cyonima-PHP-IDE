@@ -45,6 +45,7 @@ packaging et couche jeu.
 - plusieurs pistes d’animation par entité, avec sélecteur de piste et timeline
   par piste ;
 - réordonnancement des pistes (monter/descendre) ;
+- édition directe du début et de la durée dans la timeline, fenêtre 5/15/60 s ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

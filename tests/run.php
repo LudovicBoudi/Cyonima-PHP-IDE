@@ -15039,11 +15039,26 @@ T::same(
     $tweenWindow->scene()->tweens((string) $tweenWindowRect['id']),
     'scène UI : pistes effacées',
 );
+$tweenWindow->setSelectionTween([
+    'property' => 'opacity',
+    'from' => 1.0,
+    'to' => 0.5,
+    'duration' => 1.0,
+]);
+T::ok($tweenWindow->setTimelineTiming(0.25, 1.5), 'scène UI : piste ajustée');
+$adjustedTween = (array) $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
+T::same(0.25, $adjustedTween['delay'], 'scène UI : délai ajusté');
+T::same(1.5, $adjustedTween['duration'], 'scène UI : durée ajustée');
+$tweenWindow->clearSelectionTween();
 $timelineScale = new Cyonima\UI\TimelineScale();
 $timelineScale->setValue(12.5);
 T::ok(abs($timelineScale->value() - 12.5) < 0.01, 'timeline : valeur');
 $timelineScale->setValue(200.0);
 T::ok(abs($timelineScale->value() - 60.0) < 0.01, 'timeline : borne haute');
+$timelineScale->setSpan(5.0);
+T::ok(abs($timelineScale->span() - 5.0) < 0.01, 'timeline : fenêtre réduite');
+$timelineScale->setValue(10.0);
+T::ok(abs($timelineScale->value() - 5.0) < 0.01, 'timeline : valeur bornée à la fenêtre');
 $tweenWindow->setMultiSelect(false);
 
 $tweenWindow->setSelectionTween([

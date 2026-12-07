@@ -184,8 +184,9 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - **panneau ANIMATION** : activation, propriété, départ/arrivée, durée, délai,
   courbe et mode, avec application immédiate, **duplication vers la
   sélection** et **lecture/arrêt de l’aperçu animé** dans le canevas ;
-- **timeline** : liste des entités animées, durée totale et curseur temporel
-  pour scrubbing l’aperçu sans lecture ;
+- **timeline** : liste des entités animées, durée totale, curseur temporel
+  avec fenêtre 5/15/60 s pour scrubbing, et champs début/durée pour ajuster la
+  piste active ;
 - duplication simple (`Ctrl+D`), en ligne ou en colonne, suppression
   (`Suppr`), annulation/rétablissement ;
 - sauvegarde dans `scenes/<slug>.scene.json` ;

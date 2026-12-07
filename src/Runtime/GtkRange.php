@@ -16,10 +16,12 @@ final class GtkRange
         void  *gtk_scale_new_with_range(int orientation, double min, double max, double step);
         void   gtk_range_set_value(void *range, double value);
         double gtk_range_get_value(void *range);
+        void   gtk_range_set_range(void *range, double min, double max);
         void   gtk_scale_set_draw_value(void *scale, int draw_value);
         void   gtk_scale_set_digits(void *scale, int digits);
         void   gtk_scale_set_value_pos(void *scale, int position);
         void   gtk_scale_add_mark(void *scale, double value, int position, const char *markup);
+        void   gtk_scale_clear_marks(void *scale);
         C;
 
     private static function ffi(): FFI
@@ -51,6 +53,11 @@ final class GtkRange
         return (float) self::ffi()->gtk_range_get_value($range);
     }
 
+    public static function setRange(CData $range, float $minimum, float $maximum): void
+    {
+        self::ffi()->gtk_range_set_range($range, $minimum, $maximum);
+    }
+
     public static function setDrawValue(CData $scale, bool $draw): void
     {
         self::ffi()->gtk_scale_set_draw_value($scale, $draw ? 1 : 0);
@@ -73,5 +80,10 @@ final class GtkRange
         ?string $markup = null,
     ): void {
         self::ffi()->gtk_scale_add_mark($scale, $value, $position, $markup);
+    }
+
+    public static function clearMarks(CData $scale): void
+    {
+        self::ffi()->gtk_scale_clear_marks($scale);
     }
 }

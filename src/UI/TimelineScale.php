@@ -15,6 +15,8 @@ final class TimelineScale extends Widget
 
     private bool $updating = false;
 
+    private float $span = self::MAX_SECONDS;
+
     /** @var list<\Closure(float): void> */
     private array $handlers = [];
 
@@ -26,17 +28,8 @@ final class TimelineScale extends Widget
         GtkRange::setDrawValue($this->raw()->handle(), true);
         GtkRange::setDigits($this->raw()->handle(), 1);
         GtkRange::setValuePosition($this->raw()->handle(), 1);
-
-        for ($second = 0; $second <= 60; $second += 10) {
-            GtkRange::addMark(
-                $this->raw()->handle(),
-                (float) $second,
-                3,
-                $second . ' s',
-            );
-        }
-
         $this->raw()->setSizeRequest(220, -1);
+        $this->setSpan(self::MAX_SECONDS);
         $this->setValue($value);
 
         $this->raw()->connectSignal(
@@ -53,6 +46,34 @@ final class TimelineScale extends Widget
             [],
             false,
         );
+    }
+
+    public function span(): float
+    {
+        return $this->span;
+    }
+
+    public function setSpan(float $seconds): static
+    {
+        $this->span = max(1.0, min(self::MAX_SECONDS, $seconds));
+        GtkRange::setRange($this->raw()->handle(), 0.0, $this->span);
+        GtkRange::clearMarks($this->raw()->handle());
+        $midpoint = $this->span / 2.0;
+
+        foreach ([0.0, $midpoint, $this->span] as $mark) {
+            GtkRange::addMark(
+                $this->raw()->handle(),
+                $mark,
+                3,
+                (string) round($mark, 1) . ' s',
+            );
+        }
+
+        if ($this->value() > $this->span) {
+            $this->setValue($this->span);
+        }
+
+        return $this;
     }
 
     public function raw(): RawWidget
