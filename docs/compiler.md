@@ -2091,7 +2091,8 @@ scenes/<slug>.php          export PHP généré, compilable en natif
 
 Types d’entités : `sprite`, `rect`, `text`, `tilemap`. Chaque entité porte
 `id`, `name`, `x`, `y`, `width`, `height`, `texture`, `text`, `color`,
-`fontSize`, `tileSize`, `tileColumns`, `visible`, `locked`, `opacity` et, pour
+`fontSize`, `tileSize`, `tileColumns`, `visible`, `locked`, `opacity`, un
+bloc `tween` optionnel et, pour
 les tilemaps, `layers` (calques avec `name`, `rows`, `visible`, `locked`,
 `opacity`). `tiles` reste le miroir du premier calque pour la compatibilité.
 
@@ -2124,6 +2125,15 @@ l’alpha de leur couleur, les sprites passent par `Canvas::imagePartAlpha()`,
 et les tilemaps multiplient opacité d’entité et de calque dans
 `Tilemap::drawWithOpacity()`.
 
+Une entité peut aussi porter un `tween` : `property` (`opacity`, `x`, `y`),
+`from`, `to`, `duration`, `delay`, `easing` (`linear`, `smooth`, `in`, `out`,
+`quad`, `cubic`, `quart`, `back`, `bounce`, `elastic`, `elastic-in`,
+`elastic-out`) et `mode` (`once`, `loop`, `yoyo`). L’export crée un `Tween`
+dans le préambule, l’anime dans `onUpdate($delta)` et lit `value()` dans le
+rendu. `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
+`reverse()`. `SceneDocument::setTween()`, `tween()` et `clearTween()` gèrent
+ces blocs avec validation et bornage.
+
 Export :
 
 ```bash
@@ -2133,12 +2143,14 @@ bin/cyonima-compile --project=. --php=scenes/niveau-un.php --emit=elf
 ```
 
 `SceneCompiler` produit un fichier autonome : `Game`, `Canvas`, `Color`,
-`Texture`, `Tilemap`, un `onDraw` avec le fond, les rectangles, les sprites,
-les textes et les tilemaps. Les textures et tilemaps partagées sont
-mutualisées dans le préambule et capturées par la closure.
+`Texture`, `Tilemap`, `Tween`, un `onDraw` avec le fond, les rectangles, les
+sprites, les textes et les tilemaps, plus un `onUpdate` si des tweens sont
+définis. Les textures et tilemaps partagées sont
+mutualisées dans le préambule et capturées par les closures.
 
 Limites : l’export ne génère pas de logique de jeu (entrées, collisions,
-animations) ; il n’y a ni calques ni sélection multiple, et un fichier modifié
+animations de sprites) ; les tweens se limitent à l’opacité et à la position,
+et un fichier modifié
 hors de l’IDE n’est pas rechargé automatiquement.
 
 ### Modèle mémoire

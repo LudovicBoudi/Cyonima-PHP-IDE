@@ -35,6 +35,8 @@ packaging et couche jeu.
 - repères 0/50/100 et champ numérique synchronisé sur le curseur d’opacité ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;
 - ordre des calques (devant/derrière, premier/arrière-plan) ;
+- tweens d’opacité et de position par entité de scène, exportés en `Tween`
+  natif avec durée, délai, easing et modes `once`/`loop`/`yoyo` ;
 - sélection multiple, alignement, distribution et duplication en ligne/colonne ;
 - visibilité et verrouillage des entités ;
 - miniatures des scènes, aperçu au survol et navigation clavier ;

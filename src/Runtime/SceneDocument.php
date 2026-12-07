@@ -18,6 +18,15 @@ final class SceneDocument
 {
     public const TYPES = ['sprite', 'rect', 'text', 'tilemap'];
 
+    public const TWEEN_PROPERTIES = ['opacity', 'x', 'y'];
+
+    public const TWEEN_EASINGS = [
+        'linear', 'smooth', 'in', 'out', 'quad', 'cubic', 'quart',
+        'back', 'bounce', 'elastic', 'elastic-in', 'elastic-out',
+    ];
+
+    public const TWEEN_MODES = ['once', 'loop', 'yoyo'];
+
     private const BACKGROUND = '#101418';
 
     private string $name;
@@ -161,6 +170,37 @@ final class SceneDocument
         }
 
         return null;
+    }
+
+    /** @return null|array<string, mixed> */
+    public function tween(string $id): ?array
+    {
+        $entity = $this->entity($id);
+        $tween = $entity['tween'] ?? null;
+
+        return is_array($tween) ? $tween : null;
+    }
+
+    /** @param array<string, mixed> $changes */
+    public function setTween(string $id, array $changes): ?array
+    {
+        $entity = $this->entity($id);
+
+        if ($entity === null) {
+            return null;
+        }
+
+        $current = is_array($entity['tween'] ?? null) ? $entity['tween'] : [];
+        $changes['enabled'] = array_key_exists('enabled', $changes)
+            ? (bool) $changes['enabled']
+            : true;
+
+        return $this->update($id, ['tween' => array_merge($current, $changes)]);
+    }
+
+    public function clearTween(string $id): ?array
+    {
+        return $this->update($id, ['tween' => null]);
     }
 
     /** @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool, opacity: float}> */
@@ -1060,6 +1100,7 @@ final class SceneDocument
         $data['visible'] = (bool) ($data['visible'] ?? true);
         $data['locked'] = (bool) ($data['locked'] ?? false);
         $data['opacity'] = max(0.0, min(1.0, (float) ($data['opacity'] ?? 1.0)));
+        $data['tween'] = self::normalizeTween($data['tween'] ?? null, $data);
 
         if ($type === 'tilemap') {
             $data['layers'] = self::normalizeLayers(
@@ -1072,6 +1113,65 @@ final class SceneDocument
         }
 
         return $data;
+    }
+
+    /**
+     * @param mixed $tween
+     * @param array<string, mixed> $entity
+     * @return null|array{enabled: bool, property: string, from: float, to: float, duration: float, delay: float, easing: string, mode: string}
+     */
+    private static function normalizeTween(mixed $tween, array $entity): ?array
+    {
+        if (!is_array($tween) || ($tween['enabled'] ?? true) === false) {
+            return null;
+        }
+
+        $property = (string) ($tween['property'] ?? 'opacity');
+
+        if (!in_array($property, self::TWEEN_PROPERTIES, true)) {
+            $property = 'opacity';
+        }
+
+        $base = match ($property) {
+            'x' => (float) ($entity['x'] ?? 0),
+            'y' => (float) ($entity['y'] ?? 0),
+            default => (float) ($entity['opacity'] ?? 1.0),
+        };
+
+        $from = (float) ($tween['from'] ?? $base);
+        $to = (float) ($tween['to'] ?? (
+            $property === 'opacity' ? ($from >= 0.5 ? 0.2 : 1.0) : $from + 64.0
+        ));
+
+        if ($property === 'opacity') {
+            $from = max(0.0, min(1.0, $from));
+            $to = max(0.0, min(1.0, $to));
+        }
+
+        $duration = max(0.05, (float) ($tween['duration'] ?? 1.0));
+        $delay = max(0.0, (float) ($tween['delay'] ?? 0.0));
+        $easing = (string) ($tween['easing'] ?? 'linear');
+
+        if (!in_array($easing, self::TWEEN_EASINGS, true)) {
+            $easing = 'linear';
+        }
+
+        $mode = (string) ($tween['mode'] ?? 'once');
+
+        if (!in_array($mode, self::TWEEN_MODES, true)) {
+            $mode = 'once';
+        }
+
+        return [
+            'enabled' => true,
+            'property' => $property,
+            'from' => $from,
+            'to' => $to,
+            'duration' => $duration,
+            'delay' => $delay,
+            'easing' => $easing,
+            'mode' => $mode,
+        ];
     }
 
     /**

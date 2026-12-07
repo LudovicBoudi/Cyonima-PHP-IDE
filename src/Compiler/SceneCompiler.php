@@ -60,6 +60,8 @@ final class SceneCompiler
         $captures = [];
         $prologue = '';
         $draw = '';
+        $updates = '';
+        $tweens = 0;
 
         foreach ($scene->entities() as $entity) {
             if (($entity['visible'] ?? true) === false) {
@@ -73,7 +75,57 @@ final class SceneCompiler
             $y = (float) $entity['y'];
             $width = (float) $entity['width'];
             $height = (float) $entity['height'];
-            $color = $this->color((string) $entity['color'], $entityOpacity);
+
+            $tween = is_array($entity['tween'] ?? null) ? $entity['tween'] : null;
+            $tweenVariable = '';
+            $tweenProperty = '';
+
+            if ($tween !== null) {
+                $tweens++;
+                $tweenVariable = '$tween' . $tweens;
+                $tweenProperty = (string) $tween['property'];
+                $factory = $tweenProperty === 'opacity'
+                    ? 'Tween::opacity'
+                    : 'Tween::of';
+                $prologue .= $tweenVariable . ' = ' . $factory . '('
+                    . $this->number((float) $tween['from']) . ', '
+                    . $this->number((float) $tween['to']) . ', '
+                    . $this->number((float) $tween['duration']) . ");\n";
+
+                if ((float) $tween['delay'] > 0.0) {
+                    $prologue .= $tweenVariable . '->delay('
+                        . $this->number((float) $tween['delay']) . ");\n";
+                }
+
+                $prologue .= $tweenVariable . '->setEasing('
+                    . var_export((string) $tween['easing'], true) . ");\n";
+                $captures[] = $tweenVariable;
+                $updates .= '    ' . $tweenVariable . "->update(\$delta);\n";
+
+                if ((string) $tween['mode'] === 'yoyo') {
+                    $updates .= '    if (' . $tweenVariable . "->isComplete()) {\n"
+                        . '        ' . $tweenVariable . "->reverse();\n"
+                        . "    }\n";
+                } elseif ((string) $tween['mode'] === 'loop') {
+                    $updates .= '    if (' . $tweenVariable . "->isComplete()) {\n"
+                        . '        ' . $tweenVariable . "->reset();\n"
+                        . "    }\n";
+                }
+            }
+
+            $xExpression = $tweenProperty === 'x'
+                ? $tweenVariable . '->value()'
+                : $this->number($x);
+            $yExpression = $tweenProperty === 'y'
+                ? $tweenVariable . '->value()'
+                : $this->number($y);
+            $alphaExpression = $tweenProperty === 'opacity'
+                ? $tweenVariable . '->value()'
+                : $this->number($entityOpacity);
+            $color = $this->colorExpression(
+                (string) $entity['color'],
+                $alphaExpression,
+            );
 
             if ($type === 'sprite') {
                 $texture = (string) $entity['texture'];
@@ -88,11 +140,11 @@ final class SceneCompiler
                     }
 
                     $draw .= '    // ' . $this->comment($name) . "\n";
-                    if ($entityOpacity >= 0.999) {
+                    if ($entityOpacity >= 0.999 && $tweenProperty !== 'opacity') {
                         $draw .= '    $canvas->image('
                             . var_export($texture, true)
-                            . ', ' . $this->number($x)
-                            . ', ' . $this->number($y)
+                            . ', ' . $xExpression
+                            . ', ' . $yExpression
                             . ', ' . $this->number($width)
                             . ', ' . $this->number($height) . ");\n";
                     } else {
@@ -101,15 +153,15 @@ final class SceneCompiler
                             . ', 0.0, 0.0, '
                             . 'floatval(game_image_width(' . var_export($texture, true) . ')), '
                             . 'floatval(game_image_height(' . var_export($texture, true) . ')), '
-                            . $this->number($x) . ', ' . $this->number($y)
+                            . $xExpression . ', ' . $yExpression
                             . ', ' . $this->number($width)
                             . ', ' . $this->number($height)
-                            . ', ' . $this->number($entityOpacity) . ");\n";
+                            . ', ' . $alphaExpression . ");\n";
                     }
                 } else {
                     $draw .= '    // ' . $this->comment($name) . "\n";
                     $draw .= '    $canvas->rect('
-                        . $this->number($x) . ', ' . $this->number($y)
+                        . $xExpression . ', ' . $yExpression
                         . ', ' . $this->number($width) . ', ' . $this->number($height)
                         . ', ' . $color . ", true);\n";
                 }
@@ -120,7 +172,7 @@ final class SceneCompiler
             if ($type === 'rect') {
                 $draw .= '    // ' . $this->comment($name) . "\n";
                 $draw .= '    $canvas->rect('
-                    . $this->number($x) . ', ' . $this->number($y)
+                    . $xExpression . ', ' . $yExpression
                     . ', ' . $this->number($width) . ', ' . $this->number($height)
                     . ', ' . $color . ", true);\n";
 
@@ -128,10 +180,13 @@ final class SceneCompiler
             }
 
             if ($type === 'text') {
+                $textYExpression = $tweenProperty === 'y'
+                    ? '(' . $yExpression . ' + ' . $this->number((float) $entity['fontSize']) . ')'
+                    : $this->number($y + (float) $entity['fontSize']);
                 $draw .= '    // ' . $this->comment($name) . "\n";
                 $draw .= '    $canvas->text('
                     . var_export((string) $entity['text'], true) . ', '
-                    . $this->number($x) . ', ' . $this->number($y + (float) $entity['fontSize'])
+                    . $xExpression . ', ' . $textYExpression
                     . ', ' . $this->number((float) $entity['fontSize'])
                     . ', ' . $color . ");\n";
 
@@ -181,13 +236,12 @@ final class SceneCompiler
                     ) . "\n";
                     $draw .= '    $canvas->push();' . "\n";
                     $draw .= '    $canvas->translate('
-                        . $this->number($x) . ', ' . $this->number($y) . ");\n";
+                        . $xExpression . ', ' . $yExpression . ");\n";
                     $draw .= '    $' . $tilemap . '->drawWithOpacity($canvas, $'
                         . $textures[$texture] . ', '
                         . (int) $entity['tileColumns'] . ', 1.0, '
-                        . $this->number(
-                            $entityOpacity * (float) ($layer['opacity'] ?? 1.0),
-                        )
+                        . '(' . $alphaExpression . ' * '
+                        . $this->number((float) ($layer['opacity'] ?? 1.0)) . ')'
                         . ");\n";
                     $draw .= '    $canvas->pop();' . "\n";
                 }
@@ -200,9 +254,17 @@ final class SceneCompiler
             . "use Cyonima\\Game\\Texture;\n"
             . "use Cyonima\\Game\\Tilemap;\n";
 
+        if ($tweens > 0) {
+            $uses .= "use Cyonima\\Game\\Tween;\n";
+        }
+
         $prologueBlock = $prologue !== '' ? "\n" . $prologue : '';
         $captureClause = $captures !== []
             ? ' use (' . implode(', ', $captures) . ')'
+            : '';
+        $updateBlock = $updates !== ''
+            ? "\n\$game->onUpdate(function (float \$delta){$captureClause}: void {\n"
+                . $updates . "});\n"
             : '';
 
         return <<<PHP
@@ -225,7 +287,7 @@ final class SceneCompiler
                 {$scene->width()},
                 {$scene->height()}
             );
-            {$prologueBlock}
+            {$prologueBlock}{$updateBlock}
             \$game->onDraw(function (Canvas \$canvas){$captureClause}: void {
                 \$canvas->clear({$background});
             {$draw}
@@ -237,6 +299,11 @@ final class SceneCompiler
     }
 
     private function color(string $hex, float $alpha = 1.0): string
+    {
+        return $this->colorExpression($hex, $this->number($alpha));
+    }
+
+    private function colorExpression(string $hex, string $alphaExpression): string
     {
         $hex = ltrim($hex, '#');
 
@@ -253,7 +320,7 @@ final class SceneCompiler
         return 'new Color('
             . $this->number($r) . ', '
             . $this->number($g) . ', '
-            . $this->number($b) . ', ' . $this->number($alpha) . ')';
+            . $this->number($b) . ', ' . $alphaExpression . ')';
     }
 
     private function number(float $value): string

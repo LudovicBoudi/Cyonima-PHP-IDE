@@ -2211,6 +2211,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   reste faux et `reset()` restaure le délai initial. Le délai ne s’applique
   qu’au premier cycle d’une répétition.
 
+238. **Tweens dans les scènes** : chaque entité peut porter un bloc `tween`
+  (`property`, `from`, `to`, `duration`, `delay`, `easing`, `mode`). Le modèle
+  valide et borne les valeurs ; `setTween`, `tween` et `clearTween` les
+  manipulent. `SceneCompiler` émet un `Tween::opacity` ou `Tween::of` dans le
+  préambule, un `onUpdate($delta)` pour l’animer et lit `value()` dans le
+  rendu. `loop` réinitialise, `yoyo` inverse. L’interface dédiée reste à
+  ajouter ; le format JSON est déjà stable.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

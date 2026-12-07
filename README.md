@@ -177,6 +177,9 @@ La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou men
 - panneau de propriétés avec sections illustrées : nom, position, taille,
   texture, couleur, police, **curseur d’opacité**, tuile et colonnes de
   tileset ;
+- **modèle de scène animé** : tween d’opacité ou de position (`x`, `y`) par
+  entité, avec durée, délai, easing et mode `once`/`loop`/`yoyo`, exporté en
+  `Tween` natif ;
 - duplication simple (`Ctrl+D`), en ligne ou en colonne, suppression
   (`Suppr`), annulation/rétablissement ;
 - sauvegarde dans `scenes/<slug>.scene.json` ;

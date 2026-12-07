@@ -14354,7 +14354,7 @@ $layeredOpacityExport = (new SceneCompiler($sceneRoot))->compile(
     $phpRoot . '/scenes/export-calques-opacite.php',
 );
 T::ok(
-    str_contains($layeredOpacityExport['source'], '1.0, 0.5'),
+    str_contains($layeredOpacityExport['source'], '1.0 * 0.5'),
     'scène : opacité exportée',
 );
 $layeredExportScene->setLayerVisible(
@@ -14458,6 +14458,113 @@ $opacityCompiled = (new PhpCompiler($phpRoot))->compile(
     'c',
 );
 T::ok($opacityCompiled['ok'], 'scène : opacité d’entité compilée en C');
+
+$tweenScene = new SceneDocument('Animations', 320, 240);
+$tweenRect = $tweenScene->add('rect', 10, 10);
+$tweenSprite = $tweenScene->add('sprite', 80, 80);
+$tweenScene->update((string) $tweenRect['id'], ['opacity' => 0.6]);
+T::ok(
+    $tweenScene->setTween((string) $tweenRect['id'], [
+        'property' => 'opacity',
+        'from' => 0.6,
+        'to' => 0.1,
+        'duration' => 2.0,
+        'easing' => 'smooth',
+        'mode' => 'yoyo',
+    ]) !== null,
+    'scène : tween d’opacité défini',
+);
+$tweenRectData = (array) $tweenScene->tween((string) $tweenRect['id']);
+T::same('opacity', $tweenRectData['property'], 'scène : propriété du tween');
+T::same(0.6, $tweenRectData['from'], 'scène : valeur initiale du tween');
+T::same(0.1, $tweenRectData['to'], 'scène : valeur finale du tween');
+T::same(2.0, $tweenRectData['duration'], 'scène : durée du tween');
+T::same('smooth', $tweenRectData['easing'], 'scène : easing du tween');
+T::same('yoyo', $tweenRectData['mode'], 'scène : mode yoyo');
+
+$tweenScene->setTween((string) $tweenSprite['id'], [
+    'property' => 'x',
+    'from' => 80.0,
+    'to' => 240.0,
+    'duration' => 1.5,
+    'delay' => 0.25,
+    'easing' => 'out',
+    'mode' => 'loop',
+]);
+$tweenSpriteData = (array) $tweenScene->tween((string) $tweenSprite['id']);
+T::same(80.0, $tweenSpriteData['from'], 'scène : position initiale du tween');
+T::same(0.25, $tweenSpriteData['delay'], 'scène : délai du tween');
+T::same('loop', $tweenSpriteData['mode'], 'scène : mode loop');
+
+$defaultsScene = new SceneDocument('Tween défauts', 320, 240);
+$defaultsRect = $defaultsScene->add('rect', 12, 24);
+$defaultsScene->setTween((string) $defaultsRect['id'], []);
+$defaultsData = (array) $defaultsScene->tween((string) $defaultsRect['id']);
+T::same('opacity', $defaultsData['property'], 'scène : propriété par défaut');
+T::same(1.0, $defaultsData['from'], 'scène : opacité initiale par défaut');
+T::same(0.2, $defaultsData['to'], 'scène : opacité finale par défaut');
+T::same(1.0, $defaultsData['duration'], 'scène : durée par défaut');
+T::same('linear', $defaultsData['easing'], 'scène : easing par défaut');
+T::same('once', $defaultsData['mode'], 'scène : mode par défaut');
+T::same(null, $defaultsScene->setTween('absente', []), 'scène : tween entité introuvable');
+
+$defaultsScene->setTween((string) $defaultsRect['id'], ['easing' => 'inconnu', 'from' => 2.0]);
+$clampedTween = (array) $defaultsScene->tween((string) $defaultsRect['id']);
+T::same(1.0, $clampedTween['from'], 'scène : opacité bornée');
+T::same('linear', $clampedTween['easing'], 'scène : easing inconnu remplacé');
+T::ok(
+    $defaultsScene->clearTween((string) $defaultsRect['id']) !== null,
+    'scène : tween supprimé',
+);
+T::same(null, $defaultsScene->tween((string) $defaultsRect['id']), 'scène : tween absent');
+
+$tweenExport = (new SceneCompiler($sceneRoot))->compile(
+    $tweenScene,
+    $phpRoot . '/scenes/animations.php',
+);
+T::ok(
+    str_contains($tweenExport['source'], 'Tween::opacity('),
+    'scène : tween d’opacité exporté',
+);
+T::ok(
+    str_contains($tweenExport['source'], 'Tween::of('),
+    'scène : tween de position exporté',
+);
+T::ok(
+    str_contains($tweenExport['source'], 'onUpdate('),
+    'scène : boucle de mise à jour exportée',
+);
+T::ok(
+    str_contains($tweenExport['source'], '->reverse()'),
+    'scène : yoyo exporté',
+);
+T::ok(
+    str_contains($tweenExport['source'], '->reset()'),
+    'scène : boucle exportée',
+);
+T::ok(
+    str_contains($tweenExport['source'], '->delay('),
+    'scène : délai de scène exporté',
+);
+T::ok(
+    str_contains($tweenExport['source'], '$tween1->value()'),
+    'scène : opacité animée dans le rendu',
+);
+T::ok(
+    str_contains($tweenExport['source'], '$tween2->value()'),
+    'scène : position animée dans le rendu',
+);
+$tweenCompiled = (new PhpCompiler($phpRoot))->compile(
+    $tweenExport['path'],
+    null,
+    'c',
+);
+T::ok($tweenCompiled['ok'], 'scène : tweens compilés en C');
+$tweenCSource = (string) file_get_contents($tweenCompiled['cPath']);
+T::ok(
+    str_contains($tweenCSource, 'Cyonima__Game__Tween__update'),
+    'scène : mise à jour des tweens dans le C',
+);
 
 $sceneExport = (new SceneCompiler($sceneRoot))->compile(
     $scene,
