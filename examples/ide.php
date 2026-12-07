@@ -3353,6 +3353,20 @@ if ($auto) {
             $sceneEditor->scrubTimeline(0.4);
         }
 
+        if ($tilemap !== null) {
+            $sceneEditor->selectEntity((string) $tilemap['id']);
+            $sceneEditor->setSelectionTween([
+                'property' => 'rotation',
+                'from' => 0.0,
+                'to' => 90.0,
+                'duration' => 1.5,
+                'easing' => 'linear',
+                'mode' => 'loop',
+            ]);
+            $sceneEditor->toggleTweenPreview();
+            $sceneEditor->toggleTweenPreview();
+        }
+
         $sceneEditor->setMultiSelect(true);
 
         if ($rect !== null) {

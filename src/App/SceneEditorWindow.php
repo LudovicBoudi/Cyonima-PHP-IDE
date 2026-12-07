@@ -55,6 +55,7 @@ final class SceneEditorWindow
         'width' => 'Largeur',
         'height' => 'Hauteur',
         'color' => 'Couleur',
+        'rotation' => 'Rotation (°)',
     ];
 
     private const TWEEN_EASING_LABELS = [
@@ -1515,6 +1516,15 @@ final class SceneEditorWindow
                     . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
                     . ' { color: ' . $color . '; background-color: '
                     . $color . '; }' . "\n";
+
+                continue;
+            }
+
+            if ($evaluator->property() === 'rotation') {
+                $rules .= '.scene-entity-'
+                    . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id)
+                    . ' { transform: rotate(' . $value
+                    . 'deg); transform-origin: center; }' . "\n";
 
                 continue;
             }

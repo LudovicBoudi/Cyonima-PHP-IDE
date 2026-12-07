@@ -39,6 +39,8 @@ packaging et couche jeu.
   `Tween` natif avec durée, délai, easing et modes `once`/`loop`/`yoyo` ;
 - tweens de couleur par entité, exportés en `ColorTween` et prévisualisés en
   RGB ;
+- tweens de rotation par entité, exportés en `rotate(deg_to_rad(...))` et
+  prévisualisés en CSS ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

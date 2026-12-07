@@ -2267,6 +2267,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   curseur 0–60 s ; `scrubTimeline()` applique l’état des tweens à un instant
   sans lancer la lecture. La liste est reconstruite à chaque `renderScene()`.
 
+246. **Tweens de rotation** : `rotation` est exprimé en degrés (0 → 360 par
+  défaut). L’export entoure le dessin de l’entité d’un
+  `push/translate(centre)/rotate(deg_to_rad(valeur))/translate(-centre)/pop`.
+  L’aperçu applique `transform: rotate(…deg)` avec origine au centre. Le
+  compilateur natif accepte l’expression de translation négative.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

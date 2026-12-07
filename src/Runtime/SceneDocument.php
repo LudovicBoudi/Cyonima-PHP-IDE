@@ -18,7 +18,9 @@ final class SceneDocument
 {
     public const TYPES = ['sprite', 'rect', 'text', 'tilemap'];
 
-    public const TWEEN_PROPERTIES = ['opacity', 'x', 'y', 'width', 'height', 'color'];
+    public const TWEEN_PROPERTIES = [
+        'opacity', 'x', 'y', 'width', 'height', 'color', 'rotation',
+    ];
 
     public const TWEEN_EASINGS = [
         'linear', 'smooth', 'in', 'out', 'quad', 'cubic', 'quart',
@@ -1174,12 +1176,15 @@ final class SceneDocument
             'y' => (float) ($entity['y'] ?? 0),
             'width' => (float) ($entity['width'] ?? 1),
             'height' => (float) ($entity['height'] ?? 1),
+            'rotation' => 0.0,
             default => (float) ($entity['opacity'] ?? 1.0),
         };
 
         $from = (float) ($tween['from'] ?? $base);
         $to = (float) ($tween['to'] ?? (
-            $property === 'opacity' ? ($from >= 0.5 ? 0.2 : 1.0) : $from + 64.0
+            $property === 'rotation'
+                ? $from + 360.0
+                : ($property === 'opacity' ? ($from >= 0.5 ? 0.2 : 1.0) : $from + 64.0)
         ));
 
         if ($property === 'opacity') {

@@ -146,6 +146,7 @@ final class SceneCompiler
                     (string) $entity['color'],
                     $alphaExpression,
                 );
+            $entityDraw = '';
 
             if ($type === 'sprite') {
                 $texture = (string) $entity['texture'];
@@ -159,16 +160,16 @@ final class SceneCompiler
                             . var_export($texture, true) . ");\n";
                     }
 
-                    $draw .= '    // ' . $this->comment($name) . "\n";
+                    $entityDraw .= '    // ' . $this->comment($name) . "\n";
                     if ($entityOpacity >= 0.999 && $tweenProperty !== 'opacity') {
-                        $draw .= '    $canvas->image('
+                        $entityDraw .= '    $canvas->image('
                             . var_export($texture, true)
                             . ', ' . $xExpression
                             . ', ' . $yExpression
                             . ', ' . $widthExpression
                             . ', ' . $heightExpression . ");\n";
                     } else {
-                        $draw .= '    $canvas->imagePartAlpha('
+                        $entityDraw .= '    $canvas->imagePartAlpha('
                             . var_export($texture, true)
                             . ', 0.0, 0.0, '
                             . 'floatval(game_image_width(' . var_export($texture, true) . ')), '
@@ -179,41 +180,31 @@ final class SceneCompiler
                             . ', ' . $alphaExpression . ");\n";
                     }
                 } else {
-                    $draw .= '    // ' . $this->comment($name) . "\n";
-                    $draw .= '    $canvas->rect('
+                    $entityDraw .= '    // ' . $this->comment($name) . "\n";
+                    $entityDraw .= '    $canvas->rect('
                         . $xExpression . ', ' . $yExpression
                         . ', ' . $widthExpression . ', ' . $heightExpression
                         . ', ' . $color . ", true);\n";
                 }
-
-                continue;
-            }
-
-            if ($type === 'rect') {
-                $draw .= '    // ' . $this->comment($name) . "\n";
-                $draw .= '    $canvas->rect('
+            } elseif ($type === 'rect') {
+                $entityDraw .= '    // ' . $this->comment($name) . "\n";
+                $entityDraw .= '    $canvas->rect('
                     . $xExpression . ', ' . $yExpression
                     . ', ' . $widthExpression . ', ' . $heightExpression
                     . ', ' . $color . ", true);\n";
 
-                continue;
-            }
-
-            if ($type === 'text') {
+            } elseif ($type === 'text') {
                 $textYExpression = $tweenProperty === 'y'
                     ? '(' . $yExpression . ' + ' . $this->number((float) $entity['fontSize']) . ')'
                     : $this->number($y + (float) $entity['fontSize']);
-                $draw .= '    // ' . $this->comment($name) . "\n";
-                $draw .= '    $canvas->text('
+                $entityDraw .= '    // ' . $this->comment($name) . "\n";
+                $entityDraw .= '    $canvas->text('
                     . var_export((string) $entity['text'], true) . ', '
                     . $xExpression . ', ' . $textYExpression
                     . ', ' . $this->number((float) $entity['fontSize'])
                     . ', ' . $color . ");\n";
 
-                continue;
-            }
-
-            if ($type === 'tilemap') {
+            } elseif ($type === 'tilemap') {
                 $texture = (string) $entity['texture'];
 
                 if ($texture === '') {
@@ -251,20 +242,36 @@ final class SceneCompiler
                         . (int) $entity['tileSize'] . ', '
                         . (int) $entity['tileSize'] . ");\n";
 
-                    $draw .= '    // ' . $this->comment(
+                    $entityDraw .= '    // ' . $this->comment(
                         $name . ' / ' . (string) ($layer['name'] ?? 'Calque'),
                     ) . "\n";
-                    $draw .= '    $canvas->push();' . "\n";
-                    $draw .= '    $canvas->translate('
+                    $entityDraw .= '    $canvas->push();' . "\n";
+                    $entityDraw .= '    $canvas->translate('
                         . $xExpression . ', ' . $yExpression . ");\n";
-                    $draw .= '    $' . $tilemap . '->drawWithOpacity($canvas, $'
+                    $entityDraw .= '    $' . $tilemap . '->drawWithOpacity($canvas, $'
                         . $textures[$texture] . ', '
                         . (int) $entity['tileColumns'] . ', 1.0, '
                         . '(' . $alphaExpression . ' * '
                         . $this->number((float) ($layer['opacity'] ?? 1.0)) . ')'
                         . ");\n";
-                    $draw .= '    $canvas->pop();' . "\n";
+                    $entityDraw .= '    $canvas->pop();' . "\n";
                 }
+            }
+
+            if ($tweenProperty === 'rotation') {
+                $centerX = '(' . $xExpression . ' + (' . $widthExpression . ' / 2.0))';
+                $centerY = '(' . $yExpression . ' + (' . $heightExpression . ' / 2.0))';
+                $draw .= '    $canvas->push();' . "\n";
+                $draw .= '    $canvas->translate('
+                    . $centerX . ', ' . $centerY . ");\n";
+                $draw .= '    $canvas->rotate(deg_to_rad('
+                    . $tweenVariable . "->value()));\n";
+                $draw .= '    $canvas->translate(-'
+                    . $centerX . ', -' . $centerY . ");\n";
+                $draw .= $entityDraw;
+                $draw .= '    $canvas->pop();' . "\n";
+            } else {
+                $draw .= $entityDraw;
             }
         }
 

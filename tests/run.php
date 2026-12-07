@@ -14601,6 +14601,44 @@ $colorPreviewTween = SceneTween::fromArray([
 ]);
 T::same('#808080', $colorPreviewTween->colorAt(0.5), 'scène tween : couleur interpolée');
 
+$rotationScene = new SceneDocument('Rotations', 320, 240);
+$rotationRect = $rotationScene->add('rect', 10, 10);
+$rotationScene->setTween((string) $rotationRect['id'], ['property' => 'rotation']);
+$rotationTween = (array) $rotationScene->tween((string) $rotationRect['id']);
+T::same(0.0, $rotationTween['from'], 'scène : rotation initiale du tween');
+T::same(360.0, $rotationTween['to'], 'scène : rotation finale du tween');
+$rotationScene->setTween((string) $rotationRect['id'], [
+    'property' => 'rotation',
+    'from' => 0.0,
+    'to' => 90.0,
+    'duration' => 1.0,
+]);
+$rotationExport = (new SceneCompiler($sceneRoot))->compile(
+    $rotationScene,
+    $phpRoot . '/scenes/rotations.php',
+);
+T::ok(
+    str_contains($rotationExport['source'], 'deg_to_rad($tween1->value())'),
+    'scène : rotation exportée',
+);
+$rotationCompiled = (new PhpCompiler($phpRoot))->compile(
+    $rotationExport['path'],
+    null,
+    'c',
+);
+T::ok($rotationCompiled['ok'], 'scène : rotation compilée en C');
+
+$rotationPreview = SceneTween::fromArray([
+    'property' => 'rotation',
+    'from' => 0.0,
+    'to' => 90.0,
+    'duration' => 1.0,
+]);
+T::ok(
+    abs($rotationPreview->valueAt(0.5) - 45.0) < 0.000001,
+    'scène tween : rotation interpolée',
+);
+
 $tweenExport = (new SceneCompiler($sceneRoot))->compile(
     $tweenScene,
     $phpRoot . '/scenes/animations.php',
@@ -14785,6 +14823,15 @@ $tweenWindow->setSelectionTween([
 $tweenWindow->applyTween();
 $uiColorTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
 T::same('#00ff00', $uiColorTween['to'] ?? null, 'scène UI : couleur appliquée');
+$tweenWindow->setSelectionTween([
+    'property' => 'rotation',
+    'from' => 0.0,
+    'to' => 90.0,
+    'duration' => 0.5,
+]);
+$tweenWindow->applyTween();
+$uiRotationTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
+T::same('rotation', $uiRotationTween['property'] ?? null, 'scène UI : rotation appliquée');
 
 $secondTweenRect = $tweenWindow->addEntity('rect');
 T::ok($secondTweenRect !== null, 'scène UI : seconde entité ajoutée');
