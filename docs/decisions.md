@@ -2316,6 +2316,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   sur collision AABB. L’éditeur expose une section JEU (joueur, vitesse,
   collisions). Les animations de sprites restent à générer.
 
+254. **Animations de sprites à l’export** : chaque entité porte un bloc
+  `animation` (`enabled`, `frameWidth`, `frameHeight`, `frames`, `fps`,
+  `loop`). `SceneCompiler` émet `new Animation(...)`, l’anime dans `onUpdate`
+  et le rend par `drawWithOpacity()`, en composant l’opacité de l’entité et de
+  ses tweens. L’éditeur expose une section SPRITE ANIMÉ.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

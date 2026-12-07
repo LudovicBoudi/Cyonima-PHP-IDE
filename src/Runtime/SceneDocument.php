@@ -328,6 +328,34 @@ final class SceneDocument
         return $this->update($id, ['tweens' => []]);
     }
 
+    /** @return null|array<string, mixed> */
+    public function animation(string $id): ?array
+    {
+        $entity = $this->entity($id);
+        $animation = $entity['animation'] ?? null;
+
+        return is_array($animation) ? $animation : null;
+    }
+
+    /** @param array<string, mixed> $changes */
+    public function setAnimation(string $id, array $changes): ?array
+    {
+        $entity = $this->entity($id);
+
+        if ($entity === null) {
+            return null;
+        }
+
+        $current = is_array($entity['animation'] ?? null) ? $entity['animation'] : [];
+        $changes['enabled'] = array_key_exists('enabled', $changes)
+            ? (bool) $changes['enabled']
+            : true;
+
+        return $this->update($id, [
+            'animation' => array_merge($current, $changes),
+        ]);
+    }
+
     /** @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool, opacity: float}> */
     public function layers(string $id): array
     {
@@ -1234,6 +1262,10 @@ final class SceneDocument
             $data['collision'] ?? [],
             $data,
         );
+        $data['animation'] = self::normalizeAnimation(
+            $data['animation'] ?? [],
+            $data,
+        );
         $rawTweens = [];
 
         if (is_array($data['tweens'] ?? null)) {
@@ -1300,6 +1332,25 @@ final class SceneDocument
             'player' => $player,
             'speed' => max(10.0, min(1000.0, (float) ($data['speed'] ?? 180.0))),
             'collide' => (bool) ($data['collide'] ?? true),
+        ];
+    }
+
+    /**
+     * @param mixed $animation
+     * @param array<string, mixed> $entity
+     * @return array{enabled: bool, frameWidth: int, frameHeight: int, frames: int, fps: float, loop: bool}
+     */
+    private static function normalizeAnimation(mixed $animation, array $entity): array
+    {
+        $data = is_array($animation) ? $animation : [];
+
+        return [
+            'enabled' => (bool) ($data['enabled'] ?? false),
+            'frameWidth' => max(1, (int) ($data['frameWidth'] ?? $entity['width'] ?? 1)),
+            'frameHeight' => max(1, (int) ($data['frameHeight'] ?? $entity['height'] ?? 1)),
+            'frames' => max(1, (int) ($data['frames'] ?? 1)),
+            'fps' => max(0.1, min(120.0, (float) ($data['fps'] ?? 8.0))),
+            'loop' => (bool) ($data['loop'] ?? true),
         ];
     }
 

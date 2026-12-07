@@ -50,6 +50,7 @@ packaging et couche jeu.
 - tilemaps hexadécimales (16 tuiles, palette `0-9`/`A-F`) ;
 - logique de jeu exportée : joueur, vitesse, entrées flèches et collisions
   AABB ;
+- animations de sprites exportées (frames, fps, boucle) ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

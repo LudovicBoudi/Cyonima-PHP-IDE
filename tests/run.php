@@ -14869,6 +14869,45 @@ $logicCompiled = (new PhpCompiler($phpRoot))->compile(
 );
 T::ok($logicCompiled['ok'], 'scène : logique compilée en C');
 
+$animScene = new SceneDocument('Sprites', 320, 240);
+$animSprite = $animScene->add('sprite', 20, 20);
+$animScene->setAnimation((string) $animSprite['id'], [
+    'enabled' => true,
+    'frameWidth' => 32,
+    'frameHeight' => 32,
+    'frames' => 4,
+    'fps' => 12.0,
+    'loop' => false,
+]);
+$animData = (array) $animScene->animation((string) $animSprite['id']);
+T::same(true, $animData['enabled'], 'scène : animation de sprite activée');
+T::same(32, $animData['frameWidth'], 'scène : largeur de frame');
+T::same(4, $animData['frames'], 'scène : nombre de frames');
+T::same(12.0, $animData['fps'], 'scène : fps de l’animation');
+T::same(false, $animData['loop'], 'scène : boucle désactivée');
+$animExport = (new SceneCompiler($sceneRoot))->compile(
+    $animScene,
+    $phpRoot . '/scenes/sprites.php',
+);
+T::ok(
+    str_contains($animExport['source'], 'new Animation('),
+    'scène : animation de sprite exportée',
+);
+T::ok(
+    str_contains($animExport['source'], '->drawWithOpacity($canvas,'),
+    'scène : rendu animé exporté',
+);
+T::ok(
+    str_contains($animExport['source'], '->update($delta)'),
+    'scène : mise à jour animée exportée',
+);
+$animCompiled = (new PhpCompiler($phpRoot))->compile(
+    $animExport['path'],
+    null,
+    'c',
+);
+T::ok($animCompiled['ok'], 'scène : animation de sprite compilée en C');
+
 $multiExport = (new SceneCompiler($sceneRoot))->compile(    $multiScene,
     $phpRoot . '/scenes/multi-tweens.php',
 );
@@ -15212,6 +15251,22 @@ $tweenWindow->setBrush(15);
 T::same(15, $tweenWindow->brushTile(), 'scène UI : pinceau F');
 $tweenWindow->setBrush(99);
 T::same(15, $tweenWindow->brushTile(), 'scène UI : pinceau borné à F');
+$uiSprite = $tweenWindow->addEntity('sprite');
+T::ok($uiSprite !== null, 'scène UI : sprite ajouté');
+$tweenWindow->selectEntity((string) $uiSprite['id']);
+T::ok(
+    $tweenWindow->setSpriteAnimation([
+        'enabled' => true,
+        'frameWidth' => 32,
+        'frameHeight' => 32,
+        'frames' => 4,
+        'fps' => 10.0,
+        'loop' => true,
+    ]),
+    'scène UI : animation de sprite appliquée',
+);
+$uiSpriteAnimation = (array) $tweenWindow->scene()->animation((string) $uiSprite['id']);
+T::same(4, $uiSpriteAnimation['frames'], 'scène UI : frames de sprite');
 T::ok(
     $tweenWindow->setGameLogic([
         'enabled' => true,

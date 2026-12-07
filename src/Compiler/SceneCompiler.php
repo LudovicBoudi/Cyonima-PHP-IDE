@@ -63,6 +63,7 @@ final class SceneCompiler
         $updates = '';
         $tweens = 0;
         $colorTweens = 0;
+        $animations = 0;
 
         $logic = $scene->logic();
         $logicEnabled = (bool) ($logic['enabled'] ?? false);
@@ -223,7 +224,33 @@ final class SceneCompiler
                     }
 
                     $entityDraw .= '    // ' . $this->comment($name) . "\n";
-                    if ($entityOpacity >= 0.999 && $tweenProperty !== 'opacity') {
+                    $textureVariable = '$' . $textures[$texture];
+                    $animationVariable = '';
+                    $animation = (array) ($entity['animation'] ?? []);
+
+                    if (($animation['enabled'] ?? false) === true) {
+                        $animations++;
+                        $animationVariable = '$animation' . $animations;
+                        $fps = max(0.1, (float) ($animation['fps'] ?? 8.0));
+                        $prologue .= $animationVariable . ' = new Animation('
+                            . $textureVariable . ', '
+                            . (int) ($animation['frameWidth'] ?? $width) . ', '
+                            . (int) ($animation['frameHeight'] ?? $height) . ', '
+                            . (int) ($animation['frames'] ?? 1) . ', '
+                            . $this->number(1.0 / $fps) . ', '
+                            . (($animation['loop'] ?? true) ? 'true' : 'false')
+                            . ");\n";
+                        $captures[] = $animationVariable;
+                        $updates .= '    ' . $animationVariable . "->update(\$delta);\n";
+                    }
+
+                    if ($animationVariable !== '') {
+                        $entityDraw .= '    ' . $animationVariable
+                            . '->drawWithOpacity($canvas, '
+                            . $xExpression . ', ' . $yExpression . ', '
+                            . $widthExpression . ', ' . $heightExpression . ', '
+                            . $alphaExpression . ");\n";
+                    } elseif ($entityOpacity >= 0.999 && $tweenProperty !== 'opacity') {
                         $entityDraw .= '    $canvas->image('
                             . var_export($texture, true)
                             . ', ' . $xExpression
@@ -403,6 +430,10 @@ final class SceneCompiler
 
         if ($colorTweens > 0) {
             $uses .= "use Cyonima\\Game\\ColorTween;\n";
+        }
+
+        if ($animations > 0) {
+            $uses .= "use Cyonima\\Game\\Animation;\n";
         }
 
         if ($playerId !== '') {

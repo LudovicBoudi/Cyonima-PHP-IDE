@@ -2093,6 +2093,8 @@ Types d’entités : `sprite`, `rect`, `text`, `tilemap`. Chaque entité porte
 `id`, `name`, `x`, `y`, `width`, `height`, `texture`, `text`, `color`,
 `fontSize`, `tileSize`, `tileColumns`, `visible`, `locked`, `opacity`, un
 bloc `collision` (`shape`, `width`, `height`, `radius`, `offsetX`, `offsetY`),
+un bloc `animation` pour les sprites (`enabled`, `frameWidth`, `frameHeight`,
+`frames`, `fps`, `loop`),
 une liste `tweens` optionnelle (le champ `tween` reste le miroir de la
 première piste pour la compatibilité) et, pour
 les tilemaps, `layers` (calques avec `name`, `rows`, `visible`, `locked`,
@@ -2150,7 +2152,12 @@ Si `logic.enabled` est vrai et que `logic.player` désigne une entité visible,
 l’export crée `$playerPosition` (`Vector2`), un `Rect` par entité solide et un
 `onUpdate` qui lit `Input::keyDown('Left'|'Right'|'Up'|'Down')`, déplace le
 joueur axe par axe et annule le déplacement en cas de collision AABB
-(`Collision::aabb`). `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
+(`Collision::aabb`).
+
+Un sprite avec `animation.enabled` est exporté en `Animation` :
+`new Animation($texture, largeur, hauteur, frames, 1/fps, loop)`, mise à jour
+dans `onUpdate` et rendu via `drawWithOpacity()` ; l’opacité de l’entité et ses
+tweens s’y appliquent. `loop` réinitialise le tween à la fin, `yoyo` l’inverse avec
 `reverse()`. `SceneDocument::setTween()`, `tween()` et `clearTween()` gèrent
 ces blocs avec validation et bornage.
 
@@ -2191,7 +2198,7 @@ sprites, les textes et les tilemaps, plus un `onUpdate` si des tweens sont
 définis. Les textures et tilemaps partagées sont
 mutualisées dans le préambule et capturées par les closures.
 
-Limites : l’export ne génère pas d’animations de sprites ; la logique se
+Limites : la logique se
 limite aux déplacements aux flèches et aux collisions AABB avec les entités
 visibles ; plusieurs pistes peuvent viser la même propriété (la dernière
 l’emporte), et un fichier modifié

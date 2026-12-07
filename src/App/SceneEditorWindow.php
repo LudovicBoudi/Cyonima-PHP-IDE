@@ -190,6 +190,20 @@ final class SceneEditorWindow
     /** @var list<string> */
     private array $logicPlayerIds = [''];
 
+    private Checkbox $spriteAnimEnabled;
+
+    private Entry $spriteFrameWidth;
+
+    private Entry $spriteFrameHeight;
+
+    private Entry $spriteFrames;
+
+    private Entry $spriteFps;
+
+    private Checkbox $spriteLoop;
+
+    private Button $spriteAnimApplyButton;
+
     private ?RawCssProvider $previewCss = null;
 
     private bool $tweenPreviewPlaying = false;
@@ -1663,6 +1677,130 @@ final class SceneEditorWindow
         $this->logicCollide->sensitive($enabled);
     }
 
+    public function applySpriteAnimation(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $entity = $this->scene->entity($this->selectedId);
+
+        if ($entity === null
+            || ($entity['locked'] ?? false) === true
+            || $entity['type'] !== 'sprite'
+        ) {
+            $this->showMessage('Sélectionnez un sprite déverrouillé', false);
+
+            return false;
+        }
+
+        $updated = $this->scene->setAnimation($this->selectedId, [
+            'enabled' => $this->spriteAnimEnabled->active(),
+            'frameWidth' => max(1, (int) $this->tweenNumber(
+                $this->spriteFrameWidth,
+                (float) ($entity['width'] ?? 64),
+            )),
+            'frameHeight' => max(1, (int) $this->tweenNumber(
+                $this->spriteFrameHeight,
+                (float) ($entity['height'] ?? 64),
+            )),
+            'frames' => max(1, (int) $this->tweenNumber($this->spriteFrames, 1.0)),
+            'fps' => $this->tweenNumber($this->spriteFps, 8.0),
+            'loop' => $this->spriteLoop->active(),
+        ]);
+
+        if ($updated === null) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Animation de sprite appliquée', true);
+
+        return true;
+    }
+
+    /** @param array<string, mixed> $changes */
+    public function setSpriteAnimation(array $changes): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $updated = $this->scene->setAnimation($this->selectedId, $changes);
+
+        if ($updated === null) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+
+        return true;
+    }
+
+    private function fillSpriteAnimationControls(): void
+    {
+        if (!isset($this->spriteAnimEnabled)) {
+            return;
+        }
+
+        $entity = $this->selectedId === null
+            ? null
+            : $this->scene->entity($this->selectedId);
+        $animation = $entity === null ? null : ($entity['animation'] ?? null);
+        $isSprite = $entity !== null && $entity['type'] === 'sprite';
+
+        if (is_array($animation) && ($animation['enabled'] ?? false) === true) {
+            $this->spriteAnimEnabled->setActive(true);
+            $this->spriteFrameWidth->setText((string) ($animation['frameWidth'] ?? 64));
+            $this->spriteFrameHeight->setText((string) ($animation['frameHeight'] ?? 64));
+            $this->spriteFrames->setText((string) ($animation['frames'] ?? 1));
+            $this->spriteFps->setText((string) ($animation['fps'] ?? 8.0));
+            $this->spriteLoop->setActive((bool) ($animation['loop'] ?? true));
+        } else {
+            $this->spriteAnimEnabled->setActive(false);
+            $this->spriteFrameWidth->setText((string) ($entity['width'] ?? 64));
+            $this->spriteFrameHeight->setText((string) ($entity['height'] ?? 64));
+            $this->spriteFrames->setText('1');
+            $this->spriteFps->setText('8.0');
+            $this->spriteLoop->setActive(true);
+        }
+
+        $this->spriteAnimEnabled->sensitive($isSprite);
+        $this->updateSpriteAnimationControls();
+    }
+
+    private function updateSpriteAnimationControls(): void
+    {
+        if (!isset($this->spriteAnimEnabled)) {
+            return;
+        }
+
+        $entity = $this->selectedId === null
+            ? null
+            : $this->scene->entity($this->selectedId);
+        $enabled = $entity !== null
+            && $entity['type'] === 'sprite'
+            && $this->spriteAnimEnabled->active();
+
+        foreach ([
+            $this->spriteFrameWidth,
+            $this->spriteFrameHeight,
+            $this->spriteFrames,
+            $this->spriteFps,
+            $this->spriteLoop,
+        ] as $widget) {
+            $widget->sensitive($enabled);
+        }
+
+        $this->spriteAnimApplyButton->sensitive(
+            $entity !== null && $entity['type'] === 'sprite',
+        );
+    }
+
     public function applyTweenSelection(): bool
     {
         if ($this->selectedIds === []) {
@@ -2995,6 +3133,16 @@ final class SceneEditorWindow
         $this->logicApplyButton = $this
             ->iconButton('Appliquer la logique', 'applications-games-symbolic')
             ->onClicked(fn () => $this->applyLogic());
+        $this->spriteAnimEnabled = (new Checkbox('Animer le sprite'))
+            ->onChanged(fn () => $this->updateSpriteAnimationControls());
+        $this->spriteFrameWidth = (new Entry('64'))->sizeRequest(54, -1);
+        $this->spriteFrameHeight = (new Entry('64'))->sizeRequest(54, -1);
+        $this->spriteFrames = (new Entry('1'))->sizeRequest(54, -1);
+        $this->spriteFps = (new Entry('8'))->sizeRequest(54, -1);
+        $this->spriteLoop = new Checkbox('Boucler', true);
+        $this->spriteAnimApplyButton = $this
+            ->iconButton('Appliquer l’animation de sprite', 'media-playback-start-symbolic')
+            ->onClicked(fn () => $this->applySpriteAnimation());
         $this->paintButton = (new Button('Peindre : désactivé'))
             ->onClicked(fn () => $this->setPaintMode(!$this->paintMode));
         $this->fillButton = (new Button('Remplir avec la tuile'))
@@ -3149,6 +3297,18 @@ final class SceneEditorWindow
             ),
             $this->pair($this->tweenApplyButton, $this->tweenPreviewButton),
             $this->tweenSelectionButton,
+            (new SectionLabel('SPRITE ANIMÉ', 'media-playback-start-symbolic')),
+            $this->spriteAnimEnabled,
+            $this->pair(
+                $this->field('Frame L', $this->spriteFrameWidth),
+                $this->field('Frame H', $this->spriteFrameHeight),
+            ),
+            $this->pair(
+                $this->field('Frames', $this->spriteFrames),
+                $this->field('FPS', $this->spriteFps),
+            ),
+            $this->spriteLoop,
+            $this->spriteAnimApplyButton,
             (new SectionLabel('TIMELINE', 'media-playback-start-symbolic')),
             $this->timelineScale,
             $this->field('Fenêtre', $this->timelineZoom),
@@ -3428,6 +3588,7 @@ final class SceneEditorWindow
 
         $this->updateTweenTrackControls();
         $this->fillTimelineEditor();
+        $this->fillSpriteAnimationControls();
     }
 
     private function clearProperties(): void
@@ -3470,6 +3631,7 @@ final class SceneEditorWindow
         $this->updatePaintPanel();
         $this->updateAlignButtons();
         $this->fillTimelineEditor();
+        $this->fillSpriteAnimationControls();
     }
 
     // --- Aperçu ------------------------------------------------------------
