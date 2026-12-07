@@ -2093,6 +2093,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   plein écran ; `AdwWindow` fournit les bascules et le concepteur ajoute deux
   boutons dans la barre de titre, avec F11 pour le plein écran.
 
+217. **Calques de tilemap imbriqués** : chaque tilemap porte une liste
+  `layers` (`id`, `name`, `rows`, `visible`, `locked`), avec migration
+  automatique de l’ancien champ `tiles` vers un calque initial.
+  `SceneDocument` expose `addLayer`, `removeLayer`, `setLayerVisible`,
+  `setLayerLocked` et les opérations de tuiles ciblées par calque. L’éditeur
+  ajoute un sélecteur de calque et des boutons ajouter/supprimer/visibilité/
+  verrou ; la peinture est bloquée sur un calque verrouillé. Le canevas
+  superpose les calques visibles et `SceneCompiler` exporte un `Tilemap` par
+  calque visible.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

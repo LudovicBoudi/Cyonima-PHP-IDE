@@ -3341,6 +3341,13 @@ if ($auto) {
             $sceneEditor->paintTile(1, 1, 3);
             $sceneEditor->fillSelectedTile();
             $sceneEditor->undo();
+            $sceneEditor->addTileLayer();
+            $sceneEditor->paintTile(2, 2, 3);
+            $sceneEditor->toggleTileLayerLock();
+            $sceneEditor->toggleTileLayerLock();
+            $sceneEditor->toggleTileLayerVisibility();
+            $sceneEditor->toggleTileLayerVisibility();
+            $sceneEditor->removeTileLayer();
         }
 
         $sceneEditor->setGridEnabled(true);

@@ -21,6 +21,7 @@ packaging et couche jeu.
 - colonne gauche scrollable et boutons maximiser/plein écran ;
 - palette de l’éditeur de scènes et actions principales avec icônes ;
 - aperçu réel des tuiles du tileset dans la palette et le canevas de scène ;
+- calques de tilemap imbriqués avec visibilité et verrouillage par calque ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;
 - ordre des calques (devant/derrière, premier/arrière-plan) ;
 - sélection multiple, alignement, distribution et duplication en ligne/colonne ;

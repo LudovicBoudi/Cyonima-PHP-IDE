@@ -126,30 +126,46 @@ final class SceneCompiler
             }
 
             if ($type === 'tilemap') {
-                $tilemaps++;
-                $tilemap = 'tilemap' . $tilemaps;
-                $rows = array_map(
-                    static fn (string $row): string => var_export($row, true),
-                    $entity['tiles'],
-                );
-                $captures[] = '$' . $tilemap;
-                $prologue .= '$' . $tilemap . ' = Tilemap::fromRows(['
-                    . implode(', ', $rows) . '], '
-                    . (int) $entity['tileSize'] . ', '
-                    . (int) $entity['tileSize'] . ");\n";
-
                 $texture = (string) $entity['texture'];
 
-                if ($texture !== '') {
-                    if (!isset($textures[$texture])) {
-                        $variable = 'texture' . (count($textures) + 1);
-                        $textures[$texture] = $variable;
-                        $captures[] = '$' . $variable;
-                        $prologue .= '$' . $variable . ' = new Texture('
-                            . var_export($texture, true) . ");\n";
+                if ($texture === '') {
+                    continue;
+                }
+
+                if (!isset($textures[$texture])) {
+                    $variable = 'texture' . (count($textures) + 1);
+                    $textures[$texture] = $variable;
+                    $captures[] = '$' . $variable;
+                    $prologue .= '$' . $variable . ' = new Texture('
+                        . var_export($texture, true) . ");\n";
+                }
+
+                $layers = (array) ($entity['layers'] ?? [[
+                    'name' => 'Calque 1',
+                    'rows' => $entity['tiles'],
+                    'visible' => true,
+                ]]);
+
+                foreach ($layers as $layer) {
+                    if (($layer['visible'] ?? true) === false) {
+                        continue;
                     }
 
-                    $draw .= '    // ' . $this->comment($name) . "\n";
+                    $tilemaps++;
+                    $tilemap = 'tilemap' . $tilemaps;
+                    $rows = array_map(
+                        static fn (string $row): string => var_export($row, true),
+                        (array) $layer['rows'],
+                    );
+                    $captures[] = '$' . $tilemap;
+                    $prologue .= '$' . $tilemap . ' = Tilemap::fromRows(['
+                        . implode(', ', $rows) . '], '
+                        . (int) $entity['tileSize'] . ', '
+                        . (int) $entity['tileSize'] . ");\n";
+
+                    $draw .= '    // ' . $this->comment(
+                        $name . ' / ' . (string) ($layer['name'] ?? 'Calque'),
+                    ) . "\n";
                     $draw .= '    $canvas->push();' . "\n";
                     $draw .= '    $canvas->translate('
                         . $this->number($x) . ', ' . $this->number($y) . ");\n";

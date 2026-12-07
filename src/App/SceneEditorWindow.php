@@ -120,6 +120,23 @@ final class SceneEditorWindow
 
     private Select $zoomSelect;
 
+    private Select $layerSelect;
+
+    private IconButton $addLayerButton;
+
+    private IconButton $removeLayerButton;
+
+    private IconButton $layerVisibleButton;
+
+    private IconButton $layerLockButton;
+
+    private ?string $activeLayerId = null;
+
+    private bool $layerControlsUpdating = false;
+
+    /** @var list<string> */
+    private array $layerChoices = [];
+
     /** @var array<int, Button> */
     private array $paletteButtons = [];
 
@@ -247,7 +264,7 @@ final class SceneEditorWindow
             .scene-item-label { color: #ffffff; background-color: rgba(0, 0, 0, 0.45); border-radius: 3px; padding: 2px 5px; font-size: 11px; }
             .scene-tile { border: 1px solid rgba(255, 255, 255, 0.08); }
             .scene-tile-label { font-size: 9px; color: #101418; opacity: 0.75; }
-            .scene-tile-0 { background-color: rgba(255, 255, 255, 0.035); }
+            .scene-tile-0 { background-color: transparent; border-color: transparent; }
             .scene-tile-1 { background-color: #3ddc97; }
             .scene-tile-2 { background-color: #5aa9ff; }
             .scene-tile-3 { background-color: #ffb45a; }
@@ -1142,11 +1159,27 @@ final class SceneEditorWindow
             return false;
         }
 
-        if (!$this->scene->setTile($this->selectedId, $column, $row, $tile)) {
+        if (($entity['locked'] ?? false) === true) {
+            $this->showMessage('Tilemap verrouillée', false);
             return false;
         }
 
-        $this->paintCellVisual($this->selectedId, $column, $row, $tile);
+        $layer = $this->activeLayer();
+
+        if ($layer === null) {
+            return false;
+        }
+
+        if (($layer['locked'] ?? false) === true) {
+            $this->showMessage('Calque verrouillé', false);
+            return false;
+        }
+
+        if (!$this->scene->setTile($this->selectedId, $column, $row, $tile, $layer['id'])) {
+            return false;
+        }
+
+        $this->paintCellVisual($this->selectedId, $column, $row, $tile, $layer['id']);
         $this->commitState();
         $this->showMessage(
             'Tuile ' . $tile . ' peinte en (' . $column . ', ' . $row . ')',
@@ -1168,17 +1201,34 @@ final class SceneEditorWindow
             return false;
         }
 
-        if (!$this->scene->fillTile($this->selectedId, $this->brushTile)) {
+        if (($entity['locked'] ?? false) === true) {
+            $this->showMessage('Tilemap verrouillée', false);
             return false;
         }
 
-        foreach ((array) $entity['tiles'] as $row => $line) {
+        $layer = $this->activeLayer();
+
+        if ($layer === null) {
+            return false;
+        }
+
+        if (($layer['locked'] ?? false) === true) {
+            $this->showMessage('Calque verrouillé', false);
+            return false;
+        }
+
+        if (!$this->scene->fillTile($this->selectedId, $this->brushTile, $layer['id'])) {
+            return false;
+        }
+
+        foreach ((array) $layer['rows'] as $row => $line) {
             for ($column = 0; $column < strlen((string) $line); $column++) {
                 $this->paintCellVisual(
                     $this->selectedId,
                     $column,
                     (int) $row,
                     $this->brushTile,
+                    $layer['id'],
                 );
             }
         }
@@ -1187,6 +1237,165 @@ final class SceneEditorWindow
         $this->showMessage('Tilemap remplie avec la tuile ' . $this->brushTile, true);
 
         return true;
+    }
+
+    private function activeLayer(): ?array
+    {
+        if ($this->selectedId === null) {
+            return null;
+        }
+
+        $layers = $this->scene->layers($this->selectedId);
+
+        foreach ($layers as $layer) {
+            if ($layer['id'] === $this->activeLayerId) {
+                return $layer;
+            }
+        }
+
+        return $layers[0] ?? null;
+    }
+
+    private function selectLayerByIndex(int $index): void
+    {
+        $this->activeLayerId = $this->layerChoices[$index] ?? null;
+        $this->refreshLayerControls();
+    }
+
+    public function addTileLayer(): bool
+    {
+        if ($this->selectedId === null) {
+            return false;
+        }
+
+        $layer = $this->scene->addLayer($this->selectedId);
+
+        if ($layer === null) {
+            return false;
+        }
+
+        $this->activeLayerId = $layer['id'];
+        $this->commitState();
+        $this->renderScene();
+        $this->showMessage('Calque ajouté : ' . $layer['name'], true);
+
+        return true;
+    }
+
+    public function removeTileLayer(): bool
+    {
+        if ($this->selectedId === null || $this->activeLayerId === null) {
+            return false;
+        }
+
+        if (!$this->scene->removeLayer($this->selectedId, $this->activeLayerId)) {
+            return false;
+        }
+
+        $layers = $this->scene->layers($this->selectedId);
+        $this->activeLayerId = $layers[0]['id'] ?? null;
+        $this->commitState();
+        $this->renderScene();
+        $this->showMessage('Calque supprimé', true);
+
+        return true;
+    }
+
+    public function toggleTileLayerVisibility(): bool
+    {
+        $layer = $this->activeLayer();
+
+        if ($layer === null || $this->selectedId === null) {
+            return false;
+        }
+
+        $visible = ($layer['visible'] ?? true) !== false;
+
+        if (!$this->scene->setLayerVisible($this->selectedId, $layer['id'], !$visible)) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->showMessage($visible ? 'Calque masqué' : 'Calque visible', true);
+
+        return true;
+    }
+
+    public function toggleTileLayerLock(): bool
+    {
+        $layer = $this->activeLayer();
+
+        if ($layer === null || $this->selectedId === null) {
+            return false;
+        }
+
+        $locked = ($layer['locked'] ?? false) === true;
+
+        if (!$this->scene->setLayerLocked($this->selectedId, $layer['id'], !$locked)) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->refreshLayerControls();
+        $this->showMessage($locked ? 'Calque déverrouillé' : 'Calque verrouillé', true);
+
+        return true;
+    }
+
+    private function refreshLayerControls(): void
+    {
+        if ($this->layerControlsUpdating
+            || !isset($this->layerSelect, $this->addLayerButton, $this->removeLayerButton)
+        ) {
+            return;
+        }
+
+        $this->layerControlsUpdating = true;
+
+        $entity = $this->selectedId === null
+            ? null
+            : $this->scene->entity($this->selectedId);
+        $isTilemap = $entity !== null && $entity['type'] === 'tilemap';
+        $this->layerSelect->sensitive($isTilemap);
+        $this->addLayerButton->sensitive($isTilemap);
+        $this->removeLayerButton->sensitive($isTilemap);
+        $this->layerVisibleButton->sensitive($isTilemap);
+        $this->layerLockButton->sensitive($isTilemap);
+
+        if (!$isTilemap) {
+            $this->activeLayerId = null;
+            $this->layerChoices = [];
+            $this->layerControlsUpdating = false;
+            return;
+        }
+
+        $layers = $this->scene->layers($this->selectedId);
+        $this->layerChoices = array_column($layers, 'id');
+        $names = array_column($layers, 'name');
+
+        if (!in_array($this->activeLayerId, $this->layerChoices, true)) {
+            $this->activeLayerId = $this->layerChoices[0] ?? null;
+        }
+
+        $index = array_search($this->activeLayerId, $this->layerChoices, true);
+        $this->layerSelect->setOptions($names)->setSelected($index === false ? 0 : (int) $index);
+        $this->removeLayerButton->sensitive(count($layers) > 1);
+
+        $layer = $this->activeLayer();
+
+        if ($layer === null) {
+            $this->layerControlsUpdating = false;
+            return;
+        }
+
+        $this->layerVisibleButton->tooltip(
+            ($layer['visible'] ?? true) ? 'Calque visible' : 'Calque masqué',
+        );
+        $this->layerLockButton->tooltip(
+            ($layer['locked'] ?? false) ? 'Calque verrouillé' : 'Calque déverrouillé',
+        );
+        $this->layerControlsUpdating = false;
     }
 
     private function updatePaintPanel(): void
@@ -1216,6 +1425,7 @@ final class SceneEditorWindow
                 ? 'Peindre : activé · tuile ' . $this->brushTile
                 : 'Peindre : désactivé',
         );
+        $this->refreshLayerControls();
     }
 
     private function paintCellVisual(
@@ -1223,8 +1433,9 @@ final class SceneEditorWindow
         int $column,
         int $row,
         int $tile,
+        string $layerId,
     ): void {
-        $key = $id . ':' . $row . ':' . $column;
+        $key = $id . ':' . $layerId . ':' . $row . ':' . $column;
 
         if (!isset($this->tileCells[$key])) {
             return;
@@ -1457,6 +1668,16 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->fillSelectedTile());
         $this->palette = new Box(Orientation::VERTICAL, 4);
         $this->refreshPalette();
+        $this->layerSelect = (new Select(['Calque 1']))
+            ->onChanged(fn (Select $select) => $this->selectLayerByIndex($select->selectedIndex()));
+        $this->addLayerButton = (new IconButton('list-add-symbolic', 'Ajouter un calque'))
+            ->onClicked(fn () => $this->addTileLayer());
+        $this->removeLayerButton = (new IconButton('list-remove-symbolic', 'Supprimer le calque'))
+            ->onClicked(fn () => $this->removeTileLayer());
+        $this->layerVisibleButton = (new IconButton('view-reveal-symbolic', 'Visibilité du calque'))
+            ->onClicked(fn () => $this->toggleTileLayerVisibility());
+        $this->layerLockButton = (new IconButton('changes-allow-symbolic', 'Verrou du calque'))
+            ->onClicked(fn () => $this->toggleTileLayerLock());
 
         $this->applyButton = $this->iconButton(
             'Appliquer les propriétés',
@@ -1532,6 +1753,14 @@ final class SceneEditorWindow
             $this->field('Texture', $this->textureEntry),
             $this->pair($this->field('Couleur', $this->colorEntry), $this->field('Police', $this->fontSizeEntry)),
             $this->pair($this->field('Tuile', $this->tileSizeEntry), $this->field('Colonnes', $this->tileColumnsEntry)),
+            (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
+            $this->layerSelect,
+            (new Box(Orientation::HORIZONTAL, 4))->append(
+                $this->addLayerButton,
+                $this->removeLayerButton,
+                $this->layerVisibleButton,
+                $this->layerLockButton,
+            ),
             (new SectionLabel('PEINTURE', 'color-select-symbolic')),
             $this->paintButton,
             $this->palette,
@@ -1803,10 +2032,10 @@ final class SceneEditorWindow
         }
 
         if ($type === 'tilemap') {
-            $grid = new Box(Orientation::VERTICAL, 0);
             $actualTileSize = max(1, (int) $entity['tileSize']);
             $tileSize = max(4, min(96, (int) round($actualTileSize * $this->zoom)));
             $columns = max(1, (int) $entity['tileColumns']);
+            $layers = (array) ($entity['layers'] ?? []);
             $texture = (string) $entity['texture'];
             $texturePath = $texture === ''
                 ? null
@@ -1816,58 +2045,76 @@ final class SceneEditorWindow
                 $texturePath = null;
             }
 
-            $rows = array_slice((array) $entity['tiles'], 0, 12);
+            $firstRows = (array) ($layers[0]['rows'] ?? []);
+            $rowsCount = min(count($firstRows), 12);
+            $columnsCount = min(strlen((string) ($firstRows[0] ?? '')), 16);
+            $fixed = new Fixed(
+                max(1, $columnsCount * $tileSize),
+                max(1, $rowsCount * $tileSize),
+            );
             $entityId = (string) $entity['id'];
-            $rowIndex = 0;
 
-            foreach ($rows as $row) {
-                $line = new Box(Orientation::HORIZONTAL, 0);
-                $cells = substr((string) $row, 0, 16);
-
-                for ($index = 0; $index < strlen($cells); $index++) {
-                    $value = (int) $cells[$index];
-                    $cell = (new Box(Orientation::VERTICAL, 0))
-                        ->cssClass('scene-tile')
-                        ->cssClass('scene-tile-' . $value)
-                        ->sizeRequest($tileSize, $tileSize);
-                    $label = null;
-                    $image = null;
-
-                    if ($texturePath !== null) {
-                        $sourceX = ($value % $columns) * $actualTileSize;
-                        $sourceY = intdiv($value, $columns) * $actualTileSize;
-                        $image = new TileImage(
-                            $texturePath,
-                            $sourceX,
-                            $sourceY,
-                            $actualTileSize,
-                            $actualTileSize,
-                            $tileSize,
-                        );
-                        $cell->append($image);
-                    } else {
-                        $label = (new Label((string) $value))
-                            ->cssClass('scene-tile-label')
-                            ->xalign(0.5);
-                        $cell->append($label);
-                    }
-
-                    $this->tileCells[$entityId . ':' . $rowIndex . ':' . $index] = [
-                        'box' => $cell,
-                        'label' => $label,
-                        'image' => $image,
-                    ];
-                    $this->attachTileGesture($cell, $entityId, $index, $rowIndex);
-                    $line->append($cell);
+            foreach ($layers as $layer) {
+                if (($layer['visible'] ?? true) === false) {
+                    continue;
                 }
 
-                $grid->append($line);
-                $rowIndex++;
+                $grid = new Box(Orientation::VERTICAL, 0);
+                $rows = array_slice((array) $layer['rows'], 0, $rowsCount);
+                $rowIndex = 0;
+
+                foreach ($rows as $row) {
+                    $line = new Box(Orientation::HORIZONTAL, 0);
+                    $cells = substr((string) $row, 0, $columnsCount);
+
+                    for ($index = 0; $index < strlen($cells); $index++) {
+                        $value = (int) $cells[$index];
+                        $cell = (new Box(Orientation::VERTICAL, 0))
+                            ->cssClass('scene-tile')
+                            ->cssClass('scene-tile-' . $value)
+                            ->sizeRequest($tileSize, $tileSize);
+                        $label = null;
+                        $image = null;
+
+                        if ($texturePath !== null) {
+                            $sourceX = ($value % $columns) * $actualTileSize;
+                            $sourceY = intdiv($value, $columns) * $actualTileSize;
+                            $image = new TileImage(
+                                $texturePath,
+                                $sourceX,
+                                $sourceY,
+                                $actualTileSize,
+                                $actualTileSize,
+                                $tileSize,
+                            );
+                            $cell->append($image);
+                        } elseif ($value !== 0) {
+                            $label = (new Label((string) $value))
+                                ->cssClass('scene-tile-label')
+                                ->xalign(0.5);
+                            $cell->append($label);
+                        }
+
+                        $this->tileCells[
+                            $entityId . ':' . $layer['id'] . ':' . $rowIndex . ':' . $index
+                        ] = [
+                            'box' => $cell,
+                            'label' => $label,
+                            'image' => $image,
+                        ];
+                        $this->attachTileGesture($cell, $entityId, $index, $rowIndex);
+                        $line->append($cell);
+                    }
+
+                    $grid->append($line);
+                    $rowIndex++;
+                }
+
+                $fixed->put($grid, 0, 0);
             }
 
-            return $grid;
+            return $fixed;
         }
-
         return $label;
     }
 

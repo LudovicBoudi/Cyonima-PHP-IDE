@@ -14161,6 +14161,54 @@ foreach ($thumbnailLayout as $thumbnailEntity) {
 }
 T::ok($thumbnailValid, 'scène : miniature bornée');
 
+$layerScene = new SceneDocument('Calques', 320, 256);
+$layerMap = $layerScene->add('tilemap', 0, 0);
+T::same(1, count($layerScene->layers((string) $layerMap['id'])), 'scène : un calque initial');
+$layerBase = $layerScene->layers((string) $layerMap['id'])[0];
+$layerSecond = $layerScene->addLayer((string) $layerMap['id'], 'Décor');
+T::ok($layerSecond !== null, 'scène : ajout de calque');
+T::same(2, count($layerScene->layers((string) $layerMap['id'])), 'scène : deux calques');
+T::ok(
+    $layerScene->setTile((string) $layerMap['id'], 1, 1, 4, (string) $layerSecond['id']),
+    'scène : peinture sur calque',
+);
+T::same(
+    4,
+    $layerScene->tileAt((string) $layerMap['id'], 1, 1, (string) $layerSecond['id']),
+    'scène : tuile du calque relue',
+);
+T::same(
+    0,
+    $layerScene->tileAt((string) $layerMap['id'], 1, 1, (string) $layerBase['id']),
+    'scène : calque de base inchangé',
+);
+T::ok($layerScene->setLayerVisible((string) $layerMap['id'], (string) $layerSecond['id'], false), 'scène : masquage de calque');
+T::ok($layerScene->setLayerLocked((string) $layerMap['id'], (string) $layerSecond['id'], true), 'scène : verrouillage de calque');
+T::same(false, $layerScene->layer((string) $layerMap['id'], (string) $layerSecond['id'])['visible'], 'scène : calque masqué');
+T::same(true, $layerScene->layer((string) $layerMap['id'], (string) $layerSecond['id'])['locked'], 'scène : calque verrouillé');
+T::ok($layerScene->removeLayer((string) $layerMap['id'], (string) $layerSecond['id']), 'scène : suppression de calque');
+T::same(1, count($layerScene->layers((string) $layerMap['id'])), 'scène : retour à un calque');
+T::ok(!$layerScene->removeLayer((string) $layerMap['id'], (string) $layerBase['id']), 'scène : dernier calque conservé');
+
+$layeredExportScene = new SceneDocument('Export calques', 320, 256);
+$layeredMap = $layeredExportScene->add('tilemap', 0, 0);
+$layeredSecond = $layeredExportScene->addLayer((string) $layeredMap['id'], 'Second');
+$layeredExport = (new SceneCompiler($sceneRoot))->compile(
+    $layeredExportScene,
+    $phpRoot . '/scenes/export-calques.php',
+);
+T::same(2, substr_count($layeredExport['source'], 'Tilemap::fromRows('), 'scène : export des deux calques');
+$layeredExportScene->setLayerVisible(
+    (string) $layeredMap['id'],
+    (string) $layeredSecond['id'],
+    false,
+);
+$layeredHiddenExport = (new SceneCompiler($sceneRoot))->compile(
+    $layeredExportScene,
+    $phpRoot . '/scenes/export-calques.php',
+);
+T::same(1, substr_count($layeredHiddenExport['source'], 'Tilemap::fromRows('), 'scène : calque masqué non exporté');
+
 $sceneCopy = $scene->duplicate('entity-1');
 T::ok($sceneCopy !== null, 'scène : duplication');
 T::same(5, $scene->entityCount(), 'scène : copie ajoutée');

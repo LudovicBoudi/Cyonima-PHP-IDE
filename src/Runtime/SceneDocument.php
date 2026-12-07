@@ -141,6 +141,16 @@ final class SceneDocument
                 continue;
             }
 
+            if (array_key_exists('tiles', $changes)
+                && !array_key_exists('layers', $changes)
+                && isset($entity['layers'][0])
+            ) {
+                $layers = (array) $entity['layers'];
+                $layers[0]['rows'] = self::normalizeTiles($changes['tiles'], 'tilemap');
+                $changes['layers'] = $layers;
+                unset($changes['tiles']);
+            }
+
             $updated = array_merge($entity, $changes);
             $updated['id'] = $id;
             $updated['type'] = $entity['type'];
@@ -153,7 +163,138 @@ final class SceneDocument
         return null;
     }
 
-    public function tileAt(string $id, int $column, int $row): ?int
+    /** @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool}> */
+    public function layers(string $id): array
+    {
+        $entity = $this->entity($id);
+
+        return $entity !== null && $entity['type'] === 'tilemap'
+            ? (array) $entity['layers']
+            : [];
+    }
+
+    /** @return null|array{id: string, name: string, rows: list<string>, visible: bool, locked: bool} */
+    public function layer(string $id, string $layerId): ?array
+    {
+        foreach ($this->layers($id) as $layer) {
+            if ($layer['id'] === $layerId) {
+                return $layer;
+            }
+        }
+
+        return null;
+    }
+
+    public function addLayer(string $id, ?string $name = null): ?array
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            $layers = (array) $entity['layers'];
+            $columns = $layers === [] ? 10 : strlen((string) ($layers[0]['rows'][0] ?? ''));
+            $rows = [];
+
+            foreach ((array) ($layers[0]['rows'] ?? []) as $line) {
+                $rows[] = str_repeat('0', strlen((string) $line));
+            }
+
+            if ($rows === []) {
+                $rows[] = str_repeat('0', max(1, $columns));
+            }
+
+            $next = count($layers) + 1;
+            $layer = [
+                'id' => 'layer-' . $next,
+                'name' => $name !== null && trim($name) !== ''
+                    ? $name
+                    : 'Calque ' . ($next + 1),
+                'rows' => $rows,
+                'visible' => true,
+                'locked' => false,
+            ];
+            $this->entities[$index]['layers'][] = $layer;
+            $this->entities[$index]['tiles'] = $this->entities[$index]['layers'][0]['rows'];
+
+            return $layer;
+        }
+
+        return null;
+    }
+
+    public function removeLayer(string $id, string $layerId): bool
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            $layers = (array) $entity['layers'];
+
+            if (count($layers) <= 1) {
+                return false;
+            }
+
+            foreach ($layers as $position => $layer) {
+                if ($layer['id'] !== $layerId) {
+                    continue;
+                }
+
+                array_splice($layers, $position, 1);
+                $this->entities[$index]['layers'] = $layers;
+                $this->entities[$index]['tiles'] = $layers[0]['rows'];
+
+                return true;
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
+    public function setLayerVisible(string $id, string $layerId, bool $visible): bool
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            foreach ((array) $entity['layers'] as $position => $layer) {
+                if ($layer['id'] === $layerId) {
+                    $this->entities[$index]['layers'][$position]['visible'] = $visible;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
+    public function setLayerLocked(string $id, string $layerId, bool $locked): bool
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            foreach ((array) $entity['layers'] as $position => $layer) {
+                if ($layer['id'] === $layerId) {
+                    $this->entities[$index]['layers'][$position]['locked'] = $locked;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
+    public function tileAt(string $id, int $column, int $row, ?string $layerId = null): ?int
     {
         $entity = $this->entity($id);
 
@@ -161,7 +302,13 @@ final class SceneDocument
             return null;
         }
 
-        $tiles = (array) $entity['tiles'];
+        $layer = $this->resolveLayer($entity, $layerId);
+
+        if ($layer === null) {
+            return null;
+        }
+
+        $tiles = (array) $layer['rows'];
 
         if ($row < 0 || $row >= count($tiles)) {
             return null;
@@ -176,7 +323,7 @@ final class SceneDocument
         return (int) $line[$column];
     }
 
-    public function setTile(string $id, int $column, int $row, int $tile): bool
+    public function setTile(string $id, int $column, int $row, int $tile, ?string $layerId = null): bool
     {
         if ($tile < 0 || $tile > 9) {
             return false;
@@ -187,7 +334,14 @@ final class SceneDocument
                 continue;
             }
 
-            $tiles = (array) $entity['tiles'];
+            $layers = (array) $entity['layers'];
+            $position = $this->layerPosition($layers, $layerId);
+
+            if ($position === null) {
+                return false;
+            }
+
+            $tiles = (array) $layers[$position]['rows'];
 
             if ($row < 0 || $row >= count($tiles)) {
                 return false;
@@ -200,7 +354,11 @@ final class SceneDocument
             }
 
             $tiles[$row] = substr_replace($line, (string) $tile, $column, 1);
-            $this->entities[$index]['tiles'] = $tiles;
+            $this->entities[$index]['layers'][$position]['rows'] = $tiles;
+
+            if ($position === 0) {
+                $this->entities[$index]['tiles'] = $tiles;
+            }
 
             return true;
         }
@@ -208,7 +366,7 @@ final class SceneDocument
         return false;
     }
 
-    public function fillTile(string $id, int $tile): bool
+    public function fillTile(string $id, int $tile, ?string $layerId = null): bool
     {
         if ($tile < 0 || $tile > 9) {
             return false;
@@ -219,19 +377,57 @@ final class SceneDocument
                 continue;
             }
 
-            $tiles = (array) $entity['tiles'];
+            $layers = (array) $entity['layers'];
+            $position = $this->layerPosition($layers, $layerId);
+
+            if ($position === null) {
+                return false;
+            }
+
             $filled = [];
 
-            foreach ($tiles as $line) {
+            foreach ((array) $layers[$position]['rows'] as $line) {
                 $filled[] = str_repeat((string) $tile, strlen((string) $line));
             }
 
-            $this->entities[$index]['tiles'] = $filled;
+            $this->entities[$index]['layers'][$position]['rows'] = $filled;
+
+            if ($position === 0) {
+                $this->entities[$index]['tiles'] = $filled;
+            }
 
             return true;
         }
 
         return false;
+    }
+
+    /** @param array<string, mixed> $entity */
+    private function resolveLayer(array $entity, ?string $layerId): ?array
+    {
+        $layers = (array) ($entity['layers'] ?? []);
+
+        foreach ($layers as $layer) {
+            if ($layerId === null || $layer['id'] === $layerId) {
+                return $layer;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool}> $layers
+     */
+    private function layerPosition(array $layers, ?string $layerId): ?int
+    {
+        foreach ($layers as $position => $layer) {
+            if ($layerId === null || $layer['id'] === $layerId) {
+                return $position;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -692,6 +888,7 @@ final class SceneDocument
                 'tileSize' => 32,
                 'tileColumns' => 2,
                 'tiles' => array_fill(0, 8, str_repeat('0', 10)),
+                'layers' => [],
             ],
             default => throw new InvalidArgumentException(
                 'type de contrôle de scène inconnu : ' . $type,
@@ -734,11 +931,86 @@ final class SceneDocument
         $data['locked'] = (bool) ($data['locked'] ?? false);
 
         if ($type === 'tilemap') {
+            $data['layers'] = self::normalizeLayers(
+                $data['layers'] ?? [],
+                $data['tiles'],
+            );
+            $data['tiles'] = $data['layers'][0]['rows'];
             $data['width'] = strlen($data['tiles'][0]) * $data['tileSize'];
             $data['height'] = count($data['tiles']) * $data['tileSize'];
         }
 
         return $data;
+    }
+
+    /**
+     * @param mixed $layers
+     * @param list<string> $fallbackRows
+     * @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool}>
+     */
+    private static function normalizeLayers(mixed $layers, array $fallbackRows): array
+    {
+        if (!is_array($layers) || $layers === []) {
+            return [[
+                'id' => 'layer-1',
+                'name' => 'Calque 1',
+                'rows' => $fallbackRows,
+                'visible' => true,
+                'locked' => false,
+            ]];
+        }
+
+        $normalized = [];
+        $ids = [];
+        $columns = null;
+        $rowCount = null;
+
+        foreach ($layers as $position => $layer) {
+            if (!is_array($layer)) {
+                continue;
+            }
+
+            $rows = self::normalizeTiles($layer['rows'] ?? $fallbackRows, 'tilemap');
+            $rowColumns = strlen($rows[0]);
+
+            if ($columns === null) {
+                $columns = $rowColumns;
+                $rowCount = count($rows);
+            } elseif ($rowColumns !== $columns || count($rows) !== $rowCount) {
+                throw new InvalidArgumentException('dimensions de calques incohérentes');
+            }
+
+            $id = is_string($layer['id'] ?? null) && $layer['id'] !== ''
+                ? $layer['id']
+                : 'layer-' . ($position + 1);
+
+            if (isset($ids[$id])) {
+                $id .= '-' . ($position + 1);
+            }
+
+            $ids[$id] = true;
+            $normalized[] = [
+                'id' => $id,
+                'name' => trim((string) ($layer['name'] ?? '')) !== ''
+                    ? (string) $layer['name']
+                    : 'Calque ' . ($position + 1),
+                'rows' => $rows,
+                'visible' => (bool) ($layer['visible'] ?? true),
+                'locked' => (bool) ($layer['locked'] ?? false),
+            ];
+        }
+
+        if ($normalized === []) {
+            return [[
+                'id' => 'layer-1',
+                'name' => 'Calque 1',
+                'rows' => $fallbackRows,
+                'visible' => true,
+                'locked' => false,
+            ]];
+        }
+
+        return $normalized;
     }
 
     /** @param mixed $tiles */
