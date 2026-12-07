@@ -106,7 +106,13 @@ final class SceneEditorWindow
 
     private bool $showGrid = false;
 
+    private bool $snapEnabled = false;
+
+    private int $gridSize = 16;
+
     private Button $gridButton;
+
+    private Button $snapButton;
 
     private Select $zoomSelect;
 
@@ -325,9 +331,17 @@ final class SceneEditorWindow
             return false;
         }
 
+        $x = (int) $entity['x'] + $dx;
+        $y = (int) $entity['y'] + $dy;
+
+        if ($this->snapEnabled) {
+            $x = $this->snap($x);
+            $y = $this->snap($y);
+        }
+
         $updated = $this->scene->update($this->selectedId, [
-            'x' => (int) $entity['x'] + $dx,
-            'y' => (int) $entity['y'] + $dy,
+            'x' => $x,
+            'y' => $y,
         ]);
 
         if ($updated === null) {
@@ -419,10 +433,18 @@ final class SceneEditorWindow
             return;
         }
 
+        $x = (int) $this->xEntry->text();
+        $y = (int) $this->yEntry->text();
+
+        if ($this->snapEnabled) {
+            $x = $this->snap($x);
+            $y = $this->snap($y);
+        }
+
         $updated = $this->scene->update($this->selectedId, [
             'name' => $this->nameEntry->text(),
-            'x' => (int) $this->xEntry->text(),
-            'y' => (int) $this->yEntry->text(),
+            'x' => $x,
+            'y' => $y,
             'width' => (int) $this->entityWidthEntry->text(),
             'height' => (int) $this->entityHeightEntry->text(),
             'text' => $this->textEntry->text(),
@@ -549,6 +571,40 @@ final class SceneEditorWindow
     public function gridEnabled(): bool
     {
         return $this->showGrid;
+    }
+
+    public function snapEnabled(): bool
+    {
+        return $this->snapEnabled;
+    }
+
+    public function gridSize(): int
+    {
+        return $this->gridSize;
+    }
+
+    public function setSnapEnabled(bool $enabled): void
+    {
+        $this->snapEnabled = $enabled;
+
+        if ($enabled && !$this->showGrid) {
+            $this->setGridEnabled(true);
+        }
+
+        $this->snapButton
+            ->label($enabled ? 'Magnétisme : ' . $this->gridSize . ' px' : 'Magnétisme : désactivé')
+            ->removeCssClass('selected');
+
+        if ($enabled) {
+            $this->snapButton->cssClass('selected');
+        }
+    }
+
+    public function setGridSize(int $size): void
+    {
+        $this->gridSize = max(4, min(64, $size));
+        $this->setSnapEnabled($this->snapEnabled);
+        $this->applyCss();
     }
 
     public function setZoom(float $zoom): void
@@ -884,6 +940,9 @@ final class SceneEditorWindow
         $this->gridButton = (new Button('Grille : désactivée'))
             ->cssClass('scene-grid-toggle')
             ->onClicked(fn () => $this->setGridEnabled(!$this->showGrid));
+        $this->snapButton = (new Button('Magnétisme : désactivé'))
+            ->cssClass('scene-grid-toggle')
+            ->onClicked(fn () => $this->setSnapEnabled(!$this->snapEnabled));
 
         $bar = (new Box(Orientation::HORIZONTAL, 6))
             ->append(
@@ -894,6 +953,7 @@ final class SceneEditorWindow
                 $this->backgroundEntry,
                 $this->zoomSelect,
                 $this->gridButton,
+                $this->snapButton,
                 (new Button('Appliquer'))
                     ->onClicked(fn () => $this->applySceneSettings()),
             )
@@ -1366,9 +1426,17 @@ final class SceneEditorWindow
                 }
 
                 [$startX, $startY] = $this->items[$id]['drag'];
+                $x = (int) round(($startX * $this->zoom + $offsetX) / $this->zoom);
+                $y = (int) round(($startY * $this->zoom + $offsetY) / $this->zoom);
+
+                if ($this->snapEnabled) {
+                    $x = $this->snap($x);
+                    $y = $this->snap($y);
+                }
+
                 $updated = $this->scene->update($id, [
-                    'x' => (int) round(($startX * $this->zoom + $offsetX) / $this->zoom),
-                    'y' => (int) round(($startY * $this->zoom + $offsetY) / $this->zoom),
+                    'x' => $x,
+                    'y' => $y,
                 ]);
 
                 if ($updated === null) {
@@ -1552,6 +1620,22 @@ final class SceneEditorWindow
         }
 
         return $this->nudgeSelection($movement[0], $movement[1]);
+    }
+
+    public static function snapValue(int $value, int $gridSize): int
+    {
+        $gridSize = max(1, $gridSize);
+
+        return max(0, (int) round($value / $gridSize) * $gridSize);
+    }
+
+    private function snap(int $value): int
+    {
+        if (!$this->snapEnabled) {
+            return $value;
+        }
+
+        return self::snapValue($value, $this->gridSize);
     }
 
     private function commitState(): void

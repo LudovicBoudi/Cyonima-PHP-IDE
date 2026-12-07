@@ -1082,6 +1082,9 @@ foreach ($paletteDefinition as $definition) {
     }
 }
 T::ok($paletteHintsValid, 'concepteur : icônes et descriptions renseignées');
+T::same(32, Cyonima\App\SceneEditorWindow::snapValue(30, 16), 'scène : magnétisme arrondi');
+T::same(16, Cyonima\App\SceneEditorWindow::snapValue(10, 16), 'scène : magnétisme vers le bas');
+T::same(0, Cyonima\App\SceneEditorWindow::snapValue(-5, 16), 'scène : magnétisme positif');
 $paletteCategories = array_values(array_unique(array_column($paletteDefinition, 'category')));
 T::same(
     ['TEXTE', 'INTERACTIONS', 'MÉDIA', 'STRUCTURE'],

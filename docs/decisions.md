@@ -2040,6 +2040,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   zoom. Les gestes de déplacement divisent les offsets écran par le zoom ; la
   peinture reste exprimée en coordonnées de scène.
 
+208. **Magnétisme du canevas de scène** : un mode optionnel aligne les
+  déplacements clavier, le glisser-déposer et les propriétés X/Y sur une grille
+  de 16 px (`SceneEditorWindow::snapValue`). L’activation du magnétisme active
+  aussi la grille visuelle ; le pas reste exprimé en coordonnées de scène, donc
+  indépendant du zoom.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

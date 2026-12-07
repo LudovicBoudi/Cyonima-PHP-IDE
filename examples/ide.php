@@ -3308,6 +3308,14 @@ if ($auto) {
         $sceneEditor->setZoom(1.5);
         $sceneEditor->setZoom(0.75);
         $sceneEditor->setZoom(1.0);
+        $sceneEditor->setSnapEnabled(true);
+
+        if ($rect !== null) {
+            $sceneEditor->selectEntity((string) $rect['id']);
+            $sceneEditor->nudgeSelection(3, 5);
+        }
+
+        $sceneEditor->setSnapEnabled(false);
         $sceneEditor->setGridEnabled(false);
 
         $sceneEditor->saveScene();
