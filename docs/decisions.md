@@ -2034,6 +2034,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   les index colorés si le tileset est absent. Les sprites, images et textes
   restent inchangés.
 
+207. **Zoom et grille du canevas de scène** : le canevas applique un facteur
+  de zoom 50–150 % aux positions, tailles, sprites, tuiles et tailles de
+  police. La grille est dessinée via un dégradé CSS répété, dont le pas suit le
+  zoom. Les gestes de déplacement divisent les offsets écran par le zoom ; la
+  peinture reste exprimée en coordonnées de scène.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

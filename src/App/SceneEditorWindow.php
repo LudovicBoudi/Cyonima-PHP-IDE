@@ -26,6 +26,7 @@ use Cyonima\UI\Image;
 use Cyonima\UI\Label;
 use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SectionLabel;
+use Cyonima\UI\Select;
 use Cyonima\UI\Theme;
 use Cyonima\UI\TileImage;
 use Cyonima\UI\Widget;
@@ -100,6 +101,14 @@ final class SceneEditorWindow
     private bool $paintMode = false;
 
     private int $brushTile = 1;
+
+    private float $zoom = 1.0;
+
+    private bool $showGrid = false;
+
+    private Button $gridButton;
+
+    private Select $zoomSelect;
 
     /** @var array<int, Button> */
     private array $paletteButtons = [];
@@ -328,8 +337,8 @@ final class SceneEditorWindow
         if (isset($this->items[$this->selectedId])) {
             $this->canvas->move(
                 $this->items[$this->selectedId]['wrapper'],
-                (int) $updated['x'],
-                (int) $updated['y'],
+                (int) round((int) $updated['x'] * $this->zoom),
+                (int) round((int) $updated['y'] * $this->zoom),
             );
         }
 
@@ -532,6 +541,43 @@ final class SceneEditorWindow
         return $this->brushTile;
     }
 
+    public function zoom(): float
+    {
+        return $this->zoom;
+    }
+
+    public function gridEnabled(): bool
+    {
+        return $this->showGrid;
+    }
+
+    public function setZoom(float $zoom): void
+    {
+        $this->zoom = max(0.25, min(3.0, $zoom));
+        $index = array_search($this->zoom, [0.5, 0.75, 1.0, 1.25, 1.5], true);
+
+        if ($index !== false) {
+            $this->zoomSelect->setSelected((int) $index);
+        }
+
+        $this->renderScene();
+        $this->showMessage('Zoom : ' . round($this->zoom * 100) . ' %', true);
+    }
+
+    public function setGridEnabled(bool $enabled): void
+    {
+        $this->showGrid = $enabled;
+        $this->gridButton
+            ->label($enabled ? 'Grille : activée' : 'Grille : désactivée')
+            ->removeCssClass('selected');
+
+        if ($enabled) {
+            $this->gridButton->cssClass('selected');
+        }
+
+        $this->applyCss();
+    }
+
     public function setPaintMode(bool $enabled): void
     {
         if ($enabled) {
@@ -694,7 +740,7 @@ final class SceneEditorWindow
             $columns = max(1, (int) $entity['tileColumns']);
             $sourceX = ($tile % $columns) * $tileSize;
             $sourceY = intdiv($tile, $columns) * $tileSize;
-            $display = max(4, min(48, $tileSize));
+            $display = max(4, min(96, (int) round($tileSize * $this->zoom)));
             $image = new TileImage(
                 $texturePath,
                 $sourceX,
@@ -826,6 +872,19 @@ final class SceneEditorWindow
         $this->backgroundEntry = (new Entry('Fond', $this->scene->background()))
             ->cssClass('scene-field');
 
+        $this->zoomSelect = (new Select(
+            ['50 %', '75 %', '100 %', '125 %', '150 %'],
+            2,
+        ))
+            ->sizeRequest(92, -1)
+            ->onChanged(function (Select $select): void {
+                $zooms = [0.5, 0.75, 1.0, 1.25, 1.5];
+                $this->setZoom($zooms[$select->selectedIndex()] ?? 1.0);
+            });
+        $this->gridButton = (new Button('Grille : désactivée'))
+            ->cssClass('scene-grid-toggle')
+            ->onClicked(fn () => $this->setGridEnabled(!$this->showGrid));
+
         $bar = (new Box(Orientation::HORIZONTAL, 6))
             ->append(
                 $this->sceneTitle,
@@ -833,6 +892,8 @@ final class SceneEditorWindow
                 (new Label('×'))->cssClass('scene-hint'),
                 $this->heightEntry,
                 $this->backgroundEntry,
+                $this->zoomSelect,
+                $this->gridButton,
                 (new Button('Appliquer'))
                     ->onClicked(fn () => $this->applySceneSettings()),
             )
@@ -1089,7 +1150,10 @@ final class SceneEditorWindow
         $this->previewWidgets = [];
         $this->items = [];
         $this->tileCells = [];
-        $this->canvas->size($this->scene->width(), $this->scene->height());
+        $this->canvas->size(
+            max(1, (int) round($this->scene->width() * $this->zoom)),
+            max(1, (int) round($this->scene->height() * $this->zoom)),
+        );
         $this->sceneTitle->text($this->scene->name());
         $this->widthEntry->setText((string) $this->scene->width());
         $this->heightEntry->setText((string) $this->scene->height());
@@ -1099,10 +1163,17 @@ final class SceneEditorWindow
         foreach ($this->scene->entities() as $entity) {
             $wrapper = (new Box(Orientation::VERTICAL, 0))
                 ->cssClass($this->entityClass((string) $entity['id']))
-                ->sizeRequest((int) $entity['width'], (int) $entity['height']);
+                ->sizeRequest(
+                    max(1, (int) round((int) $entity['width'] * $this->zoom)),
+                    max(1, (int) round((int) $entity['height'] * $this->zoom)),
+                );
 
             $wrapper->append($this->entityPreview($entity));
-            $this->canvas->put($wrapper, (int) $entity['x'], (int) $entity['y']);
+            $this->canvas->put(
+                $wrapper,
+                (int) round((int) $entity['x'] * $this->zoom),
+                (int) round((int) $entity['y'] * $this->zoom),
+            );
             $this->items[(string) $entity['id']] = [
                 'wrapper' => $wrapper,
                 'drag' => [(int) $entity['x'], (int) $entity['y']],
@@ -1136,7 +1207,10 @@ final class SceneEditorWindow
 
             if ($texture !== '' && is_file($path)) {
                 $image = new Image($path);
-                $image->pixelSize(max((int) $entity['width'], (int) $entity['height']));
+                $image->pixelSize(max(
+                    1,
+                    (int) round(max((int) $entity['width'], (int) $entity['height']) * $this->zoom),
+                ));
                 return $image;
             }
 
@@ -1150,7 +1224,7 @@ final class SceneEditorWindow
         if ($type === 'tilemap') {
             $grid = new Box(Orientation::VERTICAL, 0);
             $actualTileSize = max(1, (int) $entity['tileSize']);
-            $tileSize = max(4, min(48, $actualTileSize));
+            $tileSize = max(4, min(96, (int) round($actualTileSize * $this->zoom)));
             $columns = max(1, (int) $entity['tileColumns']);
             $texture = (string) $entity['texture'];
             $texturePath = $texture === ''
@@ -1277,8 +1351,8 @@ final class SceneEditorWindow
                 [$startX, $startY] = $this->items[$id]['drag'];
                 $this->canvas->move(
                     $this->items[$id]['wrapper'],
-                    (int) round($startX + $offsetX),
-                    (int) round($startY + $offsetY),
+                    (int) round(($startX * $this->zoom) + $offsetX),
+                    (int) round(($startY * $this->zoom) + $offsetY),
                 );
             },
             ['double', 'double'],
@@ -1293,8 +1367,8 @@ final class SceneEditorWindow
 
                 [$startX, $startY] = $this->items[$id]['drag'];
                 $updated = $this->scene->update($id, [
-                    'x' => (int) round($startX + $offsetX),
-                    'y' => (int) round($startY + $offsetY),
+                    'x' => (int) round(($startX * $this->zoom + $offsetX) / $this->zoom),
+                    'y' => (int) round(($startY * $this->zoom + $offsetY) / $this->zoom),
                 ]);
 
                 if ($updated === null) {
@@ -1303,8 +1377,8 @@ final class SceneEditorWindow
 
                 $this->canvas->move(
                     $this->items[$id]['wrapper'],
-                    (int) $updated['x'],
-                    (int) $updated['y'],
+                    (int) round((int) $updated['x'] * $this->zoom),
+                    (int) round((int) $updated['y'] * $this->zoom),
                 );
                 $this->items[$id]['drag'] = [(int) $updated['x'], (int) $updated['y']];
                 $this->fillProperties();
@@ -1333,21 +1407,31 @@ final class SceneEditorWindow
             }
         }
 
-        $css = '.scene-canvas { background-color: ' . $this->scene->background() . '; }' . "\n";
+        $rules = '.scene-canvas { background-color: ' . $this->scene->background() . ';';
+
+        if ($this->showGrid) {
+            $step = max(4, (int) round(16 * $this->zoom));
+            $line = 'rgba(255, 255, 255, 0.055)';
+            $horizontal = "repeating-linear-gradient(to right, {$line} 0px, {$line} 1px, transparent 1px, transparent {$step}px)";
+            $vertical = "repeating-linear-gradient(to bottom, {$line} 0px, {$line} 1px, transparent 1px, transparent {$step}px)";
+            $rules .= " background-image: {$horizontal}, {$vertical};";
+        }
+
+        $rules .= ' }' . "\n";
 
         foreach ($this->scene->entities() as $entity) {
             $selector = '.scene-entity-' . preg_replace('/[^a-zA-Z0-9_-]/', '-', (string) $entity['id']);
-            $css .= $selector . ' { color: ' . $entity['color'] . '; font-size: '
-                . (int) $entity['fontSize'] . 'px; ';
+            $rules .= $selector . ' { color: ' . $entity['color'] . '; font-size: '
+                . (int) round((int) $entity['fontSize'] * $this->zoom) . 'px; ';
 
             if ($entity['type'] === 'rect') {
-                $css .= 'background-color: ' . $entity['color'] . '; ';
+                $rules .= 'background-color: ' . $entity['color'] . '; ';
             }
 
-            $css .= '}' . "\n";
+            $rules .= '}' . "\n";
         }
 
-        $this->css->loadFromString($css);
+        $this->css->loadFromString($rules);
     }
 
     private function refreshEntityList(): void

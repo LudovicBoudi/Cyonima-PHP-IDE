@@ -3304,6 +3304,12 @@ if ($auto) {
             $sceneEditor->undo();
         }
 
+        $sceneEditor->setGridEnabled(true);
+        $sceneEditor->setZoom(1.5);
+        $sceneEditor->setZoom(0.75);
+        $sceneEditor->setZoom(1.0);
+        $sceneEditor->setGridEnabled(false);
+
         $sceneEditor->saveScene();
         $sceneEditor->exportScene();
     });

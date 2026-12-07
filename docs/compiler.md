@@ -2087,7 +2087,9 @@ Types d’entités : `sprite`, `rect`, `text`, `tilemap`. Chaque entité porte
 
 L’aperçu de l’éditeur est un `GtkFixed` : rectangles colorés, images,
 textes et grilles de tuiles. Il ne dépend ni de Cairo ni du compilateur, ce
-qui permet de l’utiliser dans l’IDE interprété.
+qui permet de l’utiliser dans l’IDE interprété. Le canevas supporte un zoom
+réel de 50 à 150 % (positions, tailles, tuiles et textes) et une grille
+visuelle optionnelle.
 
 Les tilemaps se peignent directement dans l’aperçu : sélectionnez la tilemap,
 choisissez une tuile `0-9` dans la palette puis cliquez les cases. La palette

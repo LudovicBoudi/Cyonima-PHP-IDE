@@ -155,7 +155,8 @@ GStreamer disponibles sur le système.
 La vue **Éditeur de scènes** (icône manette de la barre d’activité, ou menu
 **Affichage**) compose des niveaux 2D pour `Cyonima\Game` :
 
-- canevas à taille et couleur de fond réglables ;
+- canevas à taille et couleur de fond réglables, **zoom 50–150 %** et grille
+  visuelle ;
 - entités **sprite**, **rectangle**, **texte** et **tilemap**, avec palette
   d’ajout illustrée ;
 - sélection au clic, déplacement à la souris ou aux flèches (`Maj` ×10) ;
