@@ -66,8 +66,12 @@ final class GtkRange
         self::ffi()->gtk_scale_set_value_pos($scale, $position);
     }
 
-    public static function addMark(CData $scale, float $value, int $position): void
-    {
-        self::ffi()->gtk_scale_add_mark($scale, $value, $position, null);
+    public static function addMark(
+        CData $scale,
+        float $value,
+        int $position,
+        ?string $markup = null,
+    ): void {
+        self::ffi()->gtk_scale_add_mark($scale, $value, $position, $markup);
     }
 }

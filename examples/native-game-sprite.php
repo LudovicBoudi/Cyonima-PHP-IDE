@@ -19,6 +19,7 @@ use Cyonima\Game\Texture;
 $game = new Game('com.cyonima.game-sprite', 'Cyonima Sprite', 800, 600);
 $texture = new Texture('examples/assets/sprite.png');
 $sprite = new Sprite($texture, 368.0, 268.0, 64.0, 64.0);
+$sprite->setOpacity(0.7);
 $speed = 240.0;
 
 $game->onUpdate(function (float $delta) use ($sprite, $speed): void {

@@ -418,6 +418,7 @@ final class GamePrelude
             public float $width;
             public float $height;
             public bool $visible;
+            public float $opacity;
 
             public function __construct(
                 Texture $texture,
@@ -431,11 +432,29 @@ final class GamePrelude
                 $this->width = $width;
                 $this->height = $height;
                 $this->visible = true;
+                $this->opacity = 1.0;
+            }
+
+            public function setOpacity(float $opacity): void
+            {
+                if ($opacity < 0.0) {
+                    $opacity = 0.0;
+                }
+
+                if ($opacity > 1.0) {
+                    $opacity = 1.0;
+                }
+
+                $this->opacity = $opacity;
             }
 
             public function draw(Canvas $canvas): void
             {
-                if ($this->visible) {
+                if (!$this->visible) {
+                    return;
+                }
+
+                if ($this->opacity >= 0.999) {
                     $canvas->image(
                         $this->texture->path(),
                         $this->position->x,
@@ -443,7 +462,22 @@ final class GamePrelude
                         $this->width,
                         $this->height
                     );
+
+                    return;
                 }
+
+                $canvas->imagePartAlpha(
+                    $this->texture->path(),
+                    0.0,
+                    0.0,
+                    floatval($this->texture->width()),
+                    floatval($this->texture->height()),
+                    $this->position->x,
+                    $this->position->y,
+                    $this->width,
+                    $this->height,
+                    $this->opacity
+                );
             }
         }
 
@@ -820,7 +854,26 @@ final class GamePrelude
                 float $width,
                 float $height
             ): void {
+                $this->drawWithOpacity($canvas, $x, $y, $width, $height, $this->opacity);
+            }
+
+            public function drawWithOpacity(
+                Canvas $canvas,
+                float $x,
+                float $y,
+                float $width,
+                float $height,
+                float $opacity
+            ): void {
                 $sourceX = $this->currentFrame * $this->frameWidth;
+
+                if ($opacity < 0.0) {
+                    $opacity = 0.0;
+                }
+
+                if ($opacity > 1.0) {
+                    $opacity = 1.0;
+                }
 
                 $canvas->imagePartAlpha(
                     $this->texture->path(),
@@ -832,7 +885,7 @@ final class GamePrelude
                     $y,
                     $width,
                     $height,
-                    $this->opacity
+                    $opacity
                 );
             }
         }
@@ -844,6 +897,7 @@ final class GamePrelude
             public float $width;
             public float $height;
             public bool $visible;
+            public float $opacity;
 
             public function __construct(
                 Animation $animation,
@@ -857,6 +911,7 @@ final class GamePrelude
                 $this->width = $width;
                 $this->height = $height;
                 $this->visible = true;
+                $this->opacity = 1.0;
             }
 
             public function update(float $delta): void
@@ -866,18 +921,27 @@ final class GamePrelude
 
             public function setOpacity(float $opacity): void
             {
-                $this->animation->setOpacity($opacity);
+                if ($opacity < 0.0) {
+                    $opacity = 0.0;
+                }
+
+                if ($opacity > 1.0) {
+                    $opacity = 1.0;
+                }
+
+                $this->opacity = $opacity;
             }
 
             public function draw(Canvas $canvas): void
             {
                 if ($this->visible) {
-                    $this->animation->draw(
+                    $this->animation->drawWithOpacity(
                         $canvas,
                         $this->position->x,
                         $this->position->y,
                         $this->width,
-                        $this->height
+                        $this->height,
+                        $this->animation->opacity() * $this->opacity
                     );
                 }
             }

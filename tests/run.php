@@ -12435,6 +12435,7 @@ $gameSpriteC = $compilePhp('native-game-sprite', $gameSpriteSource, 'c');
 $gameSpriteCSource = (string) file_get_contents($gameSpriteC['cPath']);
 T::ok(str_contains($gameSpriteCSource, 'cy_game_draw_image'), 'jeu : texture Cairo');
 T::ok(str_contains($gameSpriteCSource, 'cy_game_draw_image_part'), 'jeu : découpe de sprite');
+T::ok(str_contains($gameSpriteCSource, 'cy_game_draw_image_part_alpha'), 'jeu : opacité sprite');
 T::ok(str_contains($gameSpriteCSource, 'cy_game_image_width'), 'jeu : dimensions de texture');
 T::ok(str_contains($gameSpriteCSource, 'Cyonima__Game__Texture'), 'jeu : classe Texture');
 T::ok(str_contains($gameSpriteCSource, 'Cyonima__Game__Sprite'), 'jeu : classe Sprite');

@@ -1224,8 +1224,9 @@ Les textures PNG/JPEG et les sprites sont disponibles via `Texture` et `Sprite`
 WAV/MP3/FLAC) : `play`, `loop`, `music`, `stop`, volume. Les manettes passent
 par `Gamepad` (libmanette, Linux) : boutons, axes, rumble, hotplug.
 `Tilemap`, `Animation`, `AnimatedSprite` et `Collision` couvrent les niveaux,
-les frames et les collisions AABB/cercles. Les animations acceptent une
-opacité via `Animation::setOpacity()` / `AnimatedSprite::setOpacity()`. L’**éditeur de scènes** de l’IDE
+les frames et les collisions AABB/cercles. `Sprite`, `Animation` et
+`AnimatedSprite` acceptent une opacité (`setOpacity`), et l’opacité d’un
+`AnimatedSprite` se combine à celle de son animation. L’**éditeur de scènes** de l’IDE
 génère ces mêmes éléments en PHP prêt à compiler.
 
 La 3D passe par `Game3D` et `Canvas3D` (GtkGLArea + OpenGL 3.3 via libepoxy) :

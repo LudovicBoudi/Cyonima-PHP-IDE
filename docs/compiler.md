@@ -1900,7 +1900,7 @@ Rect      : contains, intersects
 Input     : keyDown, mouseX, mouseY, mouseDown
 GameArea  : DrawingArea native
 Texture   : chargement et dimensions d’une image PNG/JPEG
-Sprite    : texture + position + taille + visibilité
+Sprite    : texture + position + taille + visibilité + setOpacity
 Audio     : init, play, loop, music, stop, pause, resume,
             setVolume, setMasterVolume, isPlaying
 Gamepad   : init, connected, name, button, axis, rumble,

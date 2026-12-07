@@ -24,6 +24,9 @@ final class OpacityScale extends Widget
         GtkRange::setDrawValue($this->raw()->handle(), true);
         GtkRange::setDigits($this->raw()->handle(), 0);
         GtkRange::setValuePosition($this->raw()->handle(), 1);
+        GtkRange::addMark($this->raw()->handle(), 0.0, 3, '0 %');
+        GtkRange::addMark($this->raw()->handle(), 50.0, 3, '50 %');
+        GtkRange::addMark($this->raw()->handle(), 100.0, 3, '100 %');
         $this->raw()->setSizeRequest(190, -1);
         $this->setValue($value);
 

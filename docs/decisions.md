@@ -2134,6 +2134,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’alpha aux frames via `Canvas::imagePartAlpha` ; `AnimatedSprite` relaie
   l’opacité.
 
+223. **Repères et opacité des sprites** : le curseur d’opacité affiche des
+  repères 0/50/100 %. `Sprite` possède une opacité propre et bascule sur
+  `imagePartAlpha` en dessous de 1. `Animation::drawWithOpacity` permet à
+  `AnimatedSprite` de combiner son opacité avec celle de l’animation.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

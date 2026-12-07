@@ -25,7 +25,8 @@ packaging et couche jeu.
   visibilité et verrouillage ;
 - opacité par entité (rectangles, textes, sprites, tilemaps) avec curseur
   graphique ;
-- opacité des animations 2D (`Animation::setOpacity`) ;
+- opacité des animations 2D et des sprites, composition sur `AnimatedSprite` ;
+- repères 0/50/100 sur le curseur d’opacité ;
 - zoom 50–150 %, grille visuelle et magnétisme 16 px du canevas ;
 - ordre des calques (devant/derrière, premier/arrière-plan) ;
 - sélection multiple, alignement, distribution et duplication en ligne/colonne ;
