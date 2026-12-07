@@ -19,6 +19,7 @@ final class GtkIcon
 
     private const CDEF = <<<'C'
         void *gtk_image_new_from_icon_name(const char *icon_name);
+        void *gtk_image_new_from_pixbuf(void *pixbuf);
         C;
 
     private static function ffi(): FFI
@@ -35,5 +36,10 @@ final class GtkIcon
         }
 
         return $pointer;
+    }
+
+    public static function newImageFromPixbuf(CData $pixbuf): CData
+    {
+        return self::ffi()->gtk_image_new_from_pixbuf($pixbuf);
     }
 }

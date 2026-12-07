@@ -19,6 +19,7 @@ packaging et couche jeu.
 - concepteur d’interfaces GTK avec formulaires, événements et export natif ;
 - palette du concepteur illustrée par icônes, descriptions et catégories ;
 - palette de l’éditeur de scènes et actions principales avec icônes ;
+- aperçu réel des tuiles du tileset dans la palette de peinture ;
 - en-têtes de sections illustrés dans le concepteur et l’éditeur de scènes ;
 - éditeur de scènes 2D : sprites, rectangles, textes, tilemaps et peinture de
   tuiles ;

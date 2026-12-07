@@ -27,6 +27,7 @@ use Cyonima\UI\Label;
 use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SectionLabel;
 use Cyonima\UI\Theme;
+use Cyonima\UI\TileImage;
 use Cyonima\UI\Widget;
 
 /**
@@ -102,6 +103,9 @@ final class SceneEditorWindow
 
     /** @var array<int, Button> */
     private array $paletteButtons = [];
+
+    /** @var list<Widget> */
+    private array $paletteWidgets = [];
 
     /** @var array<string, array{box: Box, label: Label}> */
     private array $tileCells = [];
@@ -296,6 +300,7 @@ final class SceneEditorWindow
         $this->canvas->raw()->grabFocus();
         $this->fillProperties();
         $this->setPropertiesEnabled(true);
+        $this->refreshPalette();
         $this->updatePaintPanel();
     }
 
@@ -829,7 +834,7 @@ final class SceneEditorWindow
         $this->fillButton = (new Button('Remplir avec la tuile'))
             ->onClicked(fn () => $this->fillSelectedTile());
         $this->palette = new Box(Orientation::VERTICAL, 4);
-        $this->buildPalette();
+        $this->refreshPalette();
 
         $this->applyButton = $this->iconButton(
             'Appliquer les propriétés',
@@ -884,23 +889,68 @@ final class SceneEditorWindow
             ->append($this->properties);
     }
 
-    private function buildPalette(): void
+    private function refreshPalette(): void
     {
+        foreach ($this->paletteWidgets as $widget) {
+            $this->palette->remove($widget);
+        }
+
+        $this->paletteWidgets = [];
+        $this->paletteButtons = [];
+        $entity = $this->selectedId === null
+            ? null
+            : $this->scene->entity($this->selectedId);
+        $texturePath = null;
+        $tileWidth = 32;
+        $tileHeight = 32;
+        $columns = 2;
+
+        if ($entity !== null && $entity['type'] === 'tilemap') {
+            $texture = (string) $entity['texture'];
+            $candidate = $this->root . '/' . ltrim($texture, '/');
+
+            if ($texture !== '' && is_file($candidate)) {
+                $texturePath = $candidate;
+                $tileWidth = max(1, (int) $entity['tileSize']);
+                $tileHeight = $tileWidth;
+                $columns = max(1, (int) $entity['tileColumns']);
+            }
+        }
+
         for ($row = 0; $row < 2; $row++) {
             $line = new Box(Orientation::HORIZONTAL, 4);
 
             for ($column = 0; $column < 5; $column++) {
                 $tile = $row * 5 + $column;
-                $button = (new Button((string) $tile))
+                $button = new Button('');
+
+                if ($texturePath !== null) {
+                    $sourceX = ($tile % $columns) * $tileWidth;
+                    $sourceY = intdiv($tile, $columns) * $tileHeight;
+                    $button->child(new TileImage(
+                        $texturePath,
+                        $sourceX,
+                        $sourceY,
+                        $tileWidth,
+                        $tileHeight,
+                        26,
+                    ));
+                } else {
+                    $button->label((string) $tile)
+                        ->cssClass('scene-palette-tile-' . $tile);
+                }
+
+                $button
                     ->cssClass('scene-palette-tile')
-                    ->cssClass('scene-palette-tile-' . $tile)
-                    ->sizeRequest(34, 28)
+                    ->sizeRequest(34, 30)
+                    ->tooltip('Tuile ' . $tile)
                     ->onClicked(fn () => $this->setBrush($tile));
                 $line->append($button);
                 $this->paletteButtons[$tile] = $button;
             }
 
             $this->palette->append($line);
+            $this->paletteWidgets[] = $line;
         }
 
         if (isset($this->paletteButtons[$this->brushTile])) {
@@ -987,6 +1037,7 @@ final class SceneEditorWindow
         }
 
         $this->setPropertiesEnabled(false);
+        $this->refreshPalette();
         $this->updatePaintPanel();
     }
 

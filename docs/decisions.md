@@ -2021,6 +2021,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   principales de l’éditeur de scènes sont également illustrées. Objectif :
   cohérence visuelle et lecture plus rapide des panneaux.
 
+205. **Aperçu réel des tilesets** : `Runtime\GdkPixbuf` charge une image et
+  découpe une sous-image ; `GtkIcon::newImageFromPixbuf` et `UI\TileImage`
+  produisent un widget GTK sans fichier temporaire. La palette de peinture
+  affiche les dix tuiles réelles du tileset, avec repli sur les index colorés
+  si le fichier manque. Les références GdkPixbuf sont libérées explicitement.
+  Le canevas de scène reste schématique.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

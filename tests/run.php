@@ -52,6 +52,7 @@ use Cyonima\Compiler\Parser\Parser;
 use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Compiler\Template\TemplateCompiler;
 use Cyonima\Runtime\FormDocument;
+use Cyonima\Runtime\GdkPixbuf;
 use Cyonima\Runtime\SceneDocument;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ProjectSearch;
@@ -12472,6 +12473,24 @@ T::ok(
     is_file(dirname(__DIR__) . '/examples/assets/tileset.png'),
     'jeu : asset tileset présent',
 );
+
+$tilesetPath = dirname(__DIR__) . '/examples/assets/tileset.png';
+$tilesetPixbuf = GdkPixbuf::fromFile($tilesetPath);
+T::ok($tilesetPixbuf !== null, 'tileset : chargement GdkPixbuf');
+$tilePixbuf = $tilesetPixbuf === null
+    ? null
+    : GdkPixbuf::crop($tilesetPixbuf, 32, 0, 32, 32);
+T::ok($tilePixbuf !== null, 'tileset : découpe d’une tuile');
+$tileImage = new UI\TileImage($tilesetPath, 32, 0, 32, 32, 24);
+T::ok($tileImage instanceof UI\TileImage, 'tileset : image de tuile GTK');
+
+if ($tilePixbuf !== null) {
+    GdkPixbuf::unref($tilePixbuf);
+}
+
+if ($tilesetPixbuf !== null) {
+    GdkPixbuf::unref($tilesetPixbuf);
+}
 T::ok(
     is_file(dirname(__DIR__) . '/examples/assets/spritesheet.png'),
     'jeu : asset spritesheet présent',
