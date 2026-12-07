@@ -14785,6 +14785,25 @@ $tweenWindow->setSelectionTween([
 $tweenWindow->applyTween();
 $uiColorTween = $tweenWindow->scene()->tween((string) $tweenWindowRect['id']);
 T::same('#00ff00', $uiColorTween['to'] ?? null, 'scène UI : couleur appliquée');
+
+$secondTweenRect = $tweenWindow->addEntity('rect');
+T::ok($secondTweenRect !== null, 'scène UI : seconde entité ajoutée');
+$tweenWindow->setMultiSelect(true);
+$tweenWindow->selectEntity((string) $tweenWindowRect['id']);
+$tweenWindow->toggleEntity((string) $secondTweenRect['id']);
+$tweenWindow->setSelectionTween([
+    'property' => 'opacity',
+    'from' => 1.0,
+    'to' => 0.5,
+    'duration' => 0.7,
+]);
+$tweenWindow->selectEntity((string) $tweenWindowRect['id']);
+$tweenWindow->toggleEntity((string) $secondTweenRect['id']);
+T::ok($tweenWindow->applyTweenSelection(), 'scène UI : animation appliquée à la sélection');
+$uiSharedTween = $tweenWindow->scene()->tween((string) $secondTweenRect['id']);
+T::same(0.5, $uiSharedTween['to'] ?? null, 'scène UI : animation dupliquée');
+$tweenWindow->setMultiSelect(false);
+
 $tweenWindow->setSelectionTween([
     'property' => 'x',
     'from' => 20.0,
@@ -14794,6 +14813,10 @@ $tweenWindow->setSelectionTween([
 ]);
 T::ok($tweenWindow->toggleTweenPreview(), 'scène UI : aperçu lancé');
 T::ok($tweenWindow->toggleTweenPreview(), 'scène UI : aperçu arrêté');
+$detachSelect = new Cyonima\UI\Select(['Un', 'Deux']);
+$detachSelect->detach();
+$detachSelect->detach();
+T::ok(true, 'scène UI : popover détaché deux fois');
 $tweenWindow->close();
 
 $removeTree($sceneRoot);

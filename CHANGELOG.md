@@ -41,6 +41,8 @@ packaging et couche jeu.
   RGB ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
+- duplication de l’animation vers toutes les entités sélectionnées ;
+- détachement propre des popovers de listes déroulantes à la fermeture ;
 - aperçu animé des tweens de scène dans le canevas (lecture/arrêt, sans
   modifier le document) ;
 - sélection multiple, alignement, distribution et duplication en ligne/colonne ;

@@ -2143,6 +2143,9 @@ durée, délai, courbe et mode. **Appliquer l’animation** écrit le bloc dans 
 document et rafraîchit l’aperçu ; décocher la case retire l’animation.
 `SceneEditorWindow::setSelectionTween()` et `clearSelectionTween()` exposent
 les mêmes opérations au code et aux scénarios de démonstration.
+**Appliquer à la sélection** recopie les champs d’animation sur toutes les
+entités sélectionnées non verrouillées ; la case décochée retire l’animation
+de chacune.
 
 **Lire l’aperçu** évalue les tweens du document avec
 `Cyonima\Runtime\SceneTween` (mêmes courbes que le runtime natif) et anime le

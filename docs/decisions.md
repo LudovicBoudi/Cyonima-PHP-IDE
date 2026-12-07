@@ -2247,6 +2247,20 @@ Trois écarts assumés par rapport au miroir strict du C :
   interpole en RGB pour l’aperçu CSS. Les sprites texturés ne sont pas
   recolorés.
 
+243. **Duplication d’animation** : `SceneEditorWindow::applyTweenSelection()`
+  recopie le bloc d’animation courant sur toutes les entités sélectionnées non
+  verrouillées (`tweenChanges()` partagé avec `applyTween`). Si la case est
+  décochée, l’animation est retirée de chaque entité. Le compteur est affiché
+  dans le journal et l’opération reste annulable. L’ajout d’une entité à une
+  sélection multiple conserve l’entité active, afin que les champs d’animation
+  ne basculent pas sur une entité sans tween.
+
+244. **Détachement des popovers `Select`** : chaque `Select` s’enregistre dans
+  un `WeakMap` et un `register_shutdown_function` détache les popovers avant
+  le teardown GTK. `detach()` est idempotent et `__destruct` l’appelle. Cela
+  supprime les avertissements « Finalizing GtkButton … children left » et le
+  segfault de fermeture observé dans le Flatpak.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

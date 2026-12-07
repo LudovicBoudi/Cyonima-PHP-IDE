@@ -155,6 +155,8 @@ final class SceneEditorWindow
 
     private Button $tweenPreviewButton;
 
+    private Button $tweenSelectionButton;
+
     private ?RawCssProvider $previewCss = null;
 
     private bool $tweenPreviewPlaying = false;
@@ -488,7 +490,10 @@ final class SceneEditorWindow
             }
         } else {
             $this->selectedIds[$id] = true;
-            $this->selectedId = $id;
+
+            if ($this->selectedId === null) {
+                $this->selectedId = $id;
+            }
         }
 
         $this->canvas->raw()->grabFocus();
@@ -1141,6 +1146,98 @@ final class SceneEditorWindow
             return;
         }
 
+        $changes = $this->tweenChanges($entity);
+
+        if ($changes === null) {
+            return;
+        }
+
+        $updated = $this->scene->setTween($this->selectedId, $changes);
+
+        if ($updated === null) {
+            return;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->selectEntity((string) $updated['id']);
+        $this->showMessage('Animation appliquée', true);
+    }
+
+    public function applyTweenSelection(): bool
+    {
+        if ($this->selectedIds === []) {
+            return false;
+        }
+
+        $applied = 0;
+
+        if (!$this->tweenEnabled->active()) {
+            foreach (array_keys($this->selectedIds) as $id) {
+                $entity = $this->scene->entity($id);
+
+                if ($entity === null || ($entity['locked'] ?? false) === true) {
+                    continue;
+                }
+
+                if ($this->scene->clearTween($id) !== null) {
+                    $applied++;
+                }
+            }
+        } else {
+            $changes = $this->tweenChanges(
+                $this->selectedId === null
+                    ? null
+                    : $this->scene->entity($this->selectedId),
+            );
+
+            if ($changes === null) {
+                return false;
+            }
+
+            foreach (array_keys($this->selectedIds) as $id) {
+                $entity = $this->scene->entity($id);
+
+                if ($entity === null || ($entity['locked'] ?? false) === true) {
+                    continue;
+                }
+
+                if ($this->scene->setTween($id, $changes) !== null) {
+                    $applied++;
+                }
+            }
+        }
+
+        if ($applied === 0) {
+            $this->showMessage('Aucune animation appliquée', false);
+
+            return false;
+        }
+
+        $selected = $this->selectedId;
+        $this->commitState();
+        $this->renderScene();
+
+        if ($selected !== null) {
+            $this->selectEntity($selected);
+        }
+
+        $this->showMessage(
+            $applied . ' animation(s) appliquée(s) à la sélection',
+            true,
+        );
+
+        return true;
+    }
+
+    /** @param null|array<string, mixed> $entity */
+    /** @return null|array<string, mixed> */
+    private function tweenChanges(?array $entity): ?array
+    {
+        if ($entity === null) {
+            return null;
+        }
+
         $property = $this->tweenOptionValue(
             $this->tweenProperty,
             self::TWEEN_PROPERTY_LABELS,
@@ -1157,7 +1254,7 @@ final class SceneEditorWindow
             $toValue = $this->tweenNumber($this->tweenTo, 0.0);
         }
 
-        $updated = $this->scene->setTween($this->selectedId, [
+        return [
             'property' => $property,
             'from' => $fromValue,
             'to' => $toValue,
@@ -1171,16 +1268,7 @@ final class SceneEditorWindow
                 $this->tweenMode,
                 self::TWEEN_MODE_LABELS,
             ),
-        ]);
-
-        if ($updated === null) {
-            return;
-        }
-
-        $this->commitState();
-        $this->renderScene();
-        $this->selectEntity((string) $updated['id']);
-        $this->showMessage('Animation appliquée', true);
+        ];
     }
 
     /** @param array<string, string> $labels */
@@ -2308,6 +2396,9 @@ final class SceneEditorWindow
         $this->tweenPreviewButton = $this
             ->iconButton('Lire l’aperçu', 'media-playback-start-symbolic')
             ->onClicked(fn () => $this->toggleTweenPreview());
+        $this->tweenSelectionButton = $this
+            ->iconButton('Appliquer à la sélection', 'edit-select-all-symbolic')
+            ->onClicked(fn () => $this->applyTweenSelection());
         $this->paintButton = (new Button('Peindre : désactivé'))
             ->onClicked(fn () => $this->setPaintMode(!$this->paintMode));
         $this->fillButton = (new Button('Remplir avec la tuile'))
@@ -2452,8 +2543,8 @@ final class SceneEditorWindow
                 $this->field('Courbe', $this->tweenEasing),
                 $this->field('Mode', $this->tweenMode),
             ),
-            $this->tweenApplyButton,
-            $this->tweenPreviewButton,
+            $this->pair($this->tweenApplyButton, $this->tweenPreviewButton),
+            $this->tweenSelectionButton,
             (new SectionLabel('CALQUES TILEMAP', 'view-paged-symbolic')),
             $this->layerSelect,
             (new Box(Orientation::HORIZONTAL, 4))->append(
@@ -2618,6 +2709,7 @@ final class SceneEditorWindow
             $this->tweenEnabled->sensitive($enabled);
             $this->tweenApplyButton->sensitive($enabled);
             $this->tweenPreviewButton->sensitive($enabled);
+            $this->tweenSelectionButton->sensitive($enabled);
             $this->updateTweenControls();
         }
     }

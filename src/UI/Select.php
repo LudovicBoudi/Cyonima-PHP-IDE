@@ -13,8 +13,15 @@ use Cyonima\Gtk\Raw\Popover as RawPopover;
  */
 final class Select extends Widget
 {
+    /** @var null|\WeakMap<self, bool> */
+    private static ?\WeakMap $live = null;
+
+    private static bool $shutdownRegistered = false;
+
     private RawPopover $popover;
     private Box $content;
+
+    private bool $detached = false;
 
     /** @var list<string> */
     private array $options;
@@ -55,6 +62,29 @@ final class Select extends Widget
         $this->rebuildOptions();
         $this->raw()->onClicked(fn () => $this->popover->popup());
         $this->refreshLabel();
+
+        self::$live ??= new \WeakMap();
+        self::$live[$this] = true;
+
+        if (!self::$shutdownRegistered) {
+            self::$shutdownRegistered = true;
+            register_shutdown_function(static function (): void {
+                foreach (self::$live ?? [] as $select => $_) {
+                    $select->detach();
+                }
+            });
+        }
+    }
+
+    public function detach(): void
+    {
+        if ($this->detached) {
+            return;
+        }
+
+        $this->detached = true;
+        $this->popover->popdown();
+        $this->popover->unparent();
     }
 
     public function raw(): Raw\Button
@@ -117,8 +147,7 @@ final class Select extends Widget
 
     public function __destruct()
     {
-        $this->popover->popdown();
-        $this->popover->unparent();
+        $this->detach();
     }
 
     private function rebuildOptions(): void
