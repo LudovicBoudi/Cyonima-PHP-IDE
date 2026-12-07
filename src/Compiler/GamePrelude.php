@@ -158,9 +158,14 @@ final class GamePrelude
             private float $duration;
             private float $elapsed;
             private bool $complete;
+            private bool $clamp;
 
-            public function __construct(float $from, float $to, float $duration)
-            {
+            public function __construct(
+                float $from,
+                float $to,
+                float $duration,
+                bool $clamp
+            ) {
                 if ($duration < 0.0) {
                     $duration = 0.0;
                 }
@@ -170,6 +175,7 @@ final class GamePrelude
                 $this->duration = $duration;
                 $this->elapsed = 0.0;
                 $this->complete = $duration == 0.0;
+                $this->clamp = $clamp;
             }
 
             public static function opacity(
@@ -177,7 +183,15 @@ final class GamePrelude
                 float $to,
                 float $duration
             ): Tween {
-                return new Tween($from, $to, $duration);
+                return new Tween($from, $to, $duration, true);
+            }
+
+            public static function of(
+                float $from,
+                float $to,
+                float $duration
+            ): Tween {
+                return new Tween($from, $to, $duration, false);
             }
 
             public function update(float $delta): void
@@ -205,17 +219,10 @@ final class GamePrelude
                 }
 
                 $progress = $this->elapsed / $this->duration;
-                $value = $this->from + (($this->to - $this->from) * $progress);
 
-                if ($value < 0.0) {
-                    return 0.0;
-                }
-
-                if ($value > 1.0) {
-                    return 1.0;
-                }
-
-                return $value;
+                return $this->normalize(
+                    $this->from + (($this->to - $this->from) * $progress)
+                );
             }
 
             public function easedValue(): float
@@ -226,7 +233,45 @@ final class GamePrelude
 
                 $progress = $this->elapsed / $this->duration;
                 $progress = $progress * $progress * (3.0 - (2.0 * $progress));
-                $value = $this->from + (($this->to - $this->from) * $progress);
+
+                return $this->normalize(
+                    $this->from + (($this->to - $this->from) * $progress)
+                );
+            }
+
+            public function easeInValue(): float
+            {
+                if ($this->duration <= 0.0) {
+                    return $this->to;
+                }
+
+                $progress = $this->elapsed / $this->duration;
+                $progress = $progress * $progress;
+
+                return $this->normalize(
+                    $this->from + (($this->to - $this->from) * $progress)
+                );
+            }
+
+            public function easeOutValue(): float
+            {
+                if ($this->duration <= 0.0) {
+                    return $this->to;
+                }
+
+                $progress = $this->elapsed / $this->duration;
+                $progress = 1.0 - ((1.0 - $progress) * (1.0 - $progress));
+
+                return $this->normalize(
+                    $this->from + (($this->to - $this->from) * $progress)
+                );
+            }
+
+            private function normalize(float $value): float
+            {
+                if (!$this->clamp) {
+                    return $value;
+                }
 
                 if ($value < 0.0) {
                     return 0.0;

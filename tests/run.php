@@ -12515,6 +12515,18 @@ T::ok(
     'jeu : classe Gamepad générée',
 );
 
+$tweenSource = <<<'PHP'
+<?php
+use Cyonima\Game\Tween;
+
+$tween = Tween::of(0.0, 200.0, 1.0);
+$tween->update(0.5);
+echo $tween->value(), ' ', $tween->easeInValue(), ' ', $tween->easeOutValue(), "\n";
+PHP;
+$tweenC = $compilePhp('tween-generic', $tweenSource, 'c');
+$tweenCSource = (string) file_get_contents($tweenC['cPath']);
+T::ok(str_contains($tweenCSource, 'Cyonima__Game__Tween'), 'jeu : tween générique');
+
 $game3dSource = (string) file_get_contents(
     dirname(__DIR__) . '/examples/native-game-3d.php',
 );

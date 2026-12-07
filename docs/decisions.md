@@ -2149,6 +2149,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   `isComplete`, `reset` et `reverse`. L’exemple sprite fait clignoter
   doucement l’opacité entre 1 et 0,35.
 
+226. **Tween générique et easings** : `Tween::of()` accepte toute valeur sans
+  bornage 0–1 ; `Tween::opacity()` conserve le bornage. Ajout de
+  `easeInValue()` et `easeOutValue()` en plus du smoothstep `easedValue()`.
+  Les tweens peuvent donc animer positions, échelles et rotations.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
