@@ -3346,6 +3346,7 @@ if ($auto) {
             $sceneEditor->lowerTileLayer();
             $sceneEditor->raiseTileLayer();
             $sceneEditor->paintTile(2, 2, 3);
+            $sceneEditor->duplicateTileLayer();
             $sceneEditor->toggleTileLayerLock();
             $sceneEditor->toggleTileLayerLock();
             $sceneEditor->toggleTileLayerVisibility();

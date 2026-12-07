@@ -2108,6 +2108,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   l’ordre de rendu). L’éditeur ajoute un champ de nom, un bouton renommer et
   deux boutons monter/descendre ; les boutons sont bornés aux extrémités.
 
+219. **Duplication de calque** : `SceneDocument::duplicateLayer` copie le
+  contenu du calque, l’insère juste au-dessus et crée une copie modifiable
+  (`visible`, `locked` réinitialisés). L’éditeur ajoute un bouton illustré et
+  active automatiquement la copie.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

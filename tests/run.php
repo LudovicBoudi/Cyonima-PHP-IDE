@@ -14188,6 +14188,12 @@ T::ok($layerScene->lowerLayer((string) $layerMap['id'], (string) $layerSecond['i
 T::same('layer-2', $layerScene->layers((string) $layerMap['id'])[0]['id'], 'scène : ordre des calques après descente');
 T::ok($layerScene->raiseLayer((string) $layerMap['id'], (string) $layerSecond['id']), 'scène : calque remonté');
 T::same('layer-2', $layerScene->layers((string) $layerMap['id'])[1]['id'], 'scène : ordre des calques après montée');
+$layerCopy = $layerScene->duplicateLayer((string) $layerMap['id'], (string) $layerSecond['id']);
+T::ok($layerCopy !== null, 'scène : duplication de calque');
+T::same(3, count($layerScene->layers((string) $layerMap['id'])), 'scène : trois calques après copie');
+T::same('Copie de Décor renommé', $layerCopy['name'] ?? null, 'scène : nom de la copie');
+T::ok($layerScene->removeLayer((string) $layerMap['id'], (string) $layerCopy['id']), 'scène : suppression de la copie');
+T::same(2, count($layerScene->layers((string) $layerMap['id'])), 'scène : deux calques après suppression de la copie');
 T::ok($layerScene->setLayerVisible((string) $layerMap['id'], (string) $layerSecond['id'], false), 'scène : masquage de calque');
 T::ok($layerScene->setLayerLocked((string) $layerMap['id'], (string) $layerSecond['id'], true), 'scène : verrouillage de calque');
 T::same(false, $layerScene->layer((string) $layerMap['id'], (string) $layerSecond['id'])['visible'], 'scène : calque masqué');

@@ -126,6 +126,8 @@ final class SceneEditorWindow
 
     private IconButton $removeLayerButton;
 
+    private IconButton $duplicateLayerButton;
+
     private IconButton $layerVisibleButton;
 
     private IconButton $layerLockButton;
@@ -1290,6 +1292,28 @@ final class SceneEditorWindow
         return true;
     }
 
+    public function duplicateTileLayer(): bool
+    {
+        $layer = $this->activeLayer();
+
+        if ($layer === null || $this->selectedId === null) {
+            return false;
+        }
+
+        $copy = $this->scene->duplicateLayer($this->selectedId, $layer['id']);
+
+        if ($copy === null) {
+            return false;
+        }
+
+        $this->activeLayerId = $copy['id'];
+        $this->commitState();
+        $this->renderScene();
+        $this->showMessage('Calque dupliqué', true);
+
+        return true;
+    }
+
     public function removeTileLayer(): bool
     {
         if ($this->selectedId === null || $this->activeLayerId === null) {
@@ -1411,7 +1435,12 @@ final class SceneEditorWindow
     private function refreshLayerControls(): void
     {
         if ($this->layerControlsUpdating
-            || !isset($this->layerSelect, $this->addLayerButton, $this->removeLayerButton)
+            || !isset(
+                $this->layerSelect,
+                $this->addLayerButton,
+                $this->duplicateLayerButton,
+                $this->removeLayerButton,
+            )
         ) {
             return;
         }
@@ -1425,6 +1454,7 @@ final class SceneEditorWindow
         $this->layerSelect->sensitive($isTilemap);
         $this->addLayerButton->sensitive($isTilemap);
         $this->removeLayerButton->sensitive($isTilemap);
+        $this->duplicateLayerButton->sensitive($isTilemap);
         $this->layerVisibleButton->sensitive($isTilemap);
         $this->layerLockButton->sensitive($isTilemap);
         $this->layerNameEntry->sensitive($isTilemap);
@@ -1749,6 +1779,8 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->addTileLayer());
         $this->removeLayerButton = (new IconButton('list-remove-symbolic', 'Supprimer le calque'))
             ->onClicked(fn () => $this->removeTileLayer());
+        $this->duplicateLayerButton = (new IconButton('edit-copy-symbolic', 'Dupliquer le calque'))
+            ->onClicked(fn () => $this->duplicateTileLayer());
         $this->layerVisibleButton = (new IconButton('view-reveal-symbolic', 'Visibilité du calque'))
             ->onClicked(fn () => $this->toggleTileLayerVisibility());
         $this->layerLockButton = (new IconButton('changes-allow-symbolic', 'Verrou du calque'))
@@ -1840,6 +1872,7 @@ final class SceneEditorWindow
             $this->layerSelect,
             (new Box(Orientation::HORIZONTAL, 4))->append(
                 $this->addLayerButton,
+                $this->duplicateLayerButton,
                 $this->removeLayerButton,
                 $this->layerVisibleButton,
                 $this->layerLockButton,

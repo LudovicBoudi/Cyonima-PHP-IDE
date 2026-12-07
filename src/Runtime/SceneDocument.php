@@ -163,7 +163,7 @@ final class SceneDocument
         return null;
     }
 
-    /** @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool}> */
+    /** @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool, opacity: float}> */
     public function layers(string $id): array
     {
         $entity = $this->entity($id);
@@ -173,7 +173,7 @@ final class SceneDocument
             : [];
     }
 
-    /** @return null|array{id: string, name: string, rows: list<string>, visible: bool, locked: bool} */
+    /** @return null|array{id: string, name: string, rows: list<string>, visible: bool, locked: bool, opacity: float} */
     public function layer(string $id, string $layerId): ?array
     {
         foreach ($this->layers($id) as $layer) {
@@ -213,11 +213,48 @@ final class SceneDocument
                 'rows' => $rows,
                 'visible' => true,
                 'locked' => false,
+                'opacity' => 1.0,
             ];
             $this->entities[$index]['layers'][] = $layer;
             $this->entities[$index]['tiles'] = $this->entities[$index]['layers'][0]['rows'];
 
             return $layer;
+        }
+
+        return null;
+    }
+
+    public function duplicateLayer(string $id, string $layerId): ?array
+    {
+        foreach ($this->entities as $index => $entity) {
+            if ($entity['id'] !== $id || $entity['type'] !== 'tilemap') {
+                continue;
+            }
+
+            $layers = (array) $entity['layers'];
+            $next = count($layers) + 1;
+
+            foreach ($layers as $position => $layer) {
+                if ($layer['id'] !== $layerId) {
+                    continue;
+                }
+
+                $copy = [
+                    'id' => 'layer-' . $next,
+                    'name' => 'Copie de ' . (string) $layer['name'],
+                    'rows' => array_values((array) $layer['rows']),
+                    'visible' => true,
+                    'locked' => false,
+                    'opacity' => (float) ($layer['opacity'] ?? 1.0),
+                ];
+                array_splice($layers, $position + 1, 0, [$copy]);
+                $this->entities[$index]['layers'] = $layers;
+                $this->entities[$index]['tiles'] = $layers[0]['rows'];
+
+                return $copy;
+            }
+
+            return null;
         }
 
         return null;
@@ -1017,7 +1054,7 @@ final class SceneDocument
     /**
      * @param mixed $layers
      * @param list<string> $fallbackRows
-     * @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool}>
+     * @return list<array{id: string, name: string, rows: list<string>, visible: bool, locked: bool, opacity: float}>
      */
     private static function normalizeLayers(mixed $layers, array $fallbackRows): array
     {
@@ -1028,6 +1065,7 @@ final class SceneDocument
                 'rows' => $fallbackRows,
                 'visible' => true,
                 'locked' => false,
+                'opacity' => 1.0,
             ]];
         }
 
@@ -1068,6 +1106,7 @@ final class SceneDocument
                 'rows' => $rows,
                 'visible' => (bool) ($layer['visible'] ?? true),
                 'locked' => (bool) ($layer['locked'] ?? false),
+                'opacity' => max(0.0, min(1.0, (float) ($layer['opacity'] ?? 1.0))),
             ];
         }
 
@@ -1078,6 +1117,7 @@ final class SceneDocument
                 'rows' => $fallbackRows,
                 'visible' => true,
                 'locked' => false,
+                'opacity' => 1.0,
             ]];
         }
 
