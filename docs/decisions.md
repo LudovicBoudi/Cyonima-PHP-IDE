@@ -2348,6 +2348,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   fer. Le module natif `fs` est activé pour les builds 3D. Les polygones sont
   réduits à leur premier triangle et les indices négatifs ne sont pas gérés.
 
+260. **Textures 3D** : le sommet passe à position + normale + UV (8 floats,
+  attributs 0–2). Le shader échantillonne `u_texture` quand `u_textured` vaut
+  1. `Canvas3D::texturedCube()` charge un PNG via `GdkPixbuf`, met la texture
+  en cache par canvas (`glTexImage2D`) et dessine un cube UV-mappé. Les
+  modèles OBJ ne sont pas encore texturés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

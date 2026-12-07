@@ -1920,8 +1920,8 @@ ColorTween : between, setEasing, update, value, easedValue, isComplete, reset,
              reverse
 Collision : aabb, pointInRect, circleRect, circleCircle, resolveAabb
 Game3D    : fenêtre GLArea, onUpdate(float $dt), onDraw(Canvas3D), run, stop
-Canvas3D  : clear, camera, light, cube, cubeNode, cubeRotated, line, lineBetween,
-            grid, width, height, error
+Canvas3D  : clear, camera, light, cube, cubeNode, cubeRotated, texturedCube,
+            line, lineBetween, grid, width, height, error
 Node3D    : addChild, removeChild, detach, childCount, childAt, depth,
             translate, worldPosition
 ObjModel  : load, vertexCount, faceCount, drawWireframe
@@ -2077,13 +2077,16 @@ Détails d’implémentation :
 - `ObjModel::load()` lit un fichier OBJ (sommets `v`, faces triangulaires `f`,
   indices `a/b/c`), expose `vertexCount()` / `faceCount()` et
   `drawWireframe()` ; les polygones sont ramenés à leur premier triangle et
-  les indices négatifs ne sont pas gérés.
+  les indices négatifs ne sont pas gérés ;
+- `Canvas3D::texturedCube()` charge une image PNG (cache par canvas,
+  `GdkPixbuf` + `glTexImage2D`) et applique la texture avec les UV du cube.
 
 Compilation requiert `libepoxy` de développement (`pkg-config epoxy`) en plus de
 GTK4. Dans le SDK GNOME et les runtimes Flatpak GNOME, libepoxy est déjà
 présent.
 
-Limites actuelles : moteur 3D immédiat (pas de textures 3D), graphe de scène
+Limites actuelles : moteur 3D immédiat (textures limitées aux cubes
+texturés), graphe de scène
 limité aux translations, modèles OBJ en fil de fer (pas de glTF) ;
 pas de transparence triée. Les animations 2D restent
 horizontales, les tilemaps limitées aux tuiles `0-9`/`A-F` et les collisions

@@ -529,6 +529,28 @@ final class Game3DPrelude
                 );
             }
 
+            public function texturedCube(
+                float $x,
+                float $y,
+                float $z,
+                float $size,
+                string $path,
+                Color $color
+            ): void {
+                gl_texture_cube(
+                    $this->handle,
+                    $x,
+                    $y,
+                    $z,
+                    $size,
+                    $color->r,
+                    $color->g,
+                    $color->b,
+                    $color->a,
+                    $path
+                );
+            }
+
             public function cubeRotated(                float $x,
                 float $y,
                 float $z,

@@ -12697,6 +12697,38 @@ T::ok(str_contains($game3dCSource, 'u_light'), 'jeu 3D : lumière directionnelle
 T::ok(str_contains($game3dCSource, 'u_ambient'), 'jeu 3D : lumière ambiante');
 T::ok(str_contains($game3dCSource, 'v_normal'), 'jeu 3D : normales');
 T::ok(str_contains($game3dCSource, 'fn_gl_light'), 'jeu 3D : réglage de lumière');
+T::ok(str_contains($game3dCSource, 'a_uv'), 'jeu 3D : coordonnées UV');
+T::ok(str_contains($game3dCSource, 'u_textured'), 'jeu 3D : shader texturé');
+T::ok(
+    str_contains($game3dCSource, 'gdk_pixbuf_new_from_file'),
+    'jeu 3D : chargement de texture',
+);
+
+$texture3dSource = <<<'PHP'
+<?php
+use Cyonima\Game\Canvas3D;
+use Cyonima\Game\Color;
+use Cyonima\Game\Game3D;
+
+$game = new Game3D('com.cyonima.test.texture', 'Texture', 640, 480);
+$game->onDraw(function (Canvas3D $canvas): void {
+    $canvas->texturedCube(
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        'assets/texture.png',
+        new Color(1.0, 1.0, 1.0, 1.0)
+    );
+});
+$game->run();
+PHP;
+$texture3dC = $compilePhp('native-game-texture', $texture3dSource, 'c');
+$texture3dCSource = (string) file_get_contents($texture3dC['cPath']);
+T::ok(
+    str_contains($texture3dCSource, 'fn_gl_texture_cube'),
+    'jeu 3D : cube texturé généré',
+);
 T::ok(str_contains($game3dCSource, 'glDrawArrays'), 'jeu 3D : primitives OpenGL');
 T::ok(str_contains($game3dCSource, 'fn_gl_cube'), 'jeu 3D : cube natif');
 T::ok(str_contains($game3dCSource, 'fn_gl_grid'), 'jeu 3D : grille native');
