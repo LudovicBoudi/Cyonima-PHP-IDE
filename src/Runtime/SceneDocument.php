@@ -234,6 +234,66 @@ final class SceneDocument
         return false;
     }
 
+    /**
+     * Aligne plusieurs entités.
+     *
+     * @param list<string> $ids
+     * @param string $mode left|hcenter|right|top|vcenter|bottom
+     */
+    public function align(array $ids, string $mode): bool
+    {
+        $selected = [];
+
+        foreach ($this->entities as $index => $entity) {
+            if (in_array($entity['id'], $ids, true)) {
+                $selected[$index] = $entity;
+            }
+        }
+
+        if (count($selected) < 2) {
+            return false;
+        }
+
+        $minX = null;
+        $maxRight = null;
+        $minY = null;
+        $maxBottom = null;
+
+        foreach ($selected as $entity) {
+            $x = (int) $entity['x'];
+            $y = (int) $entity['y'];
+            $right = $x + (int) $entity['width'];
+            $bottom = $y + (int) $entity['height'];
+            $minX = $minX === null ? $x : min($minX, $x);
+            $maxRight = $maxRight === null ? $right : max($maxRight, $right);
+            $minY = $minY === null ? $y : min($minY, $y);
+            $maxBottom = $maxBottom === null ? $bottom : max($maxBottom, $bottom);
+        }
+
+        $centerX = (int) round((($minX ?? 0) + ($maxRight ?? 0)) / 2);
+        $centerY = (int) round((($minY ?? 0) + ($maxBottom ?? 0)) / 2);
+
+        foreach ($selected as $index => $entity) {
+            $x = (int) $entity['x'];
+            $y = (int) $entity['y'];
+
+            match ($mode) {
+                'left' => $x = $minX ?? $x,
+                'hcenter' => $x = $centerX - intdiv((int) $entity['width'], 2),
+                'right' => $x = ($maxRight ?? $x) - (int) $entity['width'],
+                'top' => $y = $minY ?? $y,
+                'vcenter' => $y = $centerY - intdiv((int) $entity['height'], 2),
+                'bottom' => $y = ($maxBottom ?? $y) - (int) $entity['height'],
+                default => null,
+            };
+
+            $this->entities[$index]['x'] = max(0, $x);
+            $this->entities[$index]['y'] = max(0, $y);
+        }
+
+        return true;
+    }
+
     public function raise(string $id): bool
     {
         return $this->shift($id, 1);

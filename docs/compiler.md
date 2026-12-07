@@ -2091,8 +2091,10 @@ qui permet de l’utiliser dans l’IDE interprété. Le canevas supporte un zoo
 réel de 50 à 150 % (positions, tailles, tuiles et textes), une grille visuelle
 et un magnétisme de 16 px pour les déplacements et les propriétés.
 
-La liste des scènes affiche une miniature colorée par type d’entité. Les
-entités peuvent être réordonnées (devant/derrière, premier/arrière-plan) ;
+La liste des scènes affiche une miniature colorée par type d’entité. Le mode
+multi-sélection permet de déplacer plusieurs entités et de les aligner ; les
+entités peuvent aussi être réordonnées (devant/derrière,
+premier/arrière-plan) ;
 cet ordre est celui du rendu et de l’export. Les tilemaps se peignent
 directement dans l’aperçu : sélectionnez la tilemap,
 choisissez une tuile `0-9` dans la palette puis cliquez les cases. La palette

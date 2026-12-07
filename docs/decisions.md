@@ -2059,6 +2059,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   affiche une miniature 320×220 avec dimensions et nombre d’entités. Aucun
   widget de jeu n’est instancié.
 
+211. **Sélection multiple et alignement** : le mode « Multi » permet de
+  sélectionner plusieurs entités au clic. Les flèches, la duplication et la
+  suppression s’appliquent à toute la sélection. `SceneDocument::align()`
+  fournit gauche/centre/droite/haut/milieu/bas ; six boutons illustrés sont
+  actifs dès deux entités sélectionnées. Les propriétés restent éditées sur
+  l’entité primaire (dernière cliquée).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

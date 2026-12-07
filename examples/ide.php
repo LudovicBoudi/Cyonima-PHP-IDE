@@ -3301,6 +3301,19 @@ if ($auto) {
             $sceneEditor->lowerSelection();
         }
 
+        $sceneEditor->setMultiSelect(true);
+
+        if ($rect !== null) {
+            $sceneEditor->selectEntity((string) $rect['id']);
+
+            if ($tilemap !== null) {
+                $sceneEditor->toggleEntity((string) $tilemap['id']);
+                $sceneEditor->alignSelection('left');
+            }
+        }
+
+        $sceneEditor->setMultiSelect(false);
+
         if ($tilemap !== null) {
             $sceneEditor->selectEntity((string) $tilemap['id']);
             $sceneEditor->setBrush(3);

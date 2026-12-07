@@ -142,6 +142,11 @@ final class SceneEditorWindow
 
     private Button $backButton;
 
+    private Button $multiButton;
+
+    /** @var array<string, IconButton> */
+    private array $alignButtons = [];
+
     private IconButton $undoButton;
 
     private IconButton $redoButton;
@@ -149,6 +154,11 @@ final class SceneEditorWindow
     private ?RawCssProvider $css = null;
 
     private ?string $selectedId = null;
+
+    /** @var array<string, true> */
+    private array $selectedIds = [];
+
+    private bool $multiSelect = false;
 
     /** @var list<Widget> */
     private array $previewWidgets = [];
@@ -280,6 +290,35 @@ final class SceneEditorWindow
         return $this->selectedId;
     }
 
+    /** @return list<string> */
+    public function selectedIds(): array
+    {
+        return array_keys($this->selectedIds);
+    }
+
+    public function multiSelect(): bool
+    {
+        return $this->multiSelect;
+    }
+
+    public function setMultiSelect(bool $enabled): void
+    {
+        $this->multiSelect = $enabled;
+
+        if (!$enabled && count($this->selectedIds) > 1 && $this->selectedId !== null) {
+            $this->selectedIds = [$this->selectedId => true];
+            $this->applySelectionState();
+        }
+
+        $this->multiButton
+            ->label($enabled ? 'Multi : activé' : 'Multi : désactivé')
+            ->removeCssClass('selected');
+
+        if ($enabled) {
+            $this->multiButton->cssClass('selected');
+        }
+    }
+
     public function sceneCount(): int
     {
         return count(SceneDocument::listScenes($this->root));
@@ -309,65 +348,155 @@ final class SceneEditorWindow
         }
 
         $this->selectedId = $id;
+        $this->selectedIds = [$id => true];
+        $this->canvas->raw()->grabFocus();
+        $this->applySelectionState();
+    }
 
-        foreach ($this->items as $itemId => $item) {
-            $item['wrapper']->removeCssClass('selected');
-
-            if ($itemId === $id) {
-                $item['wrapper']->cssClass('selected');
-            }
+    public function toggleEntity(string $id): void
+    {
+        if ($this->scene->entity($id) === null) {
+            return;
         }
 
-        foreach ($this->entityButtons as $entityId => $button) {
-            $button->removeCssClass('selected');
+        if (isset($this->selectedIds[$id])) {
+            unset($this->selectedIds[$id]);
 
-            if ($entityId === $id) {
-                $button->cssClass('selected');
+            if ($this->selectedId === $id) {
+                $ids = array_keys($this->selectedIds);
+                $this->selectedId = $ids === [] ? null : (string) end($ids);
             }
+        } else {
+            $this->selectedIds[$id] = true;
+            $this->selectedId = $id;
         }
 
         $this->canvas->raw()->grabFocus();
+        $this->applySelectionState();
+    }
+
+    private function handleEntityClick(string $id): void
+    {
+        if ($this->multiSelect) {
+            $this->toggleEntity($id);
+            return;
+        }
+
+        $this->selectEntity($id);
+    }
+
+    private function applySelectionState(): void
+    {
+        $valid = [];
+
+        foreach (array_keys($this->selectedIds) as $id) {
+            if ($this->scene->entity($id) !== null) {
+                $valid[$id] = true;
+            }
+        }
+
+        $this->selectedIds = $valid;
+
+        if ($this->selectedIds === []) {
+            $this->selectedId = null;
+            $this->syncSelectionClasses();
+            $this->setPropertiesEnabled(false);
+            $this->refreshPalette();
+            $this->updatePaintPanel();
+
+            return;
+        }
+
+        if ($this->selectedId === null || !isset($this->selectedIds[$this->selectedId])) {
+            $this->selectedId = (string) array_key_first($this->selectedIds);
+        }
+
+        $this->syncSelectionClasses();
         $this->fillProperties();
         $this->setPropertiesEnabled(true);
         $this->refreshPalette();
         $this->updatePaintPanel();
     }
 
+    private function syncSelectionClasses(): void
+    {
+        foreach ($this->items as $id => $item) {
+            $item['wrapper']->removeCssClass('selected');
+
+            if (isset($this->selectedIds[$id])) {
+                $item['wrapper']->cssClass('selected');
+            }
+        }
+
+        foreach ($this->entityButtons as $id => $button) {
+            $button->removeCssClass('selected');
+
+            if (isset($this->selectedIds[$id])) {
+                $button->cssClass('selected');
+            }
+        }
+
+        $this->updateAlignButtons();
+    }
+
+    private function updateAlignButtons(): void
+    {
+        $enabled = count($this->selectedIds) >= 2;
+
+        foreach ($this->alignButtons as $button) {
+            $button->sensitive($enabled);
+        }
+    }
+
+    private function alignButton(string $mode, string $icon, string $tooltip): IconButton
+    {
+        return (new IconButton($icon, $tooltip))
+            ->sensitive(false)
+            ->onClicked(fn () => $this->alignSelection($mode));
+    }
+
     public function nudgeSelection(int $dx, int $dy): bool
     {
-        if ($this->selectedId === null) {
+        if ($this->selectedIds === []) {
             return false;
         }
 
-        $entity = $this->scene->entity($this->selectedId);
+        $changed = false;
 
-        if ($entity === null) {
+        foreach (array_keys($this->selectedIds) as $id) {
+            $entity = $this->scene->entity($id);
+
+            if ($entity === null) {
+                continue;
+            }
+
+            $x = (int) $entity['x'] + $dx;
+            $y = (int) $entity['y'] + $dy;
+
+            if ($this->snapEnabled) {
+                $x = $this->snap($x);
+                $y = $this->snap($y);
+            }
+
+            $updated = $this->scene->update($id, ['x' => $x, 'y' => $y]);
+
+            if ($updated === null) {
+                continue;
+            }
+
+            $changed = true;
+
+            if (isset($this->items[$id])) {
+                $this->canvas->move(
+                    $this->items[$id]['wrapper'],
+                    (int) round((int) $updated['x'] * $this->zoom),
+                    (int) round((int) $updated['y'] * $this->zoom),
+                );
+            }
+        }
+
+        if (!$changed) {
             return false;
-        }
-
-        $x = (int) $entity['x'] + $dx;
-        $y = (int) $entity['y'] + $dy;
-
-        if ($this->snapEnabled) {
-            $x = $this->snap($x);
-            $y = $this->snap($y);
-        }
-
-        $updated = $this->scene->update($this->selectedId, [
-            'x' => $x,
-            'y' => $y,
-        ]);
-
-        if ($updated === null) {
-            return false;
-        }
-
-        if (isset($this->items[$this->selectedId])) {
-            $this->canvas->move(
-                $this->items[$this->selectedId]['wrapper'],
-                (int) round((int) $updated['x'] * $this->zoom),
-                (int) round((int) $updated['y'] * $this->zoom),
-            );
         }
 
         $this->fillProperties();
@@ -378,39 +507,58 @@ final class SceneEditorWindow
 
     public function duplicateSelection(): bool
     {
-        if ($this->selectedId === null) {
+        if ($this->selectedIds === []) {
             return false;
         }
 
-        $copy = $this->scene->duplicate($this->selectedId);
+        $copies = [];
 
-        if ($copy === null) {
+        foreach (array_keys($this->selectedIds) as $id) {
+            $copy = $this->scene->duplicate($id);
+
+            if ($copy !== null) {
+                $copies[(string) $copy['id']] = true;
+            }
+        }
+
+        if ($copies === []) {
             return false;
         }
 
         $this->commitState();
+        $this->selectedIds = $copies;
+        $this->selectedId = (string) array_key_last($copies);
         $this->renderScene();
-        $this->selectEntity((string) $copy['id']);
-        $this->showMessage('Entité dupliquée', true);
+        $this->applySelectionState();
+        $this->showMessage(count($copies) . ' entité(s) dupliquée(s)', true);
 
         return true;
     }
 
     public function deleteSelection(): bool
     {
-        if ($this->selectedId === null) {
+        if ($this->selectedIds === []) {
             return false;
         }
 
-        if (!$this->scene->remove($this->selectedId)) {
+        $count = 0;
+
+        foreach (array_keys($this->selectedIds) as $id) {
+            if ($this->scene->remove($id)) {
+                $count++;
+            }
+        }
+
+        if ($count === 0) {
             return false;
         }
 
         $this->selectedId = null;
+        $this->selectedIds = [];
         $this->commitState();
         $this->renderScene();
         $this->clearProperties();
-        $this->showMessage('Entité supprimée', true);
+        $this->showMessage($count . ' entité(s) supprimée(s)', true);
 
         return true;
     }
@@ -457,6 +605,24 @@ final class SceneEditorWindow
         $this->selectEntity($this->selectedId);
         $this->commitState();
         $this->showMessage($message, true);
+
+        return true;
+    }
+
+    public function alignSelection(string $mode): bool
+    {
+        if (count($this->selectedIds) < 2) {
+            return false;
+        }
+
+        if (!$this->scene->align(array_keys($this->selectedIds), $mode)) {
+            return false;
+        }
+
+        $this->commitState();
+        $this->renderScene();
+        $this->applySelectionState();
+        $this->showMessage('Alignement appliqué : ' . $mode, true);
 
         return true;
     }
@@ -1003,6 +1169,9 @@ final class SceneEditorWindow
         $this->snapButton = (new Button('Magnétisme : désactivé'))
             ->cssClass('scene-grid-toggle')
             ->onClicked(fn () => $this->setSnapEnabled(!$this->snapEnabled));
+        $this->multiButton = (new Button('Multi : désactivé'))
+            ->cssClass('scene-grid-toggle')
+            ->onClicked(fn () => $this->setMultiSelect(!$this->multiSelect));
 
         $bar = (new Box(Orientation::HORIZONTAL, 6))
             ->append(
@@ -1014,6 +1183,7 @@ final class SceneEditorWindow
                 $this->zoomSelect,
                 $this->gridButton,
                 $this->snapButton,
+                $this->multiButton,
                 (new Button('Appliquer'))
                     ->onClicked(fn () => $this->applySceneSettings()),
             )
@@ -1070,6 +1240,14 @@ final class SceneEditorWindow
             ->onClicked(fn () => $this->bringSelectionToFront());
         $this->backButton = $this->iconButton('Arrière-plan', 'go-bottom-symbolic')
             ->onClicked(fn () => $this->sendSelectionToBack());
+        $this->alignButtons = [
+            'left' => $this->alignButton('left', 'format-justify-left-symbolic', 'Aligner à gauche'),
+            'hcenter' => $this->alignButton('hcenter', 'format-justify-center-symbolic', 'Centrer horizontalement'),
+            'right' => $this->alignButton('right', 'format-justify-right-symbolic', 'Aligner à droite'),
+            'top' => $this->alignButton('top', 'go-top-symbolic', 'Aligner en haut'),
+            'vcenter' => $this->alignButton('vcenter', 'format-justify-fill-symbolic', 'Centrer verticalement'),
+            'bottom' => $this->alignButton('bottom', 'go-bottom-symbolic', 'Aligner en bas'),
+        ];
 
         $this->status = (new Label('Prêt'))->cssClass('scene-hint')->wrap(true)->xalign(0.0);
 
@@ -1079,6 +1257,17 @@ final class SceneEditorWindow
             (new SectionLabel('CALQUES', 'view-list-symbolic')),
             $this->pair($this->raiseButton, $this->lowerButton),
             $this->pair($this->frontButton, $this->backButton),
+            (new SectionLabel('ALIGNEMENT', 'format-justify-left-symbolic')),
+            (new Box(Orientation::HORIZONTAL, 4))->append(
+                $this->alignButtons['left'],
+                $this->alignButtons['hcenter'],
+                $this->alignButtons['right'],
+            ),
+            (new Box(Orientation::HORIZONTAL, 4))->append(
+                $this->alignButtons['top'],
+                $this->alignButtons['vcenter'],
+                $this->alignButtons['bottom'],
+            ),
             (new SectionLabel('PROPRIÉTÉS', 'document-properties-symbolic')),
             $this->field('Nom', $this->nameEntry),
             $this->pair($this->field('X', $this->xEntry), $this->field('Y', $this->yEntry)),
@@ -1269,9 +1458,12 @@ final class SceneEditorWindow
             $entry->setText('');
         }
 
+        $this->selectedId = null;
+        $this->selectedIds = [];
         $this->setPropertiesEnabled(false);
         $this->refreshPalette();
         $this->updatePaintPanel();
+        $this->updateAlignButtons();
     }
 
     // --- Aperçu ------------------------------------------------------------
@@ -1318,10 +1510,7 @@ final class SceneEditorWindow
         }
 
         $this->refreshEntityList();
-
-        if ($this->selectedId !== null && $this->scene->entity($this->selectedId) !== null) {
-            $this->selectEntity($this->selectedId);
-        }
+        $this->applySelectionState();
     }
 
     /** @param array<string, mixed> $entity */
@@ -1453,7 +1642,7 @@ final class SceneEditorWindow
         $click = RawGestureClick::new();
         $click->connectSignal(
             RawGestureClick::SIGNAL_PRESSED,
-            fn () => $this->selectEntity($id),
+            fn () => $this->handleEntityClick($id),
             ['int', 'double', 'double'],
             false,
         );
@@ -1602,7 +1791,7 @@ final class SceneEditorWindow
                 (string) $entity['name'] . '  ·  ' . $entity['type'],
             ))->cssClass('scene-list-item');
 
-            if ($this->selectedId === (string) $entity['id']) {
+            if (isset($this->selectedIds[(string) $entity['id']])) {
                 $button->cssClass('selected');
             }
 
@@ -1687,11 +1876,8 @@ final class SceneEditorWindow
 
         if ($keyval === 0xff1b) {
             $this->selectedId = null;
-
-            foreach ($this->items as $item) {
-                $item['wrapper']->removeCssClass('selected');
-            }
-
+            $this->selectedIds = [];
+            $this->applySelectionState();
             $this->clearProperties();
             return true;
         }

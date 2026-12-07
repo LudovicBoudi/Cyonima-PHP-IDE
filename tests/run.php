@@ -14108,6 +14108,18 @@ T::same('entity-1', $orderScene->entities()[0]['id'], 'scène : entité à l’a
 T::ok(!$orderScene->lower('entity-1'), 'scène : descente impossible en bas');
 T::ok(!$orderScene->raise('entity-3'), 'scène : montée impossible en haut');
 
+$alignScene = new SceneDocument('Alignement', 400, 300);
+$alignA = $alignScene->add('rect', 10, 20);
+$alignB = $alignScene->add('sprite', 200, 100);
+$alignScene->update((string) $alignA['id'], ['width' => 100, 'height' => 40]);
+$alignScene->update((string) $alignB['id'], ['width' => 50, 'height' => 20]);
+T::ok($alignScene->align([(string) $alignA['id'], (string) $alignB['id']], 'left'), 'scène : alignement à gauche');
+T::same(10, $alignScene->entity((string) $alignB['id'])['x'], 'scène : alignement gauche appliqué');
+$alignScene->update((string) $alignB['id'], ['y' => 10]);
+T::ok($alignScene->align([(string) $alignA['id'], (string) $alignB['id']], 'bottom'), 'scène : alignement en bas');
+T::same(40, $alignScene->entity((string) $alignB['id'])['y'], 'scène : alignement bas appliqué');
+T::ok(!$alignScene->align([(string) $alignA['id']], 'left'), 'scène : alignement nécessite deux entités');
+
 $thumbnailLayout = UI\SceneThumbnail::layout($scene, 80, 60);
 T::same(4, count($thumbnailLayout), 'scène : miniature, quatre entités');
 $thumbnailValid = true;
