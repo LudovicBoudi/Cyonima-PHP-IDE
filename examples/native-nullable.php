@@ -42,6 +42,15 @@ function greet(?string $name): string
     return 'hello ' . $name;
 }
 
+function score(bool $present): ?int
+{
+    if (!$present) {
+        return null;
+    }
+
+    return 7;
+}
+
 $found = find(true);
 $missing = find(false);
 
@@ -54,6 +63,15 @@ if ($missing === null) {
 }
 
 echo greet('bob'), ' ', greet(null), "\n";
+
+$present = score(true);
+$absent = score(false);
+
+if ($present !== null) {
+    echo 'score: ', intval($present), "\n";
+}
+
+echo 'absent: ', json_encode($absent), "\n";
 
 try {
     echo $missing->label(), "\n";

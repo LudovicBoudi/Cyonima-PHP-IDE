@@ -118,7 +118,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Famille | Support |
 |---|---|
 | Balise | `<?php`, fichiers `.php` |
-| Types | `int`, `float`, `bool`, `string`, `void`, `array` annoté, `?string`, `?Classe`, `?Interface`, `?callable` |
+| Types | `int`, `float`, `bool`, `string`, `void`, `array` annoté, `?string`, `?int`, `?float`, `?bool`, `?Classe`, `?Interface`, `?callable` |
 | Namespaces | `namespace`, `use`, alias, résolution des noms, multi-fichiers |
 | Variables | `$nom`, affectation simple |
 | Littéraux | entiers, flottants, chaînes, `true`, `false`, `null` |
@@ -491,7 +491,7 @@ echo $multiply(4), ' ', $add(4);
 - type interne `callable(int):int`, `callable():void`,
   `callable(Todo):string`, `callable(string):Todo`, etc. ;
 - les callables acceptent des objets, des classes/ interfaces et des
-  nullables d’objet (`?Todo`) ou `?string` ;
+  nullables (`?Todo`, `?string`, `?int`, `?float`, `?bool`) ;
 - appels via `$fn(...)` ;
 - captures scalaires, chaînes, tableaux, tables associatives, objets et
   closures ; les captures par valeur de tableaux et tables sont copiées à la
@@ -724,7 +724,7 @@ ligne :
   sont contrôlées) ;
 - `parent::` statique, méthodes statiques abstraites ou
   d’interface, valeurs par défaut de propriétés statiques ;
-- `?int`, `?float`, `?bool`, `array<?T>` et les callables avec
+- `array<?T>` et les callables avec
   tableaux ou scalaires nullables ;
 - namespaces avec accolades, `use const`, autoload Composer et
   `require`/`include` ;
@@ -856,8 +856,8 @@ function greet(?string $name): string {
 }
 ```
 
-- supportés : `?string`, `?array<T>`, `?array<string,T>`, `?Classe`,
-  `?Interface`, `?callable(signature)` ;
+- supportés : `?string`, `?int`, `?float`, `?bool`, `?array<T>`,
+  `?array<string,T>`, `?Classe`, `?Interface`, `?callable(signature)` ;
 - utilisables en paramètres, retours, propriétés instance/statiques et
   captures de closures ;
 - `null` est assignable/retournable/passable vers un type nullable ;
@@ -865,6 +865,12 @@ function greet(?string $name): string {
 - comparaison de chaîne nullable avec une chaîne (`===`, `!==`, `==`, `!=`)
   avec contrôle de null ;
 - concaténation et `echo` d’une chaîne nullable : `null` devient vide ;
+- `?int`, `?float` et `?bool` sont représentés par
+  `CyOptInt`/`CyOptFloat`/`CyOptBool` (`has` + valeur) ; `echo`, `strval`,
+  `intval`, `floatval`, `json_encode` et la concaténation traitent l’absence
+  comme vide, `0` ou `null` selon le contexte ;
+- l’arithmétique et l’extraction implicite vers le type non nullable sont
+  refusées : tester `=== null` puis convertir avec `intval`/`floatval`/`strval` ;
 - retour covariant : `Dog` → `?Animal`, `?Dog` → `?Animal` ;
 - une valeur non nullable ne peut pas être affectée à un nullable sans
   contrôle ; un nullable ne peut pas être affecté à un non-nullable ;
@@ -876,13 +882,9 @@ function greet(?string $name): string {
 
 Limites actuelles :
 
-- `?int`, `?float`, `?bool` ne sont pas supportés (représentation optionnelle
-  non encore définie) ;
-- `array<?User>` (éléments nullables) reste refusé ;
+- `array<?User>` et `array<?int>` (éléments nullables) restent refusés ;
 - un tableau nullable doit être testé (`=== null`) avant `count`, `foreach` ou
   indexation directe ;
-- les paramètres/retours de closures et callables nullables sont limités aux
-  objets et à `?string` ; `?int`, `?float`, `?bool` restent refusés ;
 - une variable locale doit provenir d’une expression nullable typée : on ne
   peut pas encore écrire `$x = null` puis l’affecter plus tard sans type
   préalable.
@@ -999,8 +1001,9 @@ json_decode_array_array_int / float / bool / string
 json_decode_map_array_int / float / bool / string
 ```
 
-- `json_encode` accepte scalaires, `?string`, tableaux/tables de scalaires,
-  **tableaux de tableaux et tables de tableaux**, tableau vide et `null` ;
+- `json_encode` accepte scalaires, `?string`, `?int`, `?float`, `?bool`,
+  tableaux/tables de scalaires, **tableaux de tableaux et tables de
+  tableaux**, tableau vide et `null` ;
 - les chaînes sont échappées (`\"`, `\\`, `\n`, `\t`, Unicode) ;
 - le décodage supporte les échappements JSON et `\uXXXX` (y compris les
   paires de substitution) ;
@@ -1014,7 +1017,8 @@ Limites actuelles :
   scalaires, tableaux, tables et à **deux niveaux** (liste de listes, table de
   listes) ;
 - pas de `json_decode` non typé ni de `mixed` ;
-- les types nullables ne sont décodés que via `?string` à l’encodage.
+- les scalaires nullables sont encodés (`null` si absent) mais le décodage
+  reste typé vers des types non nullables.
 
 Un exemple complet est fourni dans
 [`examples/native-json.php`](../examples/native-json.php).

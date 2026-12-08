@@ -1079,12 +1079,6 @@ final class SemanticAnalyzer
                 return;
             }
 
-            if (in_array($inner, ['int', 'float', 'bool'], true)) {
-                throw new CompilerException(
-                    "ligne {$line} : scalaire nullable non supporté pour {$context} : {$type}",
-                );
-            }
-
             $this->validateDeclaredType($inner, $line, $context, false);
 
             return;
@@ -1181,10 +1175,14 @@ final class SemanticAnalyzer
             foreach ($statement->expressions as $expression) {
                 $type = $this->analyzeExpr($expression, $scope, $functions);
                 $effective = $this->unwrapNullable($type);
+                $nullableScalar = $this->isNullableType($type)
+                    && in_array($effective, ['int', 'float', 'bool'], true);
 
                 if ($type !== 'null'
                     && (!$this->isScalar($effective)
-                        || ($this->isNullableType($type) && $effective !== 'string'))) {
+                        || ($this->isNullableType($type)
+                            && $effective !== 'string'
+                            && !$nullableScalar))) {
                     throw new CompilerException(
                         "ligne {$expression->line} : echo ne peut pas afficher une valeur de type {$type}",
                     );
@@ -3366,12 +3364,6 @@ final class SemanticAnalyzer
         $effective = $this->unwrapNullable($type);
 
         if (in_array($effective, ['int', 'float', 'bool', 'string'], true)) {
-            if ($this->isNullableType($type) && $effective !== 'string') {
-                throw new CompilerException(
-                    "ligne {$line} : {$context} ne supporte pas une valeur nullable de type {$type}",
-                );
-            }
-
             return;
         }
 
@@ -3427,6 +3419,11 @@ final class SemanticAnalyzer
     private function requireScalar(string $type, int $line, string $context): void
     {
         if ($this->isScalar($type)) {
+            return;
+        }
+
+        if ($this->isNullableType($type)
+            && $this->isScalar($this->nullableInnerType($type))) {
             return;
         }
 
@@ -3797,12 +3794,6 @@ final class SemanticAnalyzer
         $inner = $nullable ? $this->nullableInnerType($param) : $param;
 
         if (in_array($inner, ['int', 'float', 'bool', 'string'], true)) {
-            if ($nullable && $inner !== 'string') {
-                throw new CompilerException(
-                    'scalaire nullable non supporté dans callable : ' . $param,
-                );
-            }
-
             return;
         }
 
@@ -3832,8 +3823,11 @@ final class SemanticAnalyzer
         if ($inner === 'void'
             || $this->isArrayType($inner)
             || $this->isCallableType($inner)
-            || (in_array($inner, ['int', 'float', 'bool'], true) && $nullable)
             || !isset($this->classes[$inner])) {
+            if (in_array($inner, ['int', 'float', 'bool'], true) && $nullable) {
+                return;
+            }
+
             throw new CompilerException(
                 'retour callable non supporté : ' . $return,
             );

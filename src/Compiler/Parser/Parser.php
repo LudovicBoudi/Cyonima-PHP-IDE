@@ -1696,13 +1696,6 @@ final class Parser
                             );
                         }
 
-                        if (str_starts_with($param, '?')
-                            && in_array(substr($param, 1), ['int', 'float', 'bool'], true)) {
-                            throw new CompilerException(
-                                "ligne {$token->line} : scalaire nullable non supporté dans callable : {$param}",
-                            );
-                        }
-
                         $params[] = $param;
                     } while ($this->match(TokenType::Comma));
                 }
@@ -1716,13 +1709,6 @@ final class Parser
                     || str_starts_with($return, 'callable')) {
                     throw new CompilerException(
                         "ligne {$token->line} : retour callable non supporté : {$return}",
-                    );
-                }
-
-                if (str_starts_with($return, '?')
-                    && in_array(substr($return, 1), ['int', 'float', 'bool'], true)) {
-                    throw new CompilerException(
-                        "ligne {$token->line} : scalaire nullable non supporté dans callable : {$return}",
                     );
                 }
 

@@ -557,6 +557,10 @@ final class PhpCGenerator
 
     private function staticDefaultValue(string $type): string
     {
+        if ($this->isNullableScalarType($type)) {
+            return $this->nullableScalarNone($type);
+        }
+
         if ($this->isNullableType($type)) {
             return 'NULL';
         }
@@ -1633,18 +1637,42 @@ final class PhpCGenerator
         $right = $this->operand($instruction->right);
         $leftType = $this->unwrapNullableType($instruction->left->type);
         $rightType = $this->unwrapNullableType($instruction->right->type);
+        $equality = in_array($instruction->operator, ['==', '!=', '===', '!=='], true);
+        $leftNullableScalar = $this->isNullableScalarType($instruction->left->type);
+        $rightNullableScalar = $this->isNullableScalarType($instruction->right->type);
 
-        if (in_array($instruction->operator, ['==', '!=', '===', '!=='], true)
+        if ($equality
             && ($instruction->left->type === 'null' || $instruction->right->type === 'null')) {
             $value = $instruction->left->type === 'null' ? $right : $left;
+            $valueType = $instruction->left->type === 'null'
+                ? $instruction->right->type
+                : $instruction->left->type;
             $equal = $instruction->operator === '==' || $instruction->operator === '===';
             $operator = $equal ? '==' : '!=';
+
+            if ($this->isNullableScalarType($valueType)) {
+                return '(' . $value . '.has ' . $operator . ' false)';
+            }
 
             return '(' . $value . ' ' . $operator . ' NULL)';
         }
 
-        if (in_array($instruction->operator, ['==', '!=', '===', '!=='], true)
-            && ($leftType === 'string' || $rightType === 'string')) {
+        if ($equality && ($leftNullableScalar || $rightNullableScalar)) {
+            $equal = $instruction->operator === '==' || $instruction->operator === '===';
+
+            if ($leftNullableScalar && $rightNullableScalar) {
+                $expression = '((' . $left . '.has == ' . $right . '.has) && (!'
+                    . $left . '.has || ' . $left . '.value == ' . $right . '.value))';
+            } elseif ($leftNullableScalar) {
+                $expression = '(' . $left . '.has && ' . $left . '.value == ' . $right . ')';
+            } else {
+                $expression = '(' . $right . '.has && ' . $right . '.value == ' . $left . ')';
+            }
+
+            return $equal ? $expression : '(!' . $expression . ')';
+        }
+
+        if ($equality && ($leftType === 'string' || $rightType === 'string')) {
             $nullSafe = $this->isNullableType($instruction->left->type)
                 || $this->isNullableType($instruction->right->type);
             $equal = $instruction->operator === '==' || $instruction->operator === '===';
@@ -1913,6 +1941,10 @@ final class PhpCGenerator
             return '"null"';
         }
 
+        if ($this->isNullableScalarType($operand->type)) {
+            return 'cy_json_encode_opt_' . $type . '(' . $value . ')';
+        }
+
         if ($type === 'int' || $type === 'float' || $type === 'bool') {
             return 'cy_json_encode_' . $type . '(' . $value . ')';
         }
@@ -1938,7 +1970,22 @@ final class PhpCGenerator
             return '0';
         }
 
-        return $prefix . $operand->type . '(' . $this->operand($operand) . ')';
+        $type = $operand->type;
+
+        if ($this->isNullableScalarType($type)) {
+            $inner = $this->unwrapNullableType($type);
+            $target = substr($prefix, 3, -6);
+
+            return 'cy_' . $target . '_from_opt_' . $inner
+                . '(' . $this->operand($operand) . ')';
+        }
+
+        if ($this->isNullableType($type)) {
+            return $prefix . $this->unwrapNullableType($type)
+                . '(' . $this->operand($operand) . ')';
+        }
+
+        return $prefix . $type . '(' . $this->operand($operand) . ')';
     }
 
     private function absolute(?Operand $operand): string
@@ -1956,6 +2003,11 @@ final class PhpCGenerator
     {
         if ($operand->type === 'null' || $operand->type === 'void') {
             return '(void) 0';
+        }
+
+        if ($this->isNullableScalarType($operand->type)) {
+            return 'cy_echo_opt_' . $this->unwrapNullableType($operand->type)
+                . '(' . $this->operand($operand) . ')';
         }
 
         $type = $this->unwrapNullableType($operand->type);
@@ -1983,6 +2035,11 @@ final class PhpCGenerator
     {
         if ($operand->type === 'string' || $operand->type === '?string') {
             return $this->operand($operand);
+        }
+
+        if ($this->isNullableScalarType($operand->type)) {
+            return 'cy_string_from_opt_' . $this->unwrapNullableType($operand->type)
+                . '(' . $this->operand($operand) . ')';
         }
 
         if ($operand->type === 'null') {
@@ -2046,6 +2103,10 @@ final class PhpCGenerator
     private function constant(ConstantOperand $operand): string
     {
         if ($operand->value === null) {
+            if ($this->isNullableScalarType($operand->type)) {
+                return $this->nullableScalarNone($operand->type);
+            }
+
             if ($this->isListType($operand->type)) {
                 return 'cy_array_new()';
             }
@@ -2099,6 +2160,10 @@ final class PhpCGenerator
 
     private function cType(string $type): string
     {
+        if ($this->isNullableScalarType($type)) {
+            return $this->nullableScalarCType($type);
+        }
+
         $type = $this->unwrapNullableType($type);
 
         if ($this->isCallableType($type)) {
@@ -2131,6 +2196,10 @@ final class PhpCGenerator
 
     private function defaultValue(string $type): string
     {
+        if ($this->isNullableScalarType($type)) {
+            return $this->nullableScalarNone($type);
+        }
+
         if ($this->isNullableType($type)) {
             return 'NULL';
         }
@@ -2188,6 +2257,48 @@ final class PhpCGenerator
     private function isNullableType(string $type): bool
     {
         return str_starts_with($type, '?');
+    }
+
+    private function isNullableScalarType(string $type): bool
+    {
+        return $this->isNullableType($type)
+            && in_array($this->unwrapNullableType($type), ['int', 'float', 'bool'], true);
+    }
+
+    private function nullableScalarCType(string $type): string
+    {
+        return match ($this->unwrapNullableType($type)) {
+            'int' => 'CyOptInt',
+            'float' => 'CyOptFloat',
+            'bool' => 'CyOptBool',
+            default => throw new CompilerException(
+                'scalaire nullable inconnu : ' . $type,
+            ),
+        };
+    }
+
+    private function nullableScalarWrap(string $type, string $value): string
+    {
+        return match ($this->unwrapNullableType($type)) {
+            'int' => '(CyOptInt){true, ' . $value . '}',
+            'float' => '(CyOptFloat){true, ' . $value . '}',
+            'bool' => '(CyOptBool){true, ' . $value . '}',
+            default => throw new CompilerException(
+                'scalaire nullable inconnu : ' . $type,
+            ),
+        };
+    }
+
+    private function nullableScalarNone(string $type): string
+    {
+        return match ($this->unwrapNullableType($type)) {
+            'int' => '(CyOptInt){false, 0}',
+            'float' => '(CyOptFloat){false, 0.0}',
+            'bool' => '(CyOptBool){false, false}',
+            default => throw new CompilerException(
+                'scalaire nullable inconnu : ' . $type,
+            ),
+        };
     }
 
     private function unwrapNullableType(string $type): string
@@ -2296,8 +2407,40 @@ final class PhpCGenerator
     private function castOperand(Operand $operand, string $targetType): string
     {
         $value = $this->operand($operand);
-        $sourceType = $this->unwrapNullableType($operand->type);
-        $targetType = $this->unwrapNullableType($targetType);
+        $sourceRaw = $operand->type;
+        $targetRaw = $targetType;
+
+        if ($this->isNullableScalarType($targetRaw)) {
+            $inner = $this->unwrapNullableType($targetRaw);
+
+            if ($sourceRaw === 'null') {
+                return $this->nullableScalarNone($targetRaw);
+            }
+
+            if ($this->isNullableScalarType($sourceRaw)) {
+                return $value;
+            }
+
+            if ($sourceRaw === $inner) {
+                return $this->nullableScalarWrap($targetRaw, $value);
+            }
+
+            if ($inner === 'float' && $sourceRaw === 'int') {
+                return $this->nullableScalarWrap($targetRaw, '(cy_float) ' . $value);
+            }
+
+            return $value;
+        }
+
+        if ($this->isNullableScalarType($sourceRaw)) {
+            throw new CompilerException(
+                'valeur nullable scalaire non extractible implicitement : '
+                . $sourceRaw . ' vers ' . $targetRaw,
+            );
+        }
+
+        $sourceType = $this->unwrapNullableType($sourceRaw);
+        $targetType = $this->unwrapNullableType($targetRaw);
 
         if ($targetType === $sourceType) {
             return $value;

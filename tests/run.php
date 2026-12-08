@@ -6049,7 +6049,6 @@ PHP, 'elf');
 }
 
 $nullableErrors = [
-    ['scalaire nullable', '<?php function f(?int $x): void {}', 'scalaire nullable non supporté'],
     ['tableau nullable', '<?php function f(?array $x): void {}', 'tableau nullable incomplet'],
     ['void nullable', '<?php function f(?void $x): void {}', 'type nullable invalide'],
     ['variable null non typée', '<?php $x = null;', 'affectation de null à une variable non typée'],
@@ -6071,6 +6070,162 @@ foreach ($nullableErrors as $index => [$label, $source, $needle]) {
             $exception->getMessage(),
         );
     }
+}
+
+$nullableScalarSource = <<<'PHP'
+<?php
+
+function maybe(bool $flag): ?int
+{
+    if (!$flag) {
+        return null;
+    }
+
+    return 42;
+}
+
+function ratio(bool $flag): ?float
+{
+    if (!$flag) {
+        return null;
+    }
+
+    return 2.5;
+}
+
+function flagValue(): ?bool
+{
+    return null;
+}
+
+final class Counter
+{
+    public ?int $count;
+    public static ?bool $enabled;
+
+    public function __construct(?int $count)
+    {
+        $this->count = $count;
+    }
+
+    public function doubled(): ?int
+    {
+        if ($this->count === null) {
+            return null;
+        }
+
+        return intval($this->count) * 2;
+    }
+}
+
+$value = maybe(true);
+$missing = maybe(false);
+
+if ($value === null) {
+    echo "none\n";
+} else {
+    echo "has ", $value, "\n";
+}
+
+if ($missing !== null) {
+    echo "has\n";
+} else {
+    echo "missing\n";
+}
+
+echo intval($value), " ", intval($missing), "\n";
+echo strval($missing), "|", strval($value), "\n";
+echo json_encode($missing), " ", json_encode($value), "\n";
+
+$r = ratio(false);
+echo "r=", $r, "\n";
+echo "r=", ratio(true), "\n";
+
+$b = flagValue();
+if ($b === null) {
+    echo "b null\n";
+}
+echo json_encode($b), "\n";
+
+$counter = new Counter(7);
+echo $counter->count, " ", $counter->doubled(), "\n";
+
+$empty = new Counter(null);
+echo $empty->count, "|", json_encode($empty->doubled()), "\n";
+
+Counter::$enabled = true;
+echo Counter::$enabled, "\n";
+
+if ($value === 42) {
+    echo "strict equal\n";
+}
+PHP;
+
+$nullableScalarC = $compilePhp('nullable-scalars', $nullableScalarSource, 'c');
+T::ok($nullableScalarC['ok'], 'nullables scalaires : compilation C');
+
+if ($hasGcc) {
+    $nullableScalarElf = $compilePhp('nullable-scalars', $nullableScalarSource, 'elf');
+    T::same(
+        "has 42\nmissing\n42 0\n|42\nnull 42\nr=\nr=2.5\nb null\nnull\n7 14\n|null\n1\nstrict equal\n",
+        shell_exec(escapeshellarg((string) $nullableScalarElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : ?int, ?float et ?bool natifs',
+    );
+}
+
+$nullableScalarErrors = [
+    ['extraction implicite', '<?php function f(?int $x): int { return $x; }', 'return attend int, reçu ?int'],
+    ['arithmétique', '<?php function f(?int $x): int { return $x + 1; }', '+ attend des opérandes numériques, reçu ?int et int'],
+];
+
+foreach ($nullableScalarErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('nullable-scalar-error-' . $index, $source, 'c');
+        T::ok(false, 'nullables scalaires : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'nullables scalaires : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+$nullableCallableScalarSource = <<<'PHP'
+<?php
+
+function make(?int $start): callable():?int
+{
+    return function () use ($start): ?int {
+        return $start;
+    };
+}
+
+$fn = make(5);
+echo json_encode($fn()), "\n";
+
+$none = make(null);
+echo json_encode($none()), "\n";
+PHP;
+
+$nullableCallableScalarC = $compilePhp(
+    'nullable-callable-scalars',
+    $nullableCallableScalarSource,
+    'c',
+);
+T::ok($nullableCallableScalarC['ok'], 'nullables scalaires : closure compilée en C');
+
+if ($hasGcc) {
+    $nullableCallableScalarElf = $compilePhp(
+        'nullable-callable-scalars',
+        $nullableCallableScalarSource,
+        'elf',
+    );
+    T::same(
+        "5\nnull\n",
+        shell_exec(escapeshellarg((string) $nullableCallableScalarElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : callable avec scalaire nullable',
+    );
 }
 
 // ---------------------------------------------------------------------------

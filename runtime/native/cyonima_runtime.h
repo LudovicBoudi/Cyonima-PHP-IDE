@@ -1188,7 +1188,7 @@ static inline cy_int cy_int_from_bool(bool value)
 
 static inline cy_int cy_int_from_string(const char *value)
 {
-    return (cy_int) strtoll(value, NULL, 10);
+    return value == NULL ? 0 : (cy_int) strtoll(value, NULL, 10);
 }
 
 static inline cy_float cy_float_from_int(cy_int value)
@@ -1208,7 +1208,7 @@ static inline cy_float cy_float_from_bool(bool value)
 
 static inline cy_float cy_float_from_string(const char *value)
 {
-    return (cy_float) strtod(value, NULL);
+    return value == NULL ? 0.0 : (cy_float) strtod(value, NULL);
 }
 
 static inline void cy_echo_int(cy_int value)
@@ -1232,6 +1232,133 @@ static inline void cy_echo_string(const char *value)
 {
     if (value != NULL) {
         fputs(value, stdout);
+    }
+}
+
+typedef struct {
+    bool has;
+    cy_int value;
+} CyOptInt;
+
+typedef struct {
+    bool has;
+    cy_float value;
+} CyOptFloat;
+
+typedef struct {
+    bool has;
+    bool value;
+} CyOptBool;
+
+static inline CyOptInt cy_opt_int(cy_int value)
+{
+    CyOptInt result = { true, value };
+
+    return result;
+}
+
+static inline CyOptInt cy_opt_int_none(void)
+{
+    CyOptInt result = { false, 0 };
+
+    return result;
+}
+
+static inline CyOptFloat cy_opt_float(cy_float value)
+{
+    CyOptFloat result = { true, value };
+
+    return result;
+}
+
+static inline CyOptFloat cy_opt_float_none(void)
+{
+    CyOptFloat result = { false, 0.0 };
+
+    return result;
+}
+
+static inline CyOptBool cy_opt_bool(bool value)
+{
+    CyOptBool result = { true, value };
+
+    return result;
+}
+
+static inline CyOptBool cy_opt_bool_none(void)
+{
+    CyOptBool result = { false, false };
+
+    return result;
+}
+
+static inline cy_int cy_int_from_opt_int(CyOptInt value)
+{
+    return value.has ? value.value : 0;
+}
+
+static inline cy_int cy_int_from_opt_float(CyOptFloat value)
+{
+    return value.has ? (cy_int) value.value : 0;
+}
+
+static inline cy_int cy_int_from_opt_bool(CyOptBool value)
+{
+    return value.has ? (value.value ? 1 : 0) : 0;
+}
+
+static inline cy_float cy_float_from_opt_int(CyOptInt value)
+{
+    return value.has ? (cy_float) value.value : 0.0;
+}
+
+static inline cy_float cy_float_from_opt_float(CyOptFloat value)
+{
+    return value.has ? value.value : 0.0;
+}
+
+static inline cy_float cy_float_from_opt_bool(CyOptBool value)
+{
+    return value.has ? (value.value ? 1.0 : 0.0) : 0.0;
+}
+
+static inline const char *cy_string_from_opt_int(CyOptInt value)
+{
+    return value.has ? cy_string_from_int(value.value) : "";
+}
+
+static inline const char *cy_string_from_opt_float(CyOptFloat value)
+{
+    return value.has ? cy_string_from_float(value.value) : "";
+}
+
+static inline const char *cy_string_from_opt_bool(CyOptBool value)
+{
+    if (!value.has) {
+        return "";
+    }
+
+    return value.value ? "1" : "";
+}
+
+static inline void cy_echo_opt_int(CyOptInt value)
+{
+    if (value.has) {
+        cy_echo_int(value.value);
+    }
+}
+
+static inline void cy_echo_opt_float(CyOptFloat value)
+{
+    if (value.has) {
+        cy_echo_float(value.value);
+    }
+}
+
+static inline void cy_echo_opt_bool(CyOptBool value)
+{
+    if (value.has) {
+        cy_echo_bool(value.value);
     }
 }
 
@@ -1674,6 +1801,21 @@ static inline const char *cy_json_encode_bool(bool value)
     cy_json_encode_value(&buffer, cy_value_bool(value));
 
     return cy_json_buffer_finish(&buffer);
+}
+
+static inline const char *cy_json_encode_opt_int(CyOptInt value)
+{
+    return value.has ? cy_json_encode_int(value.value) : cy_strdup("null");
+}
+
+static inline const char *cy_json_encode_opt_float(CyOptFloat value)
+{
+    return value.has ? cy_json_encode_float(value.value) : cy_strdup("null");
+}
+
+static inline const char *cy_json_encode_opt_bool(CyOptBool value)
+{
+    return value.has ? cy_json_encode_bool(value.value) : cy_strdup("null");
 }
 
 static inline const char *cy_json_encode_string_value(const char *value)

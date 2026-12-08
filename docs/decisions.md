@@ -2415,6 +2415,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   conforme à la forme attendue lève la même exception `string` que le décodage
   plat. Les formes plus profondes ou mixtes restent hors périmètre.
 
+271. **Scalaires nullables** : `?int`, `?float` et `?bool` sont représentés en
+  C par `CyOptInt`/`CyOptFloat`/`CyOptBool` (`bool has` + valeur), avec des
+  littéraux composés pour l’initialisation statique. `castOperand` encapsule
+  la valeur au passage vers un nullable et refuse toute extraction implicite ;
+  l’arithmétique reste interdite. `echo`, `strval`, `intval`, `floatval`, la
+  concaténation et `json_encode` gèrent l’absence (vide, `0` ou `null`). Les
+  signatures `callable(...)` et les closures acceptent aussi `?int`, `?float`
+  et `?bool`. Les éléments de tableau nullables et le décodage vers un
+  nullable restent hors périmètre.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

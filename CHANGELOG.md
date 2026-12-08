@@ -67,6 +67,7 @@ packaging et couche jeu.
 - `use` groupé de classes et de fonctions ;
 - tableaux imbriqués et `json_encode` de structures imbriquées ;
 - `json_decode_array_array_*` et `json_decode_map_array_*` (deux niveaux) ;
+- scalaires nullables `?int`, `?float` et `?bool` ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;
