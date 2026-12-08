@@ -12750,6 +12750,72 @@ foreach ($constantExpressionErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$interfaceConstantSource = <<<'PHP'
+<?php
+
+interface BaseInfo
+{
+    const VERSION = 2;
+    const NAME = "base";
+    const LABEL = self::NAME . "-" . self::VERSION;
+}
+
+interface Info extends BaseInfo
+{
+    const EXTRA = 5;
+}
+
+class Service implements Info
+{
+    const VERSION = 3;
+
+    public function label(): string
+    {
+        return self::NAME . ":" . self::EXTRA;
+    }
+
+    public function version(): int
+    {
+        return self::VERSION;
+    }
+}
+
+echo BaseInfo::VERSION, " ", BaseInfo::LABEL, " ", Info::EXTRA, "\n";
+echo Service::NAME, " ", Service::EXTRA, " ", Service::VERSION, "\n";
+echo (new Service())->label(), " ", (new Service())->version(), "\n";
+PHP;
+
+$interfaceConstantC = $compilePhp('interface-constants', $interfaceConstantSource, 'c');
+T::ok($interfaceConstantC['ok'], 'constantes d’interface : compilation C');
+
+if ($hasGcc) {
+    $interfaceConstantElf = $compilePhp('interface-constants', $interfaceConstantSource, 'elf');
+    T::same(
+        "2 base-2 5\nbase 5 3\nbase:5 3\n",
+        shell_exec(escapeshellarg((string) $interfaceConstantElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : constantes d’interface natives',
+    );
+}
+
+$interfaceConstantErrors = [
+    ['privée', '<?php interface I { private const X = 1; }', 'une constante d’interface doit être public'],
+    ['static', '<?php interface I { static const X = 1; }', 'membre static interdit dans une interface'],
+    ['inconnue', '<?php interface I { const X = 1; } echo I::MISSING;', 'constante de classe inconnue I::MISSING'],
+];
+
+foreach ($interfaceConstantErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('interface-constant-error-' . $index, $source, 'c');
+        T::ok(false, 'constantes d’interface : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'constantes d’interface : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $coalesceSource = <<<'PHP'
 <?php
 

@@ -730,13 +730,37 @@ final class Parser
 
         $this->consume(TokenType::LeftBrace, 'attendu : { après le nom d’interface');
         $methods = [];
+        $constants = [];
+        $savedClassConstants = $this->classConstantValues;
+        $savedClassName = $this->currentClassName;
+        $this->classConstantValues = [];
+        $this->currentClassName = $declarationName;
 
         while (!$this->check(TokenType::RightBrace) && !$this->check(TokenType::Eof)) {
             $line = $this->peek()->line;
             $doc = $this->peek()->docComment;
-            $this->match(TokenType::AbstractKeyword);
-            $this->match(TokenType::PublicKeyword, TokenType::PrivateKeyword, TokenType::ProtectedKeyword);
-            $this->match(TokenType::AbstractKeyword);
+            $visibility = 'public';
+
+            while (true) {
+                if ($this->match(TokenType::AbstractKeyword)) {
+                    continue;
+                }
+
+                if ($this->match(
+                    TokenType::PublicKeyword,
+                    TokenType::PrivateKeyword,
+                    TokenType::ProtectedKeyword,
+                )) {
+                    $visibility = match ($this->previous()->type) {
+                        TokenType::PrivateKeyword => 'private',
+                        TokenType::ProtectedKeyword => 'protected',
+                        default => 'public',
+                    };
+                    continue;
+                }
+
+                break;
+            }
 
             if ($this->match(TokenType::StaticKeyword)) {
                 throw new CompilerException(
@@ -744,9 +768,49 @@ final class Parser
                 );
             }
 
+            if ($this->check(TokenType::Identifier)
+                && strtolower((string) $this->peek()->literal) === 'const'
+                && $this->peekAt(1)->type === TokenType::Identifier) {
+                if ($visibility !== 'public') {
+                    throw new CompilerException(
+                        "ligne {$line} : une constante d’interface doit être public",
+                    );
+                }
+
+                $this->advance();
+
+                do {
+                    $constantName = $this->consume(
+                        TokenType::Identifier,
+                        'attendu : nom de constante après const',
+                    );
+                    $this->consume(
+                        TokenType::Assign,
+                        'attendu : = après le nom de constante',
+                    );
+                    [$type, $value] = $this->evaluateConstantExpression(
+                        $this->parseExpression(),
+                    );
+                    $constants[] = new ClassConstantDecl(
+                        (string) $constantName->literal,
+                        $type,
+                        $value,
+                        'public',
+                        $constantName->line,
+                    );
+                    $this->classConstantValues[(string) $constantName->literal] = [
+                        'type' => $type,
+                        'value' => $value,
+                    ];
+                } while ($this->match(TokenType::Comma));
+
+                $this->consume(TokenType::Semicolon, 'attendu : ; après const');
+                continue;
+            }
+
             if (!$this->match(TokenType::Function)) {
                 throw new CompilerException(
-                    "ligne {$line} : une interface ne peut contenir que des méthodes",
+                    "ligne {$line} : une interface ne peut contenir que des méthodes et des constantes",
                 );
             }
 
@@ -759,11 +823,14 @@ final class Parser
         }
 
         $this->consume(TokenType::RightBrace, 'attendu : } après l’interface');
+        $this->classConstantValues = $savedClassConstants;
+        $this->currentClassName = $savedClassName;
 
         return new InterfaceDecl(
             $declarationName,
             $parents,
             $methods,
+            $constants,
             $keyword->line,
         );
     }

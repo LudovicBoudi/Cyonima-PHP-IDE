@@ -305,10 +305,29 @@ final class SemanticAnalyzer
                 $methodDeclarations[$method->name] = $method;
             }
 
+            $interfaceConstants = [];
+
+            foreach ($declaration->constants as $constant) {
+                if (isset($interfaceConstants[$constant->name])) {
+                    throw new CompilerException(
+                        "ligne {$constant->line} : constante d’interface dupliquée "
+                        . $name . '::' . $constant->name,
+                    );
+                }
+
+                $interfaceConstants[$constant->name] = [
+                    'type' => $constant->type,
+                    'value' => $constant->value,
+                    'visibility' => 'public',
+                    'owner' => $name,
+                ];
+            }
+
             $rawInterfaces[$name] = [
                 'parents' => $declaration->parents,
                 'methods' => $methods,
                 'declarations' => $methodDeclarations,
+                'classConstants' => $interfaceConstants,
                 'line' => $declaration->line,
             ];
             $this->rawTypes[$name] = [
@@ -491,6 +510,7 @@ final class SemanticAnalyzer
             $owners = [];
             $declarations = [];
             $parents = [];
+            $classConstants = [];
 
             foreach ($data['parents'] as $parentName) {
                 if (!isset($rawInterfaces[$parentName])) {
@@ -514,6 +534,12 @@ final class SemanticAnalyzer
                 foreach ($parent->interfaces as $ancestor) {
                     if (!in_array($ancestor, $parents, true)) {
                         $parents[] = $ancestor;
+                    }
+                }
+
+                foreach ($parent->classConstants as $constantName => $constant) {
+                    if (!isset($classConstants[$constantName])) {
+                        $classConstants[$constantName] = $constant;
                     }
                 }
 
@@ -570,6 +596,10 @@ final class SemanticAnalyzer
                 $vtable[] = [$owners[$methodName], $methodName];
             }
 
+            foreach ($data['classConstants'] as $constantName => $constant) {
+                $classConstants[$constantName] = $constant;
+            }
+
             $info = new ClassInfo(
                 $name,
                 null,
@@ -582,7 +612,7 @@ final class SemanticAnalyzer
                 [],
                 [],
                 [],
-                [],
+                $classConstants,
                 $methods,
                 $data['methods'],
                 $declarations,
@@ -826,6 +856,20 @@ final class SemanticAnalyzer
                 ];
             }
 
+            foreach ($interfaces as $interfaceName) {
+                $interface = $resolved[$interfaceName] ?? null;
+
+                if ($interface === null) {
+                    continue;
+                }
+
+                foreach ($interface->classConstants as $constantName => $constant) {
+                    if (!isset($classConstants[$constantName])) {
+                        $classConstants[$constantName] = $constant;
+                    }
+                }
+            }
+
             $class = new ClassInfo(
                 $name,
                 $data['parent'],
@@ -955,7 +999,7 @@ final class SemanticAnalyzer
         return $params;
     }
 
-    private function resolveStaticClass(string $name, int $line): ClassInfo
+    private function resolveStaticClass(string $name, int $line, bool $allowInterface = false): ClassInfo
     {
         $className = in_array(strtolower($name), ['self', 'static'], true)
             ? $this->currentClass
@@ -971,7 +1015,7 @@ final class SemanticAnalyzer
             "ligne {$line} : classe inconnue : {$name}",
         );
 
-        if ($class->isInterface) {
+        if ($class->isInterface && !$allowInterface) {
             throw new CompilerException(
                 "ligne {$line} : accès statique interdit sur l’interface {$className}",
             );
@@ -1681,6 +1725,7 @@ final class SemanticAnalyzer
                 $class = $this->resolveStaticClass(
                     $expression->className,
                     $expression->line,
+                    true,
                 );
             }
 

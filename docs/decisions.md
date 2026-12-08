@@ -2514,6 +2514,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   maintenu pendant le parsing du corps ; une constante d’une autre classe ou
   d’un parent reste non résoluble à la compilation.
 
+282. **Constantes d’interface** : les interfaces acceptent
+  `const NOM = valeur;` (public implicite, refus de `private`/`protected` et
+  de `static`). Les constantes d’interface sont stockées dans
+  `ClassInfo::classConstants` avec l’interface comme propriétaire, fusionnées
+  par `extends` puis reprises par les classes qui implémentent l’interface
+  sans écraser une constante de classe. `resolveStaticClass()` accepte les
+  interfaces uniquement pour la résolution d’une constante ; les accès
+  méthodes/propriétés statiques restent interdits.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

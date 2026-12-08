@@ -429,6 +429,9 @@ function talk(Speaker $speaker): string {
   retour est un sous-type de l’autre : le type le plus précis est conservé,
   quel que soit l’ordre des parents ;
 - méthodes d’interface sans corps ;
+- constantes d’interface `const NOM = valeur;` (implicitement `public`),
+  accessibles via `Interface::NOM`, héritées par `extends` et par les classes
+  qui implémentent l’interface ; une classe peut les redéfinir ;
 - `abstract class` non instanciable ;
 - `abstract function` sans corps, obligatoirement implémentée par une classe
   concrète ;
