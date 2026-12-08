@@ -852,6 +852,7 @@ final class IrBuilder
                     $parameterTypes,
                     'void',
                     null,
+                    $methodInfo->isStatic,
                 );
                 $this->appendExceptionCheck($function);
 
@@ -867,6 +868,7 @@ final class IrBuilder
                 $parameterTypes,
                 $methodInfo->returnType,
                 $result,
+                $methodInfo->isStatic,
             );
             $this->appendExceptionCheck($function);
 

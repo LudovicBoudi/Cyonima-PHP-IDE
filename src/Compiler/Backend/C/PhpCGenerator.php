@@ -1384,8 +1384,23 @@ final class PhpCGenerator
                 );
             }
 
+            $function = $this->methodFunctionName(
+                $instruction->className,
+                $instruction->method,
+            );
+
+            if ($instruction->isStatic) {
+                $call = $function . '(' . implode(', ', $arguments) . ');';
+
+                if ($instruction->result === null) {
+                    return $indent . $call;
+                }
+
+                return $indent . $this->operand($instruction->result) . ' = ' . $call;
+            }
+
             $object = $this->castOperand($instruction->object, $instruction->className);
-            $call = $this->methodFunctionName($instruction->className, $instruction->method)
+            $call = $function
                 . '(' . $object
                 . ($arguments === [] ? '' : ', ' . implode(', ', $arguments))
                 . ');';

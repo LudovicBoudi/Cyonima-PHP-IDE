@@ -2443,6 +2443,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   visibilité est héritée avec la propriété et un propriétaire privé reste
   inaccessible depuis une sous-classe.
 
+274. **`parent::` statique** : `ParentCallExpr` résout la classe courante via
+  `$this` en méthode d’instance ou `currentClass` en méthode statique.
+  `ParentCallInstruction` porte un drapeau `isStatic` ; le backend omet alors
+  le paramètre objet. Une méthode statique peut appeler une méthode statique
+  parente, une méthode d’instance peut appeler les deux, une méthode statique
+  ne peut pas appeler une méthode d’instance parente, et la visibilité de la
+  méthode parente est contrôlée.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

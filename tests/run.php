@@ -4909,7 +4909,7 @@ $staticErrors = [
     ['statique via objet', '<?php class A { public static function f(): void {} } $a = new A(); $a->f();', 'méthode statique appelée via ->'],
     ['static abstraite', '<?php abstract class A { public abstract static function f(): void; }', 'méthode static abstraite non supportée'],
     ['static interface', '<?php interface I { public static function f(): void; }', 'membre static interdit dans une interface'],
-    ['parent static', '<?php class A { public static function f(): void {} } class B extends A { public static function g(): void { parent::f(); } }', 'parent:: non supporté dans une méthode statique'],
+    ['parent statique vers instance', '<?php class A { public function f(): void {} } class B extends A { public static function g(): void { parent::f(); } }', 'appel parent:: d’une méthode d’instance non supporté dans une méthode statique'],
     ['propriété statique inconnue', '<?php class A {} A::$missing = 1;', 'propriété statique inconnue A::$missing'],
     ['méthode statique inconnue', '<?php class A {} A::missing();', 'méthode inconnue A::missing'],
     ['accès statique interface', '<?php interface I {} I::$x = 1;', 'accès statique interdit sur l’interface I'],
@@ -12129,6 +12129,95 @@ foreach ($propertyVisibilityErrors as $index => [$label, $source, $needle]) {
         T::ok(
             str_contains($exception->getMessage(), $needle),
             'visibilité des propriétés : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+$parentStaticSource = <<<'PHP'
+<?php
+
+class Base
+{
+    public static function create(): string
+    {
+        return "base";
+    }
+
+    public static function scaled(int $value): int
+    {
+        return $value * 2;
+    }
+
+    public function label(): string
+    {
+        return "base-label";
+    }
+
+    private static function secret(): string
+    {
+        return "secret";
+    }
+
+    public static function reveal(): string
+    {
+        return self::secret();
+    }
+}
+
+class Child extends Base
+{
+    public static function create(): string
+    {
+        return parent::create() . "-child";
+    }
+
+    public static function scaled(int $value): int
+    {
+        return parent::scaled($value) + 1;
+    }
+
+    public function label(): string
+    {
+        return parent::label() . "-child";
+    }
+
+    public function fromInstance(): string
+    {
+        return parent::create();
+    }
+}
+
+echo Child::create(), " ", Child::scaled(4), "\n";
+echo (new Child())->label(), " ", (new Child())->fromInstance(), "\n";
+echo Base::reveal(), "\n";
+PHP;
+
+$parentStaticC = $compilePhp('parent-static', $parentStaticSource, 'c');
+T::ok($parentStaticC['ok'], 'parent:: statique : compilation C');
+
+if ($hasGcc) {
+    $parentStaticElf = $compilePhp('parent-static', $parentStaticSource, 'elf');
+    T::same(
+        "base-child 9\nbase-label-child base\nsecret\n",
+        shell_exec(escapeshellarg((string) $parentStaticElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : parent:: statique natif',
+    );
+}
+
+$parentStaticErrors = [
+    ['privée', '<?php class A { private static function f(): int { return 1; } } class B extends A { public static function g(): int { return parent::f(); } }', 'méthode private inaccessible : A::f'],
+    ['hors méthode', '<?php class A { public static function f(): int { return 1; } } parent::f();', 'parent:: utilisé hors d’une méthode'],
+];
+
+foreach ($parentStaticErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('parent-static-error-' . $index, $source, 'c');
+        T::ok(false, 'parent:: statique : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'parent:: statique : erreur ' . $label,
             $exception->getMessage(),
         );
     }

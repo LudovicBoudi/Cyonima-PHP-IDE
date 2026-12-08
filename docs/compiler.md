@@ -375,7 +375,7 @@ echo describe(new Dog('Rex')); // Rex: Woof
 - un enfant est assignable à un paramètre/retour du parent ;
 - `$this` garde le type statique de la classe où la méthode est déclarée ;
 - `parent::__construct(...)` et `parent::méthode(...)` appellent
-  l’implémentation parente directe.
+  l’implémentation parente directe, y compris pour les méthodes statiques.
 
 ### Interfaces et classes abstraites
 
@@ -465,9 +465,12 @@ echo Counter::$count;      // 1
 - les propriétés statiques objet, chaîne, tableau/table et closure sont
   enregistrées comme racines GC permanentes ;
 - les méthodes statiques ne figurent pas dans les vtables d’instance ;
-- refus explicites : `parent::` statique, méthode statique
-  abstraite, membre statique d’interface, appel statique d’une méthode
-  d’instance et appel via `->` d’une méthode statique.
+- `parent::méthode(...)` appelle la méthode parente, statique ou d’instance ;
+  une méthode statique ne peut pas appeler une méthode d’instance parente,
+  et la visibilité parente est contrôlée ;
+- refus explicites : méthode statique abstraite, membre statique
+  d’interface, appel statique d’une méthode d’instance et appel via `->`
+  d’une méthode statique.
 - `static::` est accepté et résolu comme `self::` (pas de late static binding).
 
 Un exemple complet est fourni dans
@@ -727,8 +730,8 @@ ligne :
 - `match` sans `default` et `isset` avec plusieurs arguments ;
 - héritage multiple de classes (la visibilité des propriétés et des méthodes
   est contrôlée) ;
-- `parent::` statique, méthodes statiques abstraites ou
-  d’interface, valeurs par défaut de propriétés statiques ;
+- méthodes statiques abstraites ou d’interface, valeurs par défaut de
+  propriétés statiques ;
 - `array<?T>` et les callables avec
   tableaux ou scalaires nullables ;
 - namespaces avec accolades, autoload Composer et

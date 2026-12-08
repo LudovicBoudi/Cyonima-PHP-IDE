@@ -18,6 +18,7 @@ final class ParentCallInstruction extends Instruction
         public readonly array $parameterTypes,
         public readonly string $returnType,
         public readonly ?TemporaryOperand $result,
+        public readonly bool $isStatic = false,
     ) {
     }
 }

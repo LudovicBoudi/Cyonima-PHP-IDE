@@ -1816,25 +1816,30 @@ final class SemanticAnalyzer
 
         if ($expression instanceof ParentCallExpr) {
             if ($this->currentStatic) {
-                throw new CompilerException(
-                    "ligne {$expression->line} : parent:: non supporté dans une méthode statique",
-                );
+                if ($this->currentClass === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : parent:: utilisé hors d’une méthode",
+                    );
+                }
+
+                $class = $this->classes[$this->currentClass];
+            } else {
+                $thisType = $scope->typeOf('this');
+
+                if ($thisType === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : parent:: utilisé hors d’une méthode",
+                    );
+                }
+
+                $class = $this->classes[$thisType];
             }
 
-            $thisType = $scope->typeOf('this');
-
-            if ($thisType === null) {
-                throw new CompilerException(
-                    "ligne {$expression->line} : parent:: utilisé hors d’une méthode",
-                );
-            }
-
-            $class = $this->classes[$thisType];
             $parentName = $class->parentName;
 
             if ($parentName === null) {
                 throw new CompilerException(
-                    "ligne {$expression->line} : {$thisType} n’a pas de classe parente",
+                    "ligne {$expression->line} : {$class->name} n’a pas de classe parente",
                 );
             }
 
@@ -1848,11 +1853,13 @@ final class SemanticAnalyzer
 
             $method = $parent->methods[$expression->method];
 
-            if ($method->isStatic) {
+            if ($this->currentStatic && !$method->isStatic) {
                 throw new CompilerException(
-                    "ligne {$expression->line} : appel parent:: d’une méthode statique non supporté",
+                    "ligne {$expression->line} : appel parent:: d’une méthode d’instance non supporté dans une méthode statique",
                 );
             }
+
+            $this->checkMethodVisibility($parent, $expression->method, $expression->line);
 
             if ($method->isAbstract) {
                 throw new CompilerException(
