@@ -223,7 +223,8 @@ switch ($value) {
 }
 ```
 
-`match` est une expression, avec comparaison stricte et `default` obligatoire :
+`match` est une expression, avec comparaison stricte ; `default` est optionnel
+et une valeur sans branche correspondante lève une exception `string` :
 
 ```php
 $label = match ($value) {
@@ -231,13 +232,18 @@ $label = match ($value) {
     3 => 'trois',
     default => 'autre',
 };
+
+$low = match ($value) {
+    1, 2 => 'petit',
+};
 ```
 
-`isset` accepte exactement un accès indexé :
+`isset` accepte un ou plusieurs accès indexés et renvoie `true` seulement si
+tous sont présents :
 
 ```php
-if (isset($ages['alice'])) {
-    echo $ages['alice'];
+if (isset($ages['alice'], $ages['bob'])) {
+    echo 'deux entrées';
 }
 ```
 
@@ -734,7 +740,6 @@ ligne :
 - clés associatives entières (les tables associatives sont `string => valeur`) ;
 - tableaux dans les signatures de closures et de
   callables ;
-- `match` sans `default` et `isset` avec plusieurs arguments ;
 - héritage multiple de classes (la visibilité des propriétés et des méthodes
   est contrôlée) ;
 - méthodes statiques abstraites ou d’interface, valeurs par défaut de

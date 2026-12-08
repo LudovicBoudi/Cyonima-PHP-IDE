@@ -2426,12 +2426,6 @@ final class SemanticAnalyzer
                 );
             }
 
-            if ($defaults === 0) {
-                throw new CompilerException(
-                    "ligne {$expression->line} : match doit avoir une branche default",
-                );
-            }
-
             $expression->type = $resultType;
 
             return $resultType;
@@ -2931,38 +2925,38 @@ final class SemanticAnalyzer
     private function analyzeCall(CallExpr $expression, Scope $scope, array $functions): string
     {
         if ($expression->name === 'isset') {
-            if (count($expression->arguments) !== 1) {
+            if (count($expression->arguments) === 0) {
                 throw new CompilerException(
-                    "ligne {$expression->line} : isset attend exactement un accès à un tableau",
+                    "ligne {$expression->line} : isset attend au moins un accès à un tableau",
                 );
             }
 
-            $argument = $expression->arguments[0];
+            foreach ($expression->arguments as $argument) {
+                if (!$argument instanceof IndexExpr || $argument->index === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : isset attend une expression de la forme \$tableau[\$clé]",
+                    );
+                }
 
-            if (!$argument instanceof IndexExpr || $argument->index === null) {
-                throw new CompilerException(
-                    "ligne {$expression->line} : isset attend une expression de la forme \$tableau[\$clé]",
-                );
-            }
+                $arrayType = $this->analyzeExpr($argument->array, $scope, $functions);
 
-            $arrayType = $this->analyzeExpr($argument->array, $scope, $functions);
+                if (!$this->isArrayType($arrayType)) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : isset attend un tableau, reçu {$arrayType}",
+                    );
+                }
 
-            if (!$this->isArrayType($arrayType)) {
-                throw new CompilerException(
-                    "ligne {$expression->line} : isset attend un tableau, reçu {$arrayType}",
-                );
-            }
+                $keyType = $this->analyzeExpr($argument->index, $scope, $functions);
 
-            $keyType = $this->analyzeExpr($argument->index, $scope, $functions);
-
-            if ($this->isMapType($arrayType)) {
-                $this->requireType($keyType, 'string', $expression->line, 'isset (clé associative)');
-            } elseif ($this->isListType($arrayType)) {
-                $this->requireType($keyType, 'int', $expression->line, 'isset (index de tableau)');
-            } else {
-                throw new CompilerException(
-                    "ligne {$expression->line} : type de tableau inconnu pour isset",
-                );
+                if ($this->isMapType($arrayType)) {
+                    $this->requireType($keyType, 'string', $expression->line, 'isset (clé associative)');
+                } elseif ($this->isListType($arrayType)) {
+                    $this->requireType($keyType, 'int', $expression->line, 'isset (index de tableau)');
+                } else {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : type de tableau inconnu pour isset",
+                    );
+                }
             }
 
             $expression->type = 'bool';

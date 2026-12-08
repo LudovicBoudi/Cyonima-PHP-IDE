@@ -2,6 +2,11 @@
 
 Toutes les dates sont au format AAAA-MM-JJ.
 
+## [Unreleased]
+
+- `match` sans `default` (exception `string` si aucune branche ne correspond) ;
+- `isset` avec plusieurs accès indexés (ET logique).
+
 ## [0.2.0] — 2026-12-08
 
 Deuxième version : compilateur PHP nettement élargi, IDE plus rapide et Git

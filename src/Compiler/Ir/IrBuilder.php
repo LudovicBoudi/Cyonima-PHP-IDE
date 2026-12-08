@@ -1092,7 +1092,23 @@ final class IrBuilder
                 }
             }
 
-            $function->instructions[] = new JumpInstruction($defaultLabel ?? $end);
+            if ($defaultLabel === null) {
+                $missing = $this->newLabel();
+                $function->instructions[] = new JumpInstruction($missing);
+                $function->instructions[] = new LabelInstruction($missing);
+                $message = new ConstantOperand(
+                    'string',
+                    'match sans valeur correspondante',
+                );
+                $function->instructions[] = new ThrowInstruction($message);
+                $handler = $this->exceptionLabels[count($this->exceptionLabels) - 1]
+                    ?? throw new CompilerException(
+                        "ligne {$expression->line} : aucun gestionnaire d’exception",
+                    );
+                $function->instructions[] = new JumpInstruction($handler);
+            } else {
+                $function->instructions[] = new JumpInstruction($defaultLabel);
+            }
 
             foreach ($expression->arms as $index => $arm) {
                 $function->instructions[] = new LabelInstruction($labels[$index]);
@@ -1296,23 +1312,45 @@ final class IrBuilder
 
         if ($expression instanceof CallExpr) {
             if ($expression->name === 'isset') {
-                $argument = $expression->arguments[0] ?? null;
+                $result = null;
 
-                if (!$argument instanceof IndexExpr || $argument->index === null) {
-                    throw new CompilerException(
-                        "ligne {$expression->line} : isset attend \$tableau[\$clé]",
+                foreach ($expression->arguments as $argument) {
+                    if (!$argument instanceof IndexExpr || $argument->index === null) {
+                        throw new CompilerException(
+                            "ligne {$expression->line} : isset attend \$tableau[\$clé]",
+                        );
+                    }
+
+                    $collection = $this->lowerExpr($argument->array, $function);
+                    $key = $this->lowerExpr($argument->index, $function);
+                    $present = $this->newTemporary('bool', $function);
+                    $function->instructions[] = new HasIndexInstruction(
+                        $collection,
+                        $key,
+                        $present,
+                        $this->isMapType((string) $argument->array->type),
                     );
+
+                    if ($result === null) {
+                        $result = $present;
+                        continue;
+                    }
+
+                    $combined = $this->newTemporary('bool', $function);
+                    $function->instructions[] = new BinaryInstruction(
+                        '&&',
+                        $result,
+                        $present,
+                        $combined,
+                    );
+                    $result = $combined;
                 }
 
-                $collection = $this->lowerExpr($argument->array, $function);
-                $key = $this->lowerExpr($argument->index, $function);
-                $result = $this->newTemporary('bool', $function);
-                $function->instructions[] = new HasIndexInstruction(
-                    $collection,
-                    $key,
-                    $result,
-                    $this->isMapType((string) $argument->array->type),
-                );
+                if ($result === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : isset sans argument",
+                    );
+                }
 
                 return $result;
             }

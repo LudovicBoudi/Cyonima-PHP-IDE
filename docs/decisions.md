@@ -2583,6 +2583,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   L’IDE affiche la version via `Version::label()` au lieu d’une chaîne
   codée en dur.
 
+290. **`match` sans `default` et `isset` multiple** : une expression `match`
+  sans branche `default` saute vers un bloc qui lève l’exception string
+  `match sans valeur correspondante` avant de rejoindre le gestionnaire
+  courant. `isset($a[$i], $b[$k], …)` valide chaque argument indexé et l’IR
+  chaîne les `HasIndexInstruction` avec des `&&`. Les types et le résultat
+  booléen restent inchangés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

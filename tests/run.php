@@ -3533,13 +3533,63 @@ PHP, 'elf');
     );
 }
 
+$matchNoDefaultSource = <<<'PHP'
+<?php
+
+function kind(int $value): string
+{
+    return match ($value) {
+        1, 2 => "low",
+        3 => "three",
+    };
+}
+
+echo kind(1), " ", kind(3), "\n";
+
+try {
+    echo kind(9), "\n";
+} catch (string $error) {
+    echo "catch: ", $error, "\n";
+}
+
+$list = [10, 20];
+$table = ["a" => 1];
+
+if (isset($list[0], $list[1])) {
+    echo "both\n";
+}
+
+if (isset($list[0], $list[5], $table["a"])) {
+    echo "unexpected\n";
+} else {
+    echo "missing\n";
+}
+
+if (isset($list[1], $table["a"], $table["b"])) {
+    echo "unexpected\n";
+} else {
+    echo "partial\n";
+}
+PHP;
+
+$matchNoDefaultC = $compilePhp('match-isset-multi', $matchNoDefaultSource, 'c');
+T::ok($matchNoDefaultC['ok'], 'match sans default et isset multiple : compilation C');
+
+if ($hasGcc) {
+    $matchNoDefaultElf = $compilePhp('match-isset-multi', $matchNoDefaultSource, 'elf');
+    T::same(
+        "low three\ncatch: match sans valeur correspondante\nboth\nmissing\npartial\n",
+        shell_exec(escapeshellarg((string) $matchNoDefaultElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : match sans default et isset multiple',
+    );
+}
+
 $flowErrors = [
     ['break hors switch', '<?php break;', 'break autorisé uniquement dans une boucle ou un switch'],
     ['continue hors boucle', '<?php continue;', 'continue autorisé uniquement dans une boucle'],
     ['default switch dupliqué', '<?php switch (1) { default: break; default: break; }', 'plusieurs blocs default'],
     ['case incompatible', '<?php switch (1) { case "x": break; }', 'case de type string incompatible'],
     ['switch tableau', '<?php switch ([1]) { case 1: break; }', 'switch attend une valeur scalaire'],
-    ['match sans default', '<?php $x = 1; echo match ($x) { 1 => "a" };', 'match doit avoir une branche default'],
     ['match default dupliqué', '<?php $x = 1; echo match ($x) { default => "a", default => "b" };', 'plusieurs branches default'],
     ['match condition incompatible', '<?php $x = 1; echo match ($x) { "1" => "a", default => "b" };', 'condition match de type string'],
     ['match branches incompatibles', '<?php $x = 1; echo match ($x) { 1 => 2, default => "b" };', 'types de branches match incompatibles'],
