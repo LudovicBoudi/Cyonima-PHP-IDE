@@ -13,7 +13,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-DEFAULT_VERSION="$(cat "$ROOT/VERSION" 2>/dev/null || echo 0.1.0)"
+DEFAULT_VERSION="$(cat "$ROOT/VERSION" 2>/dev/null || echo 0.2.0)"
 VERSION="${VERSION:-$DEFAULT_VERSION}"
 PHP_DIR="${CYONIMA_PHP_DIR:-$ROOT/build/appimage-php/php}"
 APPDIR="$ROOT/dist/Cyonima.AppDir"

@@ -4,25 +4,25 @@ Ce dossier prépare une soumission Flathub sans modifier le manifeste de
 développement (`packaging/flatpak/com.cyonima.Ide.json`).
 
 Le manifeste `com.cyonima.Ide.json` présent dans ce dossier est généré pour la
-release `v0.1.0` et pointe sur le tag Git publié. Il peut être copié tel quel
+release `v0.2.0` et pointe sur le tag Git publié. Il peut être copié tel quel
 dans le dépôt Flathub après revue de l’App ID.
 
 ## 1. Créer une release source
 
 Flathub refuse `type: dir` : la source doit être un tag ou un commit distant.
-La release `v0.1.0` est publiée :
+La release `v0.2.0` est publiée :
 
-<https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.1.0>
+<https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.2.0>
 
 ```bash
-git tag -a v0.1.0 -m "Cyonima IDE 0.1.0"
-git push origin v0.1.0
+git tag -a v0.2.0 -m "Cyonima IDE 0.2.0"
+git push origin v0.2.0
 ```
 
 ## 2. Générer le manifeste Flathub
 
 ```bash
-php packaging/flathub/prepare.php --tag v0.1.0
+php packaging/flathub/prepare.php --tag v0.2.0
 # ou
 php packaging/flathub/prepare.php --commit <sha>
 ```
@@ -75,4 +75,4 @@ flatpak-builder-lint manifest packaging/flathub/com.cyonima.Ide.json
 - **`--socket=pulseaudio`** : requis pour l’audio miniaudio.
 - **Captures AppStream** : elles pointent vers `raw.githubusercontent.com`.
   Flathub accepte les URL distantes, mais un hébergement stable est préférable.
-- **Version** : la release AppStream (`0.1.0`) doit correspondre au tag source.
+- **Version** : la release AppStream (`0.2.0`) doit correspondre au tag source.

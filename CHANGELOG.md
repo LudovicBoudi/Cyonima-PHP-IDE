@@ -2,6 +2,35 @@
 
 Toutes les dates sont au format AAAA-MM-JJ.
 
+## [0.2.0] — 2026-12-08
+
+Deuxième version : compilateur PHP nettement élargi, IDE plus rapide et Git
+distant, solutions multi-projets.
+
+### Compilateur
+
+- namespaces avec accolades, `use const`, `use` groupé et autoload PSR-4
+  statique ;
+- constantes globales, de classe et d’interface, expressions constantes
+  calculées et `use const` ;
+- `static::`, `parent::` statique, visibilité des méthodes et des propriétés ;
+- indexation imbriquée, tableaux imbriqués et décodage JSON imbriqué ;
+- scalaires nullables `?int`/`?float`/`?bool`, éléments `array<?T>` et
+  opérateur `??` ;
+- interpolation complexe `"{$matrix[0][1]}"` et expressions arbitraires ;
+- `json_decode_array_array_*` / `json_decode_map_array_*`.
+
+### IDE
+
+- index mémoire incrémental pour la recherche projet ;
+- onglets réorganisables par glisser-déposer ;
+- Git distant : fetch/pull/push, suivi `↑↓` et résolution de conflits
+  `ours`/`theirs` ;
+- solutions multi-projets `.cyonima/solution.json` et options
+  `--solution`/`--solution-project` ;
+- `composer.json` généré dans les nouveaux projets ;
+- version affichée dynamiquement depuis `VERSION`.
+
 ## [0.1.0] — 2026-12-07
 
 Première version publique de Cyonima IDE : IDE PHP GTK4, compilateur natif,
@@ -130,4 +159,5 @@ packaging et couche jeu.
 - moteur 3D immédiat sans modèles ni éclairage avancé ;
 - pas encore de soumission Flathub effective.
 
+[0.2.0]: https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.2.0
 [0.1.0]: https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.1.0

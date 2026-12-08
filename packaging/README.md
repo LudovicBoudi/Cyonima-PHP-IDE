@@ -11,10 +11,10 @@ Trois formats, trois niveaux d'autonomie.
 ## Bundle portable
 
 ```bash
-packaging/build-portable.sh          # par défaut VERSION=0.1.0
-./dist/cyonima-0.1.0/bin/cyonima               # fenêtre de démarrage
-./dist/cyonima-0.1.0/bin/cyonima --project=/chemin/du/projet
-./dist/cyonima-0.1.0/bin/cyonima --auto        # scénario de test
+packaging/build-portable.sh          # par défaut VERSION=0.2.0
+./dist/cyonima-0.2.0/bin/cyonima               # fenêtre de démarrage
+./dist/cyonima-0.2.0/bin/cyonima --project=/chemin/du/projet
+./dist/cyonima-0.2.0/bin/cyonima --auto        # scénario de test
 ```
 
 Le bundle contient `bin/`, `src/`, `examples/`, `spec/`, l'autoloader, le
@@ -135,7 +135,7 @@ Depuis l'IDE, la même opération est disponible via
 
 ```bash
 packaging/appimage/build-php.sh        # une fois : PHP 8.3.14 + FFI/SimpleXML/DOM
-packaging/appimage/build-appimage.sh   # dist/Cyonima-0.1.0-x86_64.AppImage
+packaging/appimage/build-appimage.sh   # dist/Cyonima-0.2.0-x86_64.AppImage
 packaging/test-appimage.sh
 ```
 
@@ -145,10 +145,10 @@ L'AppImage **embarque PHP** (8,1 Mo strippé) et ses bibliothèques
 Vérifications effectuées :
 
 ```bash
-env -i HOME=$HOME DISPLAY=:0 APPIMAGE_EXTRACT_AND_RUN=1   ./dist/Cyonima-0.1.0-x86_64.AppImage --version
-# Cyonima IDE 0.1.0
+env -i HOME=$HOME DISPLAY=:0 APPIMAGE_EXTRACT_AND_RUN=1   ./dist/Cyonima-0.2.0-x86_64.AppImage --version
+# Cyonima IDE 0.2.0
 
-./dist/Cyonima-0.1.0-x86_64.AppImage --auto
+./dist/Cyonima-0.2.0-x86_64.AppImage --auto
 # Fichier : /tmp/cyonima_ide_demo.php | lignes : 10 | caractères : 147 | ... | terminal : 529464
 ```
 

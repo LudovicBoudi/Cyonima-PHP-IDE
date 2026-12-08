@@ -16,7 +16,7 @@ BINARY="${2:?binaire requis}"
 NAME="${3:-Application}"
 SLUG="${4:-application}"
 APP_ID="${5:-com.example.application}"
-DEFAULT_VERSION="$(cat "$ROOT/VERSION" 2>/dev/null || echo 0.1.0)"
+DEFAULT_VERSION="$(cat "$ROOT/VERSION" 2>/dev/null || echo 0.2.0)"
 VERSION="${6:-$DEFAULT_VERSION}"
 OUTPUT="${7:-}"
 

@@ -25,6 +25,7 @@ use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ProjectTrust;
 use Cyonima\Runtime\ScrollSync;
 use Cyonima\Runtime\TabOrder;
+use Cyonima\Runtime\Version;
 use Cyonima\Runtime\TextEdit;
 use Cyonima\Runtime\WorkspaceWatcher;
 use Cyonima\Runtime\XdebugClient;
@@ -3076,7 +3077,7 @@ $commandPalette = new CommandPalette($window, [
         8000,
     )],
     ['label' => 'Aide : à propos de Cyonima IDE', 'action' => fn () => $window->toast(
-        'Cyonima IDE 0.1.0 · MIT · PHP 8.3 + GTK4',
+        Version::label() . ' · MIT · PHP 8.3 + GTK4',
         6000,
     )],
 ]);
@@ -3185,7 +3186,7 @@ $menuBar = (new MenuBar())
             8000,
         )],
         ['label' => 'À propos de Cyonima IDE', 'action' => fn () => $window->toast(
-            'Cyonima IDE 0.1.0 · MIT · PHP 8.3 + GTK4',
+            Version::label() . ' · MIT · PHP 8.3 + GTK4',
             6000,
         )],
         ['separator' => true],

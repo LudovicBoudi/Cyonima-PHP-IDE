@@ -2577,6 +2577,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   options Composer (`sort-packages`, `optimize-autoloader`). Le README généré
   documente le fichier et `composer dump-autoload`.
 
+289. **Version 0.2.0** : `VERSION` et `Version::FALLBACK` passent à `0.2.0`,
+  le workflow de build, les exemples de release, le manifeste Flathub
+  (régénéré sur le tag `v0.2.0`), l’AppStream et le changelog sont alignés.
+  L’IDE affiche la version via `Version::label()` au lieu d’une chaîne
+  codée en dur.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
