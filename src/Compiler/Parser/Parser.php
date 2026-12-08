@@ -18,6 +18,7 @@ use Cyonima\Compiler\Ast\CatchClause;
 use Cyonima\Compiler\Ast\ClassDecl;
 use Cyonima\Compiler\Ast\ClassConstantDecl;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
+use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
@@ -53,6 +54,7 @@ use Cyonima\Compiler\Ast\SwitchStmt;
 use Cyonima\Compiler\Ast\ThrowStmt;
 use Cyonima\Compiler\Ast\TryStmt;
 use Cyonima\Compiler\Ast\UnaryExpr;
+use Cyonima\Compiler\Ast\UpdateExpr;
 use Cyonima\Compiler\Ast\VariableExpr;
 use Cyonima\Compiler\Ast\WhileStmt;
 use Cyonima\Compiler\CompilerException;
@@ -1212,6 +1214,26 @@ final class Parser
     private function parseAssignment(): Expr
     {
         $expression = $this->parseCoalesce();
+        $compound = match ($this->peek()->type) {
+            TokenType::PlusAssign => '+',
+            TokenType::MinusAssign => '-',
+            TokenType::StarAssign => '*',
+            TokenType::SlashAssign => '/',
+            TokenType::PercentAssign => '%',
+            TokenType::DotAssign => '.',
+            default => null,
+        };
+
+        if ($compound !== null) {
+            $operator = $this->advance();
+
+            return new CompoundAssignExpr(
+                $compound,
+                $expression,
+                $this->parseAssignment(),
+                $operator->line,
+            );
+        }
 
         if ($this->match(TokenType::Assign)) {
             $operator = $this->previous();
@@ -1381,6 +1403,17 @@ final class Parser
 
     private function parseUnary(): Expr
     {
+        if ($this->match(TokenType::PlusPlus, TokenType::MinusMinus)) {
+            $operator = $this->previous();
+
+            return new UpdateExpr(
+                $operator->type === TokenType::PlusPlus ? '++' : '--',
+                true,
+                $this->parseUnary(),
+                $operator->line,
+            );
+        }
+
         if ($this->match(TokenType::Bang, TokenType::Minus, TokenType::Plus)) {
             $operator = $this->previous();
 
@@ -1479,6 +1512,17 @@ final class Parser
             }
 
             break;
+        }
+
+        if ($this->match(TokenType::PlusPlus, TokenType::MinusMinus)) {
+            $operator = $this->previous();
+
+            return new UpdateExpr(
+                $operator->type === TokenType::PlusPlus ? '++' : '--',
+                false,
+                $expression,
+                $operator->line,
+            );
         }
 
         return $expression;

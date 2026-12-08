@@ -15,6 +15,7 @@ use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\ClassDecl;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
+use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
@@ -45,6 +46,7 @@ use Cyonima\Compiler\Ast\SwitchStmt;
 use Cyonima\Compiler\Ast\ThrowStmt;
 use Cyonima\Compiler\Ast\TryStmt;
 use Cyonima\Compiler\Ast\UnaryExpr;
+use Cyonima\Compiler\Ast\UpdateExpr;
 use Cyonima\Compiler\Ast\VariableExpr;
 use Cyonima\Compiler\Ast\WhileStmt;
 use Cyonima\Compiler\CompilerException;
@@ -2457,6 +2459,114 @@ final class SemanticAnalyzer
             return $type;
         }
 
+        if ($expression instanceof UpdateExpr
+            || $expression instanceof CompoundAssignExpr
+        ) {
+            $target = $expression->target;
+
+            if ($target instanceof VariableExpr) {
+                if ($target->name === 'this') {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : affectation à \$this interdite",
+                    );
+                }
+
+                $targetType = (string) $scope->typeOf($target->name);
+
+                if ($targetType === '') {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : variable non définie : \${$target->name}",
+                    );
+                }
+
+                $target->type = $targetType;
+            } else {
+                if (!$target instanceof PropertyAccessExpr
+                    && !$target instanceof IndexExpr
+                    && !$target instanceof StaticPropertyExpr
+                ) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : cible d’affectation combinée non supportée",
+                    );
+                }
+
+                $targetType = $this->analyzeExpr($target, $scope, $functions);
+
+                if ($target instanceof IndexExpr && $target->index === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : index manquant dans l’affectation",
+                    );
+                }
+            }
+
+            if ($expression instanceof UpdateExpr) {
+                if (!$this->isNumeric($targetType)) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : {$expression->operator} attend un nombre, reçu {$targetType}",
+                    );
+                }
+
+                $expression->type = $targetType;
+
+                return $targetType;
+            }
+
+            $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
+            $result = match ($expression->operator) {
+                '+', '-', '*' => $this->numericResult(
+                    $targetType,
+                    $valueType,
+                    $expression->line,
+                    $expression->operator,
+                ),
+                '/' => $this->floatDivision(
+                    $targetType,
+                    $valueType,
+                    $expression->line,
+                ),
+                '%' => $this->modulo(
+                    $targetType,
+                    $valueType,
+                    $expression->line,
+                ),
+                default => $this->concatenation(
+                    $targetType,
+                    $valueType,
+                    $expression->line,
+                ),
+            };
+
+            if ($target instanceof VariableExpr) {
+                if ($result === $targetType || $this->isAssignable($result, $targetType)) {
+                    $expression->type = $targetType;
+
+                    return $targetType;
+                }
+
+                if ($this->isAssignable($targetType, $result)) {
+                    $scope->define($target->name, $result);
+                    $expression->type = $result;
+                    $target->type = $result;
+
+                    return $result;
+                }
+
+                throw new CompilerException(
+                    "ligne {$expression->line} : \${$target->name} est de type {$targetType}, résultat {$result} refusé",
+                );
+            }
+
+            if (!$this->isAssignable($result, $targetType)) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : affectation combinée de {$result} dans {$targetType} refusée",
+                );
+            }
+
+            $expression->type = $targetType;
+
+            return $targetType;
+        }
+
         if ($expression instanceof AssignExpr) {
             if ($expression->name === 'this') {
                 throw new CompilerException(
@@ -3533,6 +3643,16 @@ final class SemanticAnalyzer
             return $assigned;
         }
 
+        if ($expression instanceof UpdateExpr) {
+            return $this->flowExpr($expression->target, $assigned);
+        }
+
+        if ($expression instanceof CompoundAssignExpr) {
+            $assigned = $this->flowExpr($expression->target, $assigned);
+
+            return $this->flowExpr($expression->value, $assigned);
+        }
+
         if ($expression instanceof AssignExpr) {
             $assigned = $this->flowExpr($expression->value, $assigned);
             $assigned[$expression->name] = true;
@@ -4283,6 +4403,17 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof ClosureExpr) {
+            return;
+        }
+
+        if ($expression instanceof UpdateExpr) {
+            $this->collectFreeVariables($expression->target, $params, $free);
+            return;
+        }
+
+        if ($expression instanceof CompoundAssignExpr) {
+            $this->collectFreeVariables($expression->target, $params, $free);
+            $this->collectFreeVariables($expression->value, $params, $free);
             return;
         }
 

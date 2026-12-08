@@ -3584,6 +3584,102 @@ if ($hasGcc) {
     );
 }
 
+$updateOperatorSource = <<<'PHP'
+<?php
+
+$i = 1;
+echo $i++, " ", $i, " ", ++$i, " ", $i--, " ", --$i, " ", $i, "\n";
+
+$f = 1.5;
+$f++;
+echo $f, "\n";
+
+$s = "a";
+$s .= "b";
+$s .= "c";
+echo $s, "\n";
+
+$n = 10;
+$n += 5;
+$n -= 3;
+$n *= 2;
+$n %= 5;
+echo $n, "\n";
+
+$ratio = 10;
+$ratio /= 4;
+echo $ratio, "\n";
+
+$list = [1, 2];
+$list[0]++;
+$list[1] += 10;
+echo json_encode($list), "\n";
+
+$table = ["a" => 5];
+$table["a"]--;
+echo json_encode($table), "\n";
+
+final class Counter
+{
+    public int $value;
+    public static int $total;
+
+    public function __construct(int $value)
+    {
+        $this->value = $value;
+        self::$total = 0;
+    }
+
+    public function next(): int
+    {
+        return $this->value++;
+    }
+
+    public function add(int $delta): void
+    {
+        $this->value += $delta;
+        self::$total += $delta;
+    }
+}
+
+$counter = new Counter(7);
+echo $counter->next(), " ", $counter->value, "\n";
+$counter->add(3);
+echo $counter->value, " ", Counter::$total, "\n";
+Counter::$total *= 2;
+echo Counter::$total, "\n";
+PHP;
+
+$updateOperatorC = $compilePhp('update-operators', $updateOperatorSource, 'c');
+T::ok($updateOperatorC['ok'], 'incréments et affectations combinées : compilation C');
+
+if ($hasGcc) {
+    $updateOperatorElf = $compilePhp('update-operators', $updateOperatorSource, 'elf');
+    T::same(
+        "1 2 3 3 1 1\n2.5\nabc\n4\n2.5\n[2,12]\n{\"a\":4}\n7 8\n11 3\n6\n",
+        shell_exec(escapeshellarg((string) $updateOperatorElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : incréments et affectations combinées natifs',
+    );
+}
+
+$updateOperatorErrors = [
+    ['incrément chaîne', '<?php $s = "a"; $s++;', '++ attend un nombre, reçu string'],
+    ['combinaison tableau', '<?php class A { public int $x; public function f(): void { $this->x /= 2; } }', 'affectation combinée de float dans int refusée'],
+];
+
+foreach ($updateOperatorErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('update-operator-error-' . $index, $source, 'c');
+        T::ok(false, 'incréments : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'incréments : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $flowErrors = [
     ['break hors switch', '<?php break;', 'break autorisé uniquement dans une boucle ou un switch'],
     ['continue hors boucle', '<?php continue;', 'continue autorisé uniquement dans une boucle'],

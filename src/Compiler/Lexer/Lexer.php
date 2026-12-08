@@ -509,6 +509,14 @@ final class Lexer
             '->' => TokenType::ObjectArrow,
             '::' => TokenType::DoubleColon,
             '??' => TokenType::Coalesce,
+            '++' => TokenType::PlusPlus,
+            '--' => TokenType::MinusMinus,
+            '+=' => TokenType::PlusAssign,
+            '-=' => TokenType::MinusAssign,
+            '*=' => TokenType::StarAssign,
+            '/=' => TokenType::SlashAssign,
+            '%=' => TokenType::PercentAssign,
+            '.=' => TokenType::DotAssign,
             default => null,
         };
 

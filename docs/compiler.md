@@ -120,15 +120,15 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Balise | `<?php`, fichiers `.php` |
 | Types | `int`, `float`, `bool`, `string`, `void`, `array` annoté, `?string`, `?int`, `?float`, `?bool`, `?Classe`, `?Interface`, `?callable` |
 | Namespaces | `namespace`, `use`, alias, résolution des noms, multi-fichiers |
-| Variables | `$nom`, affectation simple |
+| Variables | `$nom`, affectation simple, `++`/`--`, affectations combinées |
 | Littéraux | entiers, flottants, chaînes, `true`, `false`, `null` |
 | Chaînes | concaténation `.`, interpolation `"Bonjour $nom"`, `"{$nom}"` et expressions `"{$matrix[0][1]}"` |
 | Tableaux indexés | homogènes scalaires ou objets, `[...]`, `array(...)`, `$a[i]`, `$a[]`, `count` |
 | Tableaux associatifs | `['clé' => valeur]`, `$a['clé']`, `foreach` clé/valeur, `count` |
 | Signatures de tableaux | `array<T>`, `array<string,T>`, `T` scalaire ou classe/interface |
-| Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??` |
+| Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??`, `++`/`--`, `+= -= *= /= %= .=` |
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
-| Vérification | `isset($a[$clé])` |
+| Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
@@ -159,6 +159,13 @@ alimenter un `float`, les signatures et les arguments sont contrôlés. Une
 variable utilisée après un `if` sans `else` doit avoir été affectée avant ou
 dans les deux branches. Une fonction non `void` doit retourner sur tous les
 chemins.
+
+`++` et `--` sont supportés en préfixe et postfixe, sur variables, propriétés,
+index de tableau et propriétés statiques. Le postfixe renvoie l’ancienne
+valeur, le préfixe la nouvelle. Les affectations combinées `+=`, `-=`, `*=`,
+`/=`, `%=` et `.=` appliquent l’opérateur correspondant puis réécrivent la
+cible ; les types sont vérifiés et une variable peut s’élargir de `int` à
+`float`.
 
 ### Exemple compilé
 
@@ -753,7 +760,7 @@ ligne :
 - closures en paramètres, retours, propriétés ou éléments de tableau,
   invocation immédiate `(function () {})()` ;
 - `eval`, réflexion, `include`/`require`, autoload ;
-- références (`&$x`), `++`/`--`, opérateurs combinés (`+=`) ;
+- références (`&$x`) ;
 - interface `Throwable`, `catch` d’interface et `catch (A|B $e)` ;
 - `break` dans un `try`/`catch` avec `finally` ;
 - exceptions provenant des erreurs fatales du runtime (index hors limites,

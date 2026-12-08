@@ -70,6 +70,14 @@ enum TokenType: string
     case Dot = 'dot';
 
     case Assign = 'assign';
+    case PlusPlus = 'plus-plus';
+    case MinusMinus = 'minus-minus';
+    case PlusAssign = 'plus-assign';
+    case MinusAssign = 'minus-assign';
+    case StarAssign = 'star-assign';
+    case SlashAssign = 'slash-assign';
+    case PercentAssign = 'percent-assign';
+    case DotAssign = 'dot-assign';
     case Ampersand = 'ampersand';
     case Question = 'question';
     case Coalesce = 'coalesce';

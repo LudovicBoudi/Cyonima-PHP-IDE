@@ -2590,6 +2590,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   chaîne les `HasIndexInstruction` avec des `&&`. Les types et le résultat
   booléen restent inchangés.
 
+291. **Incréments et affectations combinées** : nouveaux jetons `++`, `--`,
+  `+=`, `-=`, `*=`, `/=`, `%=`, `.=`, et expressions `UpdateExpr` /
+  `CompoundAssignExpr`. La sémantique vérifie la cible (variable, propriété,
+  index, propriété statique), la numericité de `++`/`--` et le type du
+  résultat ; une variable peut s’élargir `int` → `float`. L’IR factorise
+  `lowerLValueRead()`/`lowerLValueWrite()` pour lire et réécrire la cible sans
+  dupliquer l’évaluation, puis renvoie l’ancienne valeur (postfixe) ou la
+  nouvelle (préfixe).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

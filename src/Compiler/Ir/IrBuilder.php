@@ -16,6 +16,7 @@ use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
+use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
 use Cyonima\Compiler\Ast\ExpressionStmt;
@@ -42,6 +43,7 @@ use Cyonima\Compiler\Ast\SwitchStmt;
 use Cyonima\Compiler\Ast\ThrowStmt;
 use Cyonima\Compiler\Ast\TryStmt;
 use Cyonima\Compiler\Ast\UnaryExpr;
+use Cyonima\Compiler\Ast\UpdateExpr;
 use Cyonima\Compiler\Ast\VariableExpr;
 use Cyonima\Compiler\Ast\WhileStmt;
 use Cyonima\Compiler\CompilerException;
@@ -1126,6 +1128,42 @@ final class IrBuilder
             return new VariableOperand($expression->name, (string) $expression->type);
         }
 
+        if ($expression instanceof UpdateExpr) {
+            $type = (string) $expression->target->type;
+            $old = $this->newTemporary($type, $function);
+            $read = $this->lowerLValueRead($expression->target, $function);
+            $function->instructions[] = new AssignInstruction($old, $read);
+            $one = new ConstantOperand(
+                $type === 'float' ? 'float' : 'int',
+                $type === 'float' ? 1.0 : 1,
+            );
+            $updated = $this->newTemporary($type, $function);
+            $function->instructions[] = new BinaryInstruction(
+                $expression->operator === '++' ? '+' : '-',
+                $old,
+                $one,
+                $updated,
+            );
+            $this->lowerLValueWrite($expression->target, $updated, $function);
+
+            return $expression->prefix ? $updated : $old;
+        }
+
+        if ($expression instanceof CompoundAssignExpr) {
+            $left = $this->lowerLValueRead($expression->target, $function);
+            $right = $this->lowerExpr($expression->value, $function);
+            $result = $this->newTemporary((string) $expression->type, $function);
+            $function->instructions[] = new BinaryInstruction(
+                $expression->operator,
+                $left,
+                $right,
+                $result,
+            );
+            $this->lowerLValueWrite($expression->target, $result, $function);
+
+            return $result;
+        }
+
         if ($expression instanceof AssignExpr) {
             $declared = $this->variableType($function, $expression->name);
 
@@ -1409,6 +1447,147 @@ final class IrBuilder
         if ($handler !== null) {
             $function->instructions[] = new ExceptionCheckInstruction($handler);
         }
+    }
+
+    private function lowerLValueRead(Expr $target, IrFunction $function): Operand
+    {
+        $type = (string) $target->type;
+
+        if ($target instanceof VariableExpr) {
+            return new VariableOperand($target->name, $type);
+        }
+
+        if ($target instanceof PropertyAccessExpr) {
+            $object = $this->lowerExpr($target->object, $function);
+            $result = $this->newTemporary($type, $function);
+            $function->instructions[] = new PropertyGetInstruction(
+                $object,
+                $target->property,
+                $result,
+            );
+
+            return $result;
+        }
+
+        if ($target instanceof IndexExpr) {
+            $array = $this->lowerExpr($target->array, $function);
+            $index = $this->lowerExpr(
+                $target->index ?? throw new CompilerException(
+                    "ligne {$target->line} : index manquant",
+                ),
+                $function,
+            );
+            $result = $this->newTemporary($type, $function);
+
+            if ($this->isMapType((string) $target->array->type)) {
+                $function->instructions[] = new MapIndexInstruction(
+                    $array,
+                    $index,
+                    $result,
+                    $type,
+                );
+            } else {
+                $function->instructions[] = new IndexInstruction(
+                    $array,
+                    $index,
+                    $result,
+                    $type,
+                );
+            }
+
+            return $result;
+        }
+
+        if ($target instanceof StaticPropertyExpr) {
+            $owner = $target->ownerClass
+                ?? throw new CompilerException(
+                    "ligne {$target->line} : propriétaire statique inconnu",
+                );
+            $result = $this->newTemporary($type, $function);
+            $function->instructions[] = new StaticPropertyGetInstruction(
+                $owner,
+                $target->property,
+                $type,
+                $result,
+            );
+
+            return $result;
+        }
+
+        throw new CompilerException(
+            "ligne {$target->line} : cible d’affectation combinée non supportée",
+        );
+    }
+
+    private function lowerLValueWrite(Expr $target, Operand $value, IrFunction $function): void
+    {
+        $type = (string) $target->type;
+
+        if ($target instanceof VariableExpr) {
+            $function->instructions[] = new AssignInstruction(
+                new VariableOperand($target->name, $type),
+                $value,
+            );
+
+            return;
+        }
+
+        if ($target instanceof PropertyAccessExpr) {
+            $function->instructions[] = new PropertySetInstruction(
+                $this->lowerExpr($target->object, $function),
+                $target->property,
+                $value,
+            );
+
+            return;
+        }
+
+        if ($target instanceof IndexExpr) {
+            $array = $this->lowerExpr($target->array, $function);
+            $index = $this->lowerExpr(
+                $target->index ?? throw new CompilerException(
+                    "ligne {$target->line} : index manquant",
+                ),
+                $function,
+            );
+
+            if ($this->isMapType((string) $target->array->type)) {
+                $function->instructions[] = new SetMapIndexInstruction(
+                    $array,
+                    $index,
+                    $value,
+                    $type,
+                );
+            } else {
+                $function->instructions[] = new SetIndexInstruction(
+                    $array,
+                    $index,
+                    $value,
+                    $type,
+                );
+            }
+
+            return;
+        }
+
+        if ($target instanceof StaticPropertyExpr) {
+            $owner = $target->ownerClass
+                ?? throw new CompilerException(
+                    "ligne {$target->line} : propriétaire statique inconnu",
+                );
+            $function->instructions[] = new StaticPropertySetInstruction(
+                $owner,
+                $target->property,
+                $type,
+                $value,
+            );
+
+            return;
+        }
+
+        throw new CompilerException(
+            "ligne {$target->line} : cible d’affectation combinée non supportée",
+        );
     }
 
     private function variableType(IrFunction $function, string $name): ?string

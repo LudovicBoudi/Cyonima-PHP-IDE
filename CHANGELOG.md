@@ -5,7 +5,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 ## [Unreleased]
 
 - `match` sans `default` (exception `string` si aucune branche ne correspond) ;
-- `isset` avec plusieurs accès indexés (ET logique).
+- `isset` avec plusieurs accès indexés (ET logique) ;
+- `++`/`--` préfixes et postfixes, affectations combinées `+= -= *= /= %= .=`.
 
 ## [0.2.0] — 2026-12-08
 
