@@ -6258,6 +6258,35 @@ if ($hasGcc) {
     );
 }
 
+$nestedDecodeSource = <<<'PHP'
+<?php
+$matrix = json_decode_array_array_int("[[1, 2], [3, 4]]");
+echo json_encode($matrix), "\n";
+echo json_encode($matrix[0]), "\n";
+
+$table = json_decode_map_array_string("{\"a\": [\"x\", \"y\"], \"b\": []}");
+echo json_encode($table), "\n";
+echo json_encode(json_decode_array_array_int("[]")), "\n";
+
+try {
+    json_decode_array_array_int("[[1], 2]");
+} catch (string $error) {
+    echo $error, "\n";
+}
+PHP;
+
+$nestedDecodeC = $compilePhp('nested-decode', $nestedDecodeSource, 'c');
+T::ok($nestedDecodeC['ok'], 'json : décodage imbriqué compilé en C');
+
+if ($hasGcc) {
+    $nestedDecodeElf = $compilePhp('nested-decode', $nestedDecodeSource, 'elf');
+    T::same(
+        "[[1,2],[3,4]]\n[1,2]\n{\"a\":[\"x\",\"y\"],\"b\":[]}\n[]\ntableau JSON attendu\n",
+        shell_exec(escapeshellarg((string) $nestedDecodeElf['binaryPath']) . ' 2>&1'),
+        'json : décodage imbriqué natif',
+    );
+}
+
 $multiRoot = $phpRoot . '/namespace-project';
 mkdir($multiRoot . '/.cyonima', 0775, true);
 mkdir($multiRoot . '/src/Contracts', 0775, true);

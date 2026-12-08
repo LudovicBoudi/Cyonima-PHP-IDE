@@ -728,7 +728,7 @@ ligne :
   tableaux ou scalaires nullables ;
 - namespaces avec accolades, `use const`, autoload Composer et
   `require`/`include` ;
-- `json_encode` d’objets/closures et `json_decode` imbriqué ;
+- `json_encode` d’objets/closures et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
   paramètres, valeurs par défaut de propriétés, `clone`, `instanceof` ;
 - capture de `$this`, closures `static`, paramètres `&$x` ;
@@ -984,6 +984,8 @@ $s = json_decode_string('"hello"');
 
 $list = json_decode_array_int('[1, 2, 3]');
 $table = json_decode_map_string('{"a": "x"}');
+$matrix = json_decode_array_array_int('[[1, 2], [3, 4]]');
+$rows = json_decode_map_array_string('{"a": ["x", "y"]}');
 ```
 
 Fonctions :
@@ -993,6 +995,8 @@ json_encode
 json_decode_int / float / bool / string
 json_decode_array_int / float / bool / string
 json_decode_map_int / float / bool / string
+json_decode_array_array_int / float / bool / string
+json_decode_map_array_int / float / bool / string
 ```
 
 - `json_encode` accepte scalaires, `?string`, tableaux/tables de scalaires,
@@ -1007,7 +1011,8 @@ json_decode_map_int / float / bool / string
 Limites actuelles :
 
 - `json_encode` refuse les objets et closures ; le décodage reste limité aux
-  scalaires, tableaux et tables plates ;
+  scalaires, tableaux, tables et à **deux niveaux** (liste de listes, table de
+  listes) ;
 - pas de `json_decode` non typé ni de `mixed` ;
 - les types nullables ne sont décodés que via `?string` à l’encodage.
 

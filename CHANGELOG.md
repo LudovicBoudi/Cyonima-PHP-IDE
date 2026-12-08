@@ -66,6 +66,7 @@ packaging et couche jeu.
 - `static::` (comme `self::`) et visibilité des méthodes ;
 - `use` groupé de classes et de fonctions ;
 - tableaux imbriqués et `json_encode` de structures imbriquées ;
+- `json_decode_array_array_*` et `json_decode_map_array_*` (deux niveaux) ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

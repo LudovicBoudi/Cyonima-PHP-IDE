@@ -2045,6 +2045,215 @@ static inline CyMap *cy_json_decode_map(const char *json, CyValueType expected)
     return result;
 }
 
+static inline CyArray *cy_json_decode_array_at(
+    const char **cursor,
+    CyValueType expected
+) {
+    CyArray *result = cy_array_new();
+    cy_json_skip_whitespace(cursor);
+
+    if (**cursor != '[') {
+        cy_throw_exception("tableau JSON attendu");
+        return result;
+    }
+
+    (*cursor)++;
+    cy_json_skip_whitespace(cursor);
+
+    if (**cursor == ']') {
+        (*cursor)++;
+
+        return result;
+    }
+
+    for (;;) {
+        CyValue value = cy_json_parse_typed(cursor, expected);
+
+        if (cy_exception_pending()) {
+            return result;
+        }
+
+        cy_array_push_value(result, value);
+        cy_json_skip_whitespace(cursor);
+
+        if (**cursor == ',') {
+            (*cursor)++;
+            continue;
+        }
+
+        if (**cursor == ']') {
+            (*cursor)++;
+            break;
+        }
+
+        cy_throw_exception("tableau JSON invalide");
+        return result;
+    }
+
+    return result;
+}
+
+static inline CyArray *cy_json_decode_nested_array(
+    const char *json,
+    CyValueType expected
+) {
+    CyArray *result = cy_array_new();
+    const char *cursor = json;
+    cy_json_skip_whitespace(&cursor);
+
+    if (*cursor != '[') {
+        cy_throw_exception("tableau JSON attendu");
+        return result;
+    }
+
+    cursor++;
+    cy_json_skip_whitespace(&cursor);
+
+    if (*cursor == ']') {
+        cursor++;
+    } else {
+        for (;;) {
+            CyArray *inner = cy_json_decode_array_at(&cursor, expected);
+
+            if (cy_exception_pending()) {
+                return result;
+            }
+
+            cy_array_push_array(result, inner);
+            cy_json_skip_whitespace(&cursor);
+
+            if (*cursor == ',') {
+                cursor++;
+                continue;
+            }
+
+            if (*cursor == ']') {
+                cursor++;
+                break;
+            }
+
+            cy_throw_exception("tableau JSON invalide");
+            return result;
+        }
+    }
+
+    cy_json_skip_whitespace(&cursor);
+
+    if (*cursor != 0) {
+        cy_throw_exception("contenu JSON superflu");
+    }
+
+    return result;
+}
+
+static inline CyMap *cy_json_decode_map_array(
+    const char *json,
+    CyValueType expected
+) {
+    CyMap *result = cy_map_new();
+    const char *cursor = json;
+    cy_json_skip_whitespace(&cursor);
+
+    if (*cursor != '{') {
+        cy_throw_exception("objet JSON attendu");
+        return result;
+    }
+
+    cursor++;
+    cy_json_skip_whitespace(&cursor);
+
+    if (*cursor == '}') {
+        cursor++;
+    } else {
+        for (;;) {
+            cy_json_skip_whitespace(&cursor);
+            const char *key = cy_json_parse_string(&cursor);
+
+            if (cy_exception_pending()) {
+                return result;
+            }
+
+            cy_json_skip_whitespace(&cursor);
+
+            if (*cursor != ':') {
+                cy_throw_exception("objet JSON invalide");
+                return result;
+            }
+
+            cursor++;
+            CyArray *value = cy_json_decode_array_at(&cursor, expected);
+
+            if (cy_exception_pending()) {
+                return result;
+            }
+
+            cy_map_set_string_array(result, key, value);
+            cy_json_skip_whitespace(&cursor);
+
+            if (*cursor == ',') {
+                cursor++;
+                continue;
+            }
+
+            if (*cursor == '}') {
+                cursor++;
+                break;
+            }
+
+            cy_throw_exception("objet JSON invalide");
+            return result;
+        }
+    }
+
+    cy_json_skip_whitespace(&cursor);
+
+    if (*cursor != 0) {
+        cy_throw_exception("contenu JSON superflu");
+    }
+
+    return result;
+}
+
+static inline CyArray *fn_json_decode_array_array_int(const char *json)
+{
+    return cy_json_decode_nested_array(json, CY_VALUE_INT);
+}
+
+static inline CyArray *fn_json_decode_array_array_float(const char *json)
+{
+    return cy_json_decode_nested_array(json, CY_VALUE_FLOAT);
+}
+
+static inline CyArray *fn_json_decode_array_array_bool(const char *json)
+{
+    return cy_json_decode_nested_array(json, CY_VALUE_BOOL);
+}
+
+static inline CyArray *fn_json_decode_array_array_string(const char *json)
+{
+    return cy_json_decode_nested_array(json, CY_VALUE_STRING);
+}
+
+static inline CyMap *fn_json_decode_map_array_int(const char *json)
+{
+    return cy_json_decode_map_array(json, CY_VALUE_INT);
+}
+
+static inline CyMap *fn_json_decode_map_array_float(const char *json)
+{
+    return cy_json_decode_map_array(json, CY_VALUE_FLOAT);
+}
+
+static inline CyMap *fn_json_decode_map_array_bool(const char *json)
+{
+    return cy_json_decode_map_array(json, CY_VALUE_BOOL);
+}
+
+static inline CyMap *fn_json_decode_map_array_string(const char *json)
+{
+    return cy_json_decode_map_array(json, CY_VALUE_STRING);
+}
+
 static inline cy_int fn_json_decode_int(const char *json)
 {
     const char *cursor = json;

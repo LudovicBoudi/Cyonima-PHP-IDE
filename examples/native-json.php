@@ -23,6 +23,9 @@ echo $table['name'], "\n";
 $values = json_decode_array_int('[1, 2, 3]');
 echo count($values), ' ', $values[1], "\n";
 
+$matrix = json_decode_array_array_int('[[1, 2], [3, 4]]');
+echo json_encode($matrix), ' ', json_encode($matrix[1]), "\n";
+
 try {
     json_decode_int('nope');
 } catch (string $error) {

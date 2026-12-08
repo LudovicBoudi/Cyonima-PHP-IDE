@@ -2406,7 +2406,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   `array<string,array<T>>` sont acceptés ; le parser récursive les types, les
   helpers de type gèrent les génériques imbriqués, et `cy_array_push_array/map`
   ainsi que les accès associatifs correspondants sont ajoutés. `json_encode`
-  encode les structures imbriquées ; `json_decode` reste plat.
+  encode les structures imbriquées.
+
+270. **Décodage JSON imbriqué** : `cy_json_decode_array_at` et
+  `cy_json_decode_nested_array` factorisent le parsing d’un tableau JSON ;
+  `json_decode_array_array_{int,float,bool,string}` renvoient des listes de
+  listes et `json_decode_map_array_*` des tables de listes. Un élément non
+  conforme à la forme attendue lève la même exception `string` que le décodage
+  plat. Les formes plus profondes ou mixtes restent hors périmètre.
 
 ## Références de version (machine de développement)
 
