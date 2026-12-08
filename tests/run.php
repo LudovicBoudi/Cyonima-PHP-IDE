@@ -6182,6 +6182,43 @@ if ($hasGcc) {
     );
 }
 
+$groupUseSource = <<<'PHP'
+<?php
+namespace Lib;
+
+class A {
+    public function name(): string { return "A"; }
+}
+
+class B {
+    public function name(): string { return "B"; }
+}
+
+function f(): int { return 4; }
+function g(): int { return 6; }
+
+namespace App;
+
+use Lib\{A, B as Bee};
+use function Lib\{f, g as gg};
+
+$a = new A();
+$b = new Bee();
+echo $a->name(), " ", $b->name(), " ", f(), " ", gg(), "\n";
+PHP;
+
+$groupUseC = $compilePhp('namespace-group-use', $groupUseSource, 'c');
+T::ok($groupUseC['ok'], 'namespaces : use groupé compilé en C');
+
+if ($hasGcc) {
+    $groupUseElf = $compilePhp('namespace-group-use', $groupUseSource, 'elf');
+    T::same(
+        "A B 4 6\n",
+        shell_exec(escapeshellarg((string) $groupUseElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : use groupé de classes et fonctions',
+    );
+}
+
 $multiRoot = $phpRoot . '/namespace-project';
 mkdir($multiRoot . '/.cyonima', 0775, true);
 mkdir($multiRoot . '/src/Contracts', 0775, true);
@@ -6333,7 +6370,6 @@ $namespaceErrors = [
     ['namespace avec accolades', '<?php namespace A { }', 'namespace avec accolades non supporté'],
     ['use après déclaration', '<?php namespace A; class X {} use A\Y;', 'use doit précéder les déclarations'],
     ['use const', '<?php namespace A; use const A\foo;', 'use const non supporté'],
-    ['use groupé', '<?php namespace A; use A\{B, C};', 'use groupé non supporté'],
     ['alias dupliqué', '<?php namespace A; use A\B; use C\B;', 'alias dupliqué'],
     ['classe inconnue', '<?php namespace A; new Missing();', 'classe inconnue : A\Missing'],
     ['fonction inconnue', '<?php namespace A; missing();', 'fonction inconnue : A\missing'],

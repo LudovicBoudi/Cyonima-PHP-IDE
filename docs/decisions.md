@@ -2398,6 +2398,10 @@ Trois écarts assumés par rapport au miroir strict du C :
   `protected` hors classe/hiérarchie, est refusé à la compilation. La
   visibilité des propriétés reste ignorée.
 
+268. **`use` groupé** : `use A\{B, C as D};`, `use function A\{f, g};` et les
+  alias internes au groupe sont développés par le parser en imports
+  individuels, avec les mêmes contrôles de doublons. `use const` reste refusé.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -64,6 +64,7 @@ packaging et couche jeu.
 - namespaces multiples par fichier et `use function` ;
 - indexation et ajout directs sur les propriétés tableaux ;
 - `static::` (comme `self::`) et visibilité des méthodes ;
+- `use` groupé de classes et de fonctions ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

@@ -198,14 +198,15 @@ final class Parser
         $this->match(TokenType::Backslash);
         $first = $this->consume(TokenType::Identifier, 'attendu : nom après use');
         $name = (string) $first->literal;
+        $grouped = false;
 
         while ($this->check(TokenType::Backslash)) {
             $this->advance();
 
             if ($this->check(TokenType::LeftBrace)) {
-                throw new CompilerException(
-                    "ligne {$use->line} : use groupé non supporté",
-                );
+                $grouped = true;
+                $this->advance();
+                break;
             }
 
             $part = $this->consume(
@@ -215,10 +216,47 @@ final class Parser
             $name .= '\\' . $part->literal;
         }
 
-        if ($this->check(TokenType::LeftBrace)) {
-            throw new CompilerException(
-                "ligne {$use->line} : use groupé non supporté",
-            );
+        if ($grouped) {
+            while (!$this->check(TokenType::RightBrace)
+                && !$this->check(TokenType::Eof)
+            ) {
+                $this->match(TokenType::Backslash);
+                $member = $this->consume(
+                    TokenType::Identifier,
+                    'attendu : nom dans le groupe use',
+                );
+                $memberName = $name . '\\' . $member->literal;
+
+                while ($this->match(TokenType::Backslash)) {
+                    $part = $this->consume(
+                        TokenType::Identifier,
+                        'attendu : segment dans le groupe use',
+                    );
+                    $memberName .= '\\' . $part->literal;
+                }
+
+                $segments = explode('\\', $memberName);
+                $alias = (string) end($segments);
+
+                if ($this->match(TokenType::As)) {
+                    $aliasToken = $this->consume(
+                        TokenType::Identifier,
+                        'attendu : alias après as',
+                    );
+                    $alias = (string) $aliasToken->literal;
+                }
+
+                $this->registerImport($mode, $memberName, $alias, $use->line);
+
+                if (!$this->match(TokenType::Comma)) {
+                    break;
+                }
+            }
+
+            $this->consume(TokenType::RightBrace, 'attendu : } après le groupe use');
+            $this->consume(TokenType::Semicolon, 'attendu : ; après use');
+
+            return;
         }
 
         $segments = explode('\\', $name);
@@ -233,12 +271,21 @@ final class Parser
         }
 
         $this->consume(TokenType::Semicolon, 'attendu : ; après use');
+        $this->registerImport($mode, $name, $alias, $use->line);
+    }
+
+    private function registerImport(
+        string $mode,
+        string $name,
+        string $alias,
+        int $line,
+    ): void {
         $key = strtolower($alias);
 
         if ($mode === 'function') {
             if (isset($this->functionImports[$key])) {
                 throw new CompilerException(
-                    "ligne {$use->line} : alias de fonction dupliqué : {$alias}",
+                    "ligne {$line} : alias de fonction dupliqué : {$alias}",
                 );
             }
 
@@ -249,7 +296,7 @@ final class Parser
 
         if (isset($this->imports[$key])) {
             throw new CompilerException(
-                "ligne {$use->line} : alias dupliqué : {$alias}",
+                "ligne {$line} : alias dupliqué : {$alias}",
             );
         }
 

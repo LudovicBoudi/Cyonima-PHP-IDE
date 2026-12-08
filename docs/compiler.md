@@ -726,7 +726,7 @@ ligne :
   d’interface, valeurs par défaut de propriétés statiques ;
 - `?int`, `?float`, `?bool`, `array<?T>` et les callables avec
   tableaux ou scalaires nullables ;
-- namespaces avec accolades, `use const`, `use` groupé, autoload Composer et
+- namespaces avec accolades, `use const`, autoload Composer et
   `require`/`include` ;
 - `json_encode` d’objets/structures imbriquées et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
@@ -953,7 +953,8 @@ Limites actuelles :
 
 - plusieurs namespaces par fichier (forme `namespace X;`), mais pas de
   namespace avec accolades ;
-- `use function` supporté ; `use const` et `use` groupé non supportés ;
+- `use function` et `use` groupé (`use A\{B, C as D}`) supportés ;
+  `use const` non supporté ;
 - pas d’autoload Composer, pas de `require`/`include` ;
 - les gestionnaires UI passés sous forme de chaîne ne sont pas résolus dans
   un namespace ; préférer les closures.
