@@ -2273,7 +2273,7 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof AppendExpr) {
-            $arrayType = $this->analyzeArrayTarget($expression->array, $scope, $expression->line);
+            $arrayType = $this->analyzeArrayTarget($expression->array, $scope, $functions, $expression->line);
 
             if ($this->isMapType($arrayType)) {
                 throw new CompilerException(
@@ -2291,8 +2291,11 @@ final class SemanticAnalyzer
 
             if ($arrayType === 'array') {
                 $arrayType = $this->arrayType($valueType);
-                $scope->define($expression->array->name, $arrayType);
                 $expression->array->type = $arrayType;
+
+                if ($expression->array instanceof VariableExpr) {
+                    $scope->define($expression->array->name, $arrayType);
+                }
             }
 
             $elementType = $this->arrayElementType($arrayType);
@@ -2303,7 +2306,7 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof IndexAssignExpr) {
-            $arrayType = $this->analyzeArrayTarget($expression->array, $scope, $expression->line);
+            $arrayType = $this->analyzeArrayTarget($expression->array, $scope, $functions, $expression->line);
 
             $indexType = $this->analyzeExpr($expression->index, $scope, $functions);
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
@@ -2325,7 +2328,10 @@ final class SemanticAnalyzer
                     );
                 }
 
-                $scope->define($expression->array->name, $arrayType);
+                if ($expression->array instanceof VariableExpr) {
+                    $scope->define($expression->array->name, $arrayType);
+                }
+
                 $expression->array->type = $arrayType;
             }
 
@@ -2364,21 +2370,33 @@ final class SemanticAnalyzer
         );
     }
 
-    private function analyzeArrayTarget(VariableExpr $target, Scope $scope, int $line): string
-    {
-        $type = $scope->typeOf($target->name);
+    private function analyzeArrayTarget(
+        Expr $target,
+        Scope $scope,
+        array $functions,
+        int $line,
+    ): string {
+        if ($target instanceof VariableExpr) {
+            $type = $scope->typeOf($target->name);
 
-        if ($type === null) {
-            throw new CompilerException(
-                "ligne {$line} : variable non définie : \${$target->name}",
-            );
+            if ($type === null) {
+                throw new CompilerException(
+                    "ligne {$line} : variable non définie : \${$target->name}",
+                );
+            }
+
+            $target->type = $type;
+        } else {
+            $type = $this->analyzeExpr($target, $scope, $functions);
         }
 
-        $target->type = $type;
-
         if (!$this->isArrayType($type)) {
+            $name = $target instanceof VariableExpr
+                ? '$' . $target->name
+                : 'expression';
+
             throw new CompilerException(
-                "ligne {$line} : \${$target->name} est de type {$type}, tableau attendu",
+                "ligne {$line} : {$name} est de type {$type}, tableau attendu",
             );
         }
 

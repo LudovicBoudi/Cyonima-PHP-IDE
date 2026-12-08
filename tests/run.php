@@ -11551,6 +11551,65 @@ if ($hasGcc) {
     );
 }
 
+$propertyArraySource = <<<'PHP'
+<?php
+final class Bag
+{
+    private array<int> $items;
+    private array<string, int> $scores;
+
+    public function __construct()
+    {
+        $this->items = [];
+        $this->scores = [];
+    }
+
+    public function add(int $value): void
+    {
+        $this->items[] = $value;
+    }
+
+    public function set(string $key, int $value): void
+    {
+        $this->scores[$key] = $value;
+    }
+
+    public function at(int $index): int
+    {
+        return $this->items[$index];
+    }
+
+    public function score(string $key): int
+    {
+        return $this->scores[$key];
+    }
+
+    public function count(): int
+    {
+        return count($this->items);
+    }
+}
+
+$bag = new Bag();
+$bag->add(3);
+$bag->add(7);
+$bag->set('a', 11);
+$bag->set('b', 13);
+echo $bag->count(), ' ', $bag->at(0), ' ', $bag->at(1), ' ', $bag->score('b'), "\n";
+PHP;
+
+$propertyArrayC = $compilePhp('property-arrays', $propertyArraySource, 'c');
+T::ok($propertyArrayC['ok'], 'tableaux de propriétés : compilés en C');
+
+if ($hasGcc) {
+    $propertyArrayElf = $compilePhp('property-arrays', $propertyArraySource, 'elf');
+    T::same(
+        "2 3 7 13\n",
+        shell_exec(escapeshellarg((string) $propertyArrayElf['binaryPath']) . ' 2>&1'),
+        'tableaux de propriétés : accès directs natifs',
+    );
+}
+
 // ---------------------------------------------------------------------------
 T::section('60d. Decimal et Money — montants exacts');
 

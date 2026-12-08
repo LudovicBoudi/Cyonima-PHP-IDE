@@ -1107,7 +1107,9 @@ final class Parser
             if ($this->match(TokenType::LeftBracket)) {
                 $line = $this->previous()->line;
 
-                if (!$expression instanceof VariableExpr) {
+                if (!$expression instanceof VariableExpr
+                    && !$expression instanceof PropertyAccessExpr
+                ) {
                     throw new CompilerException(
                         "ligne {$line} : index imbriqué ou appel indexé non supporté",
                     );

@@ -815,9 +815,8 @@ function indexByName(array $users): array {
 
 - `array<T>` : tableau indexé homogène (`T` scalaire, classe ou interface) ;
 - `array<string,T>` : table associative `string => T` ;
-- l’indexation directe d’une propriété tableau (`$this->items[$i]`) et
-  l’ajout direct (`$this->items[] = ...`) ne sont pas supportés : copiez la
-  propriété dans une variable locale, modifiez-la, puis réaffectez-la.
+- indexation et ajout directs sur une propriété tableau :
+  `$this->items[$i]`, `$this->items[] = $v`, `$this->map[$key] = $v`.
 - annotations acceptées : `@param`, `@return`, `@var` ;
 - l’annotation est obligatoire dans une signature : `array` seul est refusé ;
 - une annotation ne raffine que le type PHP `array` ;
@@ -878,8 +877,8 @@ Limites actuelles :
 - `?int`, `?float`, `?bool` ne sont pas supportés (représentation optionnelle
   non encore définie) ;
 - `array<?User>` (éléments nullables) reste refusé ;
-- un tableau nullable doit être testé (`=== null`) puis copié dans une
-  variable locale avant `count`, `foreach` ou indexation ;
+- un tableau nullable doit être testé (`=== null`) avant `count`, `foreach` ou
+  indexation directe ;
 - les paramètres/retours de closures et callables nullables sont limités aux
   objets et à `?string` ; `?int`, `?float`, `?bool` restent refusés ;
 - une variable locale doit provenir d’une expression nullable typée : on ne

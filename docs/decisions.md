@@ -2386,6 +2386,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   parser avant l’analyse. `use const`, `use` groupé et les namespaces avec
   accolades restent refusés.
 
+266. **Indexation directe des propriétés tableaux** : `IndexExpr`,
+  `AppendExpr` et `IndexAssignExpr` acceptent une `PropertyAccessExpr` comme
+  cible. La sémantique type la propriété puis applique les mêmes règles que
+  pour une variable locale ; le codegen pousse/écrit directement dans le
+  pointeur `CyArray`/`CyMap` de l’objet.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
