@@ -2396,7 +2396,7 @@ Trois écarts assumés par rapport au miroir strict du C :
   `self::` (pas de late static binding). `MethodDecl` conserve la visibilité ;
   un appel `->` ou `::` vers une méthode `private` hors de sa classe, ou
   `protected` hors classe/hiérarchie, est refusé à la compilation. La
-  visibilité des propriétés reste ignorée.
+  visibilité des propriétés sera traitée séparément.
 
 268. **`use` groupé** : `use A\{B, C as D};`, `use function A\{f, g};` et les
   alias internes au groupe sont développés par le parser en imports
@@ -2434,6 +2434,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   valeur et l’IR l’abaisse en `ConstantOperand`. Aucun stockage runtime n’est
   nécessaire. Les expressions constantes calculées et les constantes de classe
   restent hors périmètre.
+
+273. **Visibilité des propriétés** : `PropertyDecl` conserve la visibilité et
+  `ClassInfo` suit le propriétaire et la visibilité de chaque propriété
+  instance et statique. Les accès `->` et `::` sont contrôlés comme les
+  méthodes : `private` uniquement dans la classe déclarante, `protected` dans
+  la classe et ses sous-classes, accès externe refusé à la compilation. La
+  visibilité est héritée avec la propriété et un propriétaire privé reste
+  inaccessible depuis une sous-classe.
 
 ## Références de version (machine de développement)
 

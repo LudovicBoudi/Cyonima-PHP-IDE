@@ -69,6 +69,7 @@ packaging et couche jeu.
 - `json_decode_array_array_*` et `json_decode_map_array_*` (deux niveaux) ;
 - scalaires nullables `?int`, `?float` et `?bool` ;
 - constantes globales et namespacées, `use const` et groupes ;
+- visibilité des propriétés instance et statiques ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

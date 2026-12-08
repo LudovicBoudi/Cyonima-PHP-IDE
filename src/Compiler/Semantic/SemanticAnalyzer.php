@@ -332,7 +332,9 @@ final class SemanticAnalyzer
             }
 
             $properties = [];
+            $propertyVisibilities = [];
             $staticProperties = [];
+            $staticPropertyVisibilities = [];
             $propertyNames = [];
 
             foreach ($declaration->properties as $property) {
@@ -346,8 +348,10 @@ final class SemanticAnalyzer
 
                 if ($property->isStatic) {
                     $staticProperties[$property->name] = $property->type;
+                    $staticPropertyVisibilities[$property->name] = $property->visibility;
                 } else {
                     $properties[$property->name] = $property->type;
+                    $propertyVisibilities[$property->name] = $property->visibility;
                 }
             }
 
@@ -415,7 +419,9 @@ final class SemanticAnalyzer
                 'interfaces' => $declaration->interfaces,
                 'isAbstract' => $declaration->isAbstract,
                 'properties' => $properties,
+                'propertyVisibilities' => $propertyVisibilities,
                 'staticProperties' => $staticProperties,
+                'staticPropertyVisibilities' => $staticPropertyVisibilities,
                 'methods' => $methods,
                 'declarations' => $methodDeclarations,
                 'constructor' => $constructor,
@@ -553,6 +559,9 @@ final class SemanticAnalyzer
                 [],
                 [],
                 [],
+                [],
+                [],
+                [],
                 $methods,
                 $data['methods'],
                 $declarations,
@@ -618,8 +627,11 @@ final class SemanticAnalyzer
             }
 
             $properties = $parent?->properties ?? [];
+            $propertyOwners = $parent?->propertyOwners ?? [];
+            $propertyVisibilities = $parent?->propertyVisibilities ?? [];
             $staticProperties = $parent?->staticProperties ?? [];
             $staticOwners = $parent?->staticPropertyOwners ?? [];
+            $staticPropertyVisibilities = $parent?->staticPropertyVisibilities ?? [];
 
             foreach ($data['properties'] as $propertyName => $propertyType) {
                 if (isset($properties[$propertyName]) || isset($staticProperties[$propertyName])) {
@@ -629,6 +641,9 @@ final class SemanticAnalyzer
                 }
 
                 $properties[$propertyName] = $propertyType;
+                $propertyOwners[$propertyName] = $name;
+                $propertyVisibilities[$propertyName] = $data['propertyVisibilities'][$propertyName]
+                    ?? 'public';
             }
 
             foreach ($data['staticProperties'] as $propertyName => $propertyType) {
@@ -640,6 +655,8 @@ final class SemanticAnalyzer
 
                 $staticProperties[$propertyName] = $propertyType;
                 $staticOwners[$propertyName] = $name;
+                $staticPropertyVisibilities[$propertyName] = $data['staticPropertyVisibilities'][$propertyName]
+                    ?? 'public';
             }
 
             $methods = $parent?->methods ?? [];
@@ -790,8 +807,11 @@ final class SemanticAnalyzer
                 $data['isAbstract'],
                 $interfaces,
                 $properties,
+                $propertyOwners,
+                $propertyVisibilities,
                 $staticProperties,
                 $staticOwners,
+                $staticPropertyVisibilities,
                 $methods,
                 $data['methods'],
                 $data['declarations'],
@@ -966,6 +986,45 @@ final class SemanticAnalyzer
         throw new CompilerException(
             "ligne {$line} : méthode {$declaration->visibility} inaccessible : "
             . $owner . '::' . $method,
+        );
+    }
+
+    private function checkPropertyVisibility(
+        ClassInfo $class,
+        string $property,
+        int $line,
+        bool $static,
+    ): void {
+        $owner = $static
+            ? ($class->staticPropertyOwners[$property] ?? $class->name)
+            : ($class->propertyOwners[$property] ?? $class->name);
+        $visibility = $static
+            ? ($class->staticPropertyVisibilities[$property] ?? 'public')
+            : ($class->propertyVisibilities[$property] ?? 'public');
+
+        if ($visibility === 'public') {
+            return;
+        }
+
+        $current = $this->currentClass;
+
+        if ($current !== null) {
+            if ($visibility === 'private' && $current === $owner) {
+                return;
+            }
+
+            if ($visibility === 'protected'
+                && ($current === $owner || $this->isSubclassOf($current, $owner))
+            ) {
+                return;
+            }
+        }
+
+        $prefix = $static ? 'propriété statique' : 'propriété';
+
+        throw new CompilerException(
+            "ligne {$line} : {$prefix} {$visibility} inaccessible : "
+            . $owner . '::$' . $property,
         );
     }
 
@@ -1919,6 +1978,8 @@ final class SemanticAnalyzer
                 );
             }
 
+            $this->checkPropertyVisibility($class, $expression->property, $expression->line, false);
+
             $type = $class->properties[$expression->property];
             $expression->type = $type;
 
@@ -1942,6 +2003,8 @@ final class SemanticAnalyzer
                     "ligne {$expression->line} : propriété inconnue {$lookupType}::\${$expression->property}",
                 );
             }
+
+            $this->checkPropertyVisibility($class, $expression->property, $expression->line, false);
 
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
             $propertyType = $class->properties[$expression->property];
@@ -1970,6 +2033,8 @@ final class SemanticAnalyzer
                 );
             }
 
+            $this->checkPropertyVisibility($class, $expression->property, $expression->line, true);
+
             $expression->ownerClass = $class->staticPropertyOwners[$expression->property]
                 ?? $class->name;
             $expression->type = $class->staticProperties[$expression->property];
@@ -1985,6 +2050,8 @@ final class SemanticAnalyzer
                     "ligne {$expression->line} : propriété statique inconnue {$class->name}::\${$expression->property}",
                 );
             }
+
+            $this->checkPropertyVisibility($class, $expression->property, $expression->line, true);
 
             $propertyType = $class->staticProperties[$expression->property];
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);

@@ -575,6 +575,7 @@ final class Parser
                 (string) $variable->literal,
                 $memberStatic,
                 $line,
+                $memberVisibility,
             );
         }
 

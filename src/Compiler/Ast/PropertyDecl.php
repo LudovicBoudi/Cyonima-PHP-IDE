@@ -11,6 +11,7 @@ final class PropertyDecl extends Node
         public readonly string $name,
         public readonly bool $isStatic,
         int $line,
+        public readonly string $visibility = 'public',
     ) {
         parent::__construct($line);
     }

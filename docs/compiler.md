@@ -325,6 +325,10 @@ $p->x = 10;
 
 - propriétés typées `int`, `float`, `bool`, `string`, callable ou classe,
   initialisées à `0` / `false` / `""` / `NULL` ;
+- visibilité `public`, `protected`, `private` appliquée aux propriétés
+  instance et statiques : un accès externe à `protected`/`private` est refusé
+  à la compilation, `protected` reste accessible dans la classe et ses
+  sous-classes, `private` uniquement dans la classe déclarante ;
 - constructeur `__construct` optionnel, appelé par `new Class(...)` ; un
   constructeur peut être hérité ;
 - méthodes compilées en fonctions C avec un paramètre `$this` ;
@@ -452,6 +456,8 @@ echo Counter::$count;      // 1
 - appels `Classe::méthode(...)`, `self::méthode(...)` ;
 - accès et affectation `Classe::$propriété`, `self::$propriété` ;
 - une propriété statique héritée est partagée avec la classe qui la déclare ;
+- la visibilité des propriétés statiques est contrôlée comme celle des
+  propriétés d’instance ;
 - une méthode statique héritée peut être surchargée ; `Classe::méthode()`
   appelle l’implémentation de cette classe, `self::` reste lié à la classe
   d’écriture ;
@@ -719,9 +725,8 @@ ligne :
 - tableaux dans les signatures de closures et de
   callables ;
 - `match` sans `default` et `isset` avec plusieurs arguments ;
-- héritage multiple de classes, visibilité des propriétés (les mots-clés
-  restent ignorés pour les propriétés ; les méthodes `private`/`protected`
-  sont contrôlées) ;
+- héritage multiple de classes (la visibilité des propriétés et des méthodes
+  est contrôlée) ;
 - `parent::` statique, méthodes statiques abstraites ou
   d’interface, valeurs par défaut de propriétés statiques ;
 - `array<?T>` et les callables avec

@@ -10,8 +10,11 @@ final class ClassInfo
 {
     /**
      * @param array<string, string> $properties
+     * @param array<string, string> $propertyOwners
+     * @param array<string, string> $propertyVisibilities
      * @param array<string, string> $staticProperties
      * @param array<string, string> $staticPropertyOwners
+     * @param array<string, string> $staticPropertyVisibilities
      * @param array<string, FunctionInfo> $methods
      * @param array<string, FunctionInfo> $declaredMethods
      * @param array<string, MethodDecl> $methodDeclarations
@@ -28,8 +31,11 @@ final class ClassInfo
         public readonly bool $isAbstract,
         public readonly array $interfaces,
         public readonly array $properties,
+        public readonly array $propertyOwners,
+        public readonly array $propertyVisibilities,
         public readonly array $staticProperties,
         public readonly array $staticPropertyOwners,
+        public readonly array $staticPropertyVisibilities,
         public readonly array $methods,
         public readonly array $declaredMethods,
         public readonly array $methodDeclarations,

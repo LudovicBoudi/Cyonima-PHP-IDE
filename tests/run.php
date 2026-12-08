@@ -12048,6 +12048,92 @@ foreach ($visibilityErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$propertyVisibilitySource = <<<'PHP'
+<?php
+
+class Base
+{
+    private int $secret;
+    protected int $shared;
+    public int $open;
+    private static int $staticSecret;
+    protected static int $staticShared;
+
+    public function __construct()
+    {
+        $this->secret = 1;
+        $this->shared = 2;
+        $this->open = 3;
+        self::$staticSecret = 4;
+        self::$staticShared = 5;
+    }
+
+    public function total(): int
+    {
+        return $this->secret + $this->shared + $this->open;
+    }
+
+    public function statics(): int
+    {
+        return self::$staticSecret + self::$staticShared;
+    }
+}
+
+class Child extends Base
+{
+    public function shared(): int
+    {
+        return $this->shared + $this->open;
+    }
+
+    public function staticShared(): int
+    {
+        return self::$staticShared;
+    }
+}
+
+$base = new Base();
+$child = new Child();
+
+echo $base->total(), " ", $child->shared(), " ", $base->open, " ",
+    $base->statics(), " ", $child->staticShared(), "\n";
+PHP;
+
+$propertyVisibilityC = $compilePhp('property-visibility', $propertyVisibilitySource, 'c');
+T::ok($propertyVisibilityC['ok'], 'visibilité des propriétés : compilation C');
+
+if ($hasGcc) {
+    $propertyVisibilityElf = $compilePhp('property-visibility', $propertyVisibilitySource, 'elf');
+    T::same(
+        "6 5 3 9 5\n",
+        shell_exec(escapeshellarg((string) $propertyVisibilityElf['binaryPath']) . ' 2>&1'),
+        'visibilité des propriétés : privé, protégé et statique natifs',
+    );
+}
+
+$propertyVisibilityErrors = [
+    ['privée externe', '<?php class A { private int $x; public function __construct() { $this->x = 1; } } echo (new A())->x;', 'propriété private inaccessible : A::$x'],
+    ['protégée externe', '<?php class A { protected int $x; public function __construct() { $this->x = 1; } } echo (new A())->x;', 'propriété protected inaccessible : A::$x'],
+    ['privée en sous-classe', '<?php class A { private int $x; public function __construct() { $this->x = 1; } } class B extends A { public function f(): int { return $this->x; } }', 'propriété private inaccessible : A::$x'],
+    ['affectation privée externe', '<?php class A { private int $x; } (new A())->x = 2;', 'propriété private inaccessible : A::$x'],
+    ['statique privée externe', '<?php class A { private static int $x; } echo A::$x;', 'propriété statique private inaccessible : A::$x'],
+    ['statique protégée externe', '<?php class A { protected static int $x; } echo A::$x;', 'propriété statique protected inaccessible : A::$x'],
+    ['statique privée en sous-classe', '<?php class A { private static int $x; } class B extends A { public function f(): int { return self::$x; } }', 'propriété statique private inaccessible : A::$x'],
+];
+
+foreach ($propertyVisibilityErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('property-visibility-error-' . $index, $source, 'c');
+        T::ok(false, 'visibilité des propriétés : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'visibilité des propriétés : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('60d. Decimal et Money — montants exacts');
 
