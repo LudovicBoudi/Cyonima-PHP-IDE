@@ -31,6 +31,7 @@ use Cyonima\Compiler\Ir\IrMethod;
 use Cyonima\Compiler\Ir\IrParam;
 use Cyonima\Compiler\Ir\IrProgram;
 use Cyonima\Compiler\Ir\JumpIfFalseInstruction;
+use Cyonima\Compiler\Ir\JumpIfNullInstruction;
 use Cyonima\Compiler\Ir\JumpIfTrueInstruction;
 use Cyonima\Compiler\Ir\JumpInstruction;
 use Cyonima\Compiler\Ir\LabelInstruction;
@@ -57,6 +58,7 @@ use Cyonima\Compiler\Ir\ThrowInstruction;
 use Cyonima\Compiler\Ir\ThrowObjectInstruction;
 use Cyonima\Compiler\Ir\UnaryInstruction;
 use Cyonima\Compiler\Ir\UncaughtExceptionInstruction;
+use Cyonima\Compiler\Ir\UnwrapNullableInstruction;
 use Cyonima\Compiler\Ir\VariableOperand;
 
 /**
@@ -1631,6 +1633,29 @@ final class PhpCGenerator
         if ($instruction instanceof JumpIfTrueInstruction) {
             return $indent . 'if (' . $this->operand($instruction->condition) . ') goto '
                 . $instruction->label . ';';
+        }
+
+        if ($instruction instanceof JumpIfNullInstruction) {
+            $value = $this->operand($instruction->value);
+
+            if ($this->isNullableScalarType($instruction->value->type)) {
+                return $indent . 'if (!(' . $value . ').has) goto '
+                    . $instruction->label . ';';
+            }
+
+            return $indent . 'if ((' . $value . ') == NULL) goto '
+                . $instruction->label . ';';
+        }
+
+        if ($instruction instanceof UnwrapNullableInstruction) {
+            $value = $this->operand($instruction->value);
+            $target = $this->operand($instruction->target);
+
+            if ($this->isNullableScalarType($instruction->value->type)) {
+                return $indent . $target . ' = (' . $value . ').value;';
+            }
+
+            return $indent . $target . ' = ' . $value . ';';
         }
 
         if ($instruction instanceof HasIndexInstruction) {

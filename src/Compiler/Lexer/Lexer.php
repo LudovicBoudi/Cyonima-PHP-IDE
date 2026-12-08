@@ -458,6 +458,7 @@ final class Lexer
             '=>' => TokenType::Arrow,
             '->' => TokenType::ObjectArrow,
             '::' => TokenType::DoubleColon,
+            '??' => TokenType::Coalesce,
             default => null,
         };
 

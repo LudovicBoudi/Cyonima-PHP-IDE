@@ -72,6 +72,7 @@ enum TokenType: string
     case Assign = 'assign';
     case Ampersand = 'ampersand';
     case Question = 'question';
+    case Coalesce = 'coalesce';
     case Backslash = 'backslash';
     case Equal = 'equal';
     case NotEqual = 'not-equal';

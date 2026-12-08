@@ -12568,6 +12568,137 @@ foreach ($classConstantErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$coalesceSource = <<<'PHP'
+<?php
+
+function maybe(bool $present): ?int
+{
+    if (!$present) {
+        return null;
+    }
+
+    return 5;
+}
+
+function label(bool $present): ?string
+{
+    if (!$present) {
+        return null;
+    }
+
+    return "ok";
+}
+
+function emptyNames(): ?array<string>
+{
+    return null;
+}
+
+$present = maybe(true);
+$missing = maybe(false);
+
+echo $present ?? 0, " ", $missing ?? 0, "\n";
+echo label(true) ?? "none", " ", label(false) ?? "none", "\n";
+
+$count = $missing ?? 3;
+echo $count, "\n";
+
+$fallback = $missing ?? maybe(true) ?? 8;
+echo $fallback, "\n";
+
+$left = 4;
+echo $left ?? 7, "\n";
+
+$names = emptyNames() ?? [];
+$names[] = "a";
+echo json_encode($names), "\n";
+
+final class Item
+{
+    public string $name;
+
+    public function __construct(string $name)
+    {
+        $this->name = $name;
+    }
+}
+
+function maybeItem(bool $present): ?Item
+{
+    if (!$present) {
+        return null;
+    }
+
+    return new Item("item");
+}
+
+$item = maybeItem(false) ?? new Item("fallback");
+echo $item->name, "\n";
+PHP;
+
+$coalesceC = $compilePhp('coalesce', $coalesceSource, 'c');
+T::ok($coalesceC['ok'], '?? : compilation C');
+
+if ($hasGcc) {
+    $coalesceElf = $compilePhp('coalesce', $coalesceSource, 'elf');
+    T::same(
+        "5 0\nok none\n3\n5\n4\n[\"a\"]\nfallback\n",
+        shell_exec(escapeshellarg((string) $coalesceElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : ?? natif',
+    );
+}
+
+$coalesceShortSource = <<<'PHP'
+<?php
+
+function present(): ?int
+{
+    return 1;
+}
+
+function boom(): int
+{
+    throw "boom";
+}
+
+echo present() ?? boom(), "\n";
+echo 4 ?? boom(), "\n";
+
+try {
+    $missing = present();
+    $missing = null;
+    echo $missing ?? boom(), "\n";
+} catch (string $error) {
+    echo "catch: ", $error, "\n";
+}
+PHP;
+
+if ($hasGcc) {
+    $coalesceShortElf = $compilePhp('coalesce-short', $coalesceShortSource, 'elf');
+    T::same(
+        "1\n4\ncatch: boom\n",
+        shell_exec(escapeshellarg((string) $coalesceShortElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : ?? évaluation paresseuse',
+    );
+}
+
+$coalesceErrors = [
+    ['type incompatible', '<?php function f(): ?int { return null; } echo f() ?? "x";', '?? attend un type compatible, reçu ?int et string'],
+];
+
+foreach ($coalesceErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('coalesce-error-' . $index, $source, 'c');
+        T::ok(false, '?? : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            '?? : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('60d. Decimal et Money — montants exacts');
 

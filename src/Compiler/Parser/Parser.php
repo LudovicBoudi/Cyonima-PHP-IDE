@@ -36,6 +36,7 @@ use Cyonima\Compiler\Ast\MatchExpr;
 use Cyonima\Compiler\Ast\MethodCallExpr;
 use Cyonima\Compiler\Ast\MethodDecl;
 use Cyonima\Compiler\Ast\NewExpr;
+use Cyonima\Compiler\Ast\NullCoalesceExpr;
 use Cyonima\Compiler\Ast\Param;
 use Cyonima\Compiler\Ast\ParentCallExpr;
 use Cyonima\Compiler\Ast\Program;
@@ -1066,7 +1067,7 @@ final class Parser
 
     private function parseAssignment(): Expr
     {
-        $expression = $this->parseOr();
+        $expression = $this->parseCoalesce();
 
         if ($this->match(TokenType::Assign)) {
             $operator = $this->previous();
@@ -1109,6 +1110,23 @@ final class Parser
 
             throw new CompilerException(
                 "ligne {$operator->line} : cible d’affectation non supportée",
+            );
+        }
+
+        return $expression;
+    }
+
+    private function parseCoalesce(): Expr
+    {
+        $expression = $this->parseOr();
+
+        if ($this->match(TokenType::Coalesce)) {
+            $operator = $this->previous();
+
+            return new NullCoalesceExpr(
+                $expression,
+                $this->parseCoalesce(),
+                $operator->line,
             );
         }
 

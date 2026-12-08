@@ -31,6 +31,7 @@ use Cyonima\Compiler\Ast\MatchExpr;
 use Cyonima\Compiler\Ast\MethodCallExpr;
 use Cyonima\Compiler\Ast\MethodDecl;
 use Cyonima\Compiler\Ast\NewExpr;
+use Cyonima\Compiler\Ast\NullCoalesceExpr;
 use Cyonima\Compiler\Ast\ParentCallExpr;
 use Cyonima\Compiler\Ast\Program;
 use Cyonima\Compiler\Ast\PropertyAccessExpr;
@@ -2688,6 +2689,47 @@ final class SemanticAnalyzer
             return $elementType;
         }
 
+        if ($expression instanceof NullCoalesceExpr) {
+            $left = $this->analyzeExpr($expression->left, $scope, $functions);
+            $right = $this->analyzeExpr($expression->right, $scope, $functions);
+
+            if ($left === 'null') {
+                $expression->type = $right;
+
+                return $right;
+            }
+
+            if (!$this->isNullableType($left)) {
+                $expression->type = $left;
+
+                return $left;
+            }
+
+            $inner = $this->unwrapNullable($left);
+
+            if ($right === 'null') {
+                $expression->type = $left;
+
+                return $left;
+            }
+
+            if ($this->isAssignable($right, $inner)) {
+                $expression->type = $inner;
+
+                return $inner;
+            }
+
+            if ($this->isAssignable($inner, $right)) {
+                $expression->type = $right;
+
+                return $right;
+            }
+
+            throw new CompilerException(
+                "ligne {$expression->line} : ?? attend un type compatible, reçu {$left} et {$right}",
+            );
+        }
+
         if ($expression instanceof BinaryExpr) {
             return $this->analyzeBinary($expression, $scope, $functions);
         }
@@ -3494,6 +3536,14 @@ final class SemanticAnalyzer
             return $this->flowExpr($expression->value, $assigned);
         }
 
+        if ($expression instanceof NullCoalesceExpr) {
+            $assigned = $this->flowExpr($expression->left, $assigned);
+            $copy = $assigned;
+            $this->flowExpr($expression->right, $copy);
+
+            return $assigned;
+        }
+
         if ($expression instanceof BinaryExpr) {
             $assigned = $this->flowExpr($expression->left, $assigned);
 
@@ -4234,6 +4284,12 @@ final class SemanticAnalyzer
         if ($expression instanceof AppendExpr) {
             $this->collectFreeVariables($expression->array, $params, $free);
             $this->collectFreeVariables($expression->value, $params, $free);
+            return;
+        }
+
+        if ($expression instanceof NullCoalesceExpr) {
+            $this->collectFreeVariables($expression->left, $params, $free);
+            $this->collectFreeVariables($expression->right, $params, $free);
             return;
         }
 

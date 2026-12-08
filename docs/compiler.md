@@ -126,7 +126,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Tableaux indexés | homogènes scalaires ou objets, `[...]`, `array(...)`, `$a[i]`, `$a[]`, `count` |
 | Tableaux associatifs | `['clé' => valeur]`, `$a['clé']`, `foreach` clé/valeur, `count` |
 | Signatures de tableaux | `array<T>`, `array<string,T>`, `T` scalaire ou classe/interface |
-| Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!` |
+| Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??` |
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
 | Vérification | `isset($a[$clé])` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
@@ -889,6 +889,10 @@ function greet(?string $name): string {
   comme vide, `0` ou `null` selon le contexte ;
 - l’arithmétique et l’extraction implicite vers le type non nullable sont
   refusées : tester `=== null` puis convertir avec `intval`/`floatval`/`strval` ;
+- `??` (coalescence) : `$x ?? défaut` renvoie la valeur non nulle de `$x` ou
+  l’alternative ; le type résultat est le type interne du nullable (ou le type
+  compatible de l’alternative), et l’alternative n’est pas évaluée quand `$x`
+  est présent ; chaînage associatif à droite ;
 - retour covariant : `Dog` → `?Animal`, `?Dog` → `?Animal` ;
 - une valeur non nullable ne peut pas être affectée à un nullable sans
   contrôle ; un nullable ne peut pas être affecté à un non-nullable ;

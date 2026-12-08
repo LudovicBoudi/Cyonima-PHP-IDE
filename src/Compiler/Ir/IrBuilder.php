@@ -28,6 +28,7 @@ use Cyonima\Compiler\Ast\Literal;
 use Cyonima\Compiler\Ast\MatchExpr;
 use Cyonima\Compiler\Ast\MethodCallExpr;
 use Cyonima\Compiler\Ast\NewExpr;
+use Cyonima\Compiler\Ast\NullCoalesceExpr;
 use Cyonima\Compiler\Ast\ParentCallExpr;
 use Cyonima\Compiler\Ast\Program;
 use Cyonima\Compiler\Ast\PropertyAccessExpr;
@@ -1238,6 +1239,33 @@ final class IrBuilder
             }
 
             return $value;
+        }
+
+        if ($expression instanceof NullCoalesceExpr) {
+            $resultType = (string) $expression->type;
+
+            if ($expression->left->type === 'null') {
+                return $this->lowerExpr($expression->right, $function);
+            }
+
+            $left = $this->lowerExpr($expression->left, $function);
+
+            if (!$this->isNullableType((string) $expression->left->type)) {
+                return $left;
+            }
+
+            $result = $this->newTemporary($resultType, $function);
+            $fallback = $this->newLabel();
+            $end = $this->newLabel();
+            $function->instructions[] = new JumpIfNullInstruction($left, $fallback);
+            $function->instructions[] = new UnwrapNullableInstruction($left, $result);
+            $function->instructions[] = new JumpInstruction($end);
+            $function->instructions[] = new LabelInstruction($fallback);
+            $right = $this->lowerExpr($expression->right, $function);
+            $function->instructions[] = new AssignInstruction($result, $right);
+            $function->instructions[] = new LabelInstruction($end);
+
+            return $result;
         }
 
         if ($expression instanceof BinaryExpr) {

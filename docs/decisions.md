@@ -2478,6 +2478,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   `parent::NOM` produit un `ClassConstantExpr` résolu en `ConstantOperand`,
   avec contrôle de visibilité. `static` sur une constante est refusé.
 
+278. **Coalescence `??`** : jeton `Coalesce` dédié et expression
+  `NullCoalesceExpr` associative à droite, de précédence inférieure à `||`.
+  La sémantique exige un type alternatif compatible avec le type interne du
+  nullable et calcule le type résultat. L’IR abaisse en
+  `JumpIfNullInstruction` + `UnwrapNullableInstruction` + labels : la branche
+  de droite n’est évaluée que si la gauche est nulle ; pour un scalaire
+  nullable, l’absence est testée via `.has` et la valeur extraite via
+  `.value`. Une gauche non nullable renvoie directement sa valeur sans
+  évaluation de la droite.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
