@@ -14,6 +14,7 @@ use Cyonima\Compiler\Ast\BreakStmt;
 use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\ClassDecl;
+use Cyonima\Compiler\Ast\ClassConstantExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
@@ -355,6 +356,23 @@ final class SemanticAnalyzer
                 }
             }
 
+            $classConstants = [];
+
+            foreach ($declaration->constants as $constant) {
+                if (isset($classConstants[$constant->name])) {
+                    throw new CompilerException(
+                        "ligne {$constant->line} : constante de classe dupliquée {$name}::{$constant->name}",
+                    );
+                }
+
+                $classConstants[$constant->name] = [
+                    'type' => $constant->type,
+                    'value' => $constant->value,
+                    'visibility' => $constant->visibility,
+                    'owner' => $name,
+                ];
+            }
+
             $methods = [];
             $methodDeclarations = [];
             $constructor = null;
@@ -422,6 +440,7 @@ final class SemanticAnalyzer
                 'propertyVisibilities' => $propertyVisibilities,
                 'staticProperties' => $staticProperties,
                 'staticPropertyVisibilities' => $staticPropertyVisibilities,
+                'classConstants' => $classConstants,
                 'methods' => $methods,
                 'declarations' => $methodDeclarations,
                 'constructor' => $constructor,
@@ -562,6 +581,7 @@ final class SemanticAnalyzer
                 [],
                 [],
                 [],
+                [],
                 $methods,
                 $data['methods'],
                 $declarations,
@@ -632,6 +652,11 @@ final class SemanticAnalyzer
             $staticProperties = $parent?->staticProperties ?? [];
             $staticOwners = $parent?->staticPropertyOwners ?? [];
             $staticPropertyVisibilities = $parent?->staticPropertyVisibilities ?? [];
+            $classConstants = $parent?->classConstants ?? [];
+
+            foreach ($data['classConstants'] as $constantName => $constant) {
+                $classConstants[$constantName] = $constant;
+            }
 
             foreach ($data['properties'] as $propertyName => $propertyType) {
                 if (isset($properties[$propertyName]) || isset($staticProperties[$propertyName])) {
@@ -812,6 +837,7 @@ final class SemanticAnalyzer
                 $staticProperties,
                 $staticOwners,
                 $staticPropertyVisibilities,
+                $classConstants,
                 $methods,
                 $data['methods'],
                 $data['declarations'],
@@ -1025,6 +1051,41 @@ final class SemanticAnalyzer
         throw new CompilerException(
             "ligne {$line} : {$prefix} {$visibility} inaccessible : "
             . $owner . '::$' . $property,
+        );
+    }
+
+    /**
+     * @param array{type: string, value: mixed, visibility: string, owner: string} $constant
+     */
+    private function checkClassConstantVisibility(
+        array $constant,
+        int $line,
+        string $name,
+    ): void {
+        $visibility = $constant['visibility'];
+        $owner = $constant['owner'];
+
+        if ($visibility === 'public') {
+            return;
+        }
+
+        $current = $this->currentClass;
+
+        if ($current !== null) {
+            if ($visibility === 'private' && $current === $owner) {
+                return;
+            }
+
+            if ($visibility === 'protected'
+                && ($current === $owner || $this->isSubclassOf($current, $owner))
+            ) {
+                return;
+            }
+        }
+
+        throw new CompilerException(
+            "ligne {$line} : constante de classe {$visibility} inaccessible : "
+            . $owner . '::' . $name,
         );
     }
 
@@ -1591,6 +1652,50 @@ final class SemanticAnalyzer
                 );
             }
 
+            $expression->constantType = $constant['type'];
+            $expression->constantValue = $constant['value'];
+            $expression->type = $constant['type'];
+
+            return $constant['type'];
+        }
+
+        if ($expression instanceof ClassConstantExpr) {
+            if (strtolower($expression->className) === 'parent') {
+                if ($this->currentClass === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : constante parent:: utilisée hors d’une classe",
+                    );
+                }
+
+                $current = $this->classes[$this->currentClass];
+
+                if ($current->parentName === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : {$current->name} n’a pas de classe parente",
+                    );
+                }
+
+                $class = $this->classes[$current->parentName];
+            } else {
+                $class = $this->resolveStaticClass(
+                    $expression->className,
+                    $expression->line,
+                );
+            }
+
+            if (!isset($class->classConstants[$expression->name])) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : constante de classe inconnue "
+                    . $class->name . '::' . $expression->name,
+                );
+            }
+
+            $constant = $class->classConstants[$expression->name];
+            $this->checkClassConstantVisibility(
+                $constant,
+                $expression->line,
+                $expression->name,
+            );
             $expression->constantType = $constant['type'];
             $expression->constantValue = $constant['value'];
             $expression->type = $constant['type'];
@@ -3414,7 +3519,10 @@ final class SemanticAnalyzer
             return $assigned;
         }
 
-        if ($expression instanceof Literal || $expression instanceof ConstantExpr) {
+        if ($expression instanceof Literal
+            || $expression instanceof ConstantExpr
+            || $expression instanceof ClassConstantExpr
+        ) {
             return $assigned;
         }
 

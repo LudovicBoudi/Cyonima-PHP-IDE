@@ -16,6 +16,8 @@ use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\CatchClause;
 use Cyonima\Compiler\Ast\ClassDecl;
+use Cyonima\Compiler\Ast\ClassConstantDecl;
+use Cyonima\Compiler\Ast\ClassConstantExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
@@ -490,6 +492,7 @@ final class Parser
         $this->consume(TokenType::LeftBrace, 'attendu : { après le nom de classe');
         $properties = [];
         $methods = [];
+        $constants = [];
 
         while (!$this->check(TokenType::RightBrace) && !$this->check(TokenType::Eof)) {
             $line = $this->peek()->line;
@@ -527,6 +530,48 @@ final class Parser
                 }
 
                 break;
+            }
+
+            if ($this->check(TokenType::Identifier)
+                && strtolower((string) $this->peek()->literal) === 'const'
+                && $this->peekAt(1)->type === TokenType::Identifier) {
+                if ($memberStatic) {
+                    throw new CompilerException(
+                        "ligne {$line} : une constante de classe ne peut pas être static",
+                    );
+                }
+
+                if ($memberAbstract) {
+                    throw new CompilerException(
+                        "ligne {$line} : abstract doit précéder une méthode",
+                    );
+                }
+
+                $this->advance();
+
+                do {
+                    $constantName = $this->consume(
+                        TokenType::Identifier,
+                        'attendu : nom de constante après const',
+                    );
+                    $this->consume(
+                        TokenType::Assign,
+                        'attendu : = après le nom de constante',
+                    );
+                    [$type, $value] = $this->evaluateConstantExpression(
+                        $this->parseExpression(),
+                    );
+                    $constants[] = new ClassConstantDecl(
+                        (string) $constantName->literal,
+                        $type,
+                        $value,
+                        $memberVisibility,
+                        $constantName->line,
+                    );
+                } while ($this->match(TokenType::Comma));
+
+                $this->consume(TokenType::Semicolon, 'attendu : ; après const');
+                continue;
             }
 
             if ($this->match(TokenType::Function)) {
@@ -588,6 +633,7 @@ final class Parser
             $isAbstract,
             $properties,
             $methods,
+            $constants,
             $keyword->line,
         );
     }
@@ -1353,6 +1399,15 @@ final class Parser
             $token = $this->previous();
             $this->consume(TokenType::DoubleColon, 'attendu : :: après parent');
             $method = $this->consume(TokenType::Identifier, 'attendu : nom de méthode après parent::');
+
+            if (!$this->check(TokenType::LeftParen)) {
+                return new ClassConstantExpr(
+                    'parent',
+                    (string) $method->literal,
+                    $token->line,
+                );
+            }
+
             $this->consume(TokenType::LeftParen, 'attendu : ( après parent::');
             $arguments = [];
 
@@ -1596,10 +1651,7 @@ final class Parser
         );
 
         if (!$this->check(TokenType::LeftParen)) {
-            throw new CompilerException(
-                "ligne {$line} : constante de classe non supportée : "
-                . $className . '::' . $member->literal,
-            );
+            return new ClassConstantExpr($className, (string) $member->literal, $line);
         }
 
         $this->consume(TokenType::LeftParen, 'attendu : ( après ::');

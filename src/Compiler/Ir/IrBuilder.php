@@ -15,6 +15,7 @@ use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
+use Cyonima\Compiler\Ast\ClassConstantExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
 use Cyonima\Compiler\Ast\ExpressionStmt;
@@ -677,6 +678,13 @@ final class IrBuilder
         }
 
         if ($expression instanceof ConstantExpr) {
+            return new ConstantOperand(
+                (string) $expression->constantType,
+                $expression->constantValue,
+            );
+        }
+
+        if ($expression instanceof ClassConstantExpr) {
             return new ConstantOperand(
                 (string) $expression->constantType,
                 $expression->constantValue,

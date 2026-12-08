@@ -9,6 +9,7 @@ final class ClassDecl extends Node
     /**
      * @param list<PropertyDecl> $properties
      * @param list<MethodDecl> $methods
+     * @param list<ClassConstantDecl> $constants
      */
     public function __construct(
         public readonly string $name,
@@ -17,6 +18,7 @@ final class ClassDecl extends Node
         public readonly bool $isAbstract,
         public readonly array $properties,
         public readonly array $methods,
+        public readonly array $constants,
         int $line,
     ) {
         parent::__construct($line);

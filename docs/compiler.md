@@ -329,6 +329,9 @@ $p->x = 10;
   instance et statiques : un accès externe à `protected`/`private` est refusé
   à la compilation, `protected` reste accessible dans la classe et ses
   sous-classes, `private` uniquement dans la classe déclarante ;
+- constantes de classe `const NOM = valeur;` avec visibilité, accès
+  `Classe::NOM`, `self::NOM`, `static::NOM` et `parent::NOM` ; valeurs
+  littérales, hérédité et surcharge dans une sous-classe ;
 - constructeur `__construct` optionnel, appelé par `new Class(...)` ; un
   constructeur peut être hérité ;
 - méthodes compilées en fonctions C avec un paramètre `$this` ;
@@ -944,10 +947,8 @@ echo RATE, ' ', LIB_NAME, "\n";
 
 Limites actuelles :
 
-- pas d’expression constante arithmétique (`1 + 2`) ni de constante de
-  classe (`Classe::CONSTANTE`) ;
-- une déclaration ne peut référencer qu’une constante déjà connue du même
-  fichier.
+- pas d’expression constante arithmétique (`1 + 2`) ; une déclaration ne peut
+  référencer qu’une constante déjà connue du même fichier.
 
 ### Namespaces et multi-fichiers
 

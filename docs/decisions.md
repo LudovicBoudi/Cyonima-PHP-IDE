@@ -2469,6 +2469,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   représentations pointeur `string`/`object`. L’élargissement ne s’applique
   pas aux propriétés et un tableau composé uniquement de `null` est refusé.
 
+277. **Constantes de classe** : `const NOM = valeur;` est accepté dans le
+  corps d’une classe, avec visibilité et plusieurs déclarations par ligne.
+  Les valeurs sont évaluées à la compilation par le parser (littéraux,
+  négation, constantes globales connues). `ClassInfo` porte les constantes
+  héritées avec leur propriétaire et leur visibilité ; une sous-classe peut
+  redéfinir un nom. L’accès `Classe::NOM`, `self::NOM`, `static::NOM` et
+  `parent::NOM` produit un `ClassConstantExpr` résolu en `ConstantOperand`,
+  avec contrôle de visibilité. `static` sur une constante est refusé.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

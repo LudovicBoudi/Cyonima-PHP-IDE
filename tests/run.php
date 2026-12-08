@@ -4915,7 +4915,7 @@ $staticErrors = [
     ['accès statique interface', '<?php interface I {} I::$x = 1;', 'accès statique interdit sur l’interface I'],
     ['static incompatible', '<?php class A { public static function f(): void {} } class B extends A { public function f(): void {} }', 'static incompatible'],
     ['collision statique', '<?php class A { public static int $x; } class B extends A { public int $x; }', 'propriété déjà définie dans l’héritage'],
-    ['constante de classe', '<?php class A {} echo A::VALUE;', 'constante de classe non supportée'],
+    ['constante de classe', '<?php class A {} echo A::VALUE;', 'constante de classe inconnue A::VALUE'],
     ['self hors classe', '<?php self::f();', 'self:: utilisé hors d’une classe'],
 ];
 
@@ -12480,6 +12480,89 @@ foreach ($nullableElementErrors as $index => [$label, $source, $needle]) {
         T::ok(
             str_contains($exception->getMessage(), $needle),
             'éléments nullables : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+$classConstantSource = <<<'PHP'
+<?php
+
+class Config
+{
+    public const VERSION = 3;
+    const NAME = "cyonima";
+    private const SECRET = 7;
+    protected const SHARED = 4;
+    const ACTIVE = true;
+    const NONE = null;
+
+    public function secret(): int
+    {
+        return self::SECRET + static::SHARED;
+    }
+
+    public function version(): int
+    {
+        return self::VERSION;
+    }
+}
+
+class Child extends Config
+{
+    const VERSION = 4;
+
+    public function parentVersion(): int
+    {
+        return parent::VERSION;
+    }
+
+    public function shared(): int
+    {
+        return self::SHARED;
+    }
+
+    public function ownVersion(): int
+    {
+        return static::VERSION;
+    }
+}
+
+echo Config::VERSION, " ", Config::NAME, " ", Child::VERSION, "\n";
+echo (new Config())->secret(), " ", (new Config())->version(), "\n";
+echo (new Child())->parentVersion(), " ", (new Child())->shared(), " ",
+    (new Child())->ownVersion(), "\n";
+echo Config::ACTIVE, " ", json_encode(Config::NONE), "\n";
+PHP;
+
+$classConstantC = $compilePhp('class-constants', $classConstantSource, 'c');
+T::ok($classConstantC['ok'], 'constantes de classe : compilation C');
+
+if ($hasGcc) {
+    $classConstantElf = $compilePhp('class-constants', $classConstantSource, 'elf');
+    T::same(
+        "3 cyonima 4\n11 3\n3 4 4\n1 null\n",
+        shell_exec(escapeshellarg((string) $classConstantElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : constantes de classe natives',
+    );
+}
+
+$classConstantErrors = [
+    ['privée externe', '<?php class A { private const X = 1; } echo A::X;', 'constante de classe private inaccessible : A::X'],
+    ['privée en sous-classe', '<?php class A { private const X = 1; } class B extends A { public function f(): int { return self::X; } }', 'constante de classe private inaccessible : A::X'],
+    ['protégée externe', '<?php class A { protected const X = 1; } echo A::X;', 'constante de classe protected inaccessible : A::X'],
+    ['inconnue', '<?php class A {} echo A::MISSING;', 'constante de classe inconnue A::MISSING'],
+    ['static interdite', '<?php class A { static const X = 1; }', 'une constante de classe ne peut pas être static'],
+];
+
+foreach ($classConstantErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('class-constants-error-' . $index, $source, 'c');
+        T::ok(false, 'constantes de classe : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'constantes de classe : erreur ' . $label,
             $exception->getMessage(),
         );
     }
