@@ -17,6 +17,7 @@ use Cyonima\Compiler\Ir\CaptureExceptionObjectInstruction;
 use Cyonima\Compiler\Ir\CellOperand;
 use Cyonima\Compiler\Ir\ClosureCallInstruction;
 use Cyonima\Compiler\Ir\ClosureCreateInstruction;
+use Cyonima\Compiler\Ir\CloneInstruction;
 use Cyonima\Compiler\Ir\ConstantOperand;
 use Cyonima\Compiler\Ir\EchoInstruction;
 use Cyonima\Compiler\Ir\ExceptionCheckInstruction;
@@ -1418,6 +1419,22 @@ final class PhpCGenerator
             }
 
             return $indent . $this->operand($instruction->result) . ' = ' . $call;
+        }
+
+        if ($instruction instanceof CloneInstruction) {
+            $class = $this->classes[$instruction->className]
+                ?? throw new CompilerException(
+                    'classe absente du backend : ' . $instruction->className,
+                );
+            $type = $this->classType($class->name);
+            $result = $this->operand($instruction->result);
+            $source = $this->operand($instruction->value);
+
+            return $indent . $result . ' = (' . $type
+                . ' *) cy_object_new(sizeof(' . $type . '), cy_obj_mark_'
+                . $this->identifier($class->name) . ");\n"
+                . $indent . 'memcpy(' . $result . ', (void *) ' . $source
+                . ', sizeof(' . $type . '));';
         }
 
         if ($instruction instanceof NewInstruction) {

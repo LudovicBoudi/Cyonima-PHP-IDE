@@ -2616,6 +2616,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   teste `cy_ifaces[id] != NULL`, avec garde `!= NULL` pour les sources
   nullables.
 
+294. **`clone`** : jeton `clone`, expression `CloneExpr` uniaire. La
+  sémantique exige un objet non nullable et valide `__clone(): void` sans
+  paramètre. L’IR émet `CloneInstruction` puis un `MethodCallInstruction`
+  vers `__clone` si la classe (ou un parent) le déclare. Le backend alloue un
+  nouvel objet avec le marqueur GC de la classe puis copie la structure avec
+  `memcpy` (copie superficielle) ; les scalaires deviennent indépendants, les
+  pointeurs tableau/objet restent partagés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

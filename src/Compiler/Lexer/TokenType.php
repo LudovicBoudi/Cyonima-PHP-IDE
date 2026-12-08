@@ -57,6 +57,7 @@ enum TokenType: string
     case Declare = 'declare';
 
     case InstanceofKeyword = 'instanceof';
+    case CloneKeyword = 'clone';
     case IntType = 'int';
     case FloatType = 'float';
     case BoolType = 'bool';

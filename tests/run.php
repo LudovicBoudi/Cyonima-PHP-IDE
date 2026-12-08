@@ -4268,6 +4268,69 @@ foreach ($instanceofErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$cloneSource = <<<'PHP'
+<?php
+
+final class CloneBox
+{
+    public int $value;
+    public string $label;
+    public static int $clones = 0;
+
+    public function __construct(int $value, string $label)
+    {
+        $this->value = $value;
+        $this->label = $label;
+    }
+
+    public function __clone(): void
+    {
+        self::$clones++;
+        $this->value += 10;
+    }
+}
+
+$first = new CloneBox(1, "a");
+$second = clone $first;
+
+echo $first->value, " ", $second->value, " ", CloneBox::$clones, "\n";
+echo $first->label, " ", $second->label, "\n";
+
+$second->value = 99;
+echo $first->value, " ", $second->value, "\n";
+PHP;
+
+$cloneC = $compilePhp('clone', $cloneSource, 'c');
+T::ok($cloneC['ok'], 'clone : compilation C');
+
+if ($hasGcc) {
+    $cloneElf = $compilePhp('clone', $cloneSource, 'elf');
+    T::same(
+        "1 11 1\na a\n1 99\n",
+        shell_exec(escapeshellarg((string) $cloneElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : clone et __clone natifs',
+    );
+}
+
+$cloneErrors = [
+    ['non objet', '<?php $x = 1; $y = clone $x;', 'clone attend un objet non nullable, reçu int'],
+    ['clone nullable', '<?php class A {} function f(?A $a): void { $b = clone $a; }', 'clone attend un objet non nullable, reçu ?A'],
+    ['__clone paramètres', '<?php class A { public function __clone(int $x): void {} }', '__clone doit être sans paramètre et retourner void'],
+];
+
+foreach ($cloneErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('clone-error-' . $index, $source, 'c');
+        T::ok(false, 'clone : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'clone : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $classErrors = [
     ['classe inconnue', '<?php $x = new Missing();', 'classe inconnue'],
     ['propriété inconnue', '<?php class A { public int $x; } $a = new A(); echo $a->y;', 'propriété inconnue'],

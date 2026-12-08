@@ -18,6 +18,7 @@ use Cyonima\Compiler\Ast\CatchClause;
 use Cyonima\Compiler\Ast\ClassDecl;
 use Cyonima\Compiler\Ast\ClassConstantDecl;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
+use Cyonima\Compiler\Ast\CloneExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
@@ -1420,6 +1421,12 @@ final class Parser
 
     private function parseUnary(): Expr
     {
+        if ($this->match(TokenType::CloneKeyword)) {
+            $operator = $this->previous();
+
+            return new CloneExpr($this->parseUnary(), $operator->line);
+        }
+
         if ($this->match(TokenType::PlusPlus, TokenType::MinusMinus)) {
             $operator = $this->previous();
 

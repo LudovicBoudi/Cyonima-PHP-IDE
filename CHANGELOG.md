@@ -8,7 +8,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - `isset` avec plusieurs accès indexés (ET logique) ;
 - `++`/`--` préfixes et postfixes, affectations combinées `+= -= *= /= %= .=` ;
 - valeurs par défaut des propriétés instance et statiques ;
-- `instanceof` classes, interfaces, `self`/`parent`/`static` et nullables.
+- `instanceof` classes, interfaces, `self`/`parent`/`static` et nullables ;
+- `clone` avec `__clone(): void`.
 
 ## [0.2.0] — 2026-12-08
 

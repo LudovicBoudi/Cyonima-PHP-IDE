@@ -16,6 +16,7 @@ use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
+use Cyonima\Compiler\Ast\CloneExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
@@ -1294,6 +1295,34 @@ final class IrBuilder
             }
 
             return $value;
+        }
+
+        if ($expression instanceof CloneExpr) {
+            $className = (string) $expression->type;
+            $class = $this->analysis->classes[$className]
+                ?? throw new CompilerException(
+                    "ligne {$expression->line} : classe inconnue : {$className}",
+                );
+            $value = $this->lowerExpr($expression->value, $function);
+            $result = $this->newTemporary($class->name, $function);
+            $function->instructions[] = new CloneInstruction(
+                $value,
+                $class->name,
+                $result,
+            );
+
+            if (isset($class->methods['__clone'])) {
+                $owner = $class->methodOwners['__clone'] ?? $class->name;
+                $function->instructions[] = new MethodCallInstruction(
+                    $owner,
+                    '__clone',
+                    $result,
+                    [],
+                    null,
+                );
+            }
+
+            return $result;
         }
 
         if ($expression instanceof InstanceofExpr) {

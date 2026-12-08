@@ -242,6 +242,7 @@ final class Lexer
             'as' => TokenType::As,
             'declare' => TokenType::Declare,
             'instanceof' => TokenType::InstanceofKeyword,
+            'clone' => TokenType::CloneKeyword,
             'true' => TokenType::True,
             'false' => TokenType::False,
             'null' => TokenType::Null,

@@ -15,6 +15,7 @@ use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\ClassDecl;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
+use Cyonima\Compiler\Ast\CloneExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
@@ -440,6 +441,20 @@ final class SemanticAnalyzer
                     }
 
                     $constructor = $method->name;
+                }
+
+                if ($method->name === '__clone') {
+                    if ($isAbstract || $method->isStatic) {
+                        throw new CompilerException(
+                            "ligne {$method->line} : __clone doit être une méthode d’instance concrète",
+                        );
+                    }
+
+                    if ($method->returnType !== 'void' || $method->params !== []) {
+                        throw new CompilerException(
+                            "ligne {$method->line} : __clone doit être sans paramètre et retourner void",
+                        );
+                    }
                 }
 
                 if ($method->isStatic && $isAbstract) {
@@ -2889,6 +2904,20 @@ final class SemanticAnalyzer
             return $elementType;
         }
 
+        if ($expression instanceof CloneExpr) {
+            $type = $this->analyzeExpr($expression->value, $scope, $functions);
+
+            if ($this->isNullableType($type) || !$this->isObjectType($type)) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : clone attend un objet non nullable, reçu {$type}",
+                );
+            }
+
+            $expression->type = $type;
+
+            return $type;
+        }
+
         if ($expression instanceof InstanceofExpr) {
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
             $lookup = $this->unwrapNullable($valueType);
@@ -3811,6 +3840,10 @@ final class SemanticAnalyzer
             return $this->flowExpr($expression->right, $assigned);
         }
 
+        if ($expression instanceof CloneExpr) {
+            return $this->flowExpr($expression->value, $assigned);
+        }
+
         if ($expression instanceof InstanceofExpr) {
             return $this->flowExpr($expression->value, $assigned);
         }
@@ -4565,6 +4598,11 @@ final class SemanticAnalyzer
         if ($expression instanceof BinaryExpr) {
             $this->collectFreeVariables($expression->left, $params, $free);
             $this->collectFreeVariables($expression->right, $params, $free);
+            return;
+        }
+
+        if ($expression instanceof CloneExpr) {
+            $this->collectFreeVariables($expression->value, $params, $free);
             return;
         }
 
