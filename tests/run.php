@@ -15797,6 +15797,143 @@ if (trim((string) shell_exec('command -v git 2>/dev/null')) === '') {
     T::same('Aucun diff sélectionné', $diffPanel->title(), 'diff : remise à zéro');
     T::same('', $diffPanel->text(), 'diff : texte vidé');
 
+    $remoteBase = sys_get_temp_dir() . '/cyonima_remote_' . getmypid();
+    $removeTree($remoteBase);
+    mkdir($remoteBase, 0775, true);
+    $bareRoot = $remoteBase . '/origin.git';
+    $workRoot = $remoteBase . '/work';
+    $cloneRoot = $remoteBase . '/clone';
+    mkdir($bareRoot, 0775, true);
+    mkdir($workRoot, 0775, true);
+
+    $gitAt = function (string $directory, string $arguments): string {
+        return (string) shell_exec(
+            'git -C ' . escapeshellarg($directory) . ' ' . $arguments . ' 2>&1',
+        );
+    };
+
+    $gitAt($bareRoot, 'init -q --bare');
+    $gitAt($workRoot, 'init -q');
+    $gitAt($workRoot, 'config user.email "remote@example.com"');
+    $gitAt($workRoot, 'config user.name "Remote Test"');
+    file_put_contents($workRoot . '/remote.txt', "base\n");
+    $gitAt($workRoot, 'add remote.txt');
+    $gitAt($workRoot, 'commit -q -m "base distante"');
+    $gitAt($workRoot, 'remote add origin ' . escapeshellarg($bareRoot));
+    $workBranch = trim($gitAt($workRoot, 'rev-parse --abbrev-ref HEAD'));
+    $gitAt($workRoot, 'push -q -u origin ' . escapeshellarg($workBranch));
+
+    $remoteRepository = GitRepository::discover($workRoot);
+    T::same(['origin'], $remoteRepository?->remotes() ?? [], 'git distant : remote listé');
+    T::same(
+        realpath($bareRoot),
+        $remoteRepository?->remoteUrl('origin'),
+        'git distant : URL du remote',
+    );
+    T::same(
+        'origin/' . $workBranch,
+        $remoteRepository?->upstream(),
+        'git distant : branche de suivi',
+    );
+    T::same(
+        ['ahead' => 0, 'behind' => 0],
+        $remoteRepository?->aheadBehind() ?? [],
+        'git distant : synchronisé',
+    );
+
+    file_put_contents($workRoot . '/remote.txt', "base\nlocal\n");
+    $remoteRepository?->stageAll();
+    $remoteRepository?->commit('commit local');
+    T::same(
+        ['ahead' => 1, 'behind' => 0],
+        $remoteRepository?->aheadBehind() ?? [],
+        'git distant : commit en avance',
+    );
+    T::ok($remoteRepository?->push()['ok'] ?? false, 'git distant : push');
+    T::same(
+        ['ahead' => 0, 'behind' => 0],
+        $remoteRepository?->aheadBehind() ?? [],
+        'git distant : push synchronisé',
+    );
+
+    $gitAt($remoteBase, 'clone -q ' . escapeshellarg($bareRoot) . ' ' . escapeshellarg($cloneRoot));
+    $gitAt($cloneRoot, 'config user.email "clone@example.com"');
+    $gitAt($cloneRoot, 'config user.name "Clone Test"');
+    file_put_contents($cloneRoot . '/remote.txt', "base\nlocal\nclone\n");
+    $gitAt($cloneRoot, 'add remote.txt');
+    $gitAt($cloneRoot, 'commit -q -m "commit clone"');
+    $gitAt($cloneRoot, 'push -q');
+
+    $remoteRepository?->fetch();
+    T::same(
+        ['ahead' => 0, 'behind' => 1],
+        $remoteRepository?->aheadBehind() ?? [],
+        'git distant : fetch détecte le retard',
+    );
+    T::ok($remoteRepository?->pull()['ok'] ?? false, 'git distant : pull');
+    T::same(
+        ['ahead' => 0, 'behind' => 0],
+        $remoteRepository?->aheadBehind() ?? [],
+        'git distant : pull synchronisé',
+    );
+    T::ok(
+        str_contains((string) file_get_contents($workRoot . '/remote.txt'), 'clone'),
+        'git distant : contenu récupéré',
+    );
+
+    $remotePanel = new GitPanel(
+        $workRoot,
+        static function (string $path): void {
+        },
+        null,
+        static function (string $message, bool $error): void {
+        },
+    );
+    T::same(['origin'], $remotePanel->remotes(), 'git distant UI : remote listé');
+    T::ok(
+        str_contains($remotePanel->remoteSummary(), 'origin/'),
+        'git distant UI : résumé de suivi',
+    );
+    T::ok($remotePanel->fetch()['ok'], 'git distant UI : fetch');
+    T::ok($remotePanel->pull()['ok'], 'git distant UI : pull');
+    T::ok($remotePanel->push()['ok'], 'git distant UI : push');
+
+    T::ok(
+        $remoteRepository?->addRemote('backup', $bareRoot)['ok'] ?? false,
+        'git distant : ajout de remote',
+    );
+    T::same(
+        realpath($bareRoot),
+        $remoteRepository?->remoteUrl('backup'),
+        'git distant : URL du second remote',
+    );
+    T::ok(
+        $remoteRepository?->setRemoteUrl('backup', $cloneRoot)['ok'] ?? false,
+        'git distant : changement d’URL',
+    );
+    T::same($cloneRoot, $remoteRepository?->remoteUrl('backup'), 'git distant : URL modifiée');
+
+    $gitAt($workRoot, 'checkout -q -b side');
+    file_put_contents($workRoot . '/c1.txt', "side one\n");
+    file_put_contents($workRoot . '/c2.txt', "side two\n");
+    $gitAt($workRoot, 'add c1.txt c2.txt');
+    $gitAt($workRoot, 'commit -q -m "versions side"');
+    $gitAt($workRoot, 'checkout -q ' . escapeshellarg($workBranch));
+    file_put_contents($workRoot . '/c1.txt', "main one\n");
+    file_put_contents($workRoot . '/c2.txt', "main two\n");
+    $gitAt($workRoot, 'add c1.txt c2.txt');
+    $gitAt($workRoot, 'commit -q -m "versions main"');
+    $remoteRepository?->merge('side');
+    T::same(2, count($remoteRepository?->conflicts() ?? []), 'git conflits : deux fichiers');
+
+    T::ok($remoteRepository?->resolveWith('c1.txt', 'ours') ?? false, 'git conflits : garder le mien');
+    T::ok($remoteRepository?->resolveWith('c2.txt', 'theirs') ?? false, 'git conflits : prendre le leur');
+    T::same("main one\n", file_get_contents($workRoot . '/c1.txt'), 'git conflits : contenu local');
+    T::same("side two\n", file_get_contents($workRoot . '/c2.txt'), 'git conflits : contenu distant');
+    T::same(0, count($remoteRepository?->conflicts() ?? []), 'git conflits : résolus');
+    T::ok(!$remoteRepository?->resolveWith('c1.txt', 'invalid'), 'git conflits : choix invalide');
+
+    $removeTree($remoteBase);
     $removeTree($gitRoot);
 }
 

@@ -2550,6 +2550,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   désormais `$documents` et `$documentOrder` par référence, ce qui garantit
   que la barre reflète les tableaux courants.
 
+286. **Git distant et résolution de conflits** : `GitRepository` gagne
+  `remotes()`, `remoteUrl()`, `addRemote()`, `setRemoteUrl()`, `upstream()`,
+  `aheadBehind()` (via `rev-list --left-right --count`), `fetch()`, `pull()`,
+  `push()` et `resolveWith('ours'|'theirs')` (checkout ciblé puis `git add`).
+  `GitPanel` affiche `origin/branche · ↑ahead ↓behind`, ajoute les boutons
+  Fetch/Pull/Push, et chaque ligne en conflit propose Mien/Leur en plus de
+  Marquer résolu. Les commandes réseau gardent `GIT_TERMINAL_PROMPT=0` ; les
+  tests utilisent un dépôt bare local et un clone pour vérifier le cycle
+  push/fetch/pull et les deux résolutions de conflit.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -169,6 +169,172 @@ final class GitRepository
         return $this->git(['add', '-A', '--', $path])['exit'] === 0;
     }
 
+    /**
+     * Résout un conflit en gardant la version locale (`ours`) ou distante
+     * (`theirs`), puis indexe le fichier.
+     */
+    public function resolveWith(string $path, string $choice): bool
+    {
+        if ($choice !== 'ours' && $choice !== 'theirs') {
+            return false;
+        }
+
+        if ($this->git(['checkout', '--' . $choice, '--', $path])['exit'] !== 0) {
+            return false;
+        }
+
+        return $this->resolve($path);
+    }
+
+    /** @return list<string> */
+    public function remotes(): array
+    {
+        $result = $this->git(['remote']);
+
+        if ($result['exit'] !== 0) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            'trim',
+            preg_split('/\r\n|\r|\n/', $result['stdout']) ?: [],
+        )));
+    }
+
+    public function remoteUrl(string $remote = 'origin'): ?string
+    {
+        $result = $this->git(['remote', 'get-url', $remote]);
+
+        if ($result['exit'] !== 0) {
+            return null;
+        }
+
+        $url = trim($result['stdout']);
+
+        return $url === '' ? null : $url;
+    }
+
+    /** @return array{ok: bool, output: string} */
+    public function addRemote(string $name, string $url): array
+    {
+        $name = trim($name);
+        $url = trim($url);
+
+        if ($name === '' || $url === '') {
+            return ['ok' => false, 'output' => 'Nom ou URL de distant vide'];
+        }
+
+        return $this->result(['remote', 'add', $name, $url]);
+    }
+
+    /** @return array{ok: bool, output: string} */
+    public function setRemoteUrl(string $name, string $url): array
+    {
+        $name = trim($name);
+        $url = trim($url);
+
+        if ($name === '' || $url === '') {
+            return ['ok' => false, 'output' => 'Nom ou URL de distant vide'];
+        }
+
+        return $this->result(['remote', 'set-url', $name, $url]);
+    }
+
+    public function upstream(): ?string
+    {
+        $result = $this->git([
+            'rev-parse',
+            '--abbrev-ref',
+            '--symbolic-full-name',
+            '@{upstream}',
+        ]);
+
+        if ($result['exit'] !== 0) {
+            return null;
+        }
+
+        $upstream = trim($result['stdout']);
+
+        return $upstream === '' ? null : $upstream;
+    }
+
+    /** @return array{ahead: int, behind: int} */
+    public function aheadBehind(): array
+    {
+        if ($this->upstream() === null) {
+            return ['ahead' => 0, 'behind' => 0];
+        }
+
+        $result = $this->git([
+            'rev-list',
+            '--left-right',
+            '--count',
+            'HEAD...@{upstream}',
+        ]);
+
+        if ($result['exit'] !== 0) {
+            return ['ahead' => 0, 'behind' => 0];
+        }
+
+        $parts = preg_split('/\s+/', trim($result['stdout'])) ?: [];
+
+        return [
+            'ahead' => (int) ($parts[0] ?? 0),
+            'behind' => (int) ($parts[1] ?? 0),
+        ];
+    }
+
+    /** @return array{ok: bool, output: string} */
+    public function fetch(?string $remote = null): array
+    {
+        $arguments = ['fetch', '--prune'];
+
+        if ($remote !== null && trim($remote) !== '') {
+            $arguments[] = trim($remote);
+        }
+
+        return $this->result($arguments);
+    }
+
+    /** @return array{ok: bool, output: string} */
+    public function pull(?string $remote = null, ?string $branch = null): array
+    {
+        $arguments = ['pull', '--no-edit'];
+
+        if ($remote !== null && trim($remote) !== '') {
+            $arguments[] = trim($remote);
+        }
+
+        if ($branch !== null && trim($branch) !== '') {
+            $arguments[] = trim($branch);
+        }
+
+        return $this->result($arguments);
+    }
+
+    /** @return array{ok: bool, output: string} */
+    public function push(
+        ?string $remote = null,
+        ?string $branch = null,
+        bool $setUpstream = false,
+    ): array {
+        $arguments = ['push'];
+
+        if ($setUpstream) {
+            $arguments[] = '--set-upstream';
+        }
+
+        if ($remote !== null && trim($remote) !== '') {
+            $arguments[] = trim($remote);
+        }
+
+        if ($branch !== null && trim($branch) !== '') {
+            $arguments[] = trim($branch);
+        }
+
+        return $this->result($arguments);
+    }
+
     /** @return array{ok: bool, output: string} */
     public function abortMerge(): array
     {

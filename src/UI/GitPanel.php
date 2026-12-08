@@ -21,6 +21,7 @@ final class GitPanel extends Widget
     private string $base;
 
     private RawLabel $summaryLabel;
+    private Label $remoteLabel;
     private Button $branchButton;
     private RawPopover $branchPopover;
     private RawListBox $branchList;
@@ -33,6 +34,9 @@ final class GitPanel extends Widget
     private Button $stageButton;
     private Button $abortButton;
     private Button $commitButton;
+    private Button $fetchButton;
+    private Button $pullButton;
+    private Button $pushButton;
     private RawListBox $list;
 
     /** @var list<RawListBoxRow> */
@@ -145,6 +149,33 @@ final class GitPanel extends Widget
         $mergeRow = (new Box(Orientation::HORIZONTAL, 4))
             ->append($this->mergeEntry->expand(), $this->mergeButton);
 
+        $this->remoteLabel = (new Label('Aucun distant suivi'))
+            ->xalign(0.0)
+            ->cssClass('git-remote')
+            ->expand(true, false);
+
+        $this->fetchButton = (new Button('Fetch'))
+            ->cssClass('git-action')
+            ->tooltip('Récupérer les références distantes')
+            ->onClicked(fn (): array => $this->fetch());
+        $this->pullButton = (new Button('Pull'))
+            ->cssClass('git-action')
+            ->tooltip('Récupérer et intégrer le distant')
+            ->onClicked(fn (): array => $this->pull());
+        $this->pushButton = (new Button('Push'))
+            ->cssClass('git-action')
+            ->tooltip('Envoyer les commits locaux')
+            ->onClicked(fn (): array => $this->push());
+
+        $syncRow = (new Box(Orientation::HORIZONTAL, 4))
+            ->cssClass('git-sync')
+            ->append(
+                $this->fetchButton,
+                $this->pullButton,
+                $this->pushButton,
+                $this->remoteLabel,
+            );
+
         $this->messageEntry = new Entry('Message de commit');
         $this->commitButton = (new Button('Commit'))
             ->cssClass('git-action')
@@ -163,6 +194,7 @@ final class GitPanel extends Widget
         $this->raw()->append($this->branchButton->raw());
         $this->raw()->append($branchRow->raw());
         $this->raw()->append($mergeRow->raw());
+        $this->raw()->append($syncRow->raw());
         $this->raw()->append($toolbar->raw());
         $this->raw()->append($this->messageEntry->raw());
         $this->raw()->append($this->commitButton->raw());
@@ -234,6 +266,24 @@ final class GitPanel extends Widget
             $this->repository !== null
             && ($conflicts > 0 || $this->repository->mergeInProgress()),
         );
+
+        $hasRemote = $this->repository !== null && $this->repository->remotes() !== [];
+        $upstream = $this->repository?->upstream();
+        $tracking = $hasRemote ? $this->repository?->aheadBehind() : null;
+        $this->remoteLabel->text(
+            $upstream === null
+                ? 'Aucun distant suivi'
+                : sprintf(
+                    '%s · ↑%d ↓%d',
+                    $upstream,
+                    $tracking['ahead'] ?? 0,
+                    $tracking['behind'] ?? 0,
+                ),
+        );
+        $this->fetchButton->sensitive($hasRemote);
+        $this->pullButton->sensitive($hasRemote);
+        $this->pushButton->sensitive($hasRemote);
+
         $this->buildRows();
 
         if ($this->onStatus !== null) {
@@ -391,6 +441,72 @@ final class GitPanel extends Widget
         return $result;
     }
 
+    /** @return array{ok: bool, output: string} */
+    public function fetch(): array
+    {
+        if ($this->repository === null) {
+            return ['ok' => false, 'output' => 'Dépôt Git introuvable'];
+        }
+
+        $result = $this->repository->fetch();
+        $this->notify(
+            $result['ok'] ? 'Git : fetch terminé' : 'Git : ' . $result['output'],
+            !$result['ok'],
+        );
+        $this->refresh();
+
+        return $result;
+    }
+
+    /** @return array{ok: bool, output: string} */
+    public function pull(): array
+    {
+        if ($this->repository === null) {
+            return ['ok' => false, 'output' => 'Dépôt Git introuvable'];
+        }
+
+        $result = $this->repository->pull();
+        $this->notify(
+            $result['ok'] ? 'Git : pull terminé' : 'Git : ' . $result['output'],
+            !$result['ok'],
+        );
+        $this->refresh();
+
+        if ($result['ok'] && $this->onBranchChanged !== null) {
+            ($this->onBranchChanged)($this->branch());
+        }
+
+        return $result;
+    }
+
+    /** @return array{ok: bool, output: string} */
+    public function push(): array
+    {
+        if ($this->repository === null) {
+            return ['ok' => false, 'output' => 'Dépôt Git introuvable'];
+        }
+
+        $result = $this->repository->push();
+        $this->notify(
+            $result['ok'] ? 'Git : push terminé' : 'Git : ' . $result['output'],
+            !$result['ok'],
+        );
+        $this->refresh();
+
+        return $result;
+    }
+
+    public function remoteSummary(): string
+    {
+        return (string) $this->remoteLabel->getText();
+    }
+
+    /** @return list<string> */
+    public function remotes(): array
+    {
+        return $this->repository?->remotes() ?? [];
+    }
+
     public function conflictCount(): int
     {
         return count($this->conflicts());
@@ -424,6 +540,39 @@ final class GitPanel extends Widget
         if ($ok && $this->conflictCount() === 0 && $this->mergeInProgress()) {
             $message .= ' · committez pour terminer le merge';
         }
+
+        $this->notify($message, !$ok);
+
+        if ($ok && $this->onBranchChanged !== null) {
+            ($this->onBranchChanged)($this->branch());
+        }
+
+        return $ok;
+    }
+
+    public function resolveOurs(string $path): bool
+    {
+        return $this->resolveChoice($path, 'ours');
+    }
+
+    public function resolveTheirs(string $path): bool
+    {
+        return $this->resolveChoice($path, 'theirs');
+    }
+
+    private function resolveChoice(string $path, string $choice): bool
+    {
+        if ($this->repository === null) {
+            return false;
+        }
+
+        $ok = $this->repository->resolveWith($path, $choice);
+        $this->refresh();
+
+        $label = $choice === 'ours' ? 'version locale' : 'version distante';
+        $message = $ok
+            ? 'Git : conflit résolu (' . $label . ') → ' . $path
+            : 'Git : résolution impossible → ' . $path;
 
         $this->notify($message, !$ok);
 
@@ -669,8 +818,25 @@ final class GitPanel extends Widget
                         ->cssClass('git-row-action')
                         ->onClicked(fn (): bool => $this->stage($entry['path'])));
 
+            $conflictActions = $entry['conflict']
+                ? [
+                    (new Button('Mien'))
+                        ->cssClass('git-row-action')
+                        ->tooltip('Garder la version locale')
+                        ->onClicked(fn (): bool => $this->resolveOurs($entry['path'])),
+                    (new Button('Leur'))
+                        ->cssClass('git-row-action')
+                        ->tooltip('Garder la version distante')
+                        ->onClicked(fn (): bool => $this->resolveTheirs($entry['path'])),
+                ]
+                : [];
+
             $content = (new Box(Orientation::HORIZONTAL, 4))
-                ->append($label, $open, $diffButton, $toggle);
+                ->append(...array_merge(
+                    [$label],
+                    $conflictActions,
+                    [$open, $diffButton, $toggle],
+                ));
 
             $row = RawListBoxRow::new();
             $row->setChild($content->raw());

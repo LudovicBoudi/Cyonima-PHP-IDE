@@ -81,11 +81,20 @@ n'a pas de modifications non enregistrées.
 
 En cas de conflit, la sortie Git est journalisée dans Sortie, la liste est
 rafraîchie et le résumé affiche le nombre de conflits. Les fichiers concernés
-sont marqués en rouge et leur bouton d'action devient **Marquer résolu**
-(`git add -A -- <fichier>`). Une fois tous les conflits résolus, une
-notification rappelle qu'il faut committer pour terminer le merge. Le bouton
+sont marqués en rouge et proposent **Mien**, **Leur** et **Marquer résolu**.
+**Mien** indexe la version locale (`git checkout --ours -- <fichier>`),
+**Leur** la version distante (`git checkout --theirs -- <fichier>`), puis le
+fichier est ajouté. Une fois tous les conflits résolus, une notification
+rappelle qu'il faut committer pour terminer le merge. Le bouton
 **Abandonner** apparaît tant qu'un merge est en cours et lance
 `git merge --abort`.
+
+Le panneau affiche aussi le suivi distant : `origin/branche · ↑ahead ↓behind`
+et les boutons **Fetch**, **Pull** et **Push**. `GitRepository` expose
+`remotes()`, `remoteUrl()`, `addRemote()`, `setRemoteUrl()`, `upstream()`,
+`aheadBehind()`, `fetch()`, `pull()` et `push()`. Les opérations réseau
+désactivent les invites Git (`GIT_TERMINAL_PROMPT=0`) ; le panneau relaie le
+résultat dans le journal et rafraîchit le statut.
 
 Le diff d'un fichier s'ouvre dans l'onglet **DIFF** du panneau bas
 (`DiffPanel`) : vue en lecture seule colorée par GtkSourceView. Les fichiers
@@ -484,7 +493,8 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
   constantes, propriétés ni membres dynamiques ;
 - la palette ne mémorise pas les commandes récentes et ne permet pas de
   personnaliser les raccourcis ;
-- l'intégration Git couvre le statut local et le commit, pas les branches
-  distantes ni les conflits ;
+- l'intégration Git couvre le statut local, les branches, le merge, les
+  conflits, le fetch/pull/push et le suivi distant, mais pas la gestion des
+  identifiants/SSH ni le rebase interactif ;
 - pas encore de gestion de solutions (plusieurs projets dans une même session) ;
 - les couleurs du terminal VTE viennent du thème système, pas du CSS.
