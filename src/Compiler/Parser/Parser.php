@@ -17,6 +17,7 @@ use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\CatchClause;
 use Cyonima\Compiler\Ast\ClassDecl;
 use Cyonima\Compiler\Ast\ClosureExpr;
+use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
 use Cyonima\Compiler\Ast\ExpressionStmt;
@@ -73,6 +74,12 @@ final class Parser
     /** @var array<string, string> */
     private array $functionImports = [];
 
+    /** @var array<string, string> */
+    private array $constImports = [];
+
+    /** @var array<string, array{type: string, value: mixed}> */
+    private array $constants = [];
+
     /** @param list<Token> $tokens */
     public function __construct(private readonly array $tokens)
     {
@@ -111,6 +118,7 @@ final class Parser
                 $this->namespace = $name;
                 $this->imports = [];
                 $this->functionImports = [];
+                $this->constImports = [];
                 $declarationsStarted = false;
                 continue;
             }
@@ -127,6 +135,13 @@ final class Parser
             }
 
             $declarationsStarted = true;
+
+            if ($this->check(TokenType::Identifier)
+                && strtolower((string) $this->peek()->literal) === 'const'
+                && $this->peekAt(1)->type === TokenType::Identifier) {
+                $this->parseConstDeclaration();
+                continue;
+            }
 
             if ($this->match(TokenType::Function)) {
                 $functions[] = $this->parseFunctionAfterKeyword($this->previous());
@@ -160,7 +175,7 @@ final class Parser
             $statements[] = $this->parseStatement();
         }
 
-        return new Program($functions, $classes, $interfaces, $statements);
+        return new Program($functions, $classes, $interfaces, $statements, 1, $this->constants);
     }
 
     /** @return array{0: string, 1: bool} */
@@ -190,9 +205,8 @@ final class Parser
             $mode = 'function';
         } elseif ($this->check(TokenType::Identifier)
             && strtolower((string) $this->peek()->literal) === 'const') {
-            throw new CompilerException(
-                "ligne {$use->line} : use const non supporté",
-            );
+            $this->advance();
+            $mode = 'const';
         }
 
         $this->match(TokenType::Backslash);
@@ -290,6 +304,18 @@ final class Parser
             }
 
             $this->functionImports[$key] = $name;
+
+            return;
+        }
+
+        if ($mode === 'const') {
+            if (isset($this->constImports[$alias])) {
+                throw new CompilerException(
+                    "ligne {$line} : alias de constante dupliqué : {$alias}",
+                );
+            }
+
+            $this->constImports[$alias] = $name;
 
             return;
         }
@@ -1435,6 +1461,10 @@ final class Parser
             );
         }
 
+        if (!$this->check(TokenType::LeftParen)) {
+            return $this->constantReference($name, $absolute, $line);
+        }
+
         [$resolvedName, $namespace] = $this->resolveFunctionName($name, $absolute);
         $this->consume(TokenType::LeftParen, 'attendu : ( après le nom de fonction');
         $arguments = [];
@@ -1448,6 +1478,100 @@ final class Parser
         $this->consume(TokenType::RightParen, 'attendu : ) après les arguments');
 
         return new CallExpr($resolvedName, $arguments, $line, $namespace);
+    }
+
+    private function parseConstDeclaration(): void
+    {
+        $this->advance();
+
+        do {
+            $name = $this->consume(
+                TokenType::Identifier,
+                'attendu : nom de constante après const',
+            );
+            $this->consume(TokenType::Assign, 'attendu : = après le nom de constante');
+            $value = $this->parseExpression();
+            [$type, $resolved] = $this->evaluateConstantExpression($value);
+            $qualified = $this->namespace !== null && $this->namespace !== ''
+                ? $this->namespace . '\\' . $name->literal
+                : (string) $name->literal;
+
+            if (isset($this->constants[$qualified])) {
+                throw new CompilerException(
+                    "ligne {$name->line} : constante déjà définie : {$qualified}",
+                );
+            }
+
+            $this->constants[$qualified] = ['type' => $type, 'value' => $resolved];
+        } while ($this->match(TokenType::Comma));
+
+        $this->consume(TokenType::Semicolon, 'attendu : ; après const');
+    }
+
+    /** @return array{0: string, 1: mixed} */
+    private function evaluateConstantExpression(Expr $expression): array
+    {
+        if ($expression instanceof Literal) {
+            if ($expression->literalType === 'null') {
+                return ['null', null];
+            }
+
+            return [$expression->literalType, $expression->value];
+        }
+
+        if ($expression instanceof UnaryExpr && $expression->operator === '-') {
+            [$type, $value] = $this->evaluateConstantExpression($expression->operand);
+
+            if ($type === 'int' || $type === 'float') {
+                return [$type, -$value];
+            }
+        }
+
+        if ($expression instanceof ConstantExpr) {
+            if (isset($this->constants[$expression->name])) {
+                $constant = $this->constants[$expression->name];
+            } elseif ($expression->fallback !== null
+                && isset($this->constants[$expression->fallback])) {
+                $constant = $this->constants[$expression->fallback];
+            } else {
+                throw new CompilerException(
+                    "ligne {$expression->line} : constante inconnue : {$expression->name}",
+                );
+            }
+
+            return [$constant['type'], $constant['value']];
+        }
+
+        throw new CompilerException(
+            "ligne {$expression->line} : valeur de constante non littérale",
+        );
+    }
+
+    private function constantReference(string $name, bool $absolute, int $line): ConstantExpr
+    {
+        if ($absolute) {
+            return new ConstantExpr($name, $line);
+        }
+
+        if (!str_contains($name, '\\')) {
+            if (isset($this->constImports[$name])) {
+                return new ConstantExpr($this->constImports[$name], $line);
+            }
+        }
+
+        if (str_contains($name, '\\')) {
+            return new ConstantExpr($this->resolveClassName($name, false), $line);
+        }
+
+        if ($this->namespace !== null && $this->namespace !== '') {
+            return new ConstantExpr(
+                $this->namespace . '\\' . $name,
+                $line,
+                $name,
+            );
+        }
+
+        return new ConstantExpr($name, $line);
     }
 
     private function parseStaticAccess(int $line, string $className): Expr
@@ -2003,6 +2127,12 @@ final class Parser
     private function peek(): Token
     {
         return $this->tokens[$this->current] ?? $this->tokens[count($this->tokens) - 1];
+    }
+
+    private function peekAt(int $offset): Token
+    {
+        return $this->tokens[$this->current + $offset]
+            ?? $this->tokens[count($this->tokens) - 1];
     }
 
     private function previous(): Token

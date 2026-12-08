@@ -15,6 +15,7 @@ use Cyonima\Compiler\Ast\CallableCallExpr;
 use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\ClassDecl;
 use Cyonima\Compiler\Ast\ClosureExpr;
+use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
 use Cyonima\Compiler\Ast\ExpressionStmt;
@@ -73,6 +74,9 @@ final class SemanticAnalyzer
 
     private bool $currentStatic = false;
 
+    /** @var array<string, array{type: string, value: mixed}> */
+    private array $constants = [];
+
     /** @param array<string, FunctionInfo> $nativeFunctions */
     public function __construct(private readonly array $nativeFunctions = [])
     {
@@ -83,6 +87,7 @@ final class SemanticAnalyzer
      */
     public function analyze(Program $program): Analysis
     {
+        $this->constants = $this->collectConstants($program);
         $functions = $this->collectFunctions($program);
 
         foreach ($this->nativeFunctions as $name => $info) {
@@ -179,7 +184,27 @@ final class SemanticAnalyzer
         $this->analyzeStatements($program->statements, $mainScope, 'int', $functions);
         $this->flowStatements($program->statements, []);
 
-        return new Analysis($functions, $classes, $mainScope->variables);
+        return new Analysis($functions, $classes, $mainScope->variables, $this->constants);
+    }
+
+    /**
+     * @return array<string, array{type: string, value: mixed}>
+     */
+    private function collectConstants(Program $program): array
+    {
+        $constants = [];
+
+        foreach ($program->constants as $name => $constant) {
+            if (!in_array($constant['type'], ['int', 'float', 'bool', 'string', 'null'], true)) {
+                throw new CompilerException(
+                    "ligne {$program->line} : type de constante non supporté : {$name}",
+                );
+            }
+
+            $constants[$name] = $constant;
+        }
+
+        return $constants;
     }
 
     /**
@@ -1480,6 +1505,25 @@ final class SemanticAnalyzer
     {
         if ($expression instanceof Literal) {
             return $expression->literalType;
+        }
+
+        if ($expression instanceof ConstantExpr) {
+            $constant = $this->constants[$expression->name]
+                ?? ($expression->fallback !== null
+                    ? ($this->constants[$expression->fallback] ?? null)
+                    : null);
+
+            if ($constant === null) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : constante inconnue : {$expression->name}",
+                );
+            }
+
+            $expression->constantType = $constant['type'];
+            $expression->constantValue = $constant['value'];
+            $expression->type = $constant['type'];
+
+            return $constant['type'];
         }
 
         if ($expression instanceof ClosureExpr) {
@@ -3226,6 +3270,10 @@ final class SemanticAnalyzer
                 $assigned = $this->flowExpr($argument, $assigned);
             }
 
+            return $assigned;
+        }
+
+        if ($expression instanceof Literal || $expression instanceof ConstantExpr) {
             return $assigned;
         }
 

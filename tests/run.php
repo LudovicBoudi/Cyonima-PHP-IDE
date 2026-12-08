@@ -6374,6 +6374,114 @@ if ($hasGcc) {
     );
 }
 
+$constantsSource = <<<'PHP'
+<?php
+namespace Lib;
+
+const RATE = 3;
+const NAME = "lib";
+const LIMIT = 10;
+
+namespace App;
+
+use const Lib\RATE;
+use const Lib\NAME as LIB_NAME;
+use const Lib\{LIMIT};
+
+const BASE = 5;
+const CHAIN = BASE;
+const NEGATIVE = -4;
+const ENABLED = true;
+const NOTHING = null;
+
+echo RATE, " ", LIB_NAME, " ", LIMIT, " ", BASE, " ", CHAIN, " ", NEGATIVE, "\n";
+echo ENABLED, " ", json_encode(NOTHING), "\n";
+PHP;
+
+$constantsC = $compilePhp('constants', $constantsSource, 'c');
+T::ok($constantsC['ok'], 'constantes : compilation C');
+
+if ($hasGcc) {
+    $constantsElf = $compilePhp('constants', $constantsSource, 'elf');
+    T::same(
+        "3 lib 10 5 5 -4\n1 null\n",
+        shell_exec(escapeshellarg((string) $constantsElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : constantes, use const et fallback global',
+    );
+}
+
+$constantsGlobalSource = <<<'PHP'
+<?php
+const GLOBAL_X = 7;
+const FIRST = 1, SECOND = 2;
+
+namespace App;
+
+echo GLOBAL_X, " ", FIRST, " ", SECOND, "\n";
+PHP;
+
+if ($hasGcc) {
+    $constantsGlobalElf = $compilePhp('constants-global', $constantsGlobalSource, 'elf');
+    T::same(
+        "7 1 2\n",
+        shell_exec(escapeshellarg((string) $constantsGlobalElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : constantes globales et déclarations multiples',
+    );
+}
+
+$constantsMultiRoot = $phpRoot . '/constants-project';
+mkdir($constantsMultiRoot . '/.cyonima', 0775, true);
+mkdir($constantsMultiRoot . '/src', 0775, true);
+file_put_contents($constantsMultiRoot . '/.cyonima/compiler.json', json_encode([
+    'sources' => ['src'],
+], JSON_PRETTY_PRINT));
+file_put_contents($constantsMultiRoot . '/src/constants.php', <<<'PHP'
+<?php
+namespace App;
+
+const SHARED = 12;
+const LABEL = "shared";
+PHP);
+file_put_contents($constantsMultiRoot . '/src/main.php', <<<'PHP'
+<?php
+namespace App;
+
+echo SHARED, " ", LABEL, "\n";
+PHP);
+
+if ($hasGcc) {
+    $constantsMultiElf = (new PhpCompiler($constantsMultiRoot))->compile(
+        $constantsMultiRoot . '/src/main.php',
+        null,
+        'elf',
+    );
+    T::same(
+        "12 shared\n",
+        shell_exec(escapeshellarg((string) $constantsMultiElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : constantes multi-fichiers',
+    );
+}
+
+$constantsErrors = [
+    ['dupliquée', '<?php const A = 1; const A = 2;', 'constante déjà définie : A'],
+    ['inconnue', '<?php echo MISSING;', 'constante inconnue : MISSING'],
+    ['non littérale', '<?php const BAD = 1 + 2;', 'valeur de constante non littérale'],
+    ['alias dupliqué', '<?php namespace A; use const A\X; use const A\Y as X;', 'alias de constante dupliqué : X'],
+];
+
+foreach ($constantsErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('constants-error-' . $index, $source, 'c');
+        T::ok(false, 'constantes : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'constantes : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $nestedJsonSource = <<<'PHP'
 <?php
 $matrix = [[1, 2], [3, 4]];
@@ -6592,7 +6700,6 @@ T::ok(
 $namespaceErrors = [
     ['namespace avec accolades', '<?php namespace A { }', 'namespace avec accolades non supporté'],
     ['use après déclaration', '<?php namespace A; class X {} use A\Y;', 'use doit précéder les déclarations'],
-    ['use const', '<?php namespace A; use const A\foo;', 'use const non supporté'],
     ['alias dupliqué', '<?php namespace A; use A\B; use C\B;', 'alias dupliqué'],
     ['classe inconnue', '<?php namespace A; new Missing();', 'classe inconnue : A\Missing'],
     ['fonction inconnue', '<?php namespace A; missing();', 'fonction inconnue : A\missing'],

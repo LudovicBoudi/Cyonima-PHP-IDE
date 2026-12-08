@@ -726,7 +726,7 @@ ligne :
   d’interface, valeurs par défaut de propriétés statiques ;
 - `array<?T>` et les callables avec
   tableaux ou scalaires nullables ;
-- namespaces avec accolades, `use const`, autoload Composer et
+- namespaces avec accolades, autoload Composer et
   `require`/`include` ;
 - `json_encode` d’objets/closures et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
@@ -892,6 +892,46 @@ Limites actuelles :
 Un exemple complet est fourni dans
 [`examples/native-nullable.php`](../examples/native-nullable.php).
 
+### Constantes
+
+```php
+namespace Lib;
+
+const RATE = 3;
+const NAME = 'lib';
+
+namespace App;
+
+use const Lib\RATE;
+use const Lib\NAME as LIB_NAME;
+use const Lib\{OTHER};
+
+const BASE = 5;
+const CHAIN = BASE;
+const NEGATIVE = -4;
+
+echo RATE, ' ', LIB_NAME, "\n";
+```
+
+- déclarations `const NOM = valeur;` au niveau global ou dans un namespace,
+  y compris plusieurs par ligne (`const A = 1, B = 2;`) ;
+- valeurs littérales `int`, `float`, `bool`, `string`, `null`, négation
+  unaire et référence à une constante déjà déclarée **dans le même fichier** ;
+- `use const`, alias `as` et groupes `use const A\{B, C as D}` ;
+- un nom non qualifié cherche d’abord le namespace courant puis la constante
+  globale (même règle que PHP) ;
+- les constantes sont résolues à la compilation et substituées par leur
+  valeur, y compris entre fichiers du projet ;
+- une constante inconnue, dupliquée ou une valeur non littérale produit une
+  erreur de compilation explicite.
+
+Limites actuelles :
+
+- pas d’expression constante arithmétique (`1 + 2`) ni de constante de
+  classe (`Classe::CONSTANTE`) ;
+- une déclaration ne peut référencer qu’une constante déjà connue du même
+  fichier.
+
 ### Namespaces et multi-fichiers
 
 ```php
@@ -947,7 +987,7 @@ bin/cyonima-compile --project=./mon-projet \
 - les fichiers non-entry doivent contenir **uniquement des déclarations** ;
   du code exécutable non-entry est refusé ;
 - les déclarations de tous les fichiers sont fusionnées avant l’analyse ;
-- les doublons de classes/fonctions/interfaces sont refusés ;
+- les doublons de classes/fonctions/interfaces/constantes sont refusés ;
 - il n’y a pas d’autoload à l’exécution : la découverte est statique à la
   compilation.
 
@@ -955,8 +995,8 @@ Limites actuelles :
 
 - plusieurs namespaces par fichier (forme `namespace X;`), mais pas de
   namespace avec accolades ;
-- `use function` et `use` groupé (`use A\{B, C as D}`) supportés ;
-  `use const` non supporté ;
+- `use function`, `use const` et `use` groupé (`use A\{B, C as D}`)
+  supportés ;
 - pas d’autoload Composer, pas de `require`/`include` ;
 - les gestionnaires UI passés sous forme de chaîne ne sont pas résolus dans
   un namespace ; préférer les closures.

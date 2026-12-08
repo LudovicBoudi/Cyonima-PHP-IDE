@@ -2425,6 +2425,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   et `?bool`. Les éléments de tableau nullables et le décodage vers un
   nullable restent hors périmètre.
 
+272. **Constantes et `use const`** : `const NOM = valeur;` est accepté au
+  niveau global et dans les namespaces, avec valeurs littérales, négation
+  unaire et référence à une constante déjà déclarée du même fichier. Le parser
+  résout les alias d’import (`use const`, `as`, groupe) et produit un
+  `ConstantExpr` portant le nom qualifié et un éventuel repli global ; la
+  sémantique fusionne les constantes de tous les fichiers du projet, résout la
+  valeur et l’IR l’abaisse en `ConstantOperand`. Aucun stockage runtime n’est
+  nécessaire. Les expressions constantes calculées et les constantes de classe
+  restent hors périmètre.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

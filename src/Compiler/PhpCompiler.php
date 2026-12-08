@@ -99,6 +99,7 @@ final class PhpCompiler
         $functions = [];
         $classes = [];
         $interfaces = [];
+        $constants = [];
         $entryProgram = $programs[$sourcePath];
 
         foreach ($programs as $file => $fileProgram) {
@@ -116,6 +117,17 @@ final class PhpCompiler
             $functions = array_merge($functions, $fileProgram->functions);
             $classes = array_merge($classes, $fileProgram->classes);
             $interfaces = array_merge($interfaces, $fileProgram->interfaces);
+
+            foreach ($fileProgram->constants as $name => $constant) {
+                if (isset($constants[$name]) || isset($entryProgram->constants[$name])) {
+                    throw new CompilerException(
+                        $this->relativePath($file)
+                        . ' : constante définie deux fois : ' . $name,
+                    );
+                }
+
+                $constants[$name] = $constant;
+            }
         }
 
         $program = new Program(
@@ -124,6 +136,7 @@ final class PhpCompiler
             array_merge($interfaces, $entryProgram->interfaces),
             $entryProgram->statements,
             $entryProgram->line,
+            array_merge($constants, $entryProgram->constants),
         );
 
         $templatePaths = $this->templateFiles();
@@ -268,6 +281,7 @@ final class PhpCompiler
                 array_merge($templateProgram->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -323,6 +337,7 @@ final class PhpCompiler
             array_merge($exceptions->interfaces, $program->interfaces),
             $program->statements,
             $program->line,
+            $program->constants,
         );
 
         if ($usesDatabase) {
@@ -335,6 +350,7 @@ final class PhpCompiler
                 array_merge($database->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -348,6 +364,7 @@ final class PhpCompiler
                 array_merge($finance->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
 
             $decimal = (new Parser(
@@ -359,6 +376,7 @@ final class PhpCompiler
                 array_merge($decimal->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
 
             $dates = (new Parser(
@@ -370,6 +388,7 @@ final class PhpCompiler
                 array_merge($dates->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -383,6 +402,7 @@ final class PhpCompiler
                 array_merge($ops->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
 
             $opsUnix = (new Parser(
@@ -394,6 +414,7 @@ final class PhpCompiler
                 array_merge($opsUnix->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
 
             $opsWindows = (new Parser(
@@ -405,6 +426,7 @@ final class PhpCompiler
                 array_merge($opsWindows->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -420,6 +442,7 @@ final class PhpCompiler
                 array_merge($console->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -433,6 +456,7 @@ final class PhpCompiler
                 array_merge($validation->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -446,6 +470,7 @@ final class PhpCompiler
                 array_merge($prelude->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -459,6 +484,7 @@ final class PhpCompiler
                 array_merge($game->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -472,6 +498,7 @@ final class PhpCompiler
                 array_merge($gameAudio->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -485,6 +512,7 @@ final class PhpCompiler
                 array_merge($gamepad->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
@@ -498,6 +526,7 @@ final class PhpCompiler
                 array_merge($game3d->interfaces, $program->interfaces),
                 $program->statements,
                 $program->line,
+                $program->constants,
             );
         }
 
