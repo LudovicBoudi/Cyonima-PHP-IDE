@@ -268,8 +268,9 @@ Le lancement sans argument affiche un choix de modèles à gauche et un formulai
 sont listés dans la barre latérale et ouvrables en un clic.
 
 La création écrit un environnement complet (`.cyonima/project.json`, `src/`,
-`assets/`, `LICENSE`, `README.md`) puis lance l'IDE dans un processus séparé avec
-`--project`. La fenêtre de démarrage se ferme : chaque projet a son propre
+`assets/`, `LICENSE`, `README.md`, `composer.json`) puis lance l'IDE dans un
+processus séparé avec `--project`. Le `composer.json` déclare le paquet
+`cyonima/<slug>`, la licence SPDX et le mapping PSR-4 `App\` → `src/`. La fenêtre de démarrage se ferme : chaque projet a son propre
 environnement.
 
 Les **solutions multi-projets** sont décrites par `.cyonima/solution.json` :

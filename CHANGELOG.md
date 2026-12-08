@@ -84,6 +84,7 @@ packaging et couche jeu.
 - onglets réorganisables par glisser-déposer ;
 - Git distant (fetch/pull/push, suivi) et résolution ours/theirs ;
 - solutions multi-projets (`.cyonima/solution.json`, `--solution`) ;
+- `composer.json` généré pour les nouveaux projets ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

@@ -1029,6 +1029,10 @@ T::ok(is_dir($projectPath), 'projet GTK : dossier créé');
 T::ok(is_file($projectPath . '/.cyonima/project.json'), 'projet GTK : manifeste');
 T::ok(is_file($projectPath . '/src/main.php'), 'projet GTK : point d\'entrée');
 T::ok(is_file($projectPath . '/autoload.php'), 'projet GTK : autoload');
+$composer = json_decode((string) file_get_contents($projectPath . '/composer.json'), true);
+T::same('cyonima/mon-application', $composer['name'] ?? null, 'projet GTK : nom Composer');
+T::same('MIT', $composer['license'] ?? null, 'projet GTK : licence Composer');
+T::same('src/', $composer['autoload']['psr-4']['App\\'] ?? null, 'projet GTK : autoload PSR-4');
 T::ok(is_file($projectPath . '/LICENSE'), 'projet GTK : licence');
 T::ok(is_file($projectPath . '/README.md'), 'projet GTK : README');
 T::ok(is_file($projectPath . '/assets/icon.svg'), 'projet GTK : icône');
@@ -1090,6 +1094,11 @@ T::ok(str_contains((string) file_get_contents((string) $console['path'] . '/src/
 $library = ProjectFactory::create('Ma Bibliothèque', $base . '/projets', ProjectFactory::TEMPLATE_LIBRARY, 'GPL-3.0');
 T::ok($library['ok'], 'projet bibliothèque : création');
 T::ok(is_file((string) $library['path'] . '/src/Greeter.php'), 'projet bibliothèque : classe App\\Greeter');
+$libraryComposer = json_decode(
+    (string) file_get_contents((string) $library['path'] . '/composer.json'),
+    true,
+);
+T::same('GPL-3.0', $libraryComposer['license'] ?? null, 'projet bibliothèque : licence Composer');
 T::ok(is_file((string) $library['path'] . '/tests/test.php'), 'projet bibliothèque : test');
 
 $consoleOutput = shell_exec(PHP_BINARY . ' ' . escapeshellarg((string) $console['path'] . '/src/main.php') . ' 2>&1');

@@ -146,6 +146,7 @@ final class ProjectFactory
             self::writeFile($target . '/.editorconfig', self::EDITORCONFIG);
             self::writeFile($target . '/LICENSE', self::licenseText($license, $name, $year));
             self::writeFile($target . '/README.md', self::readme($name, $template, $appId, $license, $entry));
+            self::writeFile($target . '/composer.json', self::composerJson($name, $slug, $license, $entry));
             self::writeFile($target . '/assets/icon.svg', self::iconSvg($name, $accent));
             self::writeFile($target . '/assets/theme.css', self::THEME_CSS);
             self::writeFile($target . '/assets/README.md', self::ASSETS_README);
@@ -557,6 +558,44 @@ final class ProjectFactory
             PHP;
     }
 
+    private static function composerJson(
+        string $name,
+        string $slug,
+        string $license,
+        string $entry,
+    ): string {
+        $package = 'cyonima/' . $slug;
+        $licenseId = $license === 'Proprietary' ? 'proprietary' : $license;
+
+        $data = [
+            'name' => $package,
+            'description' => $name . ' — projet Cyonima IDE (entrée : ' . $entry . ')',
+            'type' => 'project',
+            'license' => $licenseId,
+            'require' => [
+                'php' => '>=8.3',
+            ],
+            'autoload' => [
+                'psr-4' => [
+                    'App\\' => 'src/',
+                ],
+            ],
+            'autoload-dev' => [
+                'psr-4' => [
+                    'App\\Tests\\' => 'tests/',
+                ],
+            ],
+            'config' => [
+                'sort-packages' => true,
+                'optimize-autoloader' => true,
+            ],
+        ];
+
+        $encoded = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+
+        return (is_string($encoded) ? $encoded : '{}') . "\n";
+    }
+
     private static function readme(
         string $name,
         string $template,
@@ -593,9 +632,19 @@ final class ProjectFactory
             ├── assets/                 icône SVG, thème CSS, assets importés
             ├── src/                    code source
             ├── autoload.php            runtime + classes App\\
+            ├── composer.json           métadonnées et autoload PSR-4
             ├── LICENSE
             └── README.md
             ```
+
+            ## Composer
+
+            ```bash
+            composer dump-autoload
+            ```
+
+            Le mapping PSR-4 `App\\` pointe vers `src/`. L'IDE compile les sources
+            directement ; Composer sert surtout aux outils et à l'autoload local.
 
             ## Assets
 

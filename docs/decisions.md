@@ -2570,6 +2570,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   projet par défaut en propageant `CYONIMA_SOLUTION`. Une seule racine reste
   ouverte par fenêtre.
 
+288. **`composer.json` des nouveaux projets** : `ProjectFactory::create()` écrit
+  un `composer.json` avec le nom `cyonima/<slug>`, une description, le type
+  `project`, la licence SPDX (`proprietary` pour le modèle propriétaire), PHP
+  `>=8.3`, l'autoload PSR-4 `App\` → `src/`, `App\Tests\` → `tests/` et les
+  options Composer (`sort-packages`, `optimize-autoloader`). Le README généré
+  documente le fichier et `composer dump-autoload`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
