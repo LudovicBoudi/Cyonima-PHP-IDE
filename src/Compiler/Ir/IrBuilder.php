@@ -25,6 +25,7 @@ use Cyonima\Compiler\Ast\ForeachStmt;
 use Cyonima\Compiler\Ast\IfStmt;
 use Cyonima\Compiler\Ast\IndexAssignExpr;
 use Cyonima\Compiler\Ast\IndexExpr;
+use Cyonima\Compiler\Ast\InstanceofExpr;
 use Cyonima\Compiler\Ast\Literal;
 use Cyonima\Compiler\Ast\MatchExpr;
 use Cyonima\Compiler\Ast\MethodCallExpr;
@@ -1293,6 +1294,28 @@ final class IrBuilder
             }
 
             return $value;
+        }
+
+        if ($expression instanceof InstanceofExpr) {
+            $target = $expression->resolvedClass
+                ?? throw new CompilerException(
+                    "ligne {$expression->line} : classe instanceof non résolue",
+                );
+            $class = $this->analysis->classes[$target]
+                ?? throw new CompilerException(
+                    "ligne {$expression->line} : classe inconnue : {$target}",
+                );
+            $value = $this->lowerExpr($expression->value, $function);
+            $result = $this->newTemporary('bool', $function);
+            $function->instructions[] = new InstanceofInstruction(
+                $value,
+                $class->name,
+                $class->isInterface,
+                $class->interfaceId,
+                $result,
+            );
+
+            return $result;
         }
 
         if ($expression instanceof NullCoalesceExpr) {

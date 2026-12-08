@@ -241,6 +241,7 @@ final class Lexer
             'finally' => TokenType::Finally,
             'as' => TokenType::As,
             'declare' => TokenType::Declare,
+            'instanceof' => TokenType::InstanceofKeyword,
             'true' => TokenType::True,
             'false' => TokenType::False,
             'null' => TokenType::Null,

@@ -4172,6 +4172,102 @@ if ($hasGcc) {
     );
 }
 
+$instanceofSource = <<<'PHP'
+<?php
+
+interface Named
+{
+    public function name(): string;
+}
+
+class Base
+{
+    public string $label;
+
+    public function __construct(string $label)
+    {
+        $this->label = $label;
+    }
+}
+
+class Child extends Base implements Named
+{
+    public function name(): string
+    {
+        return $this->label;
+    }
+
+    public function check(): bool
+    {
+        return $this instanceof self && $this instanceof Base;
+    }
+}
+
+class Other extends Base
+{
+}
+
+$child = new Child("child");
+$base = new Base("base");
+$other = new Other("other");
+
+echo intval($child instanceof Child), intval($child instanceof Base),
+    intval($child instanceof Named), "\n";
+echo intval($base instanceof Child), intval($base instanceof Named),
+    intval($other instanceof Child), "\n";
+echo intval($child->check()), "\n";
+
+function find(bool $present): ?Base
+{
+    if (!$present) {
+        return null;
+    }
+
+    return new Child("found");
+}
+
+$found = find(true);
+$missing = find(false);
+
+echo intval($found instanceof Named), " ";
+
+if ($missing instanceof Base) {
+    echo "yes\n";
+} else {
+    echo "no\n";
+}
+PHP;
+
+$instanceofC = $compilePhp('instanceof', $instanceofSource, 'c');
+T::ok($instanceofC['ok'], 'instanceof : compilation C');
+
+if ($hasGcc) {
+    $instanceofElf = $compilePhp('instanceof', $instanceofSource, 'elf');
+    T::same(
+        "111\n000\n1\n1 no\n",
+        shell_exec(escapeshellarg((string) $instanceofElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : instanceof natif',
+    );
+}
+
+$instanceofErrors = [
+    ['non objet', '<?php class A {} $x = 1; echo intval($x instanceof A);', 'instanceof attend un objet, reçu int'],
+    ['classe inconnue', '<?php class A {} $a = new A(); echo intval($a instanceof Missing);', 'classe inconnue : Missing'],
+];
+
+foreach ($instanceofErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('instanceof-error-' . $index, $source, 'c');
+        T::ok(false, 'instanceof : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'instanceof : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $classErrors = [
     ['classe inconnue', '<?php $x = new Missing();', 'classe inconnue'],
     ['propriété inconnue', '<?php class A { public int $x; } $a = new A(); echo $a->y;', 'propriété inconnue'],

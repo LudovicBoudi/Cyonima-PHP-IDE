@@ -2608,6 +2608,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   adaptés (nullable scalaire via compound literal, chaînes via `cString`).
   Les tableaux/objets par défaut restent hors périmètre.
 
+293. **`instanceof`** : jeton `instanceof` dédié, expression `InstanceofExpr`
+  au niveau des comparaisons. La sémantique exige un objet (ou nullable),
+  résout `self`/`static`/`parent` et vérifie la classe cible. L’IR émet une
+  `InstanceofInstruction` portant la classe, l’indicateur interface et
+  l’identifiant. Le backend compare `cy_class_id` via `cy_class_is_a()` ou
+  teste `cy_ifaces[id] != NULL`, avec garde `!= NULL` pour les sources
+  nullables.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

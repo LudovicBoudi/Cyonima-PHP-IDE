@@ -30,6 +30,7 @@ use Cyonima\Compiler\Ast\FunctionDecl;
 use Cyonima\Compiler\Ast\IfStmt;
 use Cyonima\Compiler\Ast\IndexAssignExpr;
 use Cyonima\Compiler\Ast\IndexExpr;
+use Cyonima\Compiler\Ast\InstanceofExpr;
 use Cyonima\Compiler\Ast\InterfaceDecl;
 use Cyonima\Compiler\Ast\Literal;
 use Cyonima\Compiler\Ast\MatchArm;
@@ -1354,6 +1355,16 @@ final class Parser
     private function parseComparison(): Expr
     {
         $expression = $this->parseTerm();
+
+        if ($this->match(TokenType::InstanceofKeyword)) {
+            $operator = $this->previous();
+            [$className, $absolute] = $this->parseQualifiedName();
+            $expression = new InstanceofExpr(
+                $expression,
+                $this->resolveClassName($className, $absolute),
+                $operator->line,
+            );
+        }
 
         while ($this->match(
             TokenType::Less,

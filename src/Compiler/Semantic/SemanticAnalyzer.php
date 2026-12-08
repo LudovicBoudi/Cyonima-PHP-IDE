@@ -27,6 +27,7 @@ use Cyonima\Compiler\Ast\FunctionDecl;
 use Cyonima\Compiler\Ast\IfStmt;
 use Cyonima\Compiler\Ast\IndexAssignExpr;
 use Cyonima\Compiler\Ast\IndexExpr;
+use Cyonima\Compiler\Ast\InstanceofExpr;
 use Cyonima\Compiler\Ast\Literal;
 use Cyonima\Compiler\Ast\MatchExpr;
 use Cyonima\Compiler\Ast\MethodCallExpr;
@@ -2888,6 +2889,50 @@ final class SemanticAnalyzer
             return $elementType;
         }
 
+        if ($expression instanceof InstanceofExpr) {
+            $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
+            $lookup = $this->unwrapNullable($valueType);
+
+            if (!$this->isObjectType($lookup)) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : instanceof attend un objet, reçu {$valueType}",
+                );
+            }
+
+            $name = strtolower($expression->className);
+
+            if ($name === 'self' || $name === 'static') {
+                if ($this->currentClass === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : self utilisé hors d’une classe",
+                    );
+                }
+
+                $expression->resolvedClass = $this->currentClass;
+            } elseif ($name === 'parent') {
+                if ($this->currentClass === null
+                    || $this->classes[$this->currentClass]->parentName === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : parent sans classe parente",
+                    );
+                }
+
+                $expression->resolvedClass = $this->classes[$this->currentClass]->parentName;
+            } else {
+                $expression->resolvedClass = $expression->className;
+            }
+
+            if (!isset($this->classes[$expression->resolvedClass])) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : classe inconnue : {$expression->className}",
+                );
+            }
+
+            $expression->type = 'bool';
+
+            return 'bool';
+        }
+
         if ($expression instanceof NullCoalesceExpr) {
             $left = $this->analyzeExpr($expression->left, $scope, $functions);
             $right = $this->analyzeExpr($expression->right, $scope, $functions);
@@ -3766,6 +3811,10 @@ final class SemanticAnalyzer
             return $this->flowExpr($expression->right, $assigned);
         }
 
+        if ($expression instanceof InstanceofExpr) {
+            return $this->flowExpr($expression->value, $assigned);
+        }
+
         if ($expression instanceof UnaryExpr) {
             return $this->flowExpr($expression->operand, $assigned);
         }
@@ -4516,6 +4565,11 @@ final class SemanticAnalyzer
         if ($expression instanceof BinaryExpr) {
             $this->collectFreeVariables($expression->left, $params, $free);
             $this->collectFreeVariables($expression->right, $params, $free);
+            return;
+        }
+
+        if ($expression instanceof InstanceofExpr) {
+            $this->collectFreeVariables($expression->value, $params, $free);
             return;
         }
 

@@ -393,6 +393,9 @@ echo describe(new Dog('Rex')); // Rex: Woof
 - dispatch dynamique via une vtable par classe ;
 - un enfant est assignable à un paramètre/retour du parent ;
 - `$this` garde le type statique de la classe où la méthode est déclarée ;
+- `instanceof` teste une classe concrète ou une interface, y compris
+  `self`, `parent` et `static` ; une valeur nullable vaut `false` si elle est
+  nulle ; une valeur non objet est refusée à la compilation ;
 - `parent::__construct(...)` et `parent::méthode(...)` appellent
   l’implémentation parente directe, y compris pour les méthodes statiques.
 
@@ -756,7 +759,7 @@ ligne :
 - `require`/`include` ;
 - `json_encode` d’objets/closures et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
-  paramètres, `clone`, `instanceof` ;
+  paramètres, `clone` ;
 - capture de `$this`, closures `static`, paramètres `&$x` ;
 - closures en paramètres, retours, propriétés ou éléments de tableau,
   invocation immédiate `(function () {})()` ;

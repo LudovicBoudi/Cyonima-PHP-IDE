@@ -25,6 +25,7 @@ use Cyonima\Compiler\Ir\GcInstruction;
 use Cyonima\Compiler\Ir\HasIndexInstruction;
 use Cyonima\Compiler\Ir\IndexInstruction;
 use Cyonima\Compiler\Ir\Instruction;
+use Cyonima\Compiler\Ir\InstanceofInstruction;
 use Cyonima\Compiler\Ir\IrFunction;
 use Cyonima\Compiler\Ir\IrClosure;
 use Cyonima\Compiler\Ir\IrMethod;
@@ -1683,6 +1684,30 @@ final class PhpCGenerator
                     . $this->operand($instruction->key) . ')';
 
             return $indent . $this->operand($instruction->result) . ' = ' . $call . ';';
+        }
+
+        if ($instruction instanceof InstanceofInstruction) {
+            $value = $this->operand($instruction->value);
+            $nullable = $this->isNullableType($instruction->value->type);
+
+            if ($instruction->interface) {
+                $id = $instruction->interfaceId
+                    ?? throw new CompilerException(
+                        'interface instanceof sans identifiant : ' . $instruction->className,
+                    );
+                $test = '((CyObjectHeader *) ' . $value . ')->cy_ifaces['
+                    . $id . '] != NULL';
+            } else {
+                $test = 'cy_class_is_a(((CyObjectHeader *) ' . $value
+                    . ')->cy_class_id, CY_CLASS_'
+                    . $this->identifier($instruction->className) . ')';
+            }
+
+            if ($nullable) {
+                $test = $value . ' != NULL && (' . $test . ')';
+            }
+
+            return $indent . $this->operand($instruction->result) . ' = (' . $test . ');';
         }
 
         throw new CompilerException('instruction IR non supportée par le backend C');
