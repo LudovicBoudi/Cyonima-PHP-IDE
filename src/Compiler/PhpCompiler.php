@@ -691,17 +691,26 @@ final class PhpCompiler
         $files = [$entry => true];
         $paths = $this->sourcePaths;
         $configPath = rtrim($this->projectRoot, '/') . '/.cyonima/compiler.json';
+        $composerAutoload = false;
 
         if (is_file($configPath)) {
             $config = json_decode((string) file_get_contents($configPath), true);
             $sources = is_array($config) && is_array($config['sources'] ?? null)
                 ? $config['sources']
                 : [];
+            $composerAutoload = is_array($config)
+                && ($config['autoload'] ?? false) === true;
 
             foreach ($sources as $source) {
                 if (is_string($source) && trim($source) !== '') {
                     $paths[] = trim($source);
                 }
+            }
+        }
+
+        if ($composerAutoload) {
+            foreach ($this->composerSourcePaths() as $path) {
+                $paths[] = $path;
             }
         }
 
@@ -760,6 +769,71 @@ final class PhpCompiler
         }
 
         return array_keys($files);
+    }
+
+    /**
+     * Découverte statique des sources déclarées dans composer.json.
+     * Seuls les mappings PSR-4 et les entrées classmap sont lus ; le dossier
+     * vendor n’est pas parcouru.
+     *
+     * @return list<string>
+     */
+    private function composerSourcePaths(): array
+    {
+        $composerPath = rtrim($this->projectRoot, '/') . '/composer.json';
+
+        if (!is_file($composerPath)) {
+            return [];
+        }
+
+        $raw = file_get_contents($composerPath);
+
+        if ($raw === false) {
+            throw new CompilerException('Lecture impossible : composer.json');
+        }
+
+        $data = json_decode($raw, true);
+
+        if (!is_array($data)) {
+            throw new CompilerException(
+                'composer.json invalide : '
+                . (json_last_error_msg() ?: 'objet attendu'),
+            );
+        }
+
+        $paths = [];
+
+        foreach (['autoload', 'autoload-dev'] as $section) {
+            $autoload = $data[$section] ?? null;
+
+            if (!is_array($autoload)) {
+                continue;
+            }
+
+            $psr4 = $autoload['psr-4'] ?? null;
+
+            if (is_array($psr4)) {
+                foreach ($psr4 as $directories) {
+                    foreach (is_array($directories) ? $directories : [$directories] as $directory) {
+                        if (is_string($directory) && trim($directory) !== '') {
+                            $paths[] = trim($directory);
+                        }
+                    }
+                }
+            }
+
+            $classmap = $autoload['classmap'] ?? null;
+
+            if (is_array($classmap)) {
+                foreach ($classmap as $entry) {
+                    if (is_string($entry) && trim($entry) !== '') {
+                        $paths[] = trim($entry);
+                    }
+                }
+            }
+        }
+
+        return $paths;
     }
 
     /**

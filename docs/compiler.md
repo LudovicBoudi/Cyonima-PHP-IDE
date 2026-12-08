@@ -989,6 +989,7 @@ class User implements Named {
 ```json
 // .cyonima/compiler.json
 {
+  "autoload": true,
   "sources": ["src/Contracts", "src/Models", "src/Services"]
 }
 ```
@@ -1010,6 +1011,12 @@ bin/cyonima-compile --project=./mon-projet \
   du code exécutable non-entry est refusé ;
 - les déclarations de tous les fichiers sont fusionnées avant l’analyse ;
 - les doublons de classes/fonctions/interfaces/constantes sont refusés ;
+- `"autoload": true` ajoute les chemins `autoload.psr-4`,
+  `autoload-dev.psr-4` et `autoload.classmap` de `composer.json` (relatifs à
+  la racine du projet) ; l’autoload est **statique** : les fichiers sont
+  découverts et fusionnés à la compilation, sans `vendor/autoload.php` ;
+- l’autoload est opt-in pour ne pas aspirer les sources d’un projet hôte ;
+  `vendor` n’est jamais scanné ;
 - il n’y a pas d’autoload à l’exécution : la découverte est statique à la
   compilation.
 
@@ -1019,7 +1026,8 @@ Limites actuelles :
   namespace avec accolades ;
 - `use function`, `use const` et `use` groupé (`use A\{B, C as D}`)
   supportés ;
-- pas d’autoload Composer, pas de `require`/`include` ;
+- pas de `require`/`include` ni de `vendor/autoload.php` ; l’autoload
+  Composer est statique et opt-in (`autoload: true`) ;
 - les gestionnaires UI passés sous forme de chaîne ne sont pas résolus dans
   un namespace ; préférer les closures.
 

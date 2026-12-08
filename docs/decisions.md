@@ -2488,6 +2488,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `.value`. Une gauche non nullable renvoie directement sa valeur sans
   évaluation de la droite.
 
+279. **Autoload statique Composer** : quand `.cyonima/compiler.json` contient
+  `"autoload": true`, `PhpCompiler::sourceFiles()` lit `composer.json` et
+  ajoute les chemins `autoload.psr-4`, `autoload-dev.psr-4` et
+  `autoload.classmap` aux sources scannées. Aucun `vendor/autoload.php` n’est
+  exécuté ; les fichiers découverts sont parsés et fusionnés comme les
+  sources explicites, avec les mêmes contrôles de doublons. L’option est
+  opt-in pour éviter d’aspirer les sources PHP modernes d’un projet hôte
+  lorsqu’on compile un exemple natif avec `--project=.`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

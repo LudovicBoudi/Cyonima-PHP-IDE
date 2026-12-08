@@ -6461,6 +6461,77 @@ if ($hasGcc) {
     );
 }
 
+$autoloadRoot = $phpRoot . '/autoload-project';
+mkdir($autoloadRoot . '/.cyonima', 0775, true);
+mkdir($autoloadRoot . '/src/Models', 0775, true);
+mkdir($autoloadRoot . '/dev/Support', 0775, true);
+file_put_contents($autoloadRoot . '/.cyonima/compiler.json', json_encode([
+    'autoload' => true,
+], JSON_PRETTY_PRINT));
+file_put_contents($autoloadRoot . '/composer.json', json_encode([
+    'autoload' => [
+        'psr-4' => ['App\\' => 'src/'],
+    ],
+    'autoload-dev' => [
+        'psr-4' => ['Dev\\' => 'dev/'],
+    ],
+], JSON_PRETTY_PRINT));
+file_put_contents($autoloadRoot . '/src/Models/User.php', <<<'PHP'
+<?php
+namespace App\Models;
+
+class User
+{
+    public string $name;
+
+    public function __construct(string $name)
+    {
+        $this->name = $name;
+    }
+}
+PHP);
+file_put_contents($autoloadRoot . '/src/constants.php', <<<'PHP'
+<?php
+namespace App;
+
+const GREETING = "hello";
+PHP);
+file_put_contents($autoloadRoot . '/dev/Support/Helper.php', <<<'PHP'
+<?php
+namespace Dev\Support;
+
+class Helper
+{
+    public static function suffix(): string
+    {
+        return "!";
+    }
+}
+PHP);
+file_put_contents($autoloadRoot . '/src/main.php', <<<'PHP'
+<?php
+namespace App;
+
+use App\Models\User;
+use Dev\Support\Helper;
+
+$user = new User("alice");
+echo GREETING, " ", $user->name, Helper::suffix(), "\n";
+PHP);
+
+if ($hasGcc) {
+    $autoloadElf = (new PhpCompiler($autoloadRoot))->compile(
+        $autoloadRoot . '/src/main.php',
+        null,
+        'elf',
+    );
+    T::same(
+        "hello alice!\n",
+        shell_exec(escapeshellarg((string) $autoloadElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : autoload PSR-4 statique',
+    );
+}
+
 $constantsErrors = [
     ['dupliquée', '<?php const A = 1; const A = 2;', 'constante déjà définie : A'],
     ['inconnue', '<?php echo MISSING;', 'constante inconnue : MISSING'],
