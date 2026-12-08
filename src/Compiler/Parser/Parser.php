@@ -94,27 +94,86 @@ final class Parser
         $classes = [];
         $interfaces = [];
         $statements = [];
+
+        $this->parseTopLevel($functions, $classes, $interfaces, $statements, false);
+
+        return new Program($functions, $classes, $interfaces, $statements, 1, $this->constants);
+    }
+
+    /**
+     * @param list<FunctionDecl> $functions
+     * @param list<ClassDecl> $classes
+     * @param list<InterfaceDecl> $interfaces
+     * @param list<Stmt> $statements
+     */
+    private function parseTopLevel(
+        array &$functions,
+        array &$classes,
+        array &$interfaces,
+        array &$statements,
+        bool $braced,
+    ): void {
         $declarationsStarted = false;
 
         while (!$this->check(TokenType::Eof)) {
+            if ($braced && $this->check(TokenType::RightBrace)) {
+                return;
+            }
+
             if ($this->match(TokenType::Declare)) {
                 $this->parseDeclareRemainder();
                 continue;
             }
 
             if ($this->match(TokenType::NamespaceKeyword)) {
-                [$name, $absolute] = $this->parseQualifiedName();
-
-                if ($absolute) {
+                if ($braced) {
                     throw new CompilerException(
-                        "ligne {$this->previous()->line} : namespace ne peut pas être absolu",
+                        "ligne {$this->previous()->line} : namespace imbriqué non supporté",
                     );
                 }
 
-                if ($this->check(TokenType::LeftBrace)) {
-                    throw new CompilerException(
-                        "ligne {$this->peek()->line} : namespace avec accolades non supporté",
+                $line = $this->previous()->line;
+                $name = null;
+
+                if (!$this->check(TokenType::LeftBrace)) {
+                    [$name, $absolute] = $this->parseQualifiedName();
+
+                    if ($absolute) {
+                        throw new CompilerException(
+                            "ligne {$line} : namespace ne peut pas être absolu",
+                        );
+                    }
+                }
+
+                if ($this->match(TokenType::LeftBrace)) {
+                    $savedNamespace = $this->namespace;
+                    $savedImports = $this->imports;
+                    $savedFunctionImports = $this->functionImports;
+                    $savedConstImports = $this->constImports;
+                    $this->namespace = $name;
+                    $this->imports = [];
+                    $this->functionImports = [];
+                    $this->constImports = [];
+                    $this->parseTopLevel(
+                        $functions,
+                        $classes,
+                        $interfaces,
+                        $statements,
+                        true,
                     );
+
+                    if (!$this->match(TokenType::RightBrace)) {
+                        throw new CompilerException(
+                            "ligne {$line} : namespace non fermé",
+                        );
+                    }
+
+                    $this->namespace = $savedNamespace;
+                    $this->imports = $savedImports;
+                    $this->functionImports = $savedFunctionImports;
+                    $this->constImports = $savedConstImports;
+                    $declarationsStarted = false;
+                    continue;
                 }
 
                 $this->consume(TokenType::Semicolon, 'attendu : ; après namespace');
@@ -178,7 +237,9 @@ final class Parser
             $statements[] = $this->parseStatement();
         }
 
-        return new Program($functions, $classes, $interfaces, $statements, 1, $this->constants);
+        if ($braced) {
+            throw new CompilerException('namespace non fermé');
+        }
     }
 
     /** @return array{0: string, 1: bool} */

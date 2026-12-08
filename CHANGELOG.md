@@ -76,6 +76,7 @@ packaging et couche jeu.
 - constantes de classe `Classe::NOM`, `self::`, `static::` et `parent::` ;
 - opérateur `??` avec évaluation paresseuse de l’alternative ;
 - autoload PSR-4/Composer statique opt-in ;
+- namespaces avec accolades, y compris `namespace { ... }` global ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

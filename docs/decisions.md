@@ -2497,6 +2497,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   opt-in pour éviter d’aspirer les sources PHP modernes d’un projet hôte
   lorsqu’on compile un exemple natif avec `--project=.`.
 
+280. **Namespaces avec accolades** : le parsing du niveau supérieur est
+  factorisé dans `parseTopLevel()`. `namespace X { ... }` et
+  `namespace { ... }` ouvrent un scope temporaire (namespace + imports), les
+  déclarations et instructions sont ajoutées aux mêmes listes, puis le scope
+  précédent est restauré après `}`. Les imports restent limités au bloc, un
+  namespace imbriqué est refusé et un bloc non fermé produit une erreur
+  explicite. La forme `namespace X;` conserve son comportement.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

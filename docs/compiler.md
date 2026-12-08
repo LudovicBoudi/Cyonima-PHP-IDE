@@ -736,8 +736,7 @@ ligne :
 - méthodes statiques abstraites ou d’interface, valeurs par défaut de
   propriétés statiques ;
 - les callables avec tableaux ;
-- namespaces avec accolades, autoload Composer et
-  `require`/`include` ;
+- `require`/`include` ;
 - `json_encode` d’objets/closures et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
   paramètres, valeurs par défaut de propriétés, `clone`, `instanceof` ;
@@ -1022,8 +1021,9 @@ bin/cyonima-compile --project=./mon-projet \
 
 Limites actuelles :
 
-- plusieurs namespaces par fichier (forme `namespace X;`), mais pas de
-  namespace avec accolades ;
+- plusieurs namespaces par fichier, sous forme `namespace X;` ou
+  `namespace X { ... }`, y compris `namespace { ... }` global ; un namespace
+  imbriqué est refusé ;
 - `use function`, `use const` et `use` groupé (`use A\{B, C as D}`)
   supportés ;
 - pas de `require`/`include` ni de `vendor/autoload.php` ; l’autoload

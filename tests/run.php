@@ -6532,6 +6532,60 @@ if ($hasGcc) {
     );
 }
 
+$bracedNamespaceSource = <<<'PHP'
+<?php
+
+namespace Lib {
+    const RATE = 3;
+
+    class Base
+    {
+        public function name(): string
+        {
+            return "lib";
+        }
+    }
+
+    function helper(): int
+    {
+        return 4;
+    }
+}
+
+namespace App {
+    use Lib\Base;
+    use const Lib\RATE;
+    use function Lib\helper;
+
+    class Child extends Base
+    {
+        public function tag(): string
+        {
+            return $this->name() . ":" . RATE . ":" . helper();
+        }
+    }
+
+    $child = new Child();
+    echo $child->tag(), "\n";
+}
+
+namespace {
+    echo "global\n";
+}
+PHP;
+
+$bracedNamespaceC = $compilePhp('namespaces-braced', $bracedNamespaceSource, 'c');
+T::ok($bracedNamespaceC['ok'], 'namespaces avec accolades : compilation C');
+
+if ($hasGcc) {
+    $bracedNamespaceElf = $compilePhp('namespaces-braced', $bracedNamespaceSource, 'elf');
+    T::same(
+        "lib:3:4\nglobal\n",
+        shell_exec(escapeshellarg((string) $bracedNamespaceElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : namespaces avec accolades natifs',
+    );
+}
+
 $constantsErrors = [
     ['dupliquée', '<?php const A = 1; const A = 2;', 'constante déjà définie : A'],
     ['inconnue', '<?php echo MISSING;', 'constante inconnue : MISSING'],
@@ -6768,7 +6822,7 @@ T::ok(
 );
 
 $namespaceErrors = [
-    ['namespace avec accolades', '<?php namespace A { }', 'namespace avec accolades non supporté'],
+    ['namespace imbriqué', '<?php namespace A { namespace B { } }', 'namespace imbriqué non supporté'],
     ['use après déclaration', '<?php namespace A; class X {} use A\Y;', 'use doit précéder les déclarations'],
     ['alias dupliqué', '<?php namespace A; use A\B; use C\B;', 'alias dupliqué'],
     ['classe inconnue', '<?php namespace A; new Missing();', 'classe inconnue : A\Missing'],
