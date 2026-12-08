@@ -443,6 +443,12 @@ final class SemanticAnalyzer
                     $constructor = $method->name;
                 }
 
+                if ($method->isFinal && $isAbstract) {
+                    throw new CompilerException(
+                        "ligne {$method->line} : une méthode finale ne peut pas être abstraite",
+                    );
+                }
+
                 if ($method->name === '__clone') {
                     if ($isAbstract || $method->isStatic) {
                         throw new CompilerException(
@@ -472,6 +478,7 @@ final class SemanticAnalyzer
                 $info = new FunctionInfo($method->name, $params, $method->returnType);
                 $info->isAbstract = $isAbstract;
                 $info->isStatic = $method->isStatic;
+                $info->isFinal = $method->isFinal;
                 $methods[$method->name] = $info;
                 $methodDeclarations[$method->name] = $method;
             }
@@ -490,6 +497,7 @@ final class SemanticAnalyzer
                 'parent' => $declaration->parentName,
                 'interfaces' => $declaration->interfaces,
                 'isAbstract' => $declaration->isAbstract,
+                'isFinal' => $declaration->isFinal,
                 'properties' => $properties,
                 'propertyVisibilities' => $propertyVisibilities,
                 'propertyDefaults' => $propertyDefaults,
@@ -641,6 +649,7 @@ final class SemanticAnalyzer
                 null,
                 true,
                 true,
+                false,
                 $parents,
                 [],
                 [],
@@ -713,6 +722,12 @@ final class SemanticAnalyzer
                 }
 
                 $parent = $resolveClass($data['parent']);
+
+                if ($parent->isFinal) {
+                    throw new CompilerException(
+                        "ligne {$data['line']} : la classe finale {$parent->name} ne peut pas être étendue par {$name}",
+                    );
+                }
             }
 
             $properties = $parent?->properties ?? [];
@@ -941,6 +956,7 @@ final class SemanticAnalyzer
                 $data['parent'],
                 false,
                 $data['isAbstract'],
+                $data['isFinal'],
                 $interfaces,
                 $properties,
                 $propertyOwners,
@@ -1202,11 +1218,18 @@ final class SemanticAnalyzer
         );
     }
 
-    private function validateOverride(        FunctionInfo $parent,
+    private function validateOverride(
+        FunctionInfo $parent,
         FunctionInfo $child,
         int $line,
         string $context,
     ): void {
+        if ($parent->isFinal) {
+            throw new CompilerException(
+                "ligne {$line} : la méthode finale {$context} ne peut pas être surchargée",
+            );
+        }
+
         if ($parent->isStatic !== $child->isStatic) {
             throw new CompilerException(
                 "ligne {$line} : static incompatible pour la surcharge de {$context}",

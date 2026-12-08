@@ -389,6 +389,8 @@ echo describe(new Dog('Rex')); // Rex: Woof
 ```
 
 - propriétés et méthodes héritées ;
+- `final class` non extensible et méthode `final` non surchargeable ;
+  `final abstract` est refusé ;
 - surcharge de méthode avec paramètres identiques ;
 - **retour covariant** : une méthode enfant peut retourner une sous-classe ou
   une classe implémentant l’interface déclarée par le parent ;

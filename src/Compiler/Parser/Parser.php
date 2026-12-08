@@ -230,7 +230,7 @@ final class Parser
             if ($this->match(TokenType::FinalKeyword)) {
                 $final = $this->previous();
                 $this->consume(TokenType::ClassKeyword, 'attendu : class après final');
-                $classes[] = $this->parseClassAfterKeyword($final, false);
+                $classes[] = $this->parseClassAfterKeyword($final, false, true);
                 continue;
             }
 
@@ -541,8 +541,11 @@ final class Parser
         );
     }
 
-    private function parseClassAfterKeyword(Token $keyword, bool $isAbstract): ClassDecl
-    {
+    private function parseClassAfterKeyword(
+        Token $keyword,
+        bool $isAbstract,
+        bool $isFinal = false,
+    ): ClassDecl {
         $name = $this->consume(TokenType::Identifier, 'attendu : nom de classe après class');
         $declarationName = $this->qualifyDeclarationName((string) $name->literal);
         $parentName = null;
@@ -575,6 +578,7 @@ final class Parser
             $doc = $this->peek()->docComment;
             $memberAbstract = false;
             $memberStatic = false;
+            $memberFinal = false;
             $memberVisibility = 'public';
 
             while (true) {
@@ -589,6 +593,7 @@ final class Parser
                 }
 
                 if ($this->match(TokenType::FinalKeyword)) {
+                    $memberFinal = true;
                     continue;
                 }
 
@@ -667,6 +672,7 @@ final class Parser
                     $memberStatic,
                     $doc,
                     $memberVisibility,
+                    $memberFinal,
                 );
                 continue;
             }
@@ -723,6 +729,7 @@ final class Parser
             $methods,
             $constants,
             $keyword->line,
+            $isFinal,
         );
     }
 
@@ -852,6 +859,7 @@ final class Parser
         bool $isStatic = false,
         ?string $doc = null,
         string $visibility = 'public',
+        bool $isFinal = false,
     ): MethodDecl {
         $name = $this->consume(TokenType::Identifier, 'attendu : nom de méthode après function');
 
@@ -902,6 +910,7 @@ final class Parser
             $isStatic,
             $keyword->line,
             $visibility,
+            $isFinal,
         );
     }
 

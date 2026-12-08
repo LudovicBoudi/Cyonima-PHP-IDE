@@ -32,6 +32,7 @@ final class ClassInfo
         public readonly ?string $parentName,
         public readonly bool $isInterface,
         public readonly bool $isAbstract,
+        public readonly bool $isFinal,
         public readonly array $interfaces,
         public readonly array $properties,
         public readonly array $propertyOwners,

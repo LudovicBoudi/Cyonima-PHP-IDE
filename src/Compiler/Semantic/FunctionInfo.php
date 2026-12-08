@@ -10,6 +10,8 @@ final class FunctionInfo
 
     public bool $isStatic = false;
 
+    public bool $isFinal = false;
+
     /** @var array<string, string> */
     public array $variables = [];
 

@@ -2624,6 +2624,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   `memcpy` (copie superficielle) ; les scalaires deviennent indépendants, les
   pointeurs tableau/objet restent partagés.
 
+295. **Classes et méthodes `final`** : `ClassDecl` et `MethodDecl` portent
+  `isFinal`, `FunctionInfo` également. Une classe finale ne peut pas être
+  étendue, une méthode finale ne peut pas être surchargée et
+  `final abstract` est refusé. Les contrôles sont effectués pendant la
+  résolution de l’héritage ; le backend est inchangé.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

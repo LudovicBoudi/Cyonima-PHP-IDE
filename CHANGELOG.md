@@ -9,7 +9,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - `++`/`--` préfixes et postfixes, affectations combinées `+= -= *= /= %= .=` ;
 - valeurs par défaut des propriétés instance et statiques ;
 - `instanceof` classes, interfaces, `self`/`parent`/`static` et nullables ;
-- `clone` avec `__clone(): void`.
+- `clone` avec `__clone(): void` ;
+- classes `final` et méthodes `final`.
 
 ## [0.2.0] — 2026-12-08
 

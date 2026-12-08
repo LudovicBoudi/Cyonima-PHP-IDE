@@ -4331,6 +4331,76 @@ foreach ($cloneErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$finalSource = <<<'PHP'
+<?php
+
+final class Sealed
+{
+    public int $value = 4;
+
+    public function get(): int
+    {
+        return $this->value;
+    }
+}
+
+class Base
+{
+    final public function fixed(): int
+    {
+        return 10;
+    }
+
+    public function flexible(): int
+    {
+        return 20;
+    }
+}
+
+class Child extends Base
+{
+    public function flexible(): int
+    {
+        return 30;
+    }
+}
+
+$sealed = new Sealed();
+$child = new Child();
+echo $sealed->get(), " ", $child->fixed(), " ", $child->flexible(), "\n";
+PHP;
+
+$finalC = $compilePhp('final', $finalSource, 'c');
+T::ok($finalC['ok'], 'final : compilation C');
+
+if ($hasGcc) {
+    $finalElf = $compilePhp('final', $finalSource, 'elf');
+    T::same(
+        "4 10 30\n",
+        shell_exec(escapeshellarg((string) $finalElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : classes et méthodes finales',
+    );
+}
+
+$finalErrors = [
+    ['classe étendue', '<?php final class A {} class B extends A {}', 'la classe finale A ne peut pas être étendue par B'],
+    ['méthode surchargée', '<?php class A { final public function f(): void {} } class B extends A { public function f(): void {} }', 'la méthode finale B::f ne peut pas être surchargée'],
+    ['finale abstraite', '<?php abstract class A { final abstract public function f(): void; }', 'une méthode finale ne peut pas être abstraite'],
+];
+
+foreach ($finalErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('final-error-' . $index, $source, 'c');
+        T::ok(false, 'final : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'final : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $classErrors = [
     ['classe inconnue', '<?php $x = new Missing();', 'classe inconnue'],
     ['propriété inconnue', '<?php class A { public int $x; } $a = new A(); echo $a->y;', 'propriété inconnue'],

@@ -20,6 +20,7 @@ final class ClassDecl extends Node
         public readonly array $methods,
         public readonly array $constants,
         int $line,
+        public readonly bool $isFinal = false,
     ) {
         parent::__construct($line);
     }
