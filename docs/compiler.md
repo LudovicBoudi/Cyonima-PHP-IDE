@@ -331,7 +331,8 @@ $p->x = 10;
   sous-classes, `private` uniquement dans la classe déclarante ;
 - constantes de classe `const NOM = valeur;` avec visibilité, accès
   `Classe::NOM`, `self::NOM`, `static::NOM` et `parent::NOM` ; valeurs
-  littérales, hérédité et surcharge dans une sous-classe ;
+  littérales ou expressions constantes (`self::A * 2`), hérédité et surcharge
+  dans une sous-classe ;
 - constructeur `__construct` optionnel, appelé par `new Class(...)` ; un
   constructeur peut être hérité ;
 - méthodes compilées en fonctions C avec un paramètre `$this` ;
@@ -940,6 +941,10 @@ echo RATE, ' ', LIB_NAME, "\n";
   y compris plusieurs par ligne (`const A = 1, B = 2;`) ;
 - valeurs littérales `int`, `float`, `bool`, `string`, `null`, négation
   unaire et référence à une constante déjà déclarée **dans le même fichier** ;
+- expressions constantes calculées : `+ - * / %`, concaténation `.`,
+  comparaisons, `===`/`!==`, `==`/`!=`, `&&`, `\|\|`, `!`, parenthèses ;
+- constantes de classe référencées dans une autre constante de la même
+  classe via `self::`, `static::` ou `Classe::` ;
 - `use const`, alias `as` et groupes `use const A\{B, C as D}` ;
 - un nom non qualifié cherche d’abord le namespace courant puis la constante
   globale (même règle que PHP) ;
@@ -950,8 +955,9 @@ echo RATE, ' ', LIB_NAME, "\n";
 
 Limites actuelles :
 
-- pas d’expression constante arithmétique (`1 + 2`) ; une déclaration ne peut
-  référencer qu’une constante déjà connue du même fichier.
+- une déclaration ne peut référencer qu’une constante déjà connue du même
+  fichier (les constantes globales d’autres fichiers ne sont pas résolues
+  dans une expression constante) ;
 
 ### Namespaces et multi-fichiers
 

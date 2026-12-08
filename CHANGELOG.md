@@ -77,6 +77,7 @@ packaging et couche jeu.
 - opérateur `??` avec évaluation paresseuse de l’alternative ;
 - autoload PSR-4/Composer statique opt-in ;
 - namespaces avec accolades, y compris `namespace { ... }` global ;
+- expressions constantes calculées (arithmétique, concaténation, logique) ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

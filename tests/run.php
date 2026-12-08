@@ -6589,7 +6589,7 @@ if ($hasGcc) {
 $constantsErrors = [
     ['dupliquée', '<?php const A = 1; const A = 2;', 'constante déjà définie : A'],
     ['inconnue', '<?php echo MISSING;', 'constante inconnue : MISSING'],
-    ['non littérale', '<?php const BAD = 1 + 2;', 'valeur de constante non littérale'],
+    ['non littérale', '<?php const BAD = strlen("x");', 'valeur de constante non littérale'],
     ['alias dupliqué', '<?php namespace A; use const A\X; use const A\Y as X;', 'alias de constante dupliqué : X'],
 ];
 
@@ -12688,6 +12688,63 @@ foreach ($classConstantErrors as $index => [$label, $source, $needle]) {
         T::ok(
             str_contains($exception->getMessage(), $needle),
             'constantes de classe : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+$constantExpressionSource = <<<'PHP'
+<?php
+
+const RATE = 3;
+const BONUS = 2;
+const TOTAL = RATE + BONUS * 2;
+const HALF = 5 / 2;
+const LABEL = "rate=" . RATE;
+const FLAG = TOTAL > 5 && true;
+const SAME = TOTAL === 7;
+const SHIFTED = -RATE + 10;
+const NOT_FLAG = !FLAG;
+
+echo TOTAL, " ", HALF, " ", LABEL, " ", FLAG, " ", SAME, " ", SHIFTED, "\n";
+echo NOT_FLAG, "\n";
+
+class Config
+{
+    const BASE = 10;
+    const DOUBLE = self::BASE * 2;
+    const TEXT = "base:" . self::BASE;
+}
+
+echo Config::DOUBLE, " ", Config::TEXT, "\n";
+PHP;
+
+$constantExpressionC = $compilePhp('constant-expressions', $constantExpressionSource, 'c');
+T::ok($constantExpressionC['ok'], 'expressions constantes : compilation C');
+
+if ($hasGcc) {
+    $constantExpressionElf = $compilePhp('constant-expressions', $constantExpressionSource, 'elf');
+    T::same(
+        "7 2.5 rate=3 1 1 7\n\n20 base:10\n",
+        shell_exec(escapeshellarg((string) $constantExpressionElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : expressions constantes natives',
+    );
+}
+
+$constantExpressionErrors = [
+    ['division par zéro', '<?php const BAD = 1 / 0;', 'division par zéro dans une constante'],
+    ['type invalide', '<?php const BAD = true + 1;', 'opérateur constant + sur bool et int'],
+    ['classe non résoluble', '<?php class A { const X = 1; } const BAD = A::X + 1;', 'constante de classe non résoluble à la compilation'],
+];
+
+foreach ($constantExpressionErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('constant-expression-error-' . $index, $source, 'c');
+        T::ok(false, 'expressions constantes : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'expressions constantes : erreur ' . $label,
             $exception->getMessage(),
         );
     }

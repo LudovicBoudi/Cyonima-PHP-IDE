@@ -2505,6 +2505,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   namespace imbriqué est refusé et un bloc non fermé produit une erreur
   explicite. La forme `namespace X;` conserve son comportement.
 
+281. **Expressions constantes calculées** : `Parser::evaluateConstantExpression`
+  évalue récursivement les binaires `+ - * / %`, `.`, comparaisons, égalités
+  strictes/non strictes, `&&`/`\|\|` et les unaires `-`, `+`, `!`, avec
+  contrôle de types, division par zéro et concaténation compatible avec le
+  runtime (`bool` → `"1"`/`""`, float `%.14g`). Les constantes de classe de la
+  classe en cours sont résolues via un contexte `self::`/`static::`/`Classe::`
+  maintenu pendant le parsing du corps ; une constante d’une autre classe ou
+  d’un parent reste non résoluble à la compilation.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

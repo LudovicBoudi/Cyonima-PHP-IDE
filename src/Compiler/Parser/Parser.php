@@ -83,6 +83,11 @@ final class Parser
     /** @var array<string, array{type: string, value: mixed}> */
     private array $constants = [];
 
+    /** @var array<string, array{type: string, value: mixed}> */
+    private array $classConstantValues = [];
+
+    private ?string $currentClassName = null;
+
     /** @param list<Token> $tokens */
     public function __construct(private readonly array $tokens)
     {
@@ -555,6 +560,10 @@ final class Parser
         $properties = [];
         $methods = [];
         $constants = [];
+        $savedClassConstants = $this->classConstantValues;
+        $savedClassName = $this->currentClassName;
+        $this->classConstantValues = [];
+        $this->currentClassName = $declarationName;
 
         while (!$this->check(TokenType::RightBrace) && !$this->check(TokenType::Eof)) {
             $line = $this->peek()->line;
@@ -630,6 +639,10 @@ final class Parser
                         $memberVisibility,
                         $constantName->line,
                     );
+                    $this->classConstantValues[(string) $constantName->literal] = [
+                        'type' => $type,
+                        'value' => $value,
+                    ];
                 } while ($this->match(TokenType::Comma));
 
                 $this->consume(TokenType::Semicolon, 'attendu : ; après const');
@@ -687,6 +700,8 @@ final class Parser
         }
 
         $this->consume(TokenType::RightBrace, 'attendu : } après la classe');
+        $this->classConstantValues = $savedClassConstants;
+        $this->currentClassName = $savedClassName;
 
         return new ClassDecl(
             $declarationName,
@@ -1655,12 +1670,29 @@ final class Parser
             return [$expression->literalType, $expression->value];
         }
 
-        if ($expression instanceof UnaryExpr && $expression->operator === '-') {
+        if ($expression instanceof UnaryExpr) {
             [$type, $value] = $this->evaluateConstantExpression($expression->operand);
 
-            if ($type === 'int' || $type === 'float') {
+            if ($expression->operator === '-' && ($type === 'int' || $type === 'float')) {
                 return [$type, -$value];
             }
+
+            if ($expression->operator === '+' && ($type === 'int' || $type === 'float')) {
+                return [$type, $value];
+            }
+
+            if ($expression->operator === '!' && $type === 'bool') {
+                return ['bool', !$value];
+            }
+
+            throw new CompilerException(
+                "ligne {$expression->line} : opérateur constant invalide : "
+                . $expression->operator . $type,
+            );
+        }
+
+        if ($expression instanceof BinaryExpr) {
+            return $this->evaluateConstantBinary($expression);
         }
 
         if ($expression instanceof ConstantExpr) {
@@ -1678,9 +1710,160 @@ final class Parser
             return [$constant['type'], $constant['value']];
         }
 
+        if ($expression instanceof ClassConstantExpr) {
+            $className = strtolower($expression->className);
+            $current = $this->currentClassName;
+
+            if (($className === 'self' || $className === 'static'
+                    || ($current !== null && $className === strtolower($current)))
+                && isset($this->classConstantValues[$expression->name])) {
+                $constant = $this->classConstantValues[$expression->name];
+
+                return [$constant['type'], $constant['value']];
+            }
+
+            throw new CompilerException(
+                "ligne {$expression->line} : constante de classe non résoluble à la compilation",
+            );
+        }
+
         throw new CompilerException(
             "ligne {$expression->line} : valeur de constante non littérale",
         );
+    }
+
+    /** @return array{0: string, 1: mixed} */
+    private function evaluateConstantBinary(BinaryExpr $expression): array
+    {
+        [$leftType, $left] = $this->evaluateConstantExpression($expression->left);
+        [$rightType, $right] = $this->evaluateConstantExpression($expression->right);
+        $operator = $expression->operator;
+        $numeric = in_array($leftType, ['int', 'float'], true)
+            && in_array($rightType, ['int', 'float'], true);
+
+        if (in_array($operator, ['+', '-', '*', '/', '%'], true)) {
+            if (!$numeric) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : opérateur constant {$operator} sur "
+                    . $leftType . ' et ' . $rightType,
+                );
+            }
+
+            if (($operator === '/' || $operator === '%') && $right == 0) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : division par zéro dans une constante",
+                );
+            }
+
+            if ($operator === '/') {
+                return ['float', (float) $left / (float) $right];
+            }
+
+            if ($operator === '%' && ($leftType !== 'int' || $rightType !== 'int')) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : opérateur constant % attend deux entiers",
+                );
+            }
+
+            $result = match ($operator) {
+                '+' => $left + $right,
+                '-' => $left - $right,
+                '*' => $left * $right,
+                default => $left % $right,
+            };
+            $type = is_float($result)
+                ? 'float'
+                : ($leftType === 'float' || $rightType === 'float' ? 'float' : 'int');
+
+            return [$type, $result];
+        }
+
+        if ($operator === '.') {
+            foreach ([$leftType, $rightType] as $type) {
+                if (!in_array($type, ['int', 'float', 'bool', 'string'], true)) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : concaténation constante invalide : {$type}",
+                    );
+                }
+            }
+
+            return [
+                'string',
+                $this->constantToString($leftType, $left)
+                    . $this->constantToString($rightType, $right),
+            ];
+        }
+
+        if (in_array($operator, ['<', '<=', '>', '>='], true)) {
+            if (!$numeric) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : comparaison constante {$operator} sur "
+                    . $leftType . ' et ' . $rightType,
+                );
+            }
+
+            $result = match ($operator) {
+                '<' => $left < $right,
+                '<=' => $left <= $right,
+                '>' => $left > $right,
+                default => $left >= $right,
+            };
+
+            return ['bool', $result];
+        }
+
+        if (in_array($operator, ['==', '!=', '===', '!=='], true)) {
+            $strict = $operator === '===' || $operator === '!==';
+
+            if ($strict && $leftType !== $rightType) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : {$operator} constant attend deux types identiques, reçu "
+                    . $leftType . ' et ' . $rightType,
+                );
+            }
+
+            if (!$strict
+                && $leftType !== $rightType
+                && !$numeric) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : {$operator} constant attend des types compatibles, reçu "
+                    . $leftType . ' et ' . $rightType,
+                );
+            }
+
+            $equal = $strict
+                ? $left === $right
+                : ($numeric ? $left == $right : $left === $right);
+
+            return ['bool', $operator === '==' || $operator === '===' ? $equal : !$equal];
+        }
+
+        if ($operator === '&&' || $operator === '||') {
+            if ($leftType !== 'bool' || $rightType !== 'bool') {
+                throw new CompilerException(
+                    "ligne {$expression->line} : opérateur constant {$operator} attend deux booléens",
+                );
+            }
+
+            return ['bool', $operator === '&&' ? ($left && $right) : ($left || $right)];
+        }
+
+        throw new CompilerException(
+            "ligne {$expression->line} : opérateur constant non supporté : {$operator}",
+        );
+    }
+
+    private function constantToString(string $type, mixed $value): string
+    {
+        if ($type === 'bool') {
+            return $value ? '1' : '';
+        }
+
+        if ($type === 'float') {
+            return sprintf('%.14g', (float) $value);
+        }
+
+        return (string) $value;
     }
 
     private function constantReference(string $name, bool $absolute, int $line): ConstantExpr
