@@ -10,6 +10,7 @@ use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\Preferences;
 use Cyonima\Runtime\RecentProjects;
+use Cyonima\Runtime\Solution;
 use Cyonima\Runtime\Version;
 use Cyonima\UI\AdwWindow;
 use Cyonima\UI\Box;
@@ -609,6 +610,10 @@ final class StartWindow
             return;
         }
 
+        if ($this->launchSolution($path)) {
+            return;
+        }
+
         $manifest = ProjectFactory::manifest($path);
         $this->recents->add(
             $path,
@@ -617,6 +622,36 @@ final class StartWindow
         );
         $this->refreshRecent();
         $this->launch($path);
+    }
+
+    private function launchSolution(string $path): bool
+    {
+        $solution = Solution::open($path);
+
+        if ($solution === null) {
+            return false;
+        }
+
+        $project = $solution->defaultProject();
+
+        if ($project === null || !$project['exists']) {
+            $this->showOpenMessage('Solution sans projet disponible : ' . $solution->name());
+            return true;
+        }
+
+        $projectPath = str_starts_with($project['path'], '/')
+            ? $project['path']
+            : rtrim($solution->root(), '/') . '/' . $project['path'];
+
+        putenv('CYONIMA_SOLUTION=' . $solution->file());
+        $this->recents->add($projectPath, $project['name'], 'solution');
+        $this->refreshRecent();
+        $this->window->toast(
+            'Solution ' . $solution->name() . ' · ' . $project['name'],
+        );
+        $this->launch($projectPath);
+
+        return true;
     }
 
     private function launch(string $path, array $warnings = []): void

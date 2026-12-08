@@ -272,6 +272,25 @@ La création écrit un environnement complet (`.cyonima/project.json`, `src/`,
 `--project`. La fenêtre de démarrage se ferme : chaque projet a son propre
 environnement.
 
+Les **solutions multi-projets** sont décrites par `.cyonima/solution.json` :
+
+```json
+{
+  "name": "Monorepo",
+  "projects": [
+    {"path": "apps/api", "name": "API", "default": true},
+    {"path": "apps/web", "name": "Web"}
+  ]
+}
+```
+
+`Solution` résout les chemins relativement à la racine, contrôle l'existence,
+gère l'ajout, la suppression et le projet par défaut, et sauvegarde de façon
+atomique. `cyonima --solution=<dossier>` ouvre le projet par défaut ;
+`--solution-project=NOM` choisit un autre projet. Ouvrir dans la fenêtre de
+démarrage un dossier contenant une solution lance aussi son projet par défaut
+et propage `CYONIMA_SOLUTION` au processus IDE.
+
 ## Licences des projets
 
 Le formulaire de création choisit la licence du projet : MIT, Apache-2.0,
@@ -496,5 +515,6 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - l'intégration Git couvre le statut local, les branches, le merge, les
   conflits, le fetch/pull/push et le suivi distant, mais pas la gestion des
   identifiants/SSH ni le rebase interactif ;
-- pas encore de gestion de solutions (plusieurs projets dans une même session) ;
+- les solutions regroupent plusieurs projets et ouvrent un projet à la fois ;
+  pas encore de plusieurs racines simultanées dans une même fenêtre ;
 - les couleurs du terminal VTE viennent du thème système, pas du CSS.

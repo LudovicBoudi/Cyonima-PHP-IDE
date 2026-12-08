@@ -60,6 +60,7 @@ use Cyonima\Runtime\ProjectSearch;
 use Cyonima\Runtime\ProjectSearchIndex;
 use Cyonima\Runtime\QuickOpenMatcher;
 use Cyonima\Runtime\RecentProjects;
+use Cyonima\Runtime\Solution;
 use Cyonima\Runtime\SymbolIndex;
 use Cyonima\Runtime\TabOrder;
 use Cyonima\Runtime\TextSearch;
@@ -946,6 +947,52 @@ $limited->add($second, 'B');
 $limited->add($third, 'C');
 T::same(2, count($limited->all()), 'projets récents : limite personnalisée');
 T::same('C', $limited->all()[0]['name'] ?? null, 'projets récents : limite conserve le plus récent');
+
+$solutionRoot = $base . '/solution';
+mkdir($solutionRoot . '/apps/api', 0775, true);
+mkdir($solutionRoot . '/apps/web', 0775, true);
+$solution = Solution::create($solutionRoot, 'Monorepo');
+T::same('Monorepo', $solution->name(), 'solution : nom');
+T::same($solutionRoot . '/.cyonima/solution.json', $solution->file(), 'solution : fichier');
+$solution->add($solutionRoot . '/apps/api', 'API');
+$solution->add($solutionRoot . '/apps/web', 'Web');
+$solution->add($solutionRoot . '/apps/api', 'API bis');
+$solutionProjects = $solution->projects();
+T::same(2, count($solutionProjects), 'solution : dédoublonnage');
+T::same('apps/api', $solutionProjects[0]['path'], 'solution : chemin relatif');
+T::ok($solutionProjects[0]['default'], 'solution : premier projet par défaut');
+T::ok($solutionProjects[0]['exists'], 'solution : projet existant');
+T::ok($solution->setDefault($solutionRoot . '/apps/web'), 'solution : changement de défaut');
+T::same('Web', $solution->defaultProject()['name'] ?? null, 'solution : projet par défaut');
+T::same('API', $solution->project('API')['name'] ?? null, 'solution : recherche par nom');
+T::ok($solution->save(), 'solution : sauvegarde');
+
+$loadedSolution = Solution::open($solutionRoot);
+T::same('Monorepo', $loadedSolution?->name(), 'solution : rechargement');
+T::same(2, count($loadedSolution?->projects() ?? []), 'solution : projets rechargés');
+T::same(
+    $solutionRoot,
+    $loadedSolution?->root(),
+    'solution : racine rechargée',
+);
+T::same(
+    'Monorepo',
+    Solution::discover($solutionRoot . '/apps/api')?->name(),
+    'solution : découverte depuis un sous-dossier',
+);
+
+$solution->remove($solutionRoot . '/apps/web');
+$solution->save();
+T::same(1, count($solution->projects()), 'solution : suppression de projet');
+T::ok($solution->projects()[0]['default'], 'solution : défaut réaffecté');
+T::ok($solution->rename('Monorepo v2')->save(), 'solution : renommage');
+T::same('Monorepo v2', Solution::open($solutionRoot)?->name(), 'solution : nom rechargé');
+
+$brokenSolutionRoot = $base . '/solution-broken';
+mkdir($brokenSolutionRoot . '/.cyonima', 0775, true);
+file_put_contents($brokenSolutionRoot . '/.cyonima/solution.json', '{invalid');
+T::same(null, Solution::open($brokenSolutionRoot), 'solution : fichier invalide refusé');
+T::same(null, Solution::open($base . '/absent'), 'solution : dossier absent');
 
 $versionFile = dirname(__DIR__) . '/VERSION';
 T::same(

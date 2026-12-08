@@ -39,6 +39,8 @@ if (in_array('--help', $arguments, true)) {
             cyonima db:rollback [--project=DIR] [--steps=N] [--json]
 
       --project=DIR  ouvre l'IDE sur un projet (ou cible une commande)
+      --solution=DIR ouvre une solution multi-projets (.cyonima/solution.json)
+      --solution-project=NOM choisit le projet de la solution
       --auto         scénario automatique (démonstration, fermeture seule)
       --version      affiche la version
       --help         affiche cette aide
@@ -65,6 +67,8 @@ if (in_array('--help', $arguments, true)) {
 require_once $root . '/autoload.php';
 
 $project = null;
+$solutionPath = null;
+$solutionProject = null;
 for ($index = 0, $count = count($arguments); $index < $count; $index++) {
     $argument = $arguments[$index];
 
@@ -75,7 +79,56 @@ for ($index = 0, $count = count($arguments); $index < $count; $index++) {
 
     if ($argument === '--project' && isset($arguments[$index + 1])) {
         $project = $arguments[++$index];
+        continue;
     }
+
+    if (str_starts_with($argument, '--solution=')) {
+        $solutionPath = substr($argument, strlen('--solution='));
+        continue;
+    }
+
+    if ($argument === '--solution' && isset($arguments[$index + 1])) {
+        $solutionPath = $arguments[++$index];
+        continue;
+    }
+
+    if (str_starts_with($argument, '--solution-project=')) {
+        $solutionProject = substr($argument, strlen('--solution-project='));
+        continue;
+    }
+
+    if ($argument === '--solution-project' && isset($arguments[$index + 1])) {
+        $solutionProject = $arguments[++$index];
+    }
+}
+
+if ($project === null && $solutionPath !== null && $solutionPath !== '') {
+    $solution = \Cyonima\Runtime\Solution::open($solutionPath)
+        ?? \Cyonima\Runtime\Solution::discover($solutionPath);
+
+    if ($solution === null) {
+        fwrite(STDERR, "Solution introuvable : {$solutionPath}\n");
+        exit(1);
+    }
+
+    $selected = $solutionProject !== null && $solutionProject !== ''
+        ? $solution->project($solutionProject)
+        : $solution->defaultProject();
+
+    if ($selected === null) {
+        fwrite(STDERR, "Projet de solution introuvable : " . ($solutionProject ?? '') . "\n");
+        exit(1);
+    }
+
+    if (!$selected['exists']) {
+        fwrite(STDERR, "Projet de solution absent : {$selected['path']}\n");
+        exit(1);
+    }
+
+    $project = str_starts_with($selected['path'], '/')
+        ? $selected['path']
+        : rtrim($solution->root(), '/') . '/' . $selected['path'];
+    putenv('CYONIMA_SOLUTION=' . $solution->file());
 }
 
 $auto = in_array('--auto', $arguments, true);

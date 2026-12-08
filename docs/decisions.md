@@ -2560,6 +2560,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   tests utilisent un dépôt bare local et un clone pour vérifier le cycle
   push/fetch/pull et les deux résolutions de conflit.
 
+287. **Solutions multi-projets** : `Solution` lit/écrit
+  `.cyonima/solution.json` (`name`, `projects[].path/name/default`), résout
+  les chemins relativement à la racine, expose `projects()`, `add()`,
+  `remove()`, `setDefault()`, `defaultProject()`, `project()`, `rename()`,
+  `save()` et `discover()`. La sauvegarde est atomique (`.tmp` + rename).
+  `bin/cyonima` accepte `--solution` et `--solution-project` et ouvre le
+  projet choisi ; la fenêtre de démarrage détecte une solution et lance son
+  projet par défaut en propageant `CYONIMA_SOLUTION`. Une seule racine reste
+  ouverte par fenêtre.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

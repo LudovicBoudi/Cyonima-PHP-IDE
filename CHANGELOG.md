@@ -83,6 +83,7 @@ packaging et couche jeu.
 - index mémoire incrémental pour la recherche projet ;
 - onglets réorganisables par glisser-déposer ;
 - Git distant (fetch/pull/push, suivi) et résolution ours/theirs ;
+- solutions multi-projets (`.cyonima/solution.json`, `--solution`) ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;
