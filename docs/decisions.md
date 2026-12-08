@@ -2532,6 +2532,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   interpolation non terminée ou une expression invalide produit une erreur
   explicite.
 
+284. **Index de recherche projet** : `ProjectSearchIndex` conserve en mémoire
+  les lignes des fichiers texte découverts par `ProjectSearch::files()` et ne
+  relit un fichier que si sa taille ou sa date de modification change. Il
+  réutilise `ProjectSearch::pattern()` et expose `search()`, `refresh()`,
+  `invalidate()` et `stats()`. `SearchPanel` l'instancie à la construction,
+  l'utilise pour chaque requête et l'invalide après un remplacement global. Le
+  format des résultats et les options (casse, mot entier, regex) restent
+  identiques à `ProjectSearch::search()`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

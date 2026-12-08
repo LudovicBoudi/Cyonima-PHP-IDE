@@ -232,12 +232,13 @@ affichés mais pas ouverts par clic.
 ## Recherche projet
 
 Le bouton loupe de la barre d'activité ouvre le panneau `RECHERCHE`. La requête
-est lancée par Entrée ou par le bouton ; `ProjectSearch` parcourt récursivement
-les fichiers texte du projet (1 Mio max, `vendor`, `node_modules`, `dist`,
-`build`, `build-dir` et `.git` exclus). Chaque résultat affiche
-`chemin:ligne  extrait` et un clic ouvre le fichier dans l'éditeur avec le
-curseur positionné sur la ligne. La recherche est limitée à 200 résultats ; il
-n'y a ni index ni remplacement sélectif pour l'instant.
+est lancée par Entrée ou par le bouton ; `ProjectSearchIndex` conserve en
+mémoire les lignes des fichiers texte du projet (1 Mio max, `vendor`,
+`node_modules`, `dist`, `build`, `build-dir` et `.git` exclus) et ne relit un
+fichier que si sa taille ou sa date de modification change. Chaque résultat
+affiche `chemin:ligne  extrait` et un clic ouvre le fichier dans l'éditeur avec
+le curseur positionné sur la ligne. La recherche est limitée à 200 résultats ;
+le remplacement sélectif n'est pas encore disponible.
 
 Trois bascules s'appliquent à la recherche et au remplacement : casse (`Aa`),
 mot entier (`Ab|`) et expression régulière (`.*`). Le champ « Remplacer par »
@@ -472,7 +473,8 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - les menus (Fichier, Édition, Affichage…) déclenchent les actions principales,
   mais restent gérés par l'IDE plutôt que par des `GAction` partagées ;
 - la barre de titre garde les boutons de fenêtre GNOME, simplement aplatis ;
-- la recherche projet est un parcours de fichiers sans index ni aperçu diff ;
+- la recherche projet utilise un index mémoire incrémental ; il n'y a pas
+  encore d'aperçu diff pour le remplacement ;
 - les onglets ne se réorganisent pas par glisser-déposer et ne défilent pas ;
 - la recherche de symboles ne voit que les définitions statiques, pas les
   constantes, propriétés ni membres dynamiques ;

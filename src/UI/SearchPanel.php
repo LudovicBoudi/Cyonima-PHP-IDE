@@ -10,6 +10,7 @@ use Cyonima\Gtk\Raw\ListBox as RawListBox;
 use Cyonima\Gtk\Raw\ListBoxRow as RawListBoxRow;
 use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Runtime\ProjectSearch;
+use Cyonima\Runtime\ProjectSearchIndex;
 
 /**
  * Panneau de recherche projet : requête, options, résultats, remplacement.
@@ -24,6 +25,7 @@ final class SearchPanel extends Widget
     ];
 
     private readonly string $root;
+    private readonly ProjectSearchIndex $index;
     private Entry $entry;
     private Button $button;
     private Entry $replaceEntry;
@@ -58,6 +60,7 @@ final class SearchPanel extends Widget
         parent::__construct(RawBox::new(Orientation::VERTICAL, 6));
 
         $this->root = realpath($root) ?: $root;
+        $this->index = new ProjectSearchIndex($this->root);
         $this->onOpen = $onOpen(...);
         $this->onReplaced = $onReplaced === null ? null : $onReplaced(...);
 
@@ -179,12 +182,18 @@ final class SearchPanel extends Widget
         $this->search($this->entry->text());
     }
 
+    /** @return array{files: int, lines: int, scanned: int} */
+    public function indexStats(): array
+    {
+        return $this->index->stats();
+    }
+
     public function search(string $query): int
     {
         $this->clearResults();
 
         try {
-            $matches = ProjectSearch::search($this->root, $query, 200, $this->options);
+            $matches = $this->index->search($query, 200, $this->options);
         } catch (\InvalidArgumentException) {
             $this->countLabel->setText('Expression invalide');
             return 0;
@@ -239,6 +248,7 @@ final class SearchPanel extends Widget
             return ['files' => [], 'changes' => 0, 'replacements' => 0];
         }
 
+        $this->index->invalidate();
         $remaining = $this->search($query);
 
         if ($report['replacements'] > 0) {

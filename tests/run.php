@@ -57,6 +57,7 @@ use Cyonima\Runtime\SceneDocument;
 use Cyonima\Runtime\SceneTween;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ProjectSearch;
+use Cyonima\Runtime\ProjectSearchIndex;
 use Cyonima\Runtime\QuickOpenMatcher;
 use Cyonima\Runtime\RecentProjects;
 use Cyonima\Runtime\SymbolIndex;
@@ -15182,6 +15183,65 @@ T::same(
 
 $removeTree($uiRoot);
 $removeTree($replaceRoot);
+
+// ---------------------------------------------------------------------------
+T::section('65b. IDE — index de recherche projet');
+
+$indexRoot = sys_get_temp_dir() . '/cyonima_search_index_' . getmypid();
+$removeTree($indexRoot);
+mkdir($indexRoot . '/src', 0775, true);
+mkdir($indexRoot . '/vendor', 0775, true);
+file_put_contents($indexRoot . '/src/a.php', "alpha needle\nbeta\ngamma\n");
+file_put_contents($indexRoot . '/src/b.md', "needle needle\n");
+file_put_contents($indexRoot . '/vendor/ignored.php', "needle\n");
+
+$textIndex = new ProjectSearchIndex($indexRoot);
+$firstIndexResults = $textIndex->search('needle');
+T::same(2, count($firstIndexResults), 'index recherche : occurrences');
+T::same('src/a.php', $firstIndexResults[0]['path'], 'index recherche : chemin');
+$indexStats = $textIndex->stats();
+T::same(2, $indexStats['files'], 'index recherche : fichiers indexés');
+T::same(6, $indexStats['lines'], 'index recherche : lignes indexées');
+T::same(2, $indexStats['scanned'], 'index recherche : premier scan');
+
+T::same(2, count($textIndex->search('needle')), 'index recherche : seconde requête');
+T::same(0, $textIndex->stats()['scanned'], 'index recherche : incrémental sans changement');
+
+file_put_contents($indexRoot . '/src/b.md', "thread\nneedle again\n");
+$threadResults = $textIndex->search('thread');
+T::same(1, count($threadResults), 'index recherche : nouveau contenu');
+T::same(1, $textIndex->stats()['scanned'], 'index recherche : fichier modifié réanalysé');
+
+T::same(
+    0,
+    count($textIndex->search('NEEDLE', 200, ['caseSensitive' => true])),
+    'index recherche : option casse',
+);
+T::same(
+    0,
+    count($textIndex->search('need', 200, ['wholeWord' => true])),
+    'index recherche : option mot entier',
+);
+T::same(
+    2,
+    count($textIndex->search('n[a-z]+dle', 200, ['regex' => true])),
+    'index recherche : option regex',
+);
+
+try {
+    $textIndex->search('(', 200, ['regex' => true]);
+    T::ok(false, 'index recherche : expression invalide');
+} catch (\InvalidArgumentException) {
+    T::ok(true, 'index recherche : expression invalide');
+}
+
+$textIndex->invalidate($indexRoot . '/src/b.md');
+$textIndex->search('needle');
+T::same(1, $textIndex->stats()['scanned'], 'index recherche : invalidation ciblée');
+$textIndex->invalidate();
+T::same(0, $textIndex->stats()['files'], 'index recherche : invalidation globale');
+
+$removeTree($indexRoot);
 
 // ---------------------------------------------------------------------------
 T::section('66. IDE — curseur par ligne et colonne');

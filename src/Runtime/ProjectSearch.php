@@ -20,7 +20,7 @@ final class ProjectSearch
     ];
 
     private const MAX_FILE_SIZE = 1048576;
-    private const MAX_LINE_LENGTH = 240;
+    public const MAX_LINE_LENGTH = 240;
     private const REGEX_DELIMITER = '~';
 
     /** @return list<string> */
@@ -197,7 +197,7 @@ final class ProjectSearch
      *
      * @param array{caseSensitive?: bool, wholeWord?: bool, regex?: bool} $options
      */
-    private static function pattern(string $query, array $options, bool $throw = false): ?string
+    public static function pattern(string $query, array $options, bool $throw = false): ?string
     {
         $regex = (bool) ($options['regex'] ?? false);
         $wholeWord = (bool) ($options['wholeWord'] ?? false);
