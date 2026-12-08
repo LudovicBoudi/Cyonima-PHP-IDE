@@ -12816,6 +12816,64 @@ foreach ($interfaceConstantErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$interpolationNestedSource = <<<'PHP'
+<?php
+
+final class User
+{
+    public string $name;
+
+    public function __construct(string $name)
+    {
+        $this->name = $name;
+    }
+
+    public function label(): string
+    {
+        return "user:" . $this->name;
+    }
+}
+
+$matrix = [[1, 2], [3, 4]];
+$i = 0;
+$j = 1;
+$user = new User("alice");
+
+echo "cell={$matrix[0][1]} dynamic={$matrix[$i][$j]} sum={$matrix[0][0] + $matrix[1][1]}\n";
+echo "user={$user->name} label={$user->label()}\n";
+echo "simple=$i\n";
+PHP;
+
+$interpolationNestedC = $compilePhp('interpolation-nested', $interpolationNestedSource, 'c');
+T::ok($interpolationNestedC['ok'], 'interpolation complexe : compilation C');
+
+if ($hasGcc) {
+    $interpolationNestedElf = $compilePhp('interpolation-nested', $interpolationNestedSource, 'elf');
+    T::same(
+        "cell=2 dynamic=2 sum=5\nuser=alice label=user:alice\nsimple=0\n",
+        shell_exec(escapeshellarg((string) $interpolationNestedElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : interpolation complexe native',
+    );
+}
+
+$interpolationNestedErrors = [
+    ['non terminée', '<?php $i = 1; echo "v={$i";', 'interpolation {$...} non terminée'],
+    ['expression invalide', '<?php $i = 1; echo "v={$i +}";', 'expression d’interpolation invalide'],
+];
+
+foreach ($interpolationNestedErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('interpolation-nested-error-' . $index, $source, 'c');
+        T::ok(false, 'interpolation complexe : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'interpolation complexe : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $coalesceSource = <<<'PHP'
 <?php
 

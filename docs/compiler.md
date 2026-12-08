@@ -122,7 +122,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Namespaces | `namespace`, `use`, alias, résolution des noms, multi-fichiers |
 | Variables | `$nom`, affectation simple |
 | Littéraux | entiers, flottants, chaînes, `true`, `false`, `null` |
-| Chaînes | concaténation `.`, interpolation `"Bonjour $nom"` et `"{$nom}"` |
+| Chaînes | concaténation `.`, interpolation `"Bonjour $nom"`, `"{$nom}"` et expressions `"{$matrix[0][1]}"` |
 | Tableaux indexés | homogènes scalaires ou objets, `[...]`, `array(...)`, `$a[i]`, `$a[]`, `count` |
 | Tableaux associatifs | `['clé' => valeur]`, `$a['clé']`, `foreach` clé/valeur, `count` |
 | Signatures de tableaux | `array<T>`, `array<string,T>`, `T` scalaire ou classe/interface |

@@ -358,23 +358,16 @@ final class Lexer
 
             if ($quote === '"' && $char === '{' && $this->peek() === '$') {
                 $flush();
-                $this->advance();
-                $name = $this->scanInterpolationName();
+                $code = $this->scanInterpolationExpression();
 
-                if ($name === '') {
+                if ($code === '') {
                     throw new CompilerException(
-                        "ligne {$this->line} : variable attendue dans l’interpolation {\\$...}",
+                        'ligne ' . $this->line
+                        . ' : expression attendue dans l’interpolation {$...}',
                     );
                 }
 
-                if ($this->peek() !== '}') {
-                    throw new CompilerException(
-                        "ligne {$this->line} : interpolation complexe non supportée ; utilisez la concaténation avec .",
-                    );
-                }
-
-                $this->advance();
-                $parts[] = ['kind' => 'variable', 'value' => $name];
+                $parts[] = ['kind' => 'code', 'value' => $code];
                 continue;
             }
 
@@ -413,6 +406,63 @@ final class Lexer
         }
 
         throw new CompilerException("ligne {$line} : chaîne non terminée");
+    }
+
+    private function scanInterpolationExpression(): string
+    {
+        $start = $this->position;
+        $depth = 0;
+
+        while (!$this->atEnd()) {
+            $char = $this->peek();
+
+            if ($char === "'" || $char === '"') {
+                $quote = $char;
+                $this->advance();
+
+                while (!$this->atEnd()) {
+                    $inner = $this->advance();
+
+                    if ($inner === '\\') {
+                        if (!$this->atEnd()) {
+                            $this->advance();
+                        }
+                        continue;
+                    }
+
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+
+                continue;
+            }
+
+            if ($char === '{') {
+                $depth++;
+                $this->advance();
+                continue;
+            }
+
+            if ($char === '}') {
+                if ($depth === 0) {
+                    $code = substr($this->source, $start, $this->position - $start);
+                    $this->advance();
+
+                    return $code;
+                }
+
+                $depth--;
+                $this->advance();
+                continue;
+            }
+
+            $this->advance();
+        }
+
+        throw new CompilerException(
+            'ligne ' . $this->line . ' : interpolation {$...} non terminée',
+        );
     }
 
     private function scanInterpolationName(): string

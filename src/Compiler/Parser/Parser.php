@@ -56,6 +56,7 @@ use Cyonima\Compiler\Ast\UnaryExpr;
 use Cyonima\Compiler\Ast\VariableExpr;
 use Cyonima\Compiler\Ast\WhileStmt;
 use Cyonima\Compiler\CompilerException;
+use Cyonima\Compiler\Lexer\Lexer;
 use Cyonima\Compiler\Lexer\Token;
 use Cyonima\Compiler\Lexer\TokenType;
 
@@ -1483,6 +1484,29 @@ final class Parser
         return $expression;
     }
 
+    private static function parseExpressionFragment(string $source, int $line): Expr
+    {
+        $tokens = (new Lexer('<?php ' . $source))->tokenize();
+        $parser = new self($tokens);
+
+        try {
+            $expression = $parser->parseExpression();
+        } catch (CompilerException $exception) {
+            throw new CompilerException(
+                "ligne {$line} : expression d’interpolation invalide : "
+                . $exception->getMessage(),
+            );
+        }
+
+        if (!$parser->check(TokenType::Eof)) {
+            throw new CompilerException(
+                "ligne {$line} : expression d’interpolation invalide",
+            );
+        }
+
+        return $expression;
+    }
+
     private function parsePrimary(): Expr
     {
         if ($this->match(TokenType::Function)) {
@@ -1519,9 +1543,14 @@ final class Parser
             $expression = new Literal('', 'string', $token->line);
 
             foreach ($parts as $part) {
-                $partExpression = $part['kind'] === 'variable'
-                    ? new VariableExpr((string) $part['value'], $token->line)
-                    : new Literal((string) $part['value'], 'string', $token->line);
+                $partExpression = match ($part['kind']) {
+                    'variable' => new VariableExpr((string) $part['value'], $token->line),
+                    'code' => self::parseExpressionFragment(
+                        (string) $part['value'],
+                        $token->line,
+                    ),
+                    default => new Literal((string) $part['value'], 'string', $token->line),
+                };
                 $expression = new BinaryExpr('.', $expression, $partExpression, $token->line);
             }
 

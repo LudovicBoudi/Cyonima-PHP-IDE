@@ -79,6 +79,7 @@ packaging et couche jeu.
 - namespaces avec accolades, y compris `namespace { ... }` global ;
 - expressions constantes calculées (arithmétique, concaténation, logique) ;
 - constantes d’interface, héritées par `extends` et `implements` ;
+- interpolation complexe `"{$matrix[0][1]}"` et expressions arbitraires ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

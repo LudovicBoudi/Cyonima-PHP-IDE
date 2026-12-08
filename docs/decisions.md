@@ -2523,6 +2523,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   interfaces uniquement pour la résolution d’une constante ; les accès
   méthodes/propriétés statiques restent interdits.
 
+283. **Interpolation complexe** : `"{$...}"` capture désormais l’expression
+  brute jusqu’à l’accolade fermante (suivi des accolades et chaînes
+  imbriquées) ; le parser la tokenise via un `Lexer` récursif
+  (`<?php ` + fragment) et l’insère dans l’arbre comme n’importe quelle
+  expression. Cela couvre `"{$matrix[0][1]}"`, `"{$obj->method()}"`,
+  `"{$a + $b}"`, etc. La forme simple `"$nom"` reste inchangée ; une
+  interpolation non terminée ou une expression invalide produit une erreur
+  explicite.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
