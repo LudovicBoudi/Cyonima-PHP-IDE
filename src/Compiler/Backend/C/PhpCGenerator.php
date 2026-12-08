@@ -2164,15 +2164,20 @@ final class PhpCGenerator
     {
         $type = $this->unwrapNullableType($type);
 
-        return $type === 'array'
-            || preg_match('/^array<([^,<>]+)>$/', $type) === 1;
+        if ($type === 'array') {
+            return true;
+        }
+
+        return str_starts_with($type, 'array<')
+            && !str_starts_with($type, 'array<string,');
     }
 
     private function isMapType(string $type): bool
     {
         $type = $this->unwrapNullableType($type);
 
-        return preg_match('/^array<string,([^,<>]+)>$/', $type) === 1;
+        return str_starts_with($type, 'array<string,')
+            && str_ends_with($type, '>');
     }
 
     private function isArrayType(string $type): bool
@@ -2192,7 +2197,19 @@ final class PhpCGenerator
 
     private function arrayElementSuffix(string $type): string
     {
-        return isset($this->classes[$type]) ? 'object' : $type;
+        if (isset($this->classes[$type])) {
+            return 'object';
+        }
+
+        if ($this->isMapType($type)) {
+            return 'map';
+        }
+
+        if ($this->isListType($type)) {
+            return 'array';
+        }
+
+        return $type;
     }
 
     private function functionName(string $name): string

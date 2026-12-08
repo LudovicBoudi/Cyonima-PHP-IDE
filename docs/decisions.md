@@ -2402,6 +2402,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   alias internes au groupe sont développés par le parser en imports
   individuels, avec les mêmes contrôles de doublons. `use const` reste refusé.
 
+269. **Tableaux imbriqués et JSON** : `array<array<T>>` et
+  `array<string,array<T>>` sont acceptés ; le parser récursive les types, les
+  helpers de type gèrent les génériques imbriqués, et `cy_array_push_array/map`
+  ainsi que les accès associatifs correspondants sont ajoutés. `json_encode`
+  encode les structures imbriquées ; `json_decode` reste plat.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

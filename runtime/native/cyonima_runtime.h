@@ -762,6 +762,48 @@ static inline void cy_array_set_string(CyArray *array, cy_int index, const char 
     cy_array_set_value(array, index, cy_value_string(value));
 }
 
+static inline void cy_array_push_array(CyArray *array, CyArray *value)
+{
+    cy_array_push_value(array, cy_value_array(value));
+}
+
+static inline CyArray *cy_array_get_array(CyArray *array, cy_int index)
+{
+    CyValue value = cy_array_get_value(array, index);
+
+    if (value.type != CY_VALUE_ARRAY) {
+        cy_array_type_error();
+    }
+
+    return value.as.array;
+}
+
+static inline void cy_array_set_array(CyArray *array, cy_int index, CyArray *value)
+{
+    cy_array_set_value(array, index, cy_value_array(value));
+}
+
+static inline void cy_array_push_map(CyArray *array, CyMap *value)
+{
+    cy_array_push_value(array, cy_value_map(value));
+}
+
+static inline CyMap *cy_array_get_map(CyArray *array, cy_int index)
+{
+    CyValue value = cy_array_get_value(array, index);
+
+    if (value.type != CY_VALUE_MAP) {
+        cy_array_type_error();
+    }
+
+    return value.as.map;
+}
+
+static inline void cy_array_set_map(CyArray *array, cy_int index, CyMap *value)
+{
+    cy_array_set_value(array, index, cy_value_map(value));
+}
+
 static inline void cy_array_push_object(CyArray *array, void *value)
 {
     cy_array_push_value(array, cy_value_object(value));
@@ -1030,6 +1072,38 @@ static inline void *cy_map_get_string_object(CyMap *map, const char *key)
     }
 
     return value.as.object;
+}
+
+static inline void cy_map_set_string_array(CyMap *map, const char *key, CyArray *value)
+{
+    cy_map_set_value_string(map, key, cy_value_array(value));
+}
+
+static inline CyArray *cy_map_get_string_array(CyMap *map, const char *key)
+{
+    CyValue value = cy_map_get_value_string(map, key);
+
+    if (value.type != CY_VALUE_ARRAY) {
+        cy_map_type_error();
+    }
+
+    return value.as.array;
+}
+
+static inline void cy_map_set_string_map(CyMap *map, const char *key, CyMap *value)
+{
+    cy_map_set_value_string(map, key, cy_value_map(value));
+}
+
+static inline CyMap *cy_map_get_string_map(CyMap *map, const char *key)
+{
+    CyValue value = cy_map_get_value_string(map, key);
+
+    if (value.type != CY_VALUE_MAP) {
+        cy_map_type_error();
+    }
+
+    return value.as.map;
 }
 
 static inline void *cy_map_value_object(CyMap *map, cy_int index)

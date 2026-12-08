@@ -1809,6 +1809,20 @@ final class Parser
 
     private function parseArrayElementType(Token $token): string
     {
+        if ($this->check(TokenType::Identifier)
+            && strtolower((string) $this->peek()->literal) === 'array'
+        ) {
+            $this->advance();
+
+            if (!$this->check(TokenType::Less)) {
+                throw new CompilerException(
+                    "ligne {$token->line} : type d’élément array incomplet",
+                );
+            }
+
+            return $this->parseArrayType($token);
+        }
+
         if ($this->peek()->type === TokenType::Identifier
             || $this->peek()->type === TokenType::Backslash
         ) {

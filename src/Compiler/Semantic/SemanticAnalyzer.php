@@ -1120,6 +1120,12 @@ final class SemanticAnalyzer
                 return;
             }
 
+            if ($this->isArrayType($element)) {
+                $this->validateDeclaredType($element, $line, $context, false);
+
+                return;
+            }
+
             throw new CompilerException(
                 "ligne {$line} : type d’élément de tableau non supporté pour {$context} : {$element}",
             );
@@ -2241,7 +2247,7 @@ final class SemanticAnalyzer
             foreach ($expression->elements as $item) {
                 $type = $this->analyzeExpr($item->value, $scope, $functions);
 
-                if ($this->isArrayType($type) || $this->isCallableType($type) || $type === 'void' || $type === 'null') {
+                if ($this->isCallableType($type) || $type === 'void' || $type === 'null') {
                     throw new CompilerException(
                         "ligne {$item->value->line} : élément de tableau non scalaire : {$type}",
                     );
@@ -2324,7 +2330,7 @@ final class SemanticAnalyzer
 
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
 
-            if ($this->isArrayType($valueType) || $this->isCallableType($valueType) || $valueType === 'void' || $valueType === 'null') {
+            if ($this->isCallableType($valueType) || $valueType === 'void' || $valueType === 'null') {
                 throw new CompilerException(
                     "ligne {$expression->line} : valeur de tableau non scalaire : {$valueType}",
                 );
@@ -2352,7 +2358,7 @@ final class SemanticAnalyzer
             $indexType = $this->analyzeExpr($expression->index, $scope, $functions);
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
 
-            if ($this->isArrayType($valueType) || $this->isCallableType($valueType) || $valueType === 'void' || $valueType === 'null') {
+            if ($this->isCallableType($valueType) || $valueType === 'void' || $valueType === 'null') {
                 throw new CompilerException(
                     "ligne {$expression->line} : valeur de tableau non scalaire : {$valueType}",
                 );
@@ -3378,9 +3384,16 @@ final class SemanticAnalyzer
                 ? $this->mapValueType($effective)
                 : $this->arrayElementType($effective);
 
-            if ($element !== null
-                && in_array($element, ['int', 'float', 'bool', 'string'], true)) {
-                return;
+            if ($element !== null) {
+                if (in_array($element, ['int', 'float', 'bool', 'string'], true)) {
+                    return;
+                }
+
+                if ($this->isArrayType($element)) {
+                    $this->requireJsonEncodable($element, $line, $context);
+
+                    return;
+                }
             }
         }
 
@@ -3546,15 +3559,20 @@ final class SemanticAnalyzer
     {
         $type = $this->unwrapNullable($type);
 
-        return $type === 'array'
-            || preg_match('/^array<([^,<>]+)>$/', $type) === 1;
+        if ($type === 'array') {
+            return true;
+        }
+
+        return str_starts_with($type, 'array<')
+            && !str_starts_with($type, 'array<string,');
     }
 
     private function isMapType(string $type): bool
     {
         $type = $this->unwrapNullable($type);
 
-        return preg_match('/^array<string,([^,<>]+)>$/', $type) === 1;
+        return str_starts_with($type, 'array<string,')
+            && str_ends_with($type, '>');
     }
 
     private function isArrayType(string $type): bool
@@ -3564,20 +3582,30 @@ final class SemanticAnalyzer
 
     private function arrayElementType(string $type): ?string
     {
-        if (preg_match('/^array<([^,<>]+)>$/', $type, $matches) === 1) {
-            return $matches[1];
+        $type = $this->unwrapNullable($type);
+
+        if (!str_starts_with($type, 'array<') || !str_ends_with($type, '>')) {
+            return null;
         }
 
-        return null;
+        $inner = substr($type, 6, -1);
+
+        if (str_starts_with($inner, 'string,')) {
+            return substr($inner, 7);
+        }
+
+        return $inner;
     }
 
     private function mapValueType(string $type): ?string
     {
-        if (preg_match('/^array<string,([^,<>]+)>$/', $type, $matches) === 1) {
-            return $matches[1];
+        $type = $this->unwrapNullable($type);
+
+        if (!str_starts_with($type, 'array<string,') || !str_ends_with($type, '>')) {
+            return null;
         }
 
-        return null;
+        return substr($type, 13, -1);
     }
 
     private function arrayType(string $element): string

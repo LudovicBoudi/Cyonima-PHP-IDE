@@ -716,7 +716,7 @@ Les constructions suivantes sont refusées avec un message et un numéro de
 ligne :
 
 - clés associatives entières (les tables associatives sont `string => valeur`) ;
-- tableaux imbriqués, tableaux dans les signatures de closures et de
+- tableaux dans les signatures de closures et de
   callables ;
 - `match` sans `default` et `isset` avec plusieurs arguments ;
 - héritage multiple de classes, visibilité des propriétés (les mots-clés
@@ -728,7 +728,7 @@ ligne :
   tableaux ou scalaires nullables ;
 - namespaces avec accolades, `use const`, autoload Composer et
   `require`/`include` ;
-- `json_encode` d’objets/structures imbriquées et `json_decode` non typé ;
+- `json_encode` d’objets/closures et `json_decode` imbriqué ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
   paramètres, valeurs par défaut de propriétés, `clone`, `instanceof` ;
 - capture de `$this`, closures `static`, paramètres `&$x` ;
@@ -996,7 +996,7 @@ json_decode_map_int / float / bool / string
 ```
 
 - `json_encode` accepte scalaires, `?string`, tableaux/tables de scalaires,
-  tableau vide et `null` ;
+  **tableaux de tableaux et tables de tableaux**, tableau vide et `null` ;
 - les chaînes sont échappées (`\"`, `\\`, `\n`, `\t`, Unicode) ;
 - le décodage supporte les échappements JSON et `\uXXXX` (y compris les
   paires de substitution) ;
@@ -1006,8 +1006,8 @@ json_decode_map_int / float / bool / string
 
 Limites actuelles :
 
-- `json_encode` refuse les objets, closures, tableaux d’objets et structures
-  imbriquées ;
+- `json_encode` refuse les objets et closures ; le décodage reste limité aux
+  scalaires, tableaux et tables plates ;
 - pas de `json_decode` non typé ni de `mixed` ;
 - les types nullables ne sont décodés que via `?string` à l’encodage.
 

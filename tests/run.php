@@ -6219,6 +6219,45 @@ if ($hasGcc) {
     );
 }
 
+$nestedJsonSource = <<<'PHP'
+<?php
+$matrix = [[1, 2], [3, 4]];
+echo json_encode($matrix), "\n";
+
+$map = ["a" => [1, 2], "b" => [3]];
+echo json_encode($map), "\n";
+
+final class Grid
+{
+    private array<array<int>> $cells;
+
+    public function __construct()
+    {
+        $this->cells = [[9, 10]];
+    }
+
+    public function json(): string
+    {
+        return json_encode($this->cells);
+    }
+}
+
+$grid = new Grid();
+echo $grid->json(), "\n";
+PHP;
+
+$nestedJsonC = $compilePhp('nested-json', $nestedJsonSource, 'c');
+T::ok($nestedJsonC['ok'], 'json : structures imbriquées compilées en C');
+
+if ($hasGcc) {
+    $nestedJsonElf = $compilePhp('nested-json', $nestedJsonSource, 'elf');
+    T::same(
+        "[[1,2],[3,4]]\n{\"a\":[1,2],\"b\":[3]}\n[[9,10]]\n",
+        shell_exec(escapeshellarg((string) $nestedJsonElf['binaryPath']) . ' 2>&1'),
+        'json : tableaux et maps imbriqués natifs',
+    );
+}
+
 $multiRoot = $phpRoot . '/namespace-project';
 mkdir($multiRoot . '/.cyonima', 0775, true);
 mkdir($multiRoot . '/src/Contracts', 0775, true);

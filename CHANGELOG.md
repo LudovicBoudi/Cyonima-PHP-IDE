@@ -65,6 +65,7 @@ packaging et couche jeu.
 - indexation et ajout directs sur les propriétés tableaux ;
 - `static::` (comme `self::`) et visibilité des méthodes ;
 - `use` groupé de classes et de fonctions ;
+- tableaux imbriqués et `json_encode` de structures imbriquées ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

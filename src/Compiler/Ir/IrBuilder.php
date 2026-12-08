@@ -1384,31 +1384,39 @@ final class IrBuilder
 
     private function arrayElementType(string $type): ?string
     {
-        if (preg_match('/^array<([^,<>]+)>$/', $type, $matches) === 1) {
-            return $matches[1];
+        if (!str_starts_with($type, 'array<') || !str_ends_with($type, '>')) {
+            return null;
         }
 
-        return null;
+        $inner = substr($type, 6, -1);
+
+        if (str_starts_with($inner, 'string,')) {
+            return substr($inner, 7);
+        }
+
+        return $inner;
     }
 
     private function isListType(string $type): bool
     {
         return $type === 'array'
-            || preg_match('/^array<([^,<>]+)>$/', $type) === 1;
+            || (str_starts_with($type, 'array<')
+                && !str_starts_with($type, 'array<string,'));
     }
 
     private function isMapType(string $type): bool
     {
-        return preg_match('/^array<string,([^,<>]+)>$/', $type) === 1;
+        return str_starts_with($type, 'array<string,')
+            && str_ends_with($type, '>');
     }
 
     private function mapValueType(string $type): ?string
     {
-        if (preg_match('/^array<string,([^,<>]+)>$/', $type, $matches) === 1) {
-            return $matches[1];
+        if (!str_starts_with($type, 'array<string,') || !str_ends_with($type, '>')) {
+            return null;
         }
 
-        return null;
+        return substr($type, 13, -1);
     }
 
     /** @return array{params: list<string>, return: string} */
