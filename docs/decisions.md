@@ -2380,6 +2380,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   une variable locale avant `count`, `foreach` ou indexation. Les scalaires
   nullables restent refusés.
 
+265. **Namespaces multiples et `use function`** : plusieurs blocs
+  `namespace X;` par fichier sont acceptés ; chaque bloc réinitialise les
+  imports. `use function A\f` et `use function A\f as g` sont résolus par le
+  parser avant l’analyse. `use const`, `use` groupé et les namespaces avec
+  accolades restent refusés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -70,6 +70,9 @@ final class Parser
     /** @var array<string, string> */
     private array $imports = [];
 
+    /** @var array<string, string> */
+    private array $functionImports = [];
+
     /** @param list<Token> $tokens */
     public function __construct(private readonly array $tokens)
     {
@@ -90,24 +93,6 @@ final class Parser
             }
 
             if ($this->match(TokenType::NamespaceKeyword)) {
-                if ($this->namespace !== null) {
-                    throw new CompilerException(
-                        "ligne {$this->previous()->line} : une seule déclaration namespace par fichier",
-                    );
-                }
-
-                if ($declarationsStarted) {
-                    throw new CompilerException(
-                        "ligne {$this->previous()->line} : namespace doit précéder les déclarations",
-                    );
-                }
-
-                if ($this->imports !== []) {
-                    throw new CompilerException(
-                        "ligne {$this->previous()->line} : namespace doit précéder use",
-                    );
-                }
-
                 [$name, $absolute] = $this->parseQualifiedName();
 
                 if ($absolute) {
@@ -124,6 +109,9 @@ final class Parser
 
                 $this->consume(TokenType::Semicolon, 'attendu : ; après namespace');
                 $this->namespace = $name;
+                $this->imports = [];
+                $this->functionImports = [];
+                $declarationsStarted = false;
                 continue;
             }
 
@@ -196,14 +184,11 @@ final class Parser
     private function parseUseImport(): void
     {
         $use = $this->previous();
+        $mode = 'class';
 
-        if ($this->check(TokenType::Function)) {
-            throw new CompilerException(
-                "ligne {$use->line} : use function non supporté",
-            );
-        }
-
-        if ($this->check(TokenType::Identifier)
+        if ($this->match(TokenType::Function)) {
+            $mode = 'function';
+        } elseif ($this->check(TokenType::Identifier)
             && strtolower((string) $this->peek()->literal) === 'const') {
             throw new CompilerException(
                 "ligne {$use->line} : use const non supporté",
@@ -249,6 +234,18 @@ final class Parser
 
         $this->consume(TokenType::Semicolon, 'attendu : ; après use');
         $key = strtolower($alias);
+
+        if ($mode === 'function') {
+            if (isset($this->functionImports[$key])) {
+                throw new CompilerException(
+                    "ligne {$use->line} : alias de fonction dupliqué : {$alias}",
+                );
+            }
+
+            $this->functionImports[$key] = $name;
+
+            return;
+        }
 
         if (isset($this->imports[$key])) {
             throw new CompilerException(
@@ -299,6 +296,14 @@ final class Parser
     {
         if ($absolute) {
             return [$name, null];
+        }
+
+        if (!str_contains($name, '\\')) {
+            $key = strtolower($name);
+
+            if (isset($this->functionImports[$key])) {
+                return [$this->functionImports[$key], null];
+            }
         }
 
         if (str_contains($name, '\\')) {

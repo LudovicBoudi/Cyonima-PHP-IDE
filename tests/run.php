@@ -6122,6 +6122,67 @@ if (!$hasGcc) {
     );
 }
 
+$multiNamespaceSource = <<<'PHP'
+<?php
+namespace Alpha;
+
+function value(): int {
+    return 10;
+}
+
+class Item {
+    public string $name;
+
+    public function __construct(string $name) {
+        $this->name = $name;
+    }
+}
+
+$first = new Item("alpha");
+echo value(), " ", $first->name, "\n";
+
+namespace Beta;
+
+use function Alpha\value as alphaValue;
+
+class Item {
+    public string $name;
+
+    public function __construct(string $name) {
+        $this->name = $name;
+    }
+}
+
+$second = new Item("beta");
+echo alphaValue(), " ", $second->name, "\n";
+
+namespace Gamma;
+
+use function Alpha\value;
+
+echo value(), "\n";
+PHP;
+
+$multiNamespaceC = $compilePhp('namespace-multi', $multiNamespaceSource, 'c');
+$multiNamespaceCSource = (string) file_get_contents($multiNamespaceC['cPath']);
+T::ok(
+    str_contains($multiNamespaceCSource, 'fn_Alpha__value'),
+    'namespaces : fonction Alpha générée',
+);
+T::ok(
+    str_contains($multiNamespaceCSource, 'CyObj_Beta__Item'),
+    'namespaces : classe Beta générée',
+);
+
+if ($hasGcc) {
+    $multiNamespaceElf = $compilePhp('namespace-multi', $multiNamespaceSource, 'elf');
+    T::same(
+        "10 alpha\n10 beta\n10\n",
+        shell_exec(escapeshellarg((string) $multiNamespaceElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : namespaces multiples et use function',
+    );
+}
+
 $multiRoot = $phpRoot . '/namespace-project';
 mkdir($multiRoot . '/.cyonima', 0775, true);
 mkdir($multiRoot . '/src/Contracts', 0775, true);
@@ -6270,10 +6331,9 @@ T::ok(
 );
 
 $namespaceErrors = [
-    ['deux namespaces', '<?php namespace A; namespace B;', 'une seule déclaration namespace'],
-    ['namespace après use', '<?php use A\B; namespace C;', 'namespace doit précéder use'],
+    ['namespace avec accolades', '<?php namespace A { }', 'namespace avec accolades non supporté'],
     ['use après déclaration', '<?php namespace A; class X {} use A\Y;', 'use doit précéder les déclarations'],
-    ['use function', '<?php namespace A; use function A\foo;', 'use function non supporté'],
+    ['use const', '<?php namespace A; use const A\foo;', 'use const non supporté'],
     ['use groupé', '<?php namespace A; use A\{B, C};', 'use groupé non supporté'],
     ['alias dupliqué', '<?php namespace A; use A\B; use C\B;', 'alias dupliqué'],
     ['classe inconnue', '<?php namespace A; new Missing();', 'classe inconnue : A\Missing'],
