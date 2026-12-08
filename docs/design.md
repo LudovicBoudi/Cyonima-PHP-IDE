@@ -31,7 +31,7 @@ Composants :
 | Actions | `IconButton` (Enregistrer, Déboguer, Exécuter) |
 | Barre d'activité | `Box` vertical de 48 px, icônes symboliques, indicateur bleu |
 | Panneau latéral | `EXPLORER`, `RECHERCHE`, `GIT`, `DÉBOGAGE`, `ASSETS` ou `PROPRIÉTÉS` |
-| Onglets | un onglet par fichier, point de modification, fermeture, bascule |
+| Onglets | un onglet par fichier, point de modification, fermeture, bascule, glisser-déposer |
 | Éditeur | GtkSourceView + schéma `vs-dark` |
 | Panneau bas | onglets cliquables PROBLÈMES / SORTIE / DIFF / TERMINAL, diagnostics, journal, diff + VTE |
 | Barre de statut | bleue `#007acc`, position, encodage, version PHP |
@@ -106,9 +106,12 @@ onglet modifié affiche un point et son titre est suffixé `•` dans la barre d
 titre. La fermeture (`Ctrl+W` ou croix) est refusée tant que le document est
 modifié, pour éviter toute perte. `Ctrl+Tab`, `Ctrl+Shift+Tab`,
 `Ctrl+Page_Down` et `Ctrl+Page_Up` font le tour des onglets. Fermer l'onglet
-actif active le voisin ; fermer le dernier vide l'éditeur.
+actif active le voisin ; fermer le dernier vide l'éditeur. Les onglets peuvent
+être réordonnés par glisser-déposer : un geste horizontal déplace l'onglet
+devant ou derrière ses voisins selon la position du pointeur ; `TabOrder`
+calcule l'index cible et l'ordre est conservé pour la session.
 
-Limites : pas de réorganisation par glisser-déposer, pas de barre d'onglets
+Limites : pas de barre d'onglets
 défilante au-delà de la largeur de la fenêtre, pas d'historique d'annulation
 propre à chaque document (le buffer est partagé et son historique est remis à
 zéro à la bascule).
@@ -475,7 +478,8 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - la barre de titre garde les boutons de fenêtre GNOME, simplement aplatis ;
 - la recherche projet utilise un index mémoire incrémental ; il n'y a pas
   encore d'aperçu diff pour le remplacement ;
-- les onglets ne se réorganisent pas par glisser-déposer et ne défilent pas ;
+- les onglets se réorganisent par glisser-déposer mais ne défilent pas
+  au-delà de la largeur de la fenêtre ;
 - la recherche de symboles ne voit que les définitions statiques, pas les
   constantes, propriétés ni membres dynamiques ;
 - la palette ne mémorise pas les commandes récentes et ne permet pas de

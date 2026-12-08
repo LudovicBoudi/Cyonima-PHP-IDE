@@ -2541,6 +2541,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   format des résultats et les options (casse, mot entier, regex) restent
   identiques à `ProjectSearch::search()`.
 
+285. **Réordonnancement des onglets** : `TabOrder` centralise la logique pure
+  (déplacement vers un index, index cible selon les largeurs et la position
+  horizontale). Chaque onglet reçoit un `GtkGestureDrag` : `drag-begin`
+  mémorise le point de départ, `drag-end` calcule la position absolue
+  (largeurs cumulées + départ + décalage), en déduit la cible et réordonne
+  `$documentOrder` avant de redessiner la barre. `$renderTabs` capture
+  désormais `$documents` et `$documentOrder` par référence, ce qui garantit
+  que la barre reflète les tableaux courants.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

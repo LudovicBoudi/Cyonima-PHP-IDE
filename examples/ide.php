@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/autoload.php';
 
 use Cyonima\Gtk\Raw\Orientation;
+use Cyonima\Gtk\Raw\GestureDrag;
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Runtime\AdwApplication;
@@ -23,6 +24,7 @@ use Cyonima\Runtime\ProjectBuilder;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ProjectTrust;
 use Cyonima\Runtime\ScrollSync;
+use Cyonima\Runtime\TabOrder;
 use Cyonima\Runtime\TextEdit;
 use Cyonima\Runtime\WorkspaceWatcher;
 use Cyonima\Runtime\XdebugClient;
@@ -339,16 +341,25 @@ $storeCurrentDocument = function () use (
     $documents[$currentFile]['character'] = $cursor['character'];
 };
 
+$moveDocument = function (string $path, int $target) use (
+    &$documentOrder,
+    &$renderTabs,
+): void {
+    $documentOrder = TabOrder::move($documentOrder, $path, $target);
+    ($renderTabs)();
+};
+
 $renderTabs = function () use (
     $tabBar,
-    $documents,
-    $documentOrder,
+    &$documents,
+    &$documentOrder,
     &$currentFile,
     &$tabWidgets,
     &$tabDots,
     &$tabContainers,
     &$activateDocument,
     &$closeDocument,
+    &$moveDocument,
 ): void {
     foreach ($tabWidgets as $widget) {
         $tabBar->remove($widget);
@@ -378,6 +389,49 @@ $renderTabs = function () use (
         }
 
         $tab->onClick(fn () => ($activateDocument)($path));
+
+        $startX = 0.0;
+        $drag = GestureDrag::new();
+        $drag->onDragBegin(function (float $x, float $y) use (&$startX): void {
+            $startX = $x;
+        });
+        $drag->onDragEnd(function (float $offsetX, float $offsetY) use (
+            $path,
+            $documentOrder,
+            $tabContainers,
+            &$startX,
+            &$moveDocument,
+        ): void {
+            if (array_search($path, $documentOrder, true) === false) {
+                return;
+            }
+
+            $left = 0.0;
+            $widths = [];
+
+            foreach ($documentOrder as $candidate) {
+                if (!isset($tabContainers[$candidate])) {
+                    continue;
+                }
+
+                $width = (float) $tabContainers[$candidate]->raw()->getWidth();
+                $widths[$candidate] = $width;
+
+                if ($candidate === $path) {
+                    break;
+                }
+
+                $left += $width;
+            }
+
+            $target = TabOrder::targetAt(
+                $documentOrder,
+                $widths,
+                $left + $startX + $offsetX,
+            );
+            ($moveDocument)($path, $target);
+        });
+        $tab->raw()->addController($drag);
 
         $tabBar->append($tab);
         $tabWidgets[] = $tab;

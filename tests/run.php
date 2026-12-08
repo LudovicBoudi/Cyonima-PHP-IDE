@@ -61,6 +61,7 @@ use Cyonima\Runtime\ProjectSearchIndex;
 use Cyonima\Runtime\QuickOpenMatcher;
 use Cyonima\Runtime\RecentProjects;
 use Cyonima\Runtime\SymbolIndex;
+use Cyonima\Runtime\TabOrder;
 use Cyonima\Runtime\TextSearch;
 use Cyonima\Runtime\UndoStack;
 use Cyonima\Runtime\XdebugClient;
@@ -15242,6 +15243,40 @@ $textIndex->invalidate();
 T::same(0, $textIndex->stats()['files'], 'index recherche : invalidation globale');
 
 $removeTree($indexRoot);
+
+// ---------------------------------------------------------------------------
+T::section('65c. IDE — réordonnancement des onglets');
+
+$tabOrder = ['a.php', 'b.php', 'c.php', 'd.php'];
+T::same(
+    ['b.php', 'a.php', 'c.php', 'd.php'],
+    TabOrder::move($tabOrder, 'a.php', 1),
+    'onglets : déplacement vers la droite',
+);
+T::same(
+    ['a.php', 'b.php', 'd.php', 'c.php'],
+    TabOrder::move($tabOrder, 'c.php', 3),
+    'onglets : déplacement vers la droite éloigné',
+);
+T::same(
+    ['d.php', 'a.php', 'b.php', 'c.php'],
+    TabOrder::move($tabOrder, 'd.php', 0),
+    'onglets : déplacement vers la gauche',
+);
+T::same($tabOrder, TabOrder::move($tabOrder, 'b.php', 1), 'onglets : même position');
+T::same($tabOrder, TabOrder::move($tabOrder, 'absent.php', 2), 'onglets : chemin absent');
+T::same(
+    ['b.php', 'c.php', 'd.php', 'a.php'],
+    TabOrder::move($tabOrder, 'a.php', 99),
+    'onglets : cible bornée',
+);
+
+$tabWidths = ['a.php' => 100, 'b.php' => 60, 'c.php' => 80, 'd.php' => 40];
+T::same(0, TabOrder::targetAt($tabOrder, $tabWidths, 10.0), 'onglets : cible première moitié');
+T::same(1, TabOrder::targetAt($tabOrder, $tabWidths, 70.0), 'onglets : cible seconde moitié');
+T::same(2, TabOrder::targetAt($tabOrder, $tabWidths, 180.0), 'onglets : cible troisième onglet');
+T::same(3, TabOrder::targetAt($tabOrder, $tabWidths, 999.0), 'onglets : cible après le dernier');
+T::same(0, TabOrder::targetAt([], [], 12.0), 'onglets : liste vide');
 
 // ---------------------------------------------------------------------------
 T::section('66. IDE — curseur par ligne et colonne');
