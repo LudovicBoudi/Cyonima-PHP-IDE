@@ -63,6 +63,7 @@ packaging et couche jeu.
 - tableaux nullables `?array<T>` et `?array<string,T>` ;
 - namespaces multiples par fichier et `use function` ;
 - indexation et ajout directs sur les propriétés tableaux ;
+- `static::` (comme `self::`) et visibilité des méthodes ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

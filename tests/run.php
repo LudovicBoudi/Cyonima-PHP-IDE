@@ -4909,7 +4909,6 @@ $staticErrors = [
     ['statique via objet', '<?php class A { public static function f(): void {} } $a = new A(); $a->f();', 'méthode statique appelée via ->'],
     ['static abstraite', '<?php abstract class A { public abstract static function f(): void; }', 'méthode static abstraite non supportée'],
     ['static interface', '<?php interface I { public static function f(): void; }', 'membre static interdit dans une interface'],
-    ['static::', '<?php class A { public static function f(): void { static::f(); } }', 'static:: non supporté'],
     ['parent static', '<?php class A { public static function f(): void {} } class B extends A { public static function g(): void { parent::f(); } }', 'parent:: non supporté dans une méthode statique'],
     ['propriété statique inconnue', '<?php class A {} A::$missing = 1;', 'propriété statique inconnue A::$missing'],
     ['méthode statique inconnue', '<?php class A {} A::missing();', 'méthode inconnue A::missing'],
@@ -11608,6 +11607,79 @@ if ($hasGcc) {
         shell_exec(escapeshellarg((string) $propertyArrayElf['binaryPath']) . ' 2>&1'),
         'tableaux de propriétés : accès directs natifs',
     );
+}
+
+$visibilitySource = <<<'PHP'
+<?php
+class Base
+{
+    private function secret(): int
+    {
+        return 3;
+    }
+
+    protected function shared(): int
+    {
+        return 5;
+    }
+
+    public function total(): int
+    {
+        return $this->secret() + $this->shared();
+    }
+
+    public static function helper(): int
+    {
+        return 7;
+    }
+
+    public static function callHelper(): int
+    {
+        return static::helper();
+    }
+}
+
+class Child extends Base
+{
+    public function sharedValue(): int
+    {
+        return $this->shared();
+    }
+}
+
+$base = new Base();
+$child = new Child();
+echo $base->total(), ' ', $child->sharedValue(), ' ', Base::callHelper(), "\n";
+PHP;
+
+$visibilityC = $compilePhp('visibility', $visibilitySource, 'c');
+T::ok($visibilityC['ok'], 'visibilité : méthodes compilées en C');
+
+if ($hasGcc) {
+    $visibilityElf = $compilePhp('visibility', $visibilitySource, 'elf');
+    T::same(
+        "8 5 7\n",
+        shell_exec(escapeshellarg((string) $visibilityElf['binaryPath']) . ' 2>&1'),
+        'visibilité : privé, protégé et static:: natifs',
+    );
+}
+
+$visibilityErrors = [
+    ['privée externe', '<?php class A { private function f(): void {} } (new A())->f();', 'méthode private inaccessible'],
+    ['protégée hors classe', '<?php class A { protected function f(): void {} } class B extends A {} (new B())->f();', 'méthode protected inaccessible'],
+];
+
+foreach ($visibilityErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('visibility-error-' . $index, $source, 'c');
+        T::ok(false, 'visibilité : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'visibilité : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
 }
 
 // ---------------------------------------------------------------------------

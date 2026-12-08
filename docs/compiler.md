@@ -135,7 +135,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Interfaces | `interface`, `implements`, `extends` multiple, dispatch via table d’interfaces |
 | Abstrait | `abstract class`, `abstract function`, classes non instanciables |
 | Parent | `parent::__construct(...)`, `parent::méthode(...)` |
-| Statique | `static` propriétés/méthodes, `Classe::méthode()`, `Classe::$propriété`, `self::` |
+| Statique | `static` propriétés/méthodes, `Classe::méthode()`, `Classe::$propriété`, `self::`, `static::` |
 | Objets | objets en paramètres, retours et propriétés |
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
 | Fonctions | déclaration typée, paramètres, retour, appels |
@@ -459,9 +459,10 @@ echo Counter::$count;      // 1
 - les propriétés statiques objet, chaîne, tableau/table et closure sont
   enregistrées comme racines GC permanentes ;
 - les méthodes statiques ne figurent pas dans les vtables d’instance ;
-- refus explicites : `static::`, `parent::` statique, méthode statique
+- refus explicites : `parent::` statique, méthode statique
   abstraite, membre statique d’interface, appel statique d’une méthode
   d’instance et appel via `->` d’une méthode statique.
+- `static::` est accepté et résolu comme `self::` (pas de late static binding).
 
 Un exemple complet est fourni dans
 [`examples/native-static.php`](../examples/native-static.php).
@@ -718,9 +719,10 @@ ligne :
 - tableaux imbriqués, tableaux dans les signatures de closures et de
   callables ;
 - `match` sans `default` et `isset` avec plusieurs arguments ;
-- héritage multiple de classes, application de la visibilité (les mots-clés
-  sont acceptés mais ignorés) ;
-- `static::`, `parent::` statique, méthodes statiques abstraites ou
+- héritage multiple de classes, visibilité des propriétés (les mots-clés
+  restent ignorés pour les propriétés ; les méthodes `private`/`protected`
+  sont contrôlées) ;
+- `parent::` statique, méthodes statiques abstraites ou
   d’interface, valeurs par défaut de propriétés statiques ;
 - `?int`, `?float`, `?bool`, `array<?T>` et les callables avec
   tableaux ou scalaires nullables ;

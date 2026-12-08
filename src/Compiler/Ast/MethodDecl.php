@@ -15,6 +15,7 @@ final class MethodDecl extends Node
         public readonly bool $isAbstract,
         public readonly bool $isStatic,
         int $line,
+        public readonly string $visibility = 'public',
     ) {
         parent::__construct($line);
     }

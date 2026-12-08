@@ -2392,6 +2392,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   pour une variable locale ; le codegen pousse/écrit directement dans le
   pointeur `CyArray`/`CyMap` de l’objet.
 
+267. **`static::` et visibilité des méthodes** : `static::` est résolu comme
+  `self::` (pas de late static binding). `MethodDecl` conserve la visibilité ;
+  un appel `->` ou `::` vers une méthode `private` hors de sa classe, ou
+  `protected` hors classe/hiérarchie, est refusé à la compilation. La
+  visibilité des propriétés reste ignorée.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -885,7 +885,9 @@ final class SemanticAnalyzer
 
     private function resolveStaticClass(string $name, int $line): ClassInfo
     {
-        $className = strtolower($name) === 'self' ? $this->currentClass : $name;
+        $className = in_array(strtolower($name), ['self', 'static'], true)
+            ? $this->currentClass
+            : $name;
 
         if ($className === null) {
             throw new CompilerException(
@@ -906,8 +908,43 @@ final class SemanticAnalyzer
         return $class;
     }
 
-    private function validateOverride(
-        FunctionInfo $parent,
+    private function checkMethodVisibility(
+        ClassInfo $class,
+        string $method,
+        int $line,
+    ): void {
+        if (!isset($class->methods[$method])) {
+            return;
+        }
+
+        $owner = $class->methodOwners[$method] ?? $class->name;
+        $declaration = $this->classes[$owner]->methodDeclarations[$method] ?? null;
+
+        if ($declaration === null || $declaration->visibility === 'public') {
+            return;
+        }
+
+        $current = $this->currentClass;
+
+        if ($current !== null) {
+            if ($declaration->visibility === 'private' && $current === $owner) {
+                return;
+            }
+
+            if ($declaration->visibility === 'protected'
+                && ($current === $owner || $this->isSubclassOf($current, $owner))
+            ) {
+                return;
+            }
+        }
+
+        throw new CompilerException(
+            "ligne {$line} : méthode {$declaration->visibility} inaccessible : "
+            . $owner . '::' . $method,
+        );
+    }
+
+    private function validateOverride(        FunctionInfo $parent,
         FunctionInfo $child,
         int $line,
         string $context,
@@ -1939,6 +1976,8 @@ final class SemanticAnalyzer
                 );
             }
 
+            $this->checkMethodVisibility($class, $expression->method, $expression->line);
+
             $parameters = array_values($method->params);
             $arguments = array_map(
                 fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
@@ -2005,6 +2044,8 @@ final class SemanticAnalyzer
                     "ligne {$expression->line} : méthode statique appelée via -> : {$objectType}::{$expression->method}",
                 );
             }
+
+            $this->checkMethodVisibility($class, $expression->method, $expression->line);
 
             $parameters = array_values($method->params);
             $arguments = array_map(

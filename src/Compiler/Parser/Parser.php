@@ -423,6 +423,7 @@ final class Parser
             $doc = $this->peek()->docComment;
             $memberAbstract = false;
             $memberStatic = false;
+            $memberVisibility = 'public';
 
             while (true) {
                 if ($this->match(TokenType::AbstractKeyword)) {
@@ -444,6 +445,11 @@ final class Parser
                     TokenType::PrivateKeyword,
                     TokenType::ProtectedKeyword,
                 )) {
+                    $memberVisibility = match ($this->previous()->type) {
+                        TokenType::PrivateKeyword => 'private',
+                        TokenType::ProtectedKeyword => 'protected',
+                        default => 'public',
+                    };
                     continue;
                 }
 
@@ -462,6 +468,7 @@ final class Parser
                     $memberAbstract,
                     $memberStatic,
                     $doc,
+                    $memberVisibility,
                 );
                 continue;
             }
@@ -569,6 +576,7 @@ final class Parser
         bool $isAbstract,
         bool $isStatic = false,
         ?string $doc = null,
+        string $visibility = 'public',
     ): MethodDecl {
         $name = $this->consume(TokenType::Identifier, 'attendu : nom de méthode après function');
 
@@ -618,6 +626,7 @@ final class Parser
             $isAbstract,
             $isStatic,
             $keyword->line,
+            $visibility,
         );
     }
 
@@ -1287,9 +1296,7 @@ final class Parser
             $token = $this->previous();
 
             if ($this->check(TokenType::DoubleColon)) {
-                throw new CompilerException(
-                    "ligne {$token->line} : static:: non supporté, utilisez self::",
-                );
+                return $this->parseStaticAccess($token->line, 'static');
             }
 
             throw new CompilerException(
