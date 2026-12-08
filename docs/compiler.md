@@ -338,6 +338,8 @@ $p->x = 10;
 
 - propriétés typées `int`, `float`, `bool`, `string`, callable ou classe,
   initialisées à `0` / `false` / `""` / `NULL` ;
+- valeurs par défaut déclarées `public int $n = 5;`, `public ?int $n = null;`,
+  statiques comprises ; expressions constantes acceptées ;
 - visibilité `public`, `protected`, `private` appliquée aux propriétés
   instance et statiques : un accès externe à `protected`/`private` est refusé
   à la compilation, `protected` reste accessible dans la classe et ses
@@ -749,13 +751,12 @@ ligne :
   callables ;
 - héritage multiple de classes (la visibilité des propriétés et des méthodes
   est contrôlée) ;
-- méthodes statiques abstraites ou d’interface, valeurs par défaut de
-  propriétés statiques ;
+- méthodes statiques abstraites ou d’interface ;
 - les callables avec tableaux ;
 - `require`/`include` ;
 - `json_encode` d’objets/closures et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
-  paramètres, valeurs par défaut de propriétés, `clone`, `instanceof` ;
+  paramètres, `clone`, `instanceof` ;
 - capture de `$this`, closures `static`, paramètres `&$x` ;
 - closures en paramètres, retours, propriétés ou éléments de tableau,
   invocation immédiate `(function () {})()` ;

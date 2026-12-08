@@ -2599,6 +2599,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   dupliquer l’évaluation, puis renvoie l’ancienne valeur (postfixe) ou la
   nouvelle (préfixe).
 
+292. **Valeurs par défaut des propriétés** : `PropertyDecl` porte la valeur et
+  son type ; le parser évalue l’expression constante. `ClassInfo` exonère
+  `propertyDefaults` et `staticPropertyDefaults`, héritées puis remplacées
+  par la classe. La sémantique vérifie que la valeur est assignable au type
+  déclaré. Le backend initialise les propriétés d’instance dans
+  `NewInstruction` et les statiques à la déclaration, avec les littéraux C
+  adaptés (nullable scalaire via compound literal, chaînes via `cString`).
+  Les tableaux/objets par défaut restent hors périmètre.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

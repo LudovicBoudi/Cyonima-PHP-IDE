@@ -6,7 +6,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 - `match` sans `default` (exception `string` si aucune branche ne correspond) ;
 - `isset` avec plusieurs accès indexés (ET logique) ;
-- `++`/`--` préfixes et postfixes, affectations combinées `+= -= *= /= %= .=`.
+- `++`/`--` préfixes et postfixes, affectations combinées `+= -= *= /= %= .=` ;
+- valeurs par défaut des propriétés instance et statiques.
 
 ## [0.2.0] — 2026-12-08
 

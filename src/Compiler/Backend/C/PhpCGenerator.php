@@ -515,9 +515,14 @@ final class PhpCGenerator
                     continue;
                 }
 
+                $default = $class->staticPropertyDefaults[$name] ?? null;
+                $value = $default === null
+                    ? $this->staticDefaultValue($type)
+                    : $this->propertyDefaultValue($type, $default['type'], $default['value']);
+
                 $lines[] = 'static ' . $this->cType($type) . ' '
                     . $this->staticPropertyName($owner, $name)
-                    . ' = ' . $this->staticDefaultValue($type) . ';';
+                    . ' = ' . $value . ';';
             }
         }
 
@@ -1441,6 +1446,18 @@ final class PhpCGenerator
             }
 
             foreach ($class->properties as $name => $propertyType) {
+                $default = $class->propertyDefaults[$name] ?? null;
+
+                if ($default !== null) {
+                    $lines[] = $result . '->' . $this->property($name) . ' = '
+                        . $this->propertyDefaultValue(
+                            $propertyType,
+                            $default['type'],
+                            $default['value'],
+                        ) . ';';
+                    continue;
+                }
+
                 if ($propertyType === 'string') {
                     $lines[] = $result . '->' . $this->property($name) . ' = "";';
                 } elseif ($this->isListType($propertyType)) {
@@ -2267,6 +2284,44 @@ final class PhpCGenerator
             'string' => '""',
             default => throw new CompilerException('type sans valeur par défaut : ' . $type),
         };
+    }
+
+    private function propertyDefaultValue(
+        string $propertyType,
+        string $valueType,
+        mixed $value,
+    ): string {
+        if ($valueType === 'null') {
+            return $this->isNullableScalarType($propertyType)
+                ? $this->nullableScalarNone($propertyType)
+                : 'NULL';
+        }
+
+        $literal = match ($valueType) {
+            'int' => (string) (int) $value . 'LL',
+            'float' => $this->floatLiteral((float) $value),
+            'bool' => ((bool) $value) ? 'true' : 'false',
+            'string' => $this->cString((string) $value),
+            default => throw new CompilerException(
+                'valeur par défaut de type inconnu : ' . $valueType,
+            ),
+        };
+
+        if ($this->isNullableScalarType($propertyType)) {
+            $inner = $this->unwrapNullableType($propertyType);
+
+            if ($inner === 'float' && $valueType === 'int') {
+                $literal = '(cy_float) ' . $literal;
+            }
+
+            return $this->nullableScalarWrap($propertyType, $literal);
+        }
+
+        if ($propertyType === 'float' && $valueType === 'int') {
+            return $this->floatLiteral((float) $value);
+        }
+
+        return $literal;
     }
 
     private function isListType(string $type): bool

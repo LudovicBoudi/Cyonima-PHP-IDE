@@ -684,12 +684,15 @@ final class Parser
             }
 
             $variable = $this->consume(TokenType::Variable, 'attendu : nom de propriété $nom');
-            $this->match(TokenType::Assign);
+            $hasDefault = false;
+            $defaultValue = null;
+            $defaultType = null;
 
-            if ($this->previous()->type === TokenType::Assign) {
-                throw new CompilerException(
-                    "ligne {$line} : valeur par défaut de propriété non supportée",
+            if ($this->match(TokenType::Assign)) {
+                [$defaultType, $defaultValue] = $this->evaluateConstantExpression(
+                    $this->parseExpression(),
                 );
+                $hasDefault = true;
             }
 
             $this->consume(TokenType::Semicolon, 'attendu : ; après la propriété');
@@ -699,6 +702,9 @@ final class Parser
                 $memberStatic,
                 $line,
                 $memberVisibility,
+                $hasDefault,
+                $defaultValue,
+                $defaultType,
             );
         }
 

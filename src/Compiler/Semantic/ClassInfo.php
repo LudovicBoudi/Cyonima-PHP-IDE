@@ -12,9 +12,11 @@ final class ClassInfo
      * @param array<string, string> $properties
      * @param array<string, string> $propertyOwners
      * @param array<string, string> $propertyVisibilities
+     * @param array<string, array{type: string, value: mixed}> $propertyDefaults
      * @param array<string, string> $staticProperties
      * @param array<string, string> $staticPropertyOwners
      * @param array<string, string> $staticPropertyVisibilities
+     * @param array<string, array{type: string, value: mixed}> $staticPropertyDefaults
      * @param array<string, array{type: string, value: mixed, visibility: string, owner: string}> $classConstants
      * @param array<string, FunctionInfo> $methods
      * @param array<string, FunctionInfo> $declaredMethods
@@ -34,9 +36,11 @@ final class ClassInfo
         public readonly array $properties,
         public readonly array $propertyOwners,
         public readonly array $propertyVisibilities,
+        public readonly array $propertyDefaults,
         public readonly array $staticProperties,
         public readonly array $staticPropertyOwners,
         public readonly array $staticPropertyVisibilities,
+        public readonly array $staticPropertyDefaults,
         public readonly array $classConstants,
         public readonly array $methods,
         public readonly array $declaredMethods,

@@ -356,8 +356,10 @@ final class SemanticAnalyzer
 
             $properties = [];
             $propertyVisibilities = [];
+            $propertyDefaults = [];
             $staticProperties = [];
             $staticPropertyVisibilities = [];
+            $staticPropertyDefaults = [];
             $propertyNames = [];
 
             foreach ($declaration->properties as $property) {
@@ -372,9 +374,23 @@ final class SemanticAnalyzer
                 if ($property->isStatic) {
                     $staticProperties[$property->name] = $property->type;
                     $staticPropertyVisibilities[$property->name] = $property->visibility;
+
+                    if ($property->hasDefault) {
+                        $staticPropertyDefaults[$property->name] = [
+                            'type' => (string) $property->defaultType,
+                            'value' => $property->defaultValue,
+                        ];
+                    }
                 } else {
                     $properties[$property->name] = $property->type;
                     $propertyVisibilities[$property->name] = $property->visibility;
+
+                    if ($property->hasDefault) {
+                        $propertyDefaults[$property->name] = [
+                            'type' => (string) $property->defaultType,
+                            'value' => $property->defaultValue,
+                        ];
+                    }
                 }
             }
 
@@ -460,8 +476,10 @@ final class SemanticAnalyzer
                 'isAbstract' => $declaration->isAbstract,
                 'properties' => $properties,
                 'propertyVisibilities' => $propertyVisibilities,
+                'propertyDefaults' => $propertyDefaults,
                 'staticProperties' => $staticProperties,
                 'staticPropertyVisibilities' => $staticPropertyVisibilities,
+                'staticPropertyDefaults' => $staticPropertyDefaults,
                 'classConstants' => $classConstants,
                 'methods' => $methods,
                 'declarations' => $methodDeclarations,
@@ -614,6 +632,8 @@ final class SemanticAnalyzer
                 [],
                 [],
                 [],
+                [],
+                [],
                 $classConstants,
                 $methods,
                 $data['methods'],
@@ -682,9 +702,11 @@ final class SemanticAnalyzer
             $properties = $parent?->properties ?? [];
             $propertyOwners = $parent?->propertyOwners ?? [];
             $propertyVisibilities = $parent?->propertyVisibilities ?? [];
+            $propertyDefaults = $parent?->propertyDefaults ?? [];
             $staticProperties = $parent?->staticProperties ?? [];
             $staticOwners = $parent?->staticPropertyOwners ?? [];
             $staticPropertyVisibilities = $parent?->staticPropertyVisibilities ?? [];
+            $staticPropertyDefaults = $parent?->staticPropertyDefaults ?? [];
             $classConstants = $parent?->classConstants ?? [];
 
             foreach ($data['classConstants'] as $constantName => $constant) {
@@ -702,6 +724,19 @@ final class SemanticAnalyzer
                 $propertyOwners[$propertyName] = $name;
                 $propertyVisibilities[$propertyName] = $data['propertyVisibilities'][$propertyName]
                     ?? 'public';
+
+                if (isset($data['propertyDefaults'][$propertyName])) {
+                    $default = $data['propertyDefaults'][$propertyName];
+
+                    if (!$this->isAssignable($default['type'], $propertyType)) {
+                        throw new CompilerException(
+                            "ligne {$data['line']} : valeur par défaut de \${$propertyName} de type "
+                            . $default['type'] . ' incompatible avec ' . $propertyType,
+                        );
+                    }
+
+                    $propertyDefaults[$propertyName] = $default;
+                }
             }
 
             foreach ($data['staticProperties'] as $propertyName => $propertyType) {
@@ -715,6 +750,19 @@ final class SemanticAnalyzer
                 $staticOwners[$propertyName] = $name;
                 $staticPropertyVisibilities[$propertyName] = $data['staticPropertyVisibilities'][$propertyName]
                     ?? 'public';
+
+                if (isset($data['staticPropertyDefaults'][$propertyName])) {
+                    $default = $data['staticPropertyDefaults'][$propertyName];
+
+                    if (!$this->isAssignable($default['type'], $propertyType)) {
+                        throw new CompilerException(
+                            "ligne {$data['line']} : valeur par défaut de \${$propertyName} de type "
+                            . $default['type'] . ' incompatible avec ' . $propertyType,
+                        );
+                    }
+
+                    $staticPropertyDefaults[$propertyName] = $default;
+                }
             }
 
             $methods = $parent?->methods ?? [];
@@ -881,9 +929,11 @@ final class SemanticAnalyzer
                 $properties,
                 $propertyOwners,
                 $propertyVisibilities,
+                $propertyDefaults,
                 $staticProperties,
                 $staticOwners,
                 $staticPropertyVisibilities,
+                $staticPropertyDefaults,
                 $classConstants,
                 $methods,
                 $data['methods'],

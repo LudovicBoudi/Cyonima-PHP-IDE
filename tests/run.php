@@ -4132,6 +4132,46 @@ PHP, 'elf');
     );
 }
 
+$propertyDefaultSource = <<<'PHP'
+<?php
+
+final class Config
+{
+    public int $count = 5;
+    public string $name = "app";
+    public bool $active = true;
+    public float $ratio = 1.5;
+    public ?int $limit = null;
+    public ?int $cap = 10;
+    public static int $version = 2;
+    public static string $label = "v";
+    public static ?bool $flag = null;
+
+    public function show(): string
+    {
+        return $this->name . ":" . $this->count . ":" . $this->ratio;
+    }
+}
+
+$config = new Config();
+echo $config->count, " ", $config->name, " ", $config->active, " ", $config->ratio, "\n";
+echo json_encode($config->limit), " ", $config->cap, "\n";
+echo Config::$version, " ", Config::$label, " ", json_encode(Config::$flag), "\n";
+echo $config->show(), "\n";
+PHP;
+
+$propertyDefaultC = $compilePhp('property-defaults', $propertyDefaultSource, 'c');
+T::ok($propertyDefaultC['ok'], 'valeurs par défaut de propriétés : compilation C');
+
+if ($hasGcc) {
+    $propertyDefaultElf = $compilePhp('property-defaults', $propertyDefaultSource, 'elf');
+    T::same(
+        "5 app 1 1.5\nnull 10\n2 v null\napp:5:1.5\n",
+        shell_exec(escapeshellarg((string) $propertyDefaultElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : valeurs par défaut de propriétés natives',
+    );
+}
+
 $classErrors = [
     ['classe inconnue', '<?php $x = new Missing();', 'classe inconnue'],
     ['propriété inconnue', '<?php class A { public int $x; } $a = new A(); echo $a->y;', 'propriété inconnue'],
@@ -4143,7 +4183,8 @@ $classErrors = [
     ['this affecté', '<?php class A { public int $x; function f(): void { $this = 1; } }', 'affectation à $this interdite'],
     ['echo objet', '<?php class A { public int $x; } $a = new A(); echo $a;', 'echo ne peut pas afficher'],
     ['opérateur objet', '<?php class A { public int $x; } $a = new A(); $b = new A(); echo $a == $b;', 'non supporté sur un objet'],
-    ['propriété par défaut', '<?php class A { public int $x = 1; }', 'valeur par défaut de propriété non supportée'],
+    ['propriété par défaut incompatible', '<?php class A { public int $x = "a"; }', 'valeur par défaut de $x de type string incompatible avec int'],
+    ['propriété par défaut non littérale', '<?php class A { public int $x = strlen("a"); }', 'valeur de constante non littérale'],
     ['classe réservée', '<?php class array { public int $x; }', 'nom de classe réservé'],
     ['propriété dupliquée', '<?php class A { public int $x; public int $x; }', 'propriété dupliquée'],
     ['méthode retour partiel', '<?php class A { public int $x; function f(int $v): int { if ($v > 0) { return 1; } } }', 'ne retourne pas sur tous les chemins'],
