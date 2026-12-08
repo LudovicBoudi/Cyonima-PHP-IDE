@@ -1192,6 +1192,7 @@ final class Parser
 
                 if (!$expression instanceof VariableExpr
                     && !$expression instanceof PropertyAccessExpr
+                    && !$expression instanceof IndexExpr
                 ) {
                     throw new CompilerException(
                         "ligne {$line} : index imbriqué ou appel indexé non supporté",

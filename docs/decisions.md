@@ -2451,6 +2451,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   ne peut pas appeler une méthode d’instance parente, et la visibilité de la
   méthode parente est contrôlée.
 
+275. **Indexation imbriquée** : le parser accepte un `IndexExpr` comme cible
+  d’un nouveau `[]`, ce qui permet `$matrix[0][1]`, `$matrix[0][1] = 9` et
+  `$table['a'][] = 5`. La sémantique analyse la cible comme une expression
+  (type d’élément de tableau ou de table) et l’IR chaîne les instructions
+  `Index`/`MapIndex` existantes ; le backend réutilise les helpers
+  `cy_array_get_*`/`cy_map_get_string_*` sans copie. Les copies restent
+  limitées aux affectations vers une variable, un paramètre ou un retour.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

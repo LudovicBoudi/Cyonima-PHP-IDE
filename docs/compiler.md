@@ -826,7 +826,11 @@ function indexByName(array $users): array {
 - `array<T>` : tableau indexé homogène (`T` scalaire, classe ou interface) ;
 - `array<string,T>` : table associative `string => T` ;
 - indexation et ajout directs sur une propriété tableau :
-  `$this->items[$i]`, `$this->items[] = $v`, `$this->map[$key] = $v`.
+  `$this->items[$i]`, `$this->items[] = $v`, `$this->map[$key] = $v` ;
+- indexation et ajout chaînés : `$matrix[0][1]`, `$matrix[0][1] = 9`,
+  `$table['a'][] = 5`, y compris sur une propriété tableau ou une table de
+  listes ; la copie reste déclenchée lors d’une affectation à une variable,
+  un paramètre ou un retour.
 - annotations acceptées : `@param`, `@return`, `@var` ;
 - l’annotation est obligatoire dans une signature : `array` seul est refusé ;
 - une annotation ne raffine que le type PHP `array` ;

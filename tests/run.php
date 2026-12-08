@@ -12223,6 +12223,94 @@ foreach ($parentStaticErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$nestedIndexSource = <<<'PHP'
+<?php
+
+$matrix = [[1, 2], [3, 4]];
+echo $matrix[0][1], " ", $matrix[1][0], "\n";
+
+$matrix[0][1] = 9;
+echo json_encode($matrix), "\n";
+
+$matrix[1][] = 5;
+echo json_encode($matrix[1]), "\n";
+
+$table = ["a" => [10, 20], "b" => [30]];
+echo $table["a"][0], " ", $table["b"][0], "\n";
+
+$table["a"][1] = 99;
+$table["b"][] = 40;
+echo json_encode($table), "\n";
+
+$row = $matrix[0];
+$row[0] = 100;
+echo json_encode($matrix), " ", json_encode($row), "\n";
+
+echo count($table["a"]), " ";
+
+if (isset($table["a"][1])) {
+    echo "yes\n";
+} else {
+    echo "no\n";
+}
+
+final class Grid
+{
+    public array<array<int>> $cells;
+
+    public function __construct()
+    {
+        $this->cells = [[7, 8]];
+    }
+
+    public function first(): int
+    {
+        return $this->cells[0][1];
+    }
+
+    public function bump(): void
+    {
+        $this->cells[0][0] = $this->cells[0][0] + 1;
+    }
+}
+
+$grid = new Grid();
+echo $grid->first(), " ";
+$grid->bump();
+echo json_encode($grid->cells), "\n";
+PHP;
+
+$nestedIndexC = $compilePhp('nested-index', $nestedIndexSource, 'c');
+T::ok($nestedIndexC['ok'], 'indexation imbriquée : compilation C');
+
+if ($hasGcc) {
+    $nestedIndexElf = $compilePhp('nested-index', $nestedIndexSource, 'elf');
+    T::same(
+        "2 3\n[[1,9],[3,4]]\n[3,4,5]\n10 30\n{\"a\":[10,99],\"b\":[30,40]}\n"
+        . "[[1,9],[3,4,5]] [100,9]\n2 yes\n8 [[8,8]]\n",
+        shell_exec(escapeshellarg((string) $nestedIndexElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : indexation imbriquée native',
+    );
+}
+
+$nestedIndexErrors = [
+    ['index sur scalaire', '<?php $x = [[1]]; echo $x[0][0][0];', 'indexation sur int, tableau attendu'],
+    ['cible invalide', '<?php function f(): array { return []; } f()[0] = 1;', 'index imbriqué ou appel indexé non supporté'],
+];
+
+foreach ($nestedIndexErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('nested-index-error-' . $index, $source, 'c');
+        T::ok(false, 'indexation imbriquée : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'indexation imbriquée : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('60d. Decimal et Money — montants exacts');
 
