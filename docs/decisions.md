@@ -2459,6 +2459,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   `cy_array_get_*`/`cy_map_get_string_*` sans copie. Les copies restent
   limitées aux affectations vers une variable, un paramètre ou un retour.
 
+276. **Éléments de tableau nullables** : `array<?T>` et `array<string,?T>`
+  acceptent scalaires, chaînes, classes et interfaces. Le parser récursive le
+  `?` dans les types génériques ; la sémantique infère `?T` depuis un littéral
+  contenant `null` et élargit une variable (`$x = [1]; $x[] = null;`). Les
+  scalaires nullables sont stockés dans les `CyValue` existantes (`null` si
+  absent, valeur typée sinon), avec les helpers `cy_array_*_opt_*` et
+  `cy_map_*_opt_*`. Les chaînes/objets nullables réutilisent les
+  représentations pointeur `string`/`object`. L’élargissement ne s’applique
+  pas aux propriétés et un tableau composé uniquement de `null` est refusé.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

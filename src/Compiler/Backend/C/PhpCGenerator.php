@@ -1129,7 +1129,7 @@ final class PhpCGenerator
                     $lines[] = 'cy_array_push_'
                         . $this->arrayElementSuffix($instruction->elementType)
                         . '(' . $this->operand($instruction->result) . ', '
-                        . $this->operand($element) . ');';
+                        . $this->castOperand($element, $instruction->elementType) . ');';
                 }
             }
 
@@ -1151,7 +1151,7 @@ final class PhpCGenerator
             return $indent . 'cy_array_push_'
                 . $this->arrayElementSuffix($instruction->elementType)
                 . '(' . $this->operand($instruction->array) . ', '
-                . $this->operand($instruction->value) . ');';
+                . $this->castOperand($instruction->value, $instruction->elementType) . ');';
         }
 
         if ($instruction instanceof SetIndexInstruction) {
@@ -1159,7 +1159,7 @@ final class PhpCGenerator
                 . $this->arrayElementSuffix($instruction->elementType)
                 . '(' . $this->operand($instruction->array) . ', '
                 . $this->operand($instruction->index) . ', '
-                . $this->operand($instruction->value) . ');';
+                . $this->castOperand($instruction->value, $instruction->elementType) . ');';
         }
 
         if ($instruction instanceof MapInstruction) {
@@ -1170,7 +1170,7 @@ final class PhpCGenerator
                     . $this->arrayElementSuffix($instruction->valueType)
                     . '(' . $this->operand($instruction->result) . ', '
                     . $this->operand($key) . ', '
-                    . $this->operand($value) . ');';
+                    . $this->castOperand($value, $instruction->valueType) . ');';
             }
 
             if ($lines === []) {
@@ -1193,7 +1193,7 @@ final class PhpCGenerator
                 . $this->arrayElementSuffix($instruction->valueType)
                 . '(' . $this->operand($instruction->map) . ', '
                 . $this->operand($instruction->key) . ', '
-                . $this->operand($instruction->value) . ');';
+                . $this->castOperand($instruction->value, $instruction->valueType) . ');';
         }
 
         if ($instruction instanceof MapKeyInstruction) {
@@ -2323,6 +2323,30 @@ final class PhpCGenerator
 
     private function arrayElementSuffix(string $type): string
     {
+        if ($this->isNullableScalarType($type)) {
+            return 'opt_' . $this->unwrapNullableType($type);
+        }
+
+        if ($this->isNullableType($type)) {
+            $inner = $this->unwrapNullableType($type);
+
+            if ($inner === 'string') {
+                return 'string';
+            }
+
+            if (isset($this->classes[$inner])) {
+                return 'object';
+            }
+
+            if ($this->isListType($inner)) {
+                return 'array';
+            }
+
+            if ($this->isMapType($inner)) {
+                return 'map';
+            }
+        }
+
         if (isset($this->classes[$type])) {
             return 'object';
         }

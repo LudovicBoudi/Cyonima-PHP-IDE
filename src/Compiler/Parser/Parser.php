@@ -1921,6 +1921,10 @@ final class Parser
 
     private function parseArrayElementType(Token $token): string
     {
+        if ($this->match(TokenType::Question)) {
+            return '?' . $this->parseArrayElementType($token);
+        }
+
         if ($this->check(TokenType::Identifier)
             && strtolower((string) $this->peek()->literal) === 'array'
         ) {

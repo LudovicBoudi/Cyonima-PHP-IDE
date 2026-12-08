@@ -6055,7 +6055,6 @@ $nullableErrors = [
     ['null vers non nullable', '<?php class User {} $user = new User(); $user = null;', 'n’est pas nullable'],
     ['null en argument', '<?php class User {} function f(User $user): void {} f(null);', 'attend User, reçu null'],
     ['null en retour', '<?php function f(): string { return null; }', 'return attend string, reçu null'],
-    ['élément nullable', '<?php class User {} /** @return array<?User> */ function f(): array { return []; }', 'type d’élément de tableau non supporté'],
     ['echo objet nullable', '<?php class User {} function f(?User $user): void { echo $user; }', 'echo ne peut pas afficher une valeur de type ?User'],
 ];
 
@@ -12306,6 +12305,181 @@ foreach ($nestedIndexErrors as $index => [$label, $source, $needle]) {
         T::ok(
             str_contains($exception->getMessage(), $needle),
             'indexation imbriquée : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+$nullableElementSource = <<<'PHP'
+<?php
+
+$values = [1, null, 3];
+echo json_encode($values), "\n";
+
+$values[] = 5;
+$values[1] = null;
+$values[0] = null;
+echo json_encode($values), "\n";
+
+echo $values[0], "|", $values[1], "|", $values[2], "\n";
+
+$table = ["a" => 10, "b" => null];
+$table["c"] = 30;
+$table["a"] = null;
+echo json_encode($table), "\n";
+
+foreach ($table as $key => $value) {
+    if ($value === null) {
+        echo $key, "=null ";
+    } else {
+        echo $key, "=", intval($value), " ";
+    }
+}
+echo "\n";
+
+$floats = [1.5, null];
+$floats[] = 2;
+echo json_encode($floats), "\n";
+
+$flags = [true, null];
+$flags[] = false;
+echo json_encode($flags), "\n";
+
+final class Item
+{
+    public string $name;
+
+    public function __construct(string $name)
+    {
+        $this->name = $name;
+    }
+}
+
+$items = [new Item("a"), null];
+$items[] = new Item("b");
+
+if ($items[1] === null) {
+    echo "empty\n";
+}
+echo $items[0]->name, $items[2]->name, "\n";
+
+final class Store
+{
+    public array<?string> $names;
+
+    public function __construct()
+    {
+        $this->names = ["x", null];
+    }
+
+    public function add(?string $name): void
+    {
+        $this->names[] = $name;
+    }
+}
+
+$store = new Store();
+$store->add("y");
+$store->add(null);
+echo json_encode($store->names), "\n";
+PHP;
+
+$nullableElementC = $compilePhp('nullable-elements', $nullableElementSource, 'c');
+T::ok($nullableElementC['ok'], 'éléments nullables : compilation C');
+
+if ($hasGcc) {
+    $nullableElementElf = $compilePhp('nullable-elements', $nullableElementSource, 'elf');
+    T::same(
+        "[1,null,3]\n[null,null,3,5]\n||3\n"
+        . "{\"a\":null,\"b\":null,\"c\":30}\na=null b=null c=30 \n"
+        . "[1.5,null,2]\n[true,null,false]\nempty\nab\n"
+        . "[\"x\",null,\"y\",null]\n",
+        shell_exec(escapeshellarg((string) $nullableElementElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : éléments de tableau nullables natifs',
+    );
+}
+
+$nullableElementSignatureSource = <<<'PHP'
+<?php
+
+/**
+ * @return array<?int>
+ */
+function emptyNullable(): array
+{
+    return [];
+}
+
+/**
+ * @param array<?int> $values
+ * @return array<?int>
+ */
+function doubled(array $values): array
+{
+    $result = emptyNullable();
+
+    foreach ($values as $value) {
+        if ($value === null) {
+            $result[] = null;
+        } else {
+            $result[] = intval($value) * 2;
+        }
+    }
+
+    return $result;
+}
+
+echo json_encode(doubled([1, null, 3])), "\n";
+echo json_encode(doubled([])), "\n";
+
+/**
+ * @param array<string,?string> $labels
+ */
+function render(array $labels): string
+{
+    $out = "";
+
+    foreach ($labels as $key => $label) {
+        if ($label === null) {
+            $out = $out . $key . ":-;";
+        } else {
+            $out = $out . $key . ":" . $label . ";";
+        }
+    }
+
+    return $out;
+}
+
+echo render(["a" => "x", "b" => null]), "\n";
+PHP;
+
+if ($hasGcc) {
+    $nullableElementSignatureElf = $compilePhp(
+        'nullable-elements-signature',
+        $nullableElementSignatureSource,
+        'elf',
+    );
+    T::same(
+        "[2,null,6]\n[]\na:x;b:-;\n",
+        shell_exec(escapeshellarg((string) $nullableElementSignatureElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : signatures array<?T>',
+    );
+}
+
+$nullableElementErrors = [
+    ['type invalide', '<?php function f(array<?void> $values): void {}', 'élément de tableau attendu (scalaire ou classe)'],
+    ['null sur non nullable', '<?php final class A { public array<int> $v; public function f(): void { $this->v[] = null; } }', 'valeur de tableau non scalaire : null'],
+    ['tableau de null', '<?php $values = [null];', 'un tableau ne peut pas contenir uniquement null'],
+];
+
+foreach ($nullableElementErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('nullable-elements-error-' . $index, $source, 'c');
+        T::ok(false, 'éléments nullables : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'éléments nullables : erreur ' . $label,
             $exception->getMessage(),
         );
     }

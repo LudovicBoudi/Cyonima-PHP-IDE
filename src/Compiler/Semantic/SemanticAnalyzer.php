@@ -1198,6 +1198,19 @@ final class SemanticAnalyzer
                 return;
             }
 
+            if ($this->isNullableType($element)) {
+                $inner = $this->nullableInnerType($element);
+
+                if (in_array($inner, ['int', 'float', 'bool', 'string'], true)
+                    || isset($this->classes[$inner])) {
+                    return;
+                }
+
+                throw new CompilerException(
+                    "ligne {$line} : type d’élément de tableau non supporté pour {$context} : {$element}",
+                );
+            }
+
             if ($this->isArrayType($element)) {
                 $this->validateDeclaredType($element, $line, $context, false);
 
@@ -2363,7 +2376,7 @@ final class SemanticAnalyzer
             foreach ($expression->elements as $item) {
                 $type = $this->analyzeExpr($item->value, $scope, $functions);
 
-                if ($this->isCallableType($type) || $type === 'void' || $type === 'null') {
+                if ($this->isCallableType($type) || $type === 'void') {
                     throw new CompilerException(
                         "ligne {$item->value->line} : élément de tableau non scalaire : {$type}",
                     );
@@ -2383,6 +2396,12 @@ final class SemanticAnalyzer
             if ($hasKeys && $hasValues) {
                 throw new CompilerException(
                     "ligne {$expression->line} : tableau mélangeant index et clés associatives",
+                );
+            }
+
+            if ($elementType === 'null') {
+                throw new CompilerException(
+                    "ligne {$expression->line} : un tableau ne peut pas contenir uniquement null",
                 );
             }
 
@@ -2446,10 +2465,34 @@ final class SemanticAnalyzer
 
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
 
-            if ($this->isCallableType($valueType) || $valueType === 'void' || $valueType === 'null') {
+            if ($this->isCallableType($valueType) || $valueType === 'void') {
                 throw new CompilerException(
                     "ligne {$expression->line} : valeur de tableau non scalaire : {$valueType}",
                 );
+            }
+
+            if ($valueType === 'null') {
+                $nullableElement = $this->arrayElementType($arrayType);
+
+                if ($nullableElement === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : valeur de tableau non scalaire : null",
+                    );
+                }
+
+                if (!$this->isNullableType($nullableElement)) {
+                    if (!$expression->array instanceof VariableExpr) {
+                        throw new CompilerException(
+                            "ligne {$expression->line} : valeur de tableau non scalaire : null",
+                        );
+                    }
+
+                    $arrayType = $this->isMapType($arrayType)
+                        ? 'array<string,?' . $nullableElement . '>'
+                        : 'array<?' . $nullableElement . '>';
+                    $scope->define($expression->array->name, $arrayType);
+                    $expression->array->type = $arrayType;
+                }
             }
 
             if ($arrayType === 'array') {
@@ -2474,10 +2517,34 @@ final class SemanticAnalyzer
             $indexType = $this->analyzeExpr($expression->index, $scope, $functions);
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
 
-            if ($this->isCallableType($valueType) || $valueType === 'void' || $valueType === 'null') {
+            if ($this->isCallableType($valueType) || $valueType === 'void') {
                 throw new CompilerException(
                     "ligne {$expression->line} : valeur de tableau non scalaire : {$valueType}",
                 );
+            }
+
+            if ($valueType === 'null') {
+                $nullableElement = $this->arrayElementType($arrayType);
+
+                if ($nullableElement === null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : valeur de tableau non scalaire : null",
+                    );
+                }
+
+                if (!$this->isNullableType($nullableElement)) {
+                    if (!$expression->array instanceof VariableExpr) {
+                        throw new CompilerException(
+                            "ligne {$expression->line} : valeur de tableau non scalaire : null",
+                        );
+                    }
+
+                    $arrayType = $this->isMapType($arrayType)
+                        ? 'array<string,?' . $nullableElement . '>'
+                        : 'array<?' . $nullableElement . '>';
+                    $scope->define($expression->array->name, $arrayType);
+                    $expression->array->type = $arrayType;
+                }
             }
 
             if ($arrayType === 'array') {
@@ -3503,6 +3570,15 @@ final class SemanticAnalyzer
                     return;
                 }
 
+                if ($this->isNullableType($element)
+                    && in_array(
+                        $this->nullableInnerType($element),
+                        ['int', 'float', 'bool', 'string'],
+                        true,
+                    )) {
+                    return;
+                }
+
                 if ($this->isArrayType($element)) {
                     $this->requireJsonEncodable($element, $line, $context);
 
@@ -3647,12 +3723,37 @@ final class SemanticAnalyzer
 
     private function mergeElementType(?string $current, string $type, int $line): string
     {
+        if ($type === 'null') {
+            if ($current === null) {
+                return 'null';
+            }
+
+            return $this->isNullableType($current) ? $current : '?' . $current;
+        }
+
         if ($current === null) {
             return $type;
         }
 
+        if ($current === 'null') {
+            return $this->isNullableType($type) ? $type : '?' . $type;
+        }
+
         if ($current === $type) {
             return $current;
+        }
+
+        if ($this->isNullableType($current) || $this->isNullableType($type)) {
+            $currentInner = $this->nullableInnerType($current);
+            $typeInner = $this->nullableInnerType($type);
+
+            if ($this->isAssignable($typeInner, $currentInner)) {
+                return $this->isNullableType($current) ? $current : '?' . $current;
+            }
+
+            if ($this->isAssignable($currentInner, $typeInner)) {
+                return $this->isNullableType($type) ? $type : '?' . $type;
+            }
         }
 
         if ($this->isNumeric($current) && $this->isNumeric($type)) {
@@ -3853,11 +3954,6 @@ final class SemanticAnalyzer
 
             if ($actualElement === null || $expectedElement === null) {
                 return false;
-            }
-
-            if (in_array($actualElement, ['int', 'float', 'bool', 'string'], true)
-                || in_array($expectedElement, ['int', 'float', 'bool', 'string'], true)) {
-                return $actualElement === $expectedElement;
             }
 
             return $this->isAssignable($actualElement, $expectedElement);

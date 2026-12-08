@@ -732,8 +732,7 @@ ligne :
   est contrôlée) ;
 - méthodes statiques abstraites ou d’interface, valeurs par défaut de
   propriétés statiques ;
-- `array<?T>` et les callables avec
-  tableaux ou scalaires nullables ;
+- les callables avec tableaux ;
 - namespaces avec accolades, autoload Composer et
   `require`/`include` ;
 - `json_encode` d’objets/closures et `json_decode` non typé ;
@@ -830,7 +829,11 @@ function indexByName(array $users): array {
 - indexation et ajout chaînés : `$matrix[0][1]`, `$matrix[0][1] = 9`,
   `$table['a'][] = 5`, y compris sur une propriété tableau ou une table de
   listes ; la copie reste déclenchée lors d’une affectation à une variable,
-  un paramètre ou un retour.
+  un paramètre ou un retour ;
+- éléments nullables : `array<?int>`, `array<?string>`, `array<?User>`,
+  `array<string,?int>` ; `[1, null]` infère `array<?int>` et
+  `$x = [1]; $x[] = null;` élargit la variable à `array<?int>` ; les scalaires
+  nullables sont stockés comme `null`/valeur dans les `CyValue` existantes ;
 - annotations acceptées : `@param`, `@return`, `@var` ;
 - l’annotation est obligatoire dans une signature : `array` seul est refusé ;
 - une annotation ne raffine que le type PHP `array` ;
@@ -894,7 +897,9 @@ function greet(?string $name): string {
 
 Limites actuelles :
 
-- `array<?User>` et `array<?int>` (éléments nullables) restent refusés ;
+- `array<?T>` (éléments nullables d’un type scalaire, chaîne, classe ou
+  interface) et `array<string,?T>` ; les éléments absents sont stockés comme
+  `null` dans le `CyValue` du tableau/table ;
 - un tableau nullable doit être testé (`=== null`) avant `count`, `foreach` ou
   indexation directe ;
 - une variable locale doit provenir d’une expression nullable typée : on ne
@@ -1054,8 +1059,8 @@ json_decode_map_array_int / float / bool / string
 ```
 
 - `json_encode` accepte scalaires, `?string`, `?int`, `?float`, `?bool`,
-  tableaux/tables de scalaires, **tableaux de tableaux et tables de
-  tableaux**, tableau vide et `null` ;
+  tableaux/tables de scalaires, **tableaux/tables d’éléments nullables**,
+  **tableaux de tableaux et tables de tableaux**, tableau vide et `null` ;
 - les chaînes sont échappées (`\"`, `\\`, `\n`, `\t`, Unicode) ;
 - le décodage supporte les échappements JSON et `\uXXXX` (y compris les
   paires de substitution) ;

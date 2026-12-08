@@ -72,6 +72,7 @@ packaging et couche jeu.
 - visibilité des propriétés instance et statiques ;
 - `parent::` statique ;
 - indexation imbriquée et ajouts chaînés ;
+- éléments de tableau nullables `array<?T>` et `array<string,?T>` ;
 - panneau ANIMATION de l’éditeur de scènes (propriété, départ/arrivée, durée,
   délai, courbe, mode) ;
 - duplication de l’animation vers toutes les entités sélectionnées ;

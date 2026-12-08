@@ -678,6 +678,63 @@ static inline void cy_array_type_error(void)
     exit(1);
 }
 
+typedef struct {
+    bool has;
+    cy_int value;
+} CyOptInt;
+
+typedef struct {
+    bool has;
+    cy_float value;
+} CyOptFloat;
+
+typedef struct {
+    bool has;
+    bool value;
+} CyOptBool;
+
+static inline CyOptInt cy_opt_int(cy_int value)
+{
+    CyOptInt result = { true, value };
+
+    return result;
+}
+
+static inline CyOptInt cy_opt_int_none(void)
+{
+    CyOptInt result = { false, 0 };
+
+    return result;
+}
+
+static inline CyOptFloat cy_opt_float(cy_float value)
+{
+    CyOptFloat result = { true, value };
+
+    return result;
+}
+
+static inline CyOptFloat cy_opt_float_none(void)
+{
+    CyOptFloat result = { false, 0.0 };
+
+    return result;
+}
+
+static inline CyOptBool cy_opt_bool(bool value)
+{
+    CyOptBool result = { true, value };
+
+    return result;
+}
+
+static inline CyOptBool cy_opt_bool_none(void)
+{
+    CyOptBool result = { false, false };
+
+    return result;
+}
+
 static inline void cy_array_push_int(CyArray *array, cy_int value)
 {
     cy_array_push_value(array, cy_value_int(value));
@@ -823,6 +880,99 @@ static inline void *cy_array_get_object(CyArray *array, cy_int index)
 static inline void cy_array_set_object(CyArray *array, cy_int index, void *value)
 {
     cy_array_set_value(array, index, cy_value_object(value));
+}
+
+static inline void cy_array_push_opt_int(CyArray *array, CyOptInt value)
+{
+    cy_array_push_value(array, value.has ? cy_value_int(value.value) : cy_value_null());
+}
+
+static inline CyOptInt cy_array_get_opt_int(CyArray *array, cy_int index)
+{
+    CyValue value = cy_array_get_value(array, index);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_int_none();
+    }
+
+    if (value.type != CY_VALUE_INT) {
+        cy_array_type_error();
+    }
+
+    return cy_opt_int(value.as.integer);
+}
+
+static inline void cy_array_set_opt_int(CyArray *array, cy_int index, CyOptInt value)
+{
+    if (value.has) {
+        cy_array_set_value(array, index, cy_value_int(value.value));
+
+        return;
+    }
+
+    cy_array_set_value(array, index, cy_value_null());
+}
+
+static inline void cy_array_push_opt_float(CyArray *array, CyOptFloat value)
+{
+    cy_array_push_value(array, value.has ? cy_value_float(value.value) : cy_value_null());
+}
+
+static inline CyOptFloat cy_array_get_opt_float(CyArray *array, cy_int index)
+{
+    CyValue value = cy_array_get_value(array, index);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_float_none();
+    }
+
+    if (value.type != CY_VALUE_FLOAT) {
+        cy_array_type_error();
+    }
+
+    return cy_opt_float(value.as.floating);
+}
+
+static inline void cy_array_set_opt_float(CyArray *array, cy_int index, CyOptFloat value)
+{
+    if (value.has) {
+        cy_array_set_value(array, index, cy_value_float(value.value));
+
+        return;
+    }
+
+    cy_array_set_value(array, index, cy_value_null());
+}
+
+static inline void cy_array_push_opt_bool(CyArray *array, CyOptBool value)
+{
+    cy_array_push_value(array, value.has ? cy_value_bool(value.value) : cy_value_null());
+}
+
+static inline CyOptBool cy_array_get_opt_bool(CyArray *array, cy_int index)
+{
+    CyValue value = cy_array_get_value(array, index);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_bool_none();
+    }
+
+    if (value.type != CY_VALUE_BOOL) {
+        cy_array_type_error();
+    }
+
+    return cy_opt_bool(value.as.boolean);
+}
+
+static inline void cy_array_set_opt_bool(CyArray *array, cy_int index, CyOptBool value)
+{
+    if (value.has) {
+        cy_array_set_value(array, index, cy_value_bool(value.value));
+
+        return;
+    }
+
+    cy_array_set_value(array, index, cy_value_null());
 }
 
 static inline CyMap *cy_map_new(void)
@@ -1106,6 +1256,123 @@ static inline CyMap *cy_map_get_string_map(CyMap *map, const char *key)
     return value.as.map;
 }
 
+static inline void cy_map_set_string_opt_int(CyMap *map, const char *key, CyOptInt value)
+{
+    cy_map_set_value_string(
+        map,
+        key,
+        value.has ? cy_value_int(value.value) : cy_value_null()
+    );
+}
+
+static inline CyOptInt cy_map_get_string_opt_int(CyMap *map, const char *key)
+{
+    CyValue value = cy_map_get_value_string(map, key);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_int_none();
+    }
+
+    if (value.type != CY_VALUE_INT) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_int(value.as.integer);
+}
+
+static inline CyOptInt cy_map_value_opt_int(CyMap *map, cy_int index)
+{
+    CyValue value = cy_map_entry_at(map, index).value;
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_int_none();
+    }
+
+    if (value.type != CY_VALUE_INT) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_int(value.as.integer);
+}
+
+static inline void cy_map_set_string_opt_float(CyMap *map, const char *key, CyOptFloat value)
+{
+    cy_map_set_value_string(
+        map,
+        key,
+        value.has ? cy_value_float(value.value) : cy_value_null()
+    );
+}
+
+static inline CyOptFloat cy_map_get_string_opt_float(CyMap *map, const char *key)
+{
+    CyValue value = cy_map_get_value_string(map, key);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_float_none();
+    }
+
+    if (value.type != CY_VALUE_FLOAT) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_float(value.as.floating);
+}
+
+static inline CyOptFloat cy_map_value_opt_float(CyMap *map, cy_int index)
+{
+    CyValue value = cy_map_entry_at(map, index).value;
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_float_none();
+    }
+
+    if (value.type != CY_VALUE_FLOAT) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_float(value.as.floating);
+}
+
+static inline void cy_map_set_string_opt_bool(CyMap *map, const char *key, CyOptBool value)
+{
+    cy_map_set_value_string(
+        map,
+        key,
+        value.has ? cy_value_bool(value.value) : cy_value_null()
+    );
+}
+
+static inline CyOptBool cy_map_get_string_opt_bool(CyMap *map, const char *key)
+{
+    CyValue value = cy_map_get_value_string(map, key);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_bool_none();
+    }
+
+    if (value.type != CY_VALUE_BOOL) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_bool(value.as.boolean);
+}
+
+static inline CyOptBool cy_map_value_opt_bool(CyMap *map, cy_int index)
+{
+    CyValue value = cy_map_entry_at(map, index).value;
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_bool_none();
+    }
+
+    if (value.type != CY_VALUE_BOOL) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_bool(value.as.boolean);
+}
+
 static inline void *cy_map_value_object(CyMap *map, cy_int index)
 {
     CyValue value = cy_map_entry_at(map, index).value;
@@ -1233,63 +1500,6 @@ static inline void cy_echo_string(const char *value)
     if (value != NULL) {
         fputs(value, stdout);
     }
-}
-
-typedef struct {
-    bool has;
-    cy_int value;
-} CyOptInt;
-
-typedef struct {
-    bool has;
-    cy_float value;
-} CyOptFloat;
-
-typedef struct {
-    bool has;
-    bool value;
-} CyOptBool;
-
-static inline CyOptInt cy_opt_int(cy_int value)
-{
-    CyOptInt result = { true, value };
-
-    return result;
-}
-
-static inline CyOptInt cy_opt_int_none(void)
-{
-    CyOptInt result = { false, 0 };
-
-    return result;
-}
-
-static inline CyOptFloat cy_opt_float(cy_float value)
-{
-    CyOptFloat result = { true, value };
-
-    return result;
-}
-
-static inline CyOptFloat cy_opt_float_none(void)
-{
-    CyOptFloat result = { false, 0.0 };
-
-    return result;
-}
-
-static inline CyOptBool cy_opt_bool(bool value)
-{
-    CyOptBool result = { true, value };
-
-    return result;
-}
-
-static inline CyOptBool cy_opt_bool_none(void)
-{
-    CyOptBool result = { false, false };
-
-    return result;
 }
 
 static inline cy_int cy_int_from_opt_int(CyOptInt value)
