@@ -99,7 +99,9 @@ projet dans un processus séparé (`--project`).
 Les solutions multi-projets sont décrites par `.cyonima/solution.json` et
 regroupent plusieurs projets avec un projet par défaut. `--solution` ouvre la
 solution, `--solution-project=NOM` choisit un projet ; la fenêtre de démarrage
-détecte aussi une solution et lance son projet par défaut.
+détecte aussi une solution et lance son projet par défaut. Dans l'IDE, le
+navigateur liste toutes les racines de la solution et permet de passer de l'une
+à l'autre sans fermer la fenêtre.
 
 ### Licences des projets
 

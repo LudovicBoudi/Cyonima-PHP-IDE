@@ -982,6 +982,50 @@ T::same(
     'solution : découverte depuis un sous-dossier',
 );
 
+file_put_contents($solutionRoot . '/apps/api/api.php', "<?php\n");
+file_put_contents($solutionRoot . '/apps/web/web.php', "<?php\n");
+
+$multiOpened = null;
+$multiBrowser = new UI\FileBrowser(
+    [$solutionRoot . '/apps/api', $solutionRoot . '/apps/web'],
+    function (string $path) use (&$multiOpened): void {
+        $multiOpened = $path;
+    },
+);
+T::same(2, count($multiBrowser->roots()), 'navigateur multi-racines : racines');
+T::ok($multiBrowser->isMultiRoot(), 'navigateur multi-racines : mode');
+T::same(
+    realpath($solutionRoot . '/apps/api'),
+    $multiBrowser->root(),
+    'navigateur multi-racines : racine active',
+);
+T::ok(
+    $multiBrowser->entryCount() >= 3,
+    'navigateur multi-racines : racines et fichiers listés',
+    (string) $multiBrowser->entryCount(),
+);
+T::ok(
+    $multiBrowser->selectRoot($solutionRoot . '/apps/web'),
+    'navigateur multi-racines : sélection de racine',
+);
+T::same(
+    realpath($solutionRoot . '/apps/web'),
+    $multiBrowser->directory(),
+    'navigateur multi-racines : répertoire actif',
+);
+$multiBrowser->activateRow(0);
+T::same(
+    realpath($solutionRoot . '/apps/api'),
+    $multiBrowser->root(),
+    'navigateur multi-racines : clic sur une racine',
+);
+$multiBrowser->open($solutionRoot . '/apps/web/web.php');
+T::same(
+    $solutionRoot . '/apps/web/web.php',
+    $multiOpened,
+    'navigateur multi-racines : ouverture de fichier',
+);
+
 $solution->remove($solutionRoot . '/apps/web');
 $solution->save();
 T::same(1, count($solution->projects()), 'solution : suppression de projet');

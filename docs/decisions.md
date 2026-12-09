@@ -2714,6 +2714,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   par référence d’un paramètre), les retours par référence et
   `foreach ($a as &$v)` restent refusés explicitement.
 
+307. **Navigateur multi-racines** : `FileBrowser` accepte une liste de racines
+  (`string|array`), les déduplique et les affiche en tête de liste avec un
+  marqueur `●`/`○`. `selectRoot()` et un clic sur une racine changent le
+  répertoire actif ; `root()` retourne la racine active et `roots()` la liste.
+  L’IDE découvre la solution du projet courant, ne garde que les projets
+  existants et passe toutes les racines au navigateur. La recherche, les
+  symboles, la compilation et le débogage restent sur le projet principal.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

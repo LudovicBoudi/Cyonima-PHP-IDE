@@ -296,6 +296,13 @@ atomique. `cyonima --solution=<dossier>` ouvre le projet par défaut ;
 démarrage un dossier contenant une solution lance aussi son projet par défaut
 et propage `CYONIMA_SOLUTION` au processus IDE.
 
+Dans l'IDE, `Solution::discover()` collecte les projets existants et les passe
+au navigateur : chaque racine apparaît en tête de liste (`●` active, `○`
+inactive) et un clic bascule de racine sans fermer la fenêtre. Les fichiers de
+toutes les racines s'ouvrent dans les mêmes onglets. La recherche projet, les
+symboles, la compilation et le débogage restent indexés sur le projet
+principal.
+
 ## Licences des projets
 
 Le formulaire de création choisit la licence du projet : MIT, Apache-2.0,
@@ -514,6 +521,6 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - l'intégration Git couvre le statut local, les branches, le merge, les
   conflits, le fetch/pull/push et le suivi distant, mais pas la gestion des
   identifiants/SSH ni le rebase interactif ;
-- les solutions regroupent plusieurs projets et ouvrent un projet à la fois ;
-  pas encore de plusieurs racines simultanées dans une même fenêtre ;
+- les solutions affichent plusieurs racines dans le navigateur, mais la
+  recherche, les symboles et l'exécution restent limités au projet principal ;
 - les couleurs du terminal VTE viennent du thème système, pas du CSS.

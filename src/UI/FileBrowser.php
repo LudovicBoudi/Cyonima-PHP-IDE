@@ -16,7 +16,10 @@ use Cyonima\Gtk\Raw\Orientation;
  */
 final class FileBrowser extends Widget
 {
-    private readonly string $root;
+    /** @var list<array{path: string, name: string}> */
+    private readonly array $roots;
+
+    private string $root;
     private string $directory;
 
     private RawListBox $list;
@@ -25,15 +28,39 @@ final class FileBrowser extends Widget
     /** @var list<RawListBoxRow> garde les rows en vie */
     private array $rows = [];
 
-    /** @var list<array{path: string, directory: bool}> entrées dans l'ordre des rows */
+    /** @var list<array{path: string, directory: bool, root: bool}> entrées dans l'ordre des rows */
     private array $entries = [];
 
     /** @var \Closure(string): void */
     private \Closure $onOpen;
 
-    public function __construct(string $directory, callable $onOpen)
+    /**
+     * @param string|list<string> $directory une ou plusieurs racines simultanées
+     */
+    public function __construct(string|array $directory, callable $onOpen)
     {
-        $this->root = realpath($directory) ?: $directory;
+        $candidates = is_array($directory) ? $directory : [$directory];
+        $roots = [];
+        $seen = [];
+
+        foreach ($candidates as $candidate) {
+            $path = realpath($candidate) ?: $candidate;
+
+            if ($path === '' || isset($seen[$path])) {
+                continue;
+            }
+
+            $seen[$path] = true;
+            $roots[] = ['path' => $path, 'name' => basename($path)];
+        }
+
+        if ($roots === []) {
+            $fallback = (string) ($candidates[0] ?? '.');
+            $roots[] = ['path' => $fallback, 'name' => basename($fallback)];
+        }
+
+        $this->roots = $roots;
+        $this->root = $roots[0]['path'];
         $this->directory = $this->root;
         $this->onOpen = $onOpen(...);
 
@@ -70,6 +97,36 @@ final class FileBrowser extends Widget
     public function root(): string
     {
         return $this->root;
+    }
+
+    /** @return list<array{path: string, name: string}> */
+    public function roots(): array
+    {
+        return $this->roots;
+    }
+
+    public function isMultiRoot(): bool
+    {
+        return count($this->roots) > 1;
+    }
+
+    public function selectRoot(string $path): bool
+    {
+        $path = realpath($path) ?: $path;
+
+        foreach ($this->roots as $root) {
+            if ($root['path'] !== $path) {
+                continue;
+            }
+
+            $this->root = $path;
+            $this->directory = $path;
+            $this->refresh();
+
+            return true;
+        }
+
+        return false;
     }
 
     public function directory(): string
@@ -139,6 +196,13 @@ final class FileBrowser extends Widget
         sort($directories);
         sort($files);
 
+        if ($this->isMultiRoot()) {
+            foreach ($this->roots as $root) {
+                $marker = $root['path'] === $this->root ? '● ' : '○ ';
+                $this->addRow($marker . $root['name'], $root['path'], true, false, true);
+            }
+        }
+
         if ($this->directory !== $this->root) {
             $this->addRow('..', dirname($this->directory), true, true);
         }
@@ -150,9 +214,15 @@ final class FileBrowser extends Widget
         }
     }
 
-    private function addRow(string $entry, string $path, bool $isDirectory, bool $isParent = false): void
-    {
-        $label = RawLabel::new(($isDirectory ? '▸ ' : '  ') . $entry);
+    private function addRow(
+        string $entry,
+        string $path,
+        bool $isDirectory,
+        bool $isParent = false,
+        bool $isRoot = false,
+    ): void {
+        $prefix = $isRoot ? '' : ($isDirectory ? '▸ ' : '  ');
+        $label = RawLabel::new($prefix . $entry);
         $label->setXalign(0.0);
         $label->addCssClass('file-row');
 
@@ -162,13 +232,22 @@ final class FileBrowser extends Widget
 
         $this->list->append($row);
         $this->rows[] = $row;
-        $this->entries[] = ['path' => $path, 'directory' => $isDirectory];
+        $this->entries[] = [
+            'path' => $path,
+            'directory' => $isDirectory,
+            'root' => $isRoot,
+        ];
     }
 
     private function activateIndex(int $index): void
     {
         $entry = $this->entries[$index] ?? null;
         if ($entry === null) {
+            return;
+        }
+
+        if ($entry['root'] ?? false) {
+            $this->selectRoot($entry['path']);
             return;
         }
 
@@ -183,6 +262,25 @@ final class FileBrowser extends Widget
 
     private function displayPath(): string
     {
+        if ($this->isMultiRoot()) {
+            $name = basename($this->root);
+
+            foreach ($this->roots as $root) {
+                if ($root['path'] === $this->root) {
+                    $name = $root['name'];
+                    break;
+                }
+            }
+
+            if ($this->directory === $this->root) {
+                return $name;
+            }
+
+            $relative = substr($this->directory, strlen($this->root));
+
+            return $name . '/' . ltrim($relative, '/');
+        }
+
         if ($this->directory === $this->root) {
             return '.';
         }

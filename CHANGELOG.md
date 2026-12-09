@@ -10,7 +10,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - barre d’onglets défilante ;
 - historique des commandes de la palette ;
 - recherche de symboles étendue aux constantes, propriétés et cas d’énumération ;
-- paramètres par référence `&$x` pour les fonctions, méthodes et constructeurs.
+- paramètres par référence `&$x` pour les fonctions, méthodes et constructeurs ;
+- navigateur multi-racines pour les solutions.
 
 ## [0.3.0] — 2026-12-09
 

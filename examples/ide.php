@@ -24,6 +24,7 @@ use Cyonima\Runtime\ProjectBuilder;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ProjectTrust;
 use Cyonima\Runtime\ScrollSync;
+use Cyonima\Runtime\Solution;
 use Cyonima\Runtime\TabOrder;
 use Cyonima\Runtime\Version;
 use Cyonima\Runtime\TextEdit;
@@ -72,6 +73,23 @@ $hasProject = $projectRoot !== false && trim($projectRoot) !== '';
 $root = $hasProject
     ? (realpath($projectRoot) ?: $projectRoot)
     : dirname(__DIR__) . '/examples';
+$solution = $hasProject ? Solution::discover($root) : null;
+$explorerRoots = [$root];
+
+if ($solution !== null) {
+    foreach ($solution->projects() as $solutionProject) {
+        if (!$solutionProject['exists']) {
+            continue;
+        }
+
+        $solutionPath = str_starts_with($solutionProject['path'], '/')
+            ? $solutionProject['path']
+            : $solution->root() . '/' . $solutionProject['path'];
+        $explorerRoots[] = realpath($solutionPath) ?: $solutionPath;
+    }
+}
+
+$explorerRoots = array_values(array_unique($explorerRoots));
 $manifest = $hasProject ? ProjectFactory::manifest($root) : null;
 $editorSession = $hasProject ? new EditorSession($root) : null;
 $preferences = Preferences::load();
@@ -2546,7 +2564,15 @@ $activityBar->append(
 
 // --- Panneau latéral -------------------------------------------------------
 $activePanel = 'explorer';
-$browser = new FileBrowser($root, $openFile);
+$browser = new FileBrowser($explorerRoots, $openFile);
+
+if ($solution !== null && count($explorerRoots) > 1) {
+    $window->toast(sprintf(
+        'Solution %s : %d racines',
+        $solution->name(),
+        count($explorerRoots),
+    ));
+}
 $assetPanel = new AssetPanel(
     $root,
     $openFile,
