@@ -344,7 +344,7 @@ sélection de dossier utilisent `GtkFileDialog` de façon asynchrone
 | Affichage | Palette de commandes, Explorateur, Recherche, Git, changer de branche, fusionner une branche, Problèmes, Sortie, Diff, Aperçu Markdown, Aller au fichier, rechercher un symbole, Débogage, Assets, Propriétés, terminal |
 | Exécuter | Exécuter le fichier, Déboguer, Arrêter le débogage |
 | Base de données | État des migrations, Appliquer les migrations, Annuler la dernière migration |
-| Aide | Raccourcis clavier, À propos, Licence MIT |
+| Aide | Raccourcis clavier, À propos, notification de test, Licence MIT |
 
 Raccourcis : `Ctrl+S`, `Ctrl+F`, `Ctrl+H`, `Ctrl+P`, `Ctrl+T`, `Ctrl+Shift+P`,
 `Ctrl+Shift+V`, `Ctrl+W`, `Ctrl+Tab` / `Ctrl+Shift+Tab`, `Ctrl+Z`,

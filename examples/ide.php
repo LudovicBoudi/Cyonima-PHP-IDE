@@ -17,6 +17,7 @@ use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GitRepository;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\LspClient;
+use Cyonima\Runtime\Notification;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\PhpTooling;
 use Cyonima\Runtime\Process;
@@ -742,6 +743,15 @@ $copyPath = function () use ($window, &$currentFile): void {
 
     Clipboard::setText($currentFile);
     $window->toast('Chemin copié : ' . basename($currentFile));
+};
+
+$testNotification = function () use ($app, $window): void {
+    $sent = Notification::send(
+        $app->raw()->handle(),
+        'Cyonima IDE',
+        'Notification native de test',
+    );
+    $window->toast($sent ? 'Notification envoyée' : 'Notification indisponible');
 };
 
 $openClipboardPath = function () use ($window, $openFile): void {
@@ -2645,6 +2655,7 @@ $openSceneEditor = function () use ($app, $root, $hasProject, $window, $openFile
 
 // --- Export d'application autonome ----------------------------------------
 $exportApplication = function (string $format = ProjectBuilder::FORMAT_APPIMAGE) use (
+    $app,
     $hasProject,
     $root,
     $cyonimaHome,
@@ -2678,7 +2689,7 @@ $exportApplication = function (string $format = ProjectBuilder::FORMAT_APPIMAGE)
     $outputPanel->append(sprintf('Export %s : %s', $formatLabel, $root), 'Export');
     $window->toast($result['message'], 5000);
 
-    $result['process']->onComplete(function ($process) use ($window, $outputPanel, $formatLabel): void {
+    $result['process']->onComplete(function ($process) use ($app, $window, $outputPanel, $formatLabel): void {
         $build = $process->result();
 
         if (trim($build->stdout) !== '') {
@@ -2698,11 +2709,21 @@ $exportApplication = function (string $format = ProjectBuilder::FORMAT_APPIMAGE)
         if ($build->succeeded()) {
             $lines = preg_split('/\R/', trim($build->stdout)) ?: [];
             $last = $lines === [] ? '' : (string) end($lines);
+            Notification::send(
+                $app->raw()->handle(),
+                'Export terminé',
+                'Application autonome : ' . basename($last),
+            );
             $window->toast('Application autonome : ' . basename($last), 10000);
             return;
         }
 
         $error = trim($build->stderr) !== '' ? trim($build->stderr) : trim($build->stdout);
+        Notification::send(
+            $app->raw()->handle(),
+            'Échec de l’export',
+            substr($error, 0, 180),
+        );
         $window->toast('Échec de l’export : ' . substr($error, 0, 220), 10000);
     });
 };
@@ -3303,6 +3324,7 @@ $commandPalette = new CommandPalette($window, [
         Version::label() . ' · MIT · PHP 8.3 + GTK4',
         6000,
     )],
+    ['label' => 'Aide : envoyer une notification de test', 'action' => $testNotification],
 ]);
 
 $menuBar = (new MenuBar())
@@ -3417,6 +3439,7 @@ $menuBar = (new MenuBar())
             Version::label() . ' · MIT · PHP 8.3 + GTK4',
             6000,
         )],
+        ['label' => 'Envoyer une notification de test', 'action' => $testNotification],
         ['separator' => true],
         ['label' => 'Licence MIT', 'action' => fn () => $window->toast(
             'Cyonima IDE est distribué sous licence MIT, en open source.',

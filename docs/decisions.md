@@ -2784,6 +2784,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   jusqu’à la réponse. L’IDE expose « Copier le chemin du fichier » et
   « Ouvrir le chemin du presse-papiers » dans le menu Édition et la palette.
 
+316. **Notifications système** : `Notification` envoie une `GNotification` via
+  `g_application_send_notification` sur le `GApplication` d’`AdwApplication`.
+  L’IDE notifie la fin d’un export (succès ou échec) et propose une action de
+  test dans le menu Aide et la palette. Les applications compilées n’ont pas
+  encore de `GApplication` : l’API `ui_notify` reste à ajouter avec ce support.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

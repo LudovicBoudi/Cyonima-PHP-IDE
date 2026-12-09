@@ -10,7 +10,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - interface native `Stringable` pour `echo`, la concaténation et les paramètres typés ;
 - frontière du profil natif documentée : pas de `mixed` ni de tableaux hétérogènes, bibliothèques dépendantes laissées à l’interpréteur ;
 - dialogues fichiers natifs `GtkFileDialog` (ouvrir, enregistrer sous, choisir un dossier) et raccourcis `Ctrl+O` / `Ctrl+Shift+S` dans l’IDE ;
-- presse-papiers natif `GdkClipboard` (écriture, lecture asynchrone) et actions IDE copier/ouvrir le chemin.
+- presse-papiers natif `GdkClipboard` (écriture, lecture asynchrone) et actions IDE copier/ouvrir le chemin ;
+- notifications système `GNotification` à la fin des exports et action de test.
 
 ## [0.4.0] — 2026-12-09
 

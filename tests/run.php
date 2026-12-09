@@ -30,6 +30,7 @@ use Cyonima\Runtime\PhpTooling;
 use Cyonima\Runtime\TextEdit;
 use Cyonima\Runtime\Version;
 use Cyonima\Runtime\MigrationRunner;
+use Cyonima\Runtime\Notification;
 use Cyonima\Runtime\OutputLog;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\Sqlite;
@@ -598,6 +599,7 @@ T::ok(method_exists(FilePicker::class, 'save'), 'dialogues : enregistrement nati
 T::ok(method_exists(FilePicker::class, 'selectFolder'), 'dialogues : dossier natif');
 T::ok(method_exists(Clipboard::class, 'setText'), 'presse-papiers : écriture native');
 T::ok(method_exists(Clipboard::class, 'readText'), 'presse-papiers : lecture native');
+T::ok(method_exists(Notification::class, 'send'), 'notifications : envoi natif');
 
 $lsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
 $lsp->attach();
