@@ -10,7 +10,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - valeurs par défaut des propriétés instance et statiques ;
 - `instanceof` classes, interfaces, `self`/`parent`/`static` et nullables ;
 - `clone` avec `__clone(): void` ;
-- classes `final` et méthodes `final`.
+- classes `final` et méthodes `final` ;
+- callables et closures avec tableaux annotés en paramètres/retours.
 
 ## [0.2.0] — 2026-12-08
 

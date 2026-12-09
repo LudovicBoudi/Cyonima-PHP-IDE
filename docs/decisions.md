@@ -2630,6 +2630,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `final abstract` est refusé. Les contrôles sont effectués pendant la
   résolution de l’héritage ; le backend est inchangé.
 
+296. **Callables avec tableaux** : `CallableType::parse()` découpe les
+  paramètres au niveau supérieur en respectant les génériques
+  (`array<string,int>`), et remplace les regex de signature dans la
+  sémantique, l’IR et le backend. Le parser et les validateurs acceptent
+  `array<T>`/`array<string,T>` en paramètre et retour de callable/closure
+  (annotation obligatoire). Les appels de closure passent par
+  `valueExpression()` et les retours par la même voie, ce qui copie les
+  tableaux et tables comme pour les fonctions.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

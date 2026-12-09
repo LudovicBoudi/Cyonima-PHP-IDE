@@ -2302,7 +2302,6 @@ final class Parser
                         $param = $this->parseType();
 
                         if ($param === 'void'
-                            || str_starts_with($param, 'array')
                             || str_starts_with($param, 'callable')) {
                             throw new CompilerException(
                                 "ligne {$token->line} : paramètre callable non supporté : {$param}",
@@ -2318,7 +2317,6 @@ final class Parser
                 $return = $this->parseType();
 
                 if ($return === 'array'
-                    || str_starts_with($return, 'array')
                     || str_starts_with($return, 'callable')) {
                     throw new CompilerException(
                         "ligne {$token->line} : retour callable non supporté : {$return}",

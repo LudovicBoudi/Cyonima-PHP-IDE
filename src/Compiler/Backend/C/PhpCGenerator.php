@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cyonima\Compiler\Backend\C;
 
+use Cyonima\Compiler\CallableType;
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\Native\NativeModule;
 use Cyonima\Compiler\Semantic\ClassInfo;
@@ -729,10 +730,7 @@ final class PhpCGenerator
 
     private function isCallableType(string $type): bool
     {
-        return $type === 'callable' || preg_match(
-            '/^callable\(([^)]*)\):([^\s(),]+)$/',
-            $type,
-        ) === 1;
+        return CallableType::is($type);
     }
 
     private function vtableType(ClassInfo $class): string
@@ -1253,7 +1251,7 @@ final class PhpCGenerator
             }
 
             $value = $this->currentReturnType !== null
-                ? $this->castOperand($instruction->value, $this->currentReturnType)
+                ? $this->valueExpression($instruction->value, $this->currentReturnType)
                 : $this->operand($instruction->value);
 
             return $indent . 'return ' . $value . ';';
@@ -1359,7 +1357,7 @@ final class PhpCGenerator
             $arguments = [];
 
             foreach ($instruction->arguments as $index => $argument) {
-                $arguments[] = $this->castOperand(
+                $arguments[] = $this->valueExpression(
                     $argument,
                     $instruction->parameterTypes[$index] ?? $argument->type,
                 );

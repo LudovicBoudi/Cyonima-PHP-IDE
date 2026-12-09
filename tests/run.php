@@ -4401,6 +4401,98 @@ foreach ($finalErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$callableArraySource = <<<'PHP'
+<?php
+
+function run(callable(array<int>,array<string,int>):array<int> $fn): array<int>
+{
+    return $fn([1, 2, 3], ["a" => 10, "b" => 20]);
+}
+
+$mapper = function (array<int> $values, array<string,int> $extra): array<int> {
+    $result = [];
+
+    foreach ($values as $value) {
+        $result[] = $value * 2;
+    }
+
+    foreach ($extra as $key => $value) {
+        $result[] = $value;
+    }
+
+    return $result;
+};
+
+echo json_encode(run($mapper)), "\n";
+
+$sum = function (array<int> $values): int {
+    $total = 0;
+
+    foreach ($values as $value) {
+        $total += $value;
+    }
+
+    return $total;
+};
+
+echo $sum([4, 5, 6]), "\n";
+
+function table(callable(array<string,int>):array<string,int> $fn): array<string,int>
+{
+    return $fn(["x" => 1]);
+}
+
+$increment = function (array<string,int> $values): array<string,int> {
+    $result = [];
+
+    foreach ($values as $key => $value) {
+        $result[$key] = $value + 1;
+    }
+
+    return $result;
+};
+
+echo json_encode(table($increment)), "\n";
+
+$mutate = function (array<int> $values): void {
+    $values[] = 9;
+};
+
+$original = [1];
+$mutate($original);
+echo json_encode($original), "\n";
+PHP;
+
+$callableArrayC = $compilePhp('callable-arrays', $callableArraySource, 'c');
+T::ok($callableArrayC['ok'], 'callables avec tableaux : compilation C');
+
+if ($hasGcc) {
+    $callableArrayElf = $compilePhp('callable-arrays', $callableArraySource, 'elf');
+    T::same(
+        "[2,4,6,10,20]\n15\n{\"x\":2}\n[1]\n",
+        shell_exec(escapeshellarg((string) $callableArrayElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : callables avec tableaux natifs',
+    );
+}
+
+$callableArrayErrors = [
+    ['paramètre incomplet', '<?php function f(callable(array):void $fn): void {}', 'paramètre callable incomplet'],
+    ['retour incomplet', '<?php function f(callable(int):array $fn): void {}', 'retour callable non supporté : array'],
+];
+
+foreach ($callableArrayErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('callable-array-error-' . $index, $source, 'c');
+        T::ok(false, 'callables avec tableaux : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'callables avec tableaux : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $classErrors = [
     ['classe inconnue', '<?php $x = new Missing();', 'classe inconnue'],
     ['propriété inconnue', '<?php class A { public int $x; } $a = new A(); echo $a->y;', 'propriété inconnue'],
@@ -11338,12 +11430,12 @@ $objectCallableErrors = [
     [
         'paramètre tableau',
         '<?php $f = function (array $items): void {};',
-        'paramètre callable non supporté',
+        'paramètre callable incomplet',
     ],
     [
         'retour tableau',
         '<?php $f = function (): array { return []; };',
-        'retour callable non supporté',
+        'retour callable incomplet',
     ],
     [
         'classe inconnue',

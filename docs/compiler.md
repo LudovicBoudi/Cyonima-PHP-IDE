@@ -528,9 +528,11 @@ echo $multiply(4), ' ', $add(4);
   scope extérieur partagent la même variable ;
 - `fn (...) => ...` capture automatiquement les variables libres par valeur ;
 - type interne `callable(int):int`, `callable():void`,
-  `callable(Todo):string`, `callable(string):Todo`, etc. ;
-- les callables acceptent des objets, des classes/ interfaces et des
-  nullables (`?Todo`, `?string`, `?int`, `?float`, `?bool`) ;
+  `callable(array<int>):array<string,int>`, `callable(Todo):string`, etc. ;
+- les callables acceptent des objets, des classes/interfaces, des tableaux
+  annotés et des nullables (`?Todo`, `?string`, `?int`, `?float`, `?bool`) ;
+- les paramètres tableaux d’une closure sont copiés à l’appel ; un tableau
+  retourné est copié vers l’appelant ;
 - appels via `$fn(...)` ;
 - captures scalaires, chaînes, tableaux, tables associatives, objets et
   closures ; les captures par valeur de tableaux et tables sont copiées à la
@@ -755,12 +757,9 @@ Les constructions suivantes sont refusées avec un message et un numéro de
 ligne :
 
 - clés associatives entières (les tables associatives sont `string => valeur`) ;
-- tableaux dans les signatures de closures et de
-  callables ;
 - héritage multiple de classes (la visibilité des propriétés et des méthodes
   est contrôlée) ;
 - méthodes statiques abstraites ou d’interface ;
-- les callables avec tableaux ;
 - `require`/`include` ;
 - `json_encode` d’objets/closures et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des

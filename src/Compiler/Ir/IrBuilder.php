@@ -48,6 +48,7 @@ use Cyonima\Compiler\Ast\UnaryExpr;
 use Cyonima\Compiler\Ast\UpdateExpr;
 use Cyonima\Compiler\Ast\VariableExpr;
 use Cyonima\Compiler\Ast\WhileStmt;
+use Cyonima\Compiler\CallableType;
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\Semantic\Analysis;
 
@@ -1681,10 +1682,7 @@ final class IrBuilder
 
     private function isCallableType(string $type): bool
     {
-        return $type === 'callable' || preg_match(
-            '/^callable\(([^)]*)\):([^\s(),]+)$/',
-            $type,
-        ) === 1;
+        return CallableType::is($type);
     }
 
     private function isNullableType(string $type): bool
@@ -1737,18 +1735,13 @@ final class IrBuilder
     /** @return array{params: list<string>, return: string} */
     private function callableSignature(string $type): array
     {
-        if (preg_match(
-            '/^callable\(([^)]*)\):([^\s(),]+)$/',
-            $type,
-            $matches,
-        ) !== 1) {
+        $signature = CallableType::parse($type);
+
+        if ($signature === null) {
             throw new CompilerException('signature callable invalide : ' . $type);
         }
 
-        return [
-            'params' => $matches[1] === '' ? [] : explode(',', $matches[1]),
-            'return' => $matches[2],
-        ];
+        return $signature;
     }
 
     private function newLabel(): string
