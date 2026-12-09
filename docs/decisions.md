@@ -2806,7 +2806,8 @@ Trois écarts assumés par rapport au miroir strict du C :
   notifications. `ui_export_pdf` écrit un PDF texte A4 avec cairo et retourne
   `false` si la surface est invalide. `ui_print` ouvre le dialogue
   `GtkPrintOperation`, dessine le texte via Cairo et retourne `true` si le
-  travail est appliqué. L’impression est mono-page et sans pagination fine.
+  travail est appliqué. L’impression pagine par blocs de 46 lignes ; la
+  pagination reste approximative (pas de mesure Cairo par ligne).
 
 319. **Glisser-déposer de fichiers** : `DropTarget` attache un `GtkDropTarget`
   de type `GDK_TYPE_FILE_LIST` au widget cible et transmet chaque chemin à la

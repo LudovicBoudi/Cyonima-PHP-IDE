@@ -1835,42 +1835,58 @@ static inline bool cy_ui_export_pdf(const char *path, const char *text)
     return true;
 }
 
-static char *cy_ui_print_text_data = NULL;
+#define CY_UI_PRINT_LINES_PER_PAGE 46
 
-static inline void cy_ui_print_draw_page(
-    GtkPrintOperation *operation,
-    GtkPrintContext *context,
-    gpointer user_data
-)
+static char **cy_ui_print_lines = NULL;
+static int cy_ui_print_line_count = 0;
+static int cy_ui_print_page_index = 0;
+
+static inline void cy_ui_print_clear_lines(void)
 {
-    (void) operation;
-    (void) user_data;
+    if (cy_ui_print_lines != NULL) {
+        for (int index = 0; index < cy_ui_print_line_count; index++) {
+            g_free(cy_ui_print_lines[index]);
+        }
 
-    cairo_t *cr = gtk_print_context_get_cairo_context(context);
+        g_free(cy_ui_print_lines);
+    }
 
-    if (cr == NULL) {
+    cy_ui_print_lines = NULL;
+    cy_ui_print_line_count = 0;
+}
+
+static inline void cy_ui_print_add_line(const char *line)
+{
+    char **lines = g_realloc(
+        cy_ui_print_lines,
+        sizeof(char *) * (size_t) (cy_ui_print_line_count + 1)
+    );
+
+    if (lines == NULL) {
         return;
     }
 
-    cairo_select_font_face(
-        cr,
-        "sans",
-        CAIRO_FONT_SLANT_NORMAL,
-        CAIRO_FONT_WEIGHT_NORMAL
+    cy_ui_print_lines = lines;
+    cy_ui_print_lines[cy_ui_print_line_count++] = g_strdup(
+        line == NULL ? "" : line
     );
-    cairo_set_font_size(cr, 11.0);
-    cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+}
 
-    double y = 50.0;
-    const char *cursor = cy_ui_print_text_data == NULL
-        ? ""
-        : cy_ui_print_text_data;
+static inline void cy_ui_print_prepare(const char *text)
+{
+    cy_ui_print_clear_lines();
+
+    const char *cursor = text == NULL ? "" : text;
 
     while (*cursor != '\0') {
         const char *end = strchr(cursor, '\n');
         size_t length = end == NULL ? strlen(cursor) : (size_t) (end - cursor);
         char *line = g_strndup(cursor, length);
         const char *part = line;
+
+        if (*part == '\0') {
+            cy_ui_print_add_line("");
+        }
 
         while (*part != '\0') {
             size_t remaining = strlen(part);
@@ -1901,9 +1917,7 @@ static inline void cy_ui_print_draw_page(
 
             memcpy(buffer, part, take);
             buffer[take] = '\0';
-            cairo_move_to(cr, 50.0, y);
-            cairo_show_text(cr, buffer);
-            y += 16.0;
+            cy_ui_print_add_line(buffer);
 
             part += take;
 
@@ -1922,6 +1936,64 @@ static inline void cy_ui_print_draw_page(
     }
 }
 
+static inline void cy_ui_print_begin(
+    GtkPrintOperation *operation,
+    GtkPrintContext *context,
+    gpointer user_data
+)
+{
+    (void) operation;
+    (void) context;
+    (void) user_data;
+    cy_ui_print_page_index = 0;
+}
+
+static inline void cy_ui_print_draw_page(
+    GtkPrintOperation *operation,
+    GtkPrintContext *context,
+    gpointer user_data
+)
+{
+    (void) operation;
+    (void) user_data;
+
+    cairo_t *cr = gtk_print_context_get_cairo_context(context);
+
+    if (cr == NULL) {
+        return;
+    }
+
+    cairo_select_font_face(
+        cr,
+        "sans",
+        CAIRO_FONT_SLANT_NORMAL,
+        CAIRO_FONT_WEIGHT_NORMAL
+    );
+    cairo_set_font_size(cr, 11.0);
+    cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+
+    int page = cy_ui_print_page_index++;
+
+    if (page < 0) {
+        page = 0;
+    }
+
+    int start = page * CY_UI_PRINT_LINES_PER_PAGE;
+    int end = start + CY_UI_PRINT_LINES_PER_PAGE;
+
+    if (end > cy_ui_print_line_count) {
+        end = cy_ui_print_line_count;
+    }
+
+    double y = 50.0;
+
+    for (int index = start; index < end; index++) {
+        cairo_move_to(cr, 50.0, y);
+        cairo_show_text(cr, cy_ui_print_lines[index]);
+        y += 16.0;
+    }
+}
+
 static inline bool cy_ui_print(const char *text)
 {
     if (!cy_ui_initialized) {
@@ -1934,12 +2006,25 @@ static inline bool cy_ui_print(const char *text)
         return false;
     }
 
-    gtk_print_operation_set_n_pages(operation, 1);
+    cy_ui_print_prepare(text);
+
+    int pages = (cy_ui_print_line_count + CY_UI_PRINT_LINES_PER_PAGE - 1)
+        / CY_UI_PRINT_LINES_PER_PAGE;
+
+    if (pages < 1) {
+        pages = 1;
+    }
+
+    gtk_print_operation_set_n_pages(operation, pages);
     gtk_print_operation_set_job_name(operation, "Cyonima");
 
-    g_free(cy_ui_print_text_data);
-    cy_ui_print_text_data = g_strdup(text == NULL ? "" : text);
-
+    cy_ui_print_page_index = 0;
+    g_signal_connect(
+        operation,
+        "begin-print",
+        G_CALLBACK(cy_ui_print_begin),
+        NULL
+    );
     g_signal_connect(
         operation,
         "draw-page",
@@ -1962,8 +2047,7 @@ static inline bool cy_ui_print(const char *text)
         g_error_free(error);
     }
 
-    g_free(cy_ui_print_text_data);
-    cy_ui_print_text_data = NULL;
+    cy_ui_print_clear_lines();
     g_object_unref(operation);
 
     return result == GTK_PRINT_OPERATION_RESULT_APPLY;

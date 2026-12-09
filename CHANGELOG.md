@@ -14,7 +14,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - notifications système `GNotification` à la fin des exports et action de test ;
 - export PDF via Cairo (`PdfDocument`) avec rendu Markdown simple et notification de fin ;
 - API natives compilées `ui_open_file`, `ui_save_file`, `ui_select_folder`, `ui_clipboard_set/get`, `ui_notify`, `ui_export_pdf`, `ui_print` et `ui_on_drop` ;
-- glisser-déposer de fichiers dans l’IDE (`DropTarget`) et dans les applications compilées.
+- glisser-déposer de fichiers dans l’IDE (`DropTarget`) et dans les applications compilées ;
+- impression native multi-pages (`ui_print`) avec pagination par blocs de lignes.
 
 ## [0.4.0] — 2026-12-09
 
