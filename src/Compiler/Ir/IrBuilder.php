@@ -345,7 +345,10 @@ final class IrBuilder
                     ?? throw new CompilerException(
                         "ligne {$statement->line} : type de valeur foreach inconnu",
                     );
-                $key = $this->newTemporary('string', $function);
+                $key = $this->newTemporary(
+                    (string) ($statement->keyType ?? 'string'),
+                    $function,
+                );
                 $function->instructions[] = new MapKeyInstruction($array, $index, $key);
                 $value = $this->newTemporary($mapValueType, $function);
                 $function->instructions[] = new MapValueInstruction(
