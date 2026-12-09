@@ -192,6 +192,97 @@ final class ProjectSearch
     }
 
     /**
+     * Remplace une occurrence précise (ligne/colonne 1-based).
+     *
+     * @param array{caseSensitive?: bool, wholeWord?: bool, regex?: bool} $options
+     *
+     * @return array{
+     *     files: list<array{path: string, count: int}>,
+     *     changes: int,
+     *     replacements: int
+     * }
+     *
+     * @throws \InvalidArgumentException quand l'expression régulière est invalide
+     */
+    public static function replaceOne(
+        string $root,
+        string $path,
+        int $line,
+        int $column,
+        string $query,
+        string $replacement = '',
+        array $options = [],
+    ): array {
+        $empty = ['files' => [], 'changes' => 0, 'replacements' => 0];
+        $query = trim($query);
+
+        if ($query === '' || $line < 1 || $column < 1) {
+            return $empty;
+        }
+
+        $pattern = self::pattern($query, $options, true);
+        $replacement = self::replacement($replacement, $options);
+        $root = realpath($root) ?: $root;
+        $absolute = str_starts_with($path, '/')
+            ? $path
+            : rtrim($root, '/') . '/' . $path;
+        $content = @file_get_contents($absolute);
+
+        if ($content === false || str_contains($content, "\0")) {
+            return $empty;
+        }
+
+        $lines = preg_split(
+            '/\r\n|\r|\n/',
+            $content,
+            -1,
+            PREG_SPLIT_OFFSET_CAPTURE,
+        );
+
+        if (!is_array($lines) || !isset($lines[$line - 1])) {
+            return $empty;
+        }
+
+        $target = $lines[$line - 1][1] + $column - 1;
+        $match = null;
+        $matched = @preg_match(
+            $pattern,
+            $content,
+            $match,
+            PREG_OFFSET_CAPTURE,
+            $target,
+        );
+
+        if ($matched !== 1 || !isset($match[0]) || $match[0][1] !== $target) {
+            return $empty;
+        }
+
+        $text = $match[0][0];
+        $updatedText = @preg_replace($pattern, $replacement, $text, 1);
+
+        if ($updatedText === null) {
+            return $empty;
+        }
+
+        $updated = substr($content, 0, $target)
+            . $updatedText
+            . substr($content, $target + strlen($text));
+
+        if (@file_put_contents($absolute, $updated, LOCK_EX) === false) {
+            return $empty;
+        }
+
+        return [
+            'files' => [[
+                'path' => self::relativePath($root, $absolute),
+                'count' => 1,
+            ]],
+            'changes' => 1,
+            'replacements' => 1,
+        ];
+    }
+
+    /**
      * Calcule l’aperçu des remplacements sans écrire les fichiers.
      *
      * @param array{caseSensitive?: bool, wholeWord?: bool, regex?: bool} $options

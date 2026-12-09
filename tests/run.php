@@ -16664,6 +16664,61 @@ T::same(
 $removeTree($uiRoot);
 $removeTree($replaceRoot);
 
+$selectiveRoot = sys_get_temp_dir() . '/cyonima_replace_one_' . getmypid();
+$removeTree($selectiveRoot);
+mkdir($selectiveRoot . '/src', 0775, true);
+file_put_contents($selectiveRoot . '/src/one.php', "alpha beta\nalpha gamma\n");
+$selectiveMatches = ProjectSearch::search($selectiveRoot, 'alpha');
+T::same(2, count($selectiveMatches), 'remplacement sélectif : deux lignes');
+$selectiveReport = ProjectSearch::replaceOne(
+    $selectiveRoot,
+    'src/one.php',
+    $selectiveMatches[1]['line'],
+    $selectiveMatches[1]['column'],
+    'alpha',
+    'gamma',
+);
+T::same(1, $selectiveReport['replacements'], 'remplacement sélectif : une occurrence');
+T::same(
+    "alpha beta\ngamma gamma\n",
+    file_get_contents($selectiveRoot . '/src/one.php'),
+    'remplacement sélectif : seule la cible change',
+);
+T::same(
+    0,
+    ProjectSearch::replaceOne(
+        $selectiveRoot,
+        'src/one.php',
+        $selectiveMatches[1]['line'],
+        $selectiveMatches[1]['column'],
+        'alpha',
+        'delta',
+    )['replacements'],
+    'remplacement sélectif : cible déjà remplacée',
+);
+
+$selectivePanelReport = null;
+$selectivePanel = new SearchPanel(
+    $selectiveRoot,
+    static function (string $path, int $line): void {
+    },
+    static function (array $report) use (&$selectivePanelReport): void {
+        $selectivePanelReport = $report;
+    },
+);
+$selectivePanel->setQuery('alpha')->setReplacement('gamma');
+T::same(1, $selectivePanel->search('alpha'), 'remplacement sélectif UI : résultats');
+$selectivePanelResult = $selectivePanel->replaceOne(0);
+T::same(1, $selectivePanelResult['replacements'], 'remplacement sélectif UI : occurrence');
+T::same($selectivePanelResult, $selectivePanelReport, 'remplacement sélectif UI : notification');
+T::same(
+    "gamma beta\ngamma gamma\n",
+    file_get_contents($selectiveRoot . '/src/one.php'),
+    'remplacement sélectif UI : contenu',
+);
+T::same(0, $selectivePanel->resultCount(), 'remplacement sélectif UI : rafraîchi');
+$removeTree($selectiveRoot);
+
 $previewRoot = sys_get_temp_dir() . '/cyonima_replace_preview_' . getmypid();
 $removeTree($previewRoot);
 mkdir($previewRoot . '/src', 0775, true);

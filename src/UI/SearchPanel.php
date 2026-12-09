@@ -46,7 +46,7 @@ final class SearchPanel extends Widget
     /** @var list<RawListBoxRow> */
     private array $rows = [];
 
-    /** @var list<array{path: string, line: int}> */
+    /** @var list<array{path: string, line: int, column: int}> */
     private array $results = [];
 
     /** @var \Closure(string, int): void */
@@ -215,17 +215,25 @@ final class SearchPanel extends Widget
         }
 
         foreach ($matches as $match) {
-            $label = RawLabel::new(sprintf(
+            $label = (new Label(sprintf(
                 '%s:%d  %s',
                 $match['path'],
                 $match['line'],
                 $match['text'],
-            ));
-            $label->setXalign(0.0);
-            $label->addCssClass('search-result');
+            )))->xalign(0.0)->cssClass('search-result');
+
+            $replace = (new IconButton(
+                'edit-find-replace-symbolic',
+                'Remplacer cette occurrence',
+            ))->onClicked(function () use ($match): void {
+                $this->replaceAt($match['path'], $match['line'], $match['column']);
+            });
+
+            $content = (new Box(Orientation::HORIZONTAL, 4))
+                ->append($label->expand(true, false), $replace);
 
             $row = RawListBoxRow::new();
-            $row->setChild($label);
+            $row->setChild($content->raw());
             $row->setActivatable(true);
             $this->list->append($row);
 
@@ -233,6 +241,7 @@ final class SearchPanel extends Widget
             $this->results[] = [
                 'path' => $match['path'],
                 'line' => $match['line'],
+                'column' => $match['column'],
             ];
         }
 
@@ -274,6 +283,66 @@ final class SearchPanel extends Widget
         }
 
         return $report;
+    }
+
+    /**
+     * Remplace une occurrence précise puis rafraîchit les résultats.
+     *
+     * @return array{files: list<array{path: string, count: int}>, changes: int, replacements: int}
+     */
+    public function replaceAt(string $path, int $line, int $column): array
+    {
+        $empty = ['files' => [], 'changes' => 0, 'replacements' => 0];
+        $query = $this->entry->text();
+
+        try {
+            $report = ProjectSearch::replaceOne(
+                $this->root,
+                $path,
+                $line,
+                $column,
+                $query,
+                $this->replaceEntry->text(),
+                $this->options,
+            );
+        } catch (\InvalidArgumentException) {
+            $this->countLabel->setText('Expression invalide');
+            return $empty;
+        }
+
+        if ($report['replacements'] === 0) {
+            $this->countLabel->setText('Occurrence introuvable');
+            return $report;
+        }
+
+        $this->index->invalidate();
+        $remaining = $this->search($query);
+        $this->countLabel->setText(sprintf(
+            '1 remplacement · %d résultat(s)',
+            $remaining,
+        ));
+
+        if ($this->onReplaced !== null) {
+            ($this->onReplaced)($report);
+        }
+
+        return $report;
+    }
+
+    /**
+     * Remplace le résultat à l’index donné.
+     *
+     * @return array{files: list<array{path: string, count: int}>, changes: int, replacements: int}
+     */
+    public function replaceOne(int $index): array
+    {
+        $result = $this->results[$index] ?? null;
+
+        if ($result === null) {
+            return ['files' => [], 'changes' => 0, 'replacements' => 0];
+        }
+
+        return $this->replaceAt($result['path'], $result['line'], $result['column']);
     }
 
     /**

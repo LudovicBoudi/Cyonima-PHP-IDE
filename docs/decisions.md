@@ -2866,6 +2866,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   le buffer actif lors des changements d’onglet, des fermetures et des
   « Enregistrer sous ».
 
+327. **Remplacement sélectif** : `ProjectSearch::replaceOne()` vérifie que le
+  motif commence exactement à la ligne/colonne demandée avant de réécrire une
+  seule occurrence. `SearchPanel` ajoute un bouton par résultat, relance la
+  recherche et notifie `onReplaced`. La recherche listant une occurrence par
+  ligne, les occurrences suivantes d’une même ligne apparaissent après
+  rafraîchissement.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

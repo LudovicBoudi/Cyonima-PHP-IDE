@@ -281,15 +281,18 @@ mémoire les lignes des fichiers texte du projet (1 Mio max, `vendor`,
 fichier que si sa taille ou sa date de modification change. Chaque résultat
 affiche `chemin:ligne  extrait` et un clic ouvre le fichier dans l'éditeur avec
 le curseur positionné sur la ligne. La recherche est limitée à 200 résultats ;
-le remplacement sélectif n'est pas encore disponible.
+elle liste la première occurrence de chaque ligne, et le remplacement unitaire
+permet de traiter les occurrences suivantes après rafraîchissement.
 
 Trois bascules s'appliquent à la recherche et au remplacement : casse (`Aa`),
 mot entier (`Ab|`) et expression régulière (`.*`). Le bouton **Aperçu** calcule
 le diff sans écrire et l'affiche dans l'onglet **DIFF**. Le champ
 « Remplacer par » et le bouton « Tout remplacer » réécrivent toutes les
-occurrences des fichiers correspondants, puis rafraîchissent la liste. L'IDE
-affiche le bilan et recharge le fichier courant s'il a été modifié, sauf s'il
-reste des modifications non enregistrées.
+occurrences des fichiers correspondants, puis rafraîchissent la liste. Chaque
+résultat dispose aussi d'un bouton de remplacement unitaire : seule
+l'occurrence ciblée est réécrite, puis la recherche est relancée. L'IDE affiche
+le bilan et recharge le fichier courant s'il a été modifié, sauf s'il reste
+des modifications non enregistrées.
 
 ## Fenêtre de démarrage
 
