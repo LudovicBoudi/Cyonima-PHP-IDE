@@ -333,11 +333,13 @@ d'exemple ; `assets/theme.css` est chargé par l'application GTK produite.
 La barre de menus est fonctionnelle : chaque titre ouvre un `GtkPopover` ancré
 à son bouton. Une fois un menu ouvert, survoler un autre titre bascule
 directement dessus, comme dans Visual Studio. Les actions couvrent les
-opérations réelles de l'IDE.
+opérations réelles de l'IDE. Les dialogues d'ouverture, d'enregistrement et de
+sélection de dossier utilisent `GtkFileDialog` de façon asynchrone
+(`FilePicker`) : le dernier dossier ou nom de fichier sert de point de départ.
 
 | Menu | Actions |
 |---|---|
-| Fichier | Enregistrer, Fermer l'onglet, onglet suivant/précédent, Quitter |
+| Fichier | Ouvrir un fichier, Enregistrer, Enregistrer sous, Fermer l'onglet, onglet suivant/précédent, Quitter |
 | Édition | Annuler, Rétablir, Rechercher, Remplacer, Tout sélectionner |
 | Affichage | Palette de commandes, Explorateur, Recherche, Git, changer de branche, fusionner une branche, Problèmes, Sortie, Diff, Aperçu Markdown, Aller au fichier, rechercher un symbole, Débogage, Assets, Propriétés, terminal |
 | Exécuter | Exécuter le fichier, Déboguer, Arrêter le débogage |

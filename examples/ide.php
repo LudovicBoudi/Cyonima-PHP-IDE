@@ -11,6 +11,7 @@ use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\EditorSession;
+use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GitRepository;
 use Cyonima\Runtime\Loop;
@@ -717,6 +718,19 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
     }
 
     ($activateDocument)($path, $line);
+};
+
+$openFileDialog = function () use ($window, $openFile, &$currentFile, $root): void {
+    $initialFolder = $currentFile !== null ? dirname($currentFile) : $root;
+
+    FilePicker::open(
+        $window->raw()->handle(),
+        'Ouvrir un fichier',
+        function (string $path) use ($openFile): void {
+            $openFile($path);
+        },
+        $initialFolder,
+    );
 };
 
 // --- Navigation LSP -------------------------------------------------------
@@ -1719,6 +1733,133 @@ $save = function () use (
     return true;
 };
 
+$saveAs = function () use (
+    $editor,
+    $window,
+    $updateTab,
+    $refreshGit,
+    $symbolSearch,
+    $editorSession,
+    $renderTabs,
+    &$lsp,
+    &$lspReady,
+    &$documents,
+    &$documentOrder,
+    &$currentFile,
+    &$dirty,
+    &$lspDocuments,
+    &$lspVersions,
+): void {
+    if ($currentFile === null) {
+        $window->toast('Aucun fichier ouvert');
+        return;
+    }
+
+    $old = $currentFile;
+
+    FilePicker::save(
+        $window->raw()->handle(),
+        'Enregistrer sous',
+        function (string $path) use (
+            $editor,
+            $window,
+            $updateTab,
+            $refreshGit,
+            $symbolSearch,
+            $editorSession,
+            $renderTabs,
+            $lsp,
+            $lspReady,
+            $old,
+            &$documents,
+            &$documentOrder,
+            &$currentFile,
+            &$dirty,
+            &$lspDocuments,
+            &$lspVersions,
+        ): void {
+            $path = realpath($path) ?: $path;
+            $content = $editor->text();
+
+            if ($path !== $old
+                && isset($documents[$path])
+                && $documents[$path]['dirty']) {
+                $window->toast('Un autre onglet modifié utilise déjà ce chemin');
+                return;
+            }
+
+            if (file_put_contents($path, $content) === false) {
+                $window->toast('Écriture impossible : ' . basename($path));
+                return;
+            }
+
+            if ($lsp !== null && $lspReady) {
+                if (isset($lspDocuments[$old])) {
+                    $lsp->didClose('file://' . $old);
+                    unset($lspDocuments[$old], $lspVersions[$old]);
+                }
+
+                if ($path !== $old && isset($lspDocuments[$path])) {
+                    $lsp->didClose('file://' . $path);
+                    unset($lspDocuments[$path], $lspVersions[$path]);
+                }
+            }
+
+            if ($editorSession !== null) {
+                $editorSession->removeRecovery($old);
+            }
+
+            unset($documents[$old]);
+            $documentOrder = array_values(array_filter(
+                $documentOrder,
+                static fn (string $candidate): bool => $candidate !== $old && $candidate !== $path,
+            ));
+            $documentOrder[] = $path;
+
+            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            $language = match ($extension) {
+                'php' => 'php',
+                'md' => 'markdown',
+                'json' => 'json',
+                'css' => 'css',
+                'svg', 'xml' => 'xml',
+                'js' => 'js',
+                'html' => 'html',
+                'sh' => 'sh',
+                'txt' => 'text',
+                default => 'php',
+            };
+
+            $documents[$path] = [
+                'path' => $path,
+                'content' => $content,
+                'dirty' => false,
+                'line' => 0,
+                'character' => 0,
+                'language' => $language,
+            ];
+
+            $currentFile = $path;
+            $dirty = false;
+            $symbolSearch->invalidate($path);
+            $refreshGit();
+
+            if ($lsp !== null && $lspReady) {
+                $lsp->didOpen('file://' . $path, $language, $content);
+                $lspDocuments[$path] = true;
+                $lspVersions[$path] = 1;
+            }
+
+            $window->subtitle(basename($path));
+            $updateTab($path, false);
+            ($renderTabs)();
+            $window->toast('Enregistré sous : ' . basename($path));
+        },
+        basename($old),
+        dirname($old),
+    );
+};
+
 $run = function () use ($editor, $terminal, $window, $save, $outputPanel, $requireTrust, &$currentFile): void {
     if (!$requireTrust()) {
         return;
@@ -2278,6 +2419,8 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $complete,
     $updateCursor,
     $save,
+    $saveAs,
+    $openFileDialog,
     $run,
     $closeTab,
     $nextTab,
@@ -2311,8 +2454,12 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     }
 
     if ($control) {
-        if ($keyval === 0x73) { // Ctrl+S
-            $save();
+        if ($keyval === 0x73) { // Ctrl+S / Ctrl+Shift+S
+            $shift ? $saveAs() : $save();
+            return true;
+        }
+        if ($keyval === 0x6f && !$shift) { // Ctrl+O
+            $openFileDialog();
             return true;
         }
         if ($keyval === 0x7a) { // Ctrl+Z / Ctrl+Shift+Z
@@ -3051,7 +3198,9 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
 });
 
 $commandPalette = new CommandPalette($window, [
+    ['label' => 'Fichier : Ouvrir un fichier…', 'detail' => 'Ctrl+O', 'action' => $openFileDialog],
     ['label' => 'Fichier : Enregistrer', 'detail' => 'Ctrl+S', 'action' => $save],
+    ['label' => 'Fichier : Enregistrer sous…', 'detail' => 'Ctrl+Shift+S', 'action' => $saveAs],
     ['label' => 'Fichier : Fermer l\'onglet', 'detail' => 'Ctrl+W', 'action' => $closeTab],
     ['label' => 'Fichier : Onglet suivant', 'detail' => 'Ctrl+Tab', 'action' => fn () => $nextTab(1)],
     ['label' => 'Fichier : Onglet précédent', 'detail' => 'Ctrl+Shift+Tab', 'action' => fn () => $nextTab(-1)],
@@ -3132,7 +3281,9 @@ $commandPalette = new CommandPalette($window, [
 
 $menuBar = (new MenuBar())
     ->addMenu('Fichier', [
+        ['label' => 'Ouvrir un fichier…', 'shortcut' => 'Ctrl+O', 'action' => $openFileDialog],
         ['label' => 'Enregistrer', 'shortcut' => 'Ctrl+S', 'action' => $save],
+        ['label' => 'Enregistrer sous…', 'shortcut' => 'Ctrl+Shift+S', 'action' => $saveAs],
         ['label' => 'Fermer l\'onglet', 'shortcut' => 'Ctrl+W', 'action' => $closeTab],
         ['label' => 'Onglet suivant', 'shortcut' => 'Ctrl+Tab', 'action' => fn () => $nextTab(1)],
         ['label' => 'Onglet précédent', 'shortcut' => 'Ctrl+Shift+Tab', 'action' => fn () => $nextTab(-1)],

@@ -42,6 +42,7 @@ use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\Preferences;
 use Cyonima\Runtime\ProjectTrust;
 use Cyonima\Runtime\RunConfiguration;
+use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FileWatcher;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
@@ -590,6 +591,10 @@ $clickBrowser = new UI\FileBrowser($examples, function (string $path) use (&$ope
 $firstFile = $clickBrowser->firstFileIndex();
 $clickBrowser->activateRow($firstFile ?? 0);
 T::same($examples . '/adw.php', $openedByClick, 'clic réel : row-activated ouvre le premier fichier');
+
+T::ok(method_exists(FilePicker::class, 'open'), 'dialogues : ouverture native');
+T::ok(method_exists(FilePicker::class, 'save'), 'dialogues : enregistrement natif');
+T::ok(method_exists(FilePicker::class, 'selectFolder'), 'dialogues : dossier natif');
 
 $lsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
 $lsp->attach();

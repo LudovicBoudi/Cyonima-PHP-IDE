@@ -2770,6 +2770,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   efforts se concentrent sur les API natives utiles au bureau, pas sur la
   parité complète avec les bibliothèques PHP.
 
+314. **Dialogues fichiers natifs** : `FilePicker` encapsule `GtkFileDialog` et
+  expose `open`, `save` et `selectFolder`, avec titre, dossier initial et nom
+  initial pour l’enregistrement. Les callbacks restent asynchrones ; les
+  handles GTK et la closure C sont conservés jusqu’à la réponse. L’IDE ajoute
+  « Ouvrir un fichier… » (`Ctrl+O`), « Enregistrer sous… » (`Ctrl+Shift+S`) et
+  migre l’onglet courant vers le nouveau chemin (document, LSP, index de
+  symboles, Git, récupération de session).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

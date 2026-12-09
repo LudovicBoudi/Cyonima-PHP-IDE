@@ -8,7 +8,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - `mbstring` UTF-8 partiel dans le runtime natif (`mb_strlen`, `mb_substr`, `mb_strtolower`, `mb_strtoupper`, `mb_strpos`, `mb_check_encoding`, `mb_str_split`) ;
 - interface native `Countable` et `count($objet)` compilé ;
 - interface native `Stringable` pour `echo`, la concaténation et les paramètres typés ;
-- frontière du profil natif documentée : pas de `mixed` ni de tableaux hétérogènes, bibliothèques dépendantes laissées à l’interpréteur.
+- frontière du profil natif documentée : pas de `mixed` ni de tableaux hétérogènes, bibliothèques dépendantes laissées à l’interpréteur ;
+- dialogues fichiers natifs `GtkFileDialog` (ouvrir, enregistrer sous, choisir un dossier) et raccourcis `Ctrl+O` / `Ctrl+Shift+S` dans l’IDE.
 
 ## [0.4.0] — 2026-12-09
 
