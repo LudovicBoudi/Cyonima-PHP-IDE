@@ -9,6 +9,7 @@ use Cyonima\Gtk\Raw\GestureDrag;
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Runtime\AdwApplication;
+use Cyonima\Runtime\Breadcrumbs;
 use Cyonima\Runtime\Clipboard;
 use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\DropTarget;
@@ -329,9 +330,15 @@ $editor->onChanged(function () use ($editor, $markdownPreview, &$previewVisible)
 
 $statusPos = (new Label('Ln 1, Col 1'))->cssClass('status-item');
 
-$updateCursor = function () use ($editor, $statusPos): void {
+$updateBreadcrumbs = null;
+
+$updateCursor = function () use ($editor, $statusPos, &$updateBreadcrumbs): void {
     $cursor = $editor->cursor();
     $statusPos->text(sprintf('Ln %d, Col %d', $cursor['line'] + 1, $cursor['character'] + 1));
+
+    if ($updateBreadcrumbs !== null) {
+        ($updateBreadcrumbs)();
+    }
 };
 
 // --- Documents ouverts (onglets) -------------------------------------------
@@ -3110,8 +3117,69 @@ if (is_dir($root)) {
 }
 
 // --- Onglet, éditeur, terminal --------------------------------------------
+$breadcrumbBar = (new Box(Orientation::HORIZONTAL, 4))->cssClass('breadcrumb');
+
+/** @var list<Widget> $breadcrumbWidgets */
+$breadcrumbWidgets = [];
+
+$updateBreadcrumbs = function () use (
+    $editor,
+    $breadcrumbBar,
+    &$breadcrumbWidgets,
+    &$currentFile,
+    &$updateBreadcrumbs,
+): void {
+    foreach ($breadcrumbWidgets as $widget) {
+        $breadcrumbBar->remove($widget);
+    }
+
+    $breadcrumbWidgets = [];
+
+    if ($currentFile === null) {
+        return;
+    }
+
+    $cursor = $editor->cursor();
+    $crumbs = Breadcrumbs::fromCode($editor->text(), $cursor['line']);
+    array_unshift($crumbs, [
+        'label' => basename($currentFile),
+        'line' => 1,
+        'kind' => 'file',
+    ]);
+
+    $last = count($crumbs) - 1;
+
+    foreach ($crumbs as $index => $crumb) {
+        if ($index > 0) {
+            $separator = (new Label('›'))->cssClass('breadcrumb-separator');
+            $breadcrumbBar->append($separator);
+            $breadcrumbWidgets[] = $separator;
+        }
+
+        if ($index === $last) {
+            $label = (new Label($crumb['label']))->cssClass('breadcrumb-active');
+            $breadcrumbBar->append($label);
+            $breadcrumbWidgets[] = $label;
+            continue;
+        }
+
+        $button = (new Button($crumb['label']))
+            ->cssClass('breadcrumb-item')
+            ->onClicked(function () use ($editor, $crumb, &$updateBreadcrumbs): void {
+                $editor->moveCursorToLine($crumb['line'] - 1);
+                $editor->grabFocus();
+
+                if ($updateBreadcrumbs !== null) {
+                    ($updateBreadcrumbs)();
+                }
+            });
+        $breadcrumbBar->append($button);
+        $breadcrumbWidgets[] = $button;
+    }
+};
+
 $editorArea = (new Box(Orientation::VERTICAL, 0))
-    ->append($findBar, $editorSplit)
+    ->append($findBar, $breadcrumbBar, $editorSplit)
     ->expand();
 
 $panelProblemsTab = (new Button('PROBLÈMES'))->cssClass('panel-tab');

@@ -4,6 +4,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+- fil d’Ariane cliquable au-dessus de l’éditeur (fichier, namespace, classe, méthode).
+
 ## [0.5.0] — 2026-12-09
 
 Cinquième version : compatibilité desktop mesurée, `mbstring`/SPL partiels,

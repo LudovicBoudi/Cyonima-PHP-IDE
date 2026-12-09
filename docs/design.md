@@ -126,6 +126,15 @@ Limites : pas d'historique d'annulation
 propre à chaque document (le buffer est partagé et son historique est remis à
 zéro à la bascule).
 
+## Fil d’Ariane
+
+Une barre discrète au-dessus de l’éditeur affiche le chemin logique du curseur :
+fichier, espace de noms, classe/interface/trait/énumération, puis
+fonction/méthode. `Breadcrumbs` suit les accolades avec `token_get_all` et
+sélectionne les symboles dont la plage de lignes contient le curseur ; les
+closures ne remplacent pas la méthode englobante. Chaque segment sauf le
+dernier est cliquable et replace le curseur sur la ligne du symbole.
+
 ## Navigation rapide
 
 `Ctrl+P` ouvre un popover centré avec un champ de recherche. La liste est

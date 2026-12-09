@@ -2837,6 +2837,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   avec la matrice de compatibilité, `mbstring`/SPL partiels et les briques
   bureau natives.
 
+323. **Fil d’Ariane** : `Breadcrumbs::fromCode()` tokenise le fichier, suit les
+  accolades et retourne l’espace de noms, la classe et la fonction/méthode dont
+  la plage contient la ligne du curseur. La barre `breadcrumb` au-dessus de
+  l’éditeur est reconstruite à chaque déplacement du curseur ; les segments
+  précédents sont des boutons qui repositionnent l’éditeur. Les closures sont
+  ignorées et ne masquent pas la méthode englobante.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

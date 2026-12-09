@@ -36,6 +36,7 @@ use Cyonima\Runtime\PdfDocument;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\Sqlite;
 use Cyonima\Runtime\Clipboard;
+use Cyonima\Runtime\Breadcrumbs;
 use Cyonima\Runtime\CommandHistory;
 use Cyonima\Runtime\Compatibility;
 use Cyonima\Runtime\Config;
@@ -1285,6 +1286,58 @@ T::same([], $recent->all(), 'fichiers récents : vidage');
 @unlink($recentC);
 @unlink($recentRoot . '/recent.json');
 @rmdir($recentRoot);
+
+
+// ---------------------------------------------------------------------------
+T::section('12e. Fil d’Ariane');
+
+$breadcrumbCode = <<<'PHP'
+<?php
+namespace App;
+
+class Demo
+{
+    public function run(): void
+    {
+        $value = 1;
+    }
+}
+
+function helper(): void
+{
+}
+PHP;
+
+$breadcrumbCrumbs = Breadcrumbs::fromCode($breadcrumbCode, 8);
+T::same(
+    ['App', 'Demo', 'run'],
+    array_column($breadcrumbCrumbs, 'label'),
+    'fil d’Ariane : namespace, classe et méthode',
+);
+T::same(
+    'method',
+    $breadcrumbCrumbs[2]['kind'] ?? null,
+    'fil d’Ariane : type méthode',
+);
+T::same(
+    6,
+    $breadcrumbCrumbs[2]['line'] ?? null,
+    'fil d’Ariane : ligne de la méthode',
+);
+$breadcrumbClassOnly = Breadcrumbs::fromCode($breadcrumbCode, 4);
+T::same(
+    ['App', 'Demo'],
+    array_column($breadcrumbClassOnly, 'label'),
+    'fil d’Ariane : classe hors méthode',
+);
+$breadcrumbFunction = Breadcrumbs::fromCode($breadcrumbCode, 12);
+T::same(
+    ['App', 'helper'],
+    array_column($breadcrumbFunction, 'label'),
+    'fil d’Ariane : fonction globale',
+);
+$breadcrumbOutside = Breadcrumbs::fromCode("<?php\n\$x = 1;\n", 1);
+T::same([], $breadcrumbOutside, 'fil d’Ariane : hors symbole');
 
 
 // ---------------------------------------------------------------------------

@@ -578,6 +578,39 @@ list row:selected {
     color: #ffffff;
 }
 
+.breadcrumb {
+    background-color: #1e1e1e;
+    border-bottom: 1px solid #2d2d30;
+    padding: 2px 10px;
+    min-height: 24px;
+}
+
+.breadcrumb-item {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0 2px;
+    min-height: 0;
+    color: #9cdcfe;
+    font-size: 12px;
+}
+
+.breadcrumb-item:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.breadcrumb-separator {
+    color: #6b6b6b;
+    font-size: 12px;
+}
+
+.breadcrumb-active {
+    color: #cccccc;
+    font-size: 12px;
+    padding: 0 2px;
+}
+
 .panel-tabs {
     background-color: #1e1e1e;
     border-top: 1px solid #3f3f46;
