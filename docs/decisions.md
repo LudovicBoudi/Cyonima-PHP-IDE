@@ -2691,6 +2691,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   GTK prend le relais quand les onglets dépassent la largeur, sans changer
   `renderTabs`, le drag-and-drop ni l’ordre des documents.
 
+304. **Historique de la palette** : `CommandHistory` stocke les libellés
+  exécutés dans `command-history.json` (dédoublonnés, plus récent en tête,
+  limite 10). `CommandPalette` enveloppe chaque action pour enregistrer le
+  libellé, réordonne les items avec les commandes récentes en premier et expose
+  `history()`. La personnalisation des raccourcis reste hors périmètre.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

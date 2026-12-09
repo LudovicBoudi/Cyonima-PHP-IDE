@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cyonima\UI;
 
+use Cyonima\Runtime\CommandHistory;
 use Cyonima\Runtime\QuickOpenMatcher;
 
 /**
@@ -17,11 +18,18 @@ final class CommandPalette
     /** @var list<array{label: string, detail: string, action: \Closure}> */
     private array $commands = [];
 
+    private CommandHistory $history;
+
     /**
      * @param list<array{label: string, detail?: string, action: callable}> $commands
      */
-    public function __construct(AdwWindow|Window $window, array $commands)
-    {
+    public function __construct(
+        AdwWindow|Window $window,
+        array $commands,
+        ?CommandHistory $history = null,
+    ) {
+        $this->history = $history ?? new CommandHistory();
+
         foreach ($commands as $command) {
             $label = trim((string) ($command['label'] ?? ''));
             $action = $command['action'] ?? null;
@@ -30,10 +38,14 @@ final class CommandPalette
                 continue;
             }
 
+            $callback = $action(...);
             $this->commands[] = [
                 'label' => $label,
                 'detail' => (string) ($command['detail'] ?? ''),
-                'action' => $action(...),
+                'action' => function () use ($label, $callback): void {
+                    $this->history->add($label);
+                    $callback();
+                },
             ];
         }
 
@@ -118,15 +130,41 @@ final class CommandPalette
         return $this->commands;
     }
 
+    /** @return list<string> */
+    public function history(): array
+    {
+        return $this->history->labels();
+    }
+
     /** @return list<array{label: string, detail: string}> */
     private function items(): array
     {
+        $recent = array_flip($this->history->labels());
+        $ordered = [];
+
+        foreach (array_keys($recent) as $label) {
+            foreach ($this->commands as $command) {
+                if ($command['label'] === $label) {
+                    $ordered[] = $command;
+                    break;
+                }
+            }
+        }
+
+        foreach ($this->commands as $command) {
+            if (isset($recent[$command['label']])) {
+                continue;
+            }
+
+            $ordered[] = $command;
+        }
+
         return array_map(
             static fn (array $command): array => [
                 'label' => $command['label'],
                 'detail' => $command['detail'],
             ],
-            $this->commands,
+            $ordered,
         );
     }
 }

@@ -33,6 +33,7 @@ use Cyonima\Runtime\MigrationRunner;
 use Cyonima\Runtime\OutputLog;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\Sqlite;
+use Cyonima\Runtime\CommandHistory;
 use Cyonima\Runtime\Config;
 use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
@@ -16304,6 +16305,20 @@ T::same(
 $paletteWindow = new UI\Window('Palette de commandes');
 $paletteWindow->present();
 
+$commandHistory = new CommandHistory($base . '/command-history.json', 3);
+$commandHistory->add('Fichier : Enregistrer');
+$commandHistory->add('Affichage : Recherche');
+$commandHistory->add('Fichier : Enregistrer');
+T::same(
+    ['Fichier : Enregistrer', 'Affichage : Recherche'],
+    $commandHistory->labels(),
+    'historique commandes : dédoublonnage',
+);
+$commandHistory->add('Exécuter : fichier courant');
+$commandHistory->add('Quatrième commande');
+T::same(3, count($commandHistory->labels()), 'historique commandes : limite');
+T::same('Quatrième commande', $commandHistory->labels()[0], 'historique commandes : plus récent');
+
 $executed = [];
 $palette = new CommandPalette($paletteWindow, [
     ['label' => 'Fichier : Enregistrer', 'detail' => 'Ctrl+S', 'action' => function () use (&$executed): void {
@@ -16315,7 +16330,7 @@ $palette = new CommandPalette($paletteWindow, [
     ['label' => 'Exécuter : fichier courant', 'action' => function () use (&$executed): void {
         $executed[] = 'run';
     }],
-]);
+], $commandHistory);
 
 T::same(3, $palette->filter(), 'commandes UI : liste complète');
 $palette->setQuery('recherche');
@@ -16324,6 +16339,20 @@ T::same(['Affichage : Recherche'], $palette->labels(), 'commandes UI : libellé 
 T::same(1, $palette->choose(0), 'commandes UI : exécution');
 T::same(['search'], $executed, 'commandes UI : action appelée');
 T::ok(!$palette->visible(), 'commandes UI : palette fermée après exécution');
+T::same('Affichage : Recherche', $palette->history()[0] ?? null, 'commandes UI : historique');
+
+$paletteAgain = new CommandPalette($paletteWindow, [
+    ['label' => 'Fichier : Enregistrer', 'action' => function (): void {
+    }],
+    ['label' => 'Affichage : Recherche', 'action' => function (): void {
+    }],
+], $commandHistory);
+$paletteAgain->filter();
+T::same(
+    'Affichage : Recherche',
+    $paletteAgain->labels()[0] ?? null,
+    'commandes UI : commande récente en tête',
+);
 
 $paletteWindow->raw()->close();
 

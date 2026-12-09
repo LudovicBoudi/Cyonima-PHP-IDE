@@ -146,7 +146,8 @@ préfixés par leur domaine (`Fichier :`, `Affichage :`, `Exécuter :`,
 Entrée ou un clic exécute l'action après fermeture de la palette. Les commandes
 couvrent l'enregistrement, les onglets, la navigation, les panneaux, le
 concepteur, le terminal, l'exécution, la compilation native, le débogage, les
-exports et l'aide.
+exports et l'aide. Les commandes exécutées sont mémorisées dans
+`command-history.json` et apparaissent en tête aux ouvertures suivantes.
 
 ## Problèmes LSP
 
@@ -509,7 +510,7 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - la barre de titre garde les boutons de fenêtre GNOME, simplement aplatis ;
 - la recherche de symboles ne voit que les définitions statiques, pas les
   constantes, propriétés ni membres dynamiques ;
-- la palette ne mémorise pas les commandes récentes et ne permet pas de
+- la palette mémorise les commandes récentes mais ne permet pas de
   personnaliser les raccourcis ;
 - l'intégration Git couvre le statut local, les branches, le merge, les
   conflits, le fetch/pull/push et le suivi distant, mais pas la gestion des
