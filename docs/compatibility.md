@@ -7,7 +7,7 @@ Source : `spec/compatibility.json`. Les statuts sont vérifiés par
 sonde dans un binaire natif, `interprété` la lance avec PHP, `absent`
 vérifie que la compilation échoue explicitement.
 
-Bilan : compilé : 1 · partiel : 2 · interprété : 2 · absent : 1.
+Bilan : compilé : 1 · partiel : 3 · interprété : 1 · absent : 1.
 
 ## Extensions PHP
 
@@ -15,7 +15,7 @@ Bilan : compilé : 1 · partiel : 2 · interprété : 2 · absent : 1.
 |---|---|---|---|---|
 | `json` | P0 | partiel | `json.php` | Encodage typé et décodage scalaire/tableaux ; pas de json_decode générique. |
 | `mbstring` | P0 | partiel | `mbstring.php` | UTF-8 : longueur, sous-chaîne, casse ASCII/Latin-1, position, validation de base, découpage. Pas de conversion d’encodage. |
-| `spl` | P0 | interprété | `spl.php` | ArrayObject/ArrayAccess/Iterator à porter dans le runtime natif. |
+| `spl` | P0 | partiel | `spl.php` | Countable et count($objet) compilés ; ArrayObject/ArrayAccess/Iterator restent à porter. |
 | `pdo` | P0 | interprété | `pdo.php` | API PDO interprétée ; le natif utilise Cyonima\Database\Connection. |
 | `zip` | P1 | absent | `zip.php` | Absent du profil compilé ; l’interprété dépend des extensions du PHP hôte. |
 

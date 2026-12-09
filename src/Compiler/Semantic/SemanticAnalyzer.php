@@ -28,6 +28,7 @@ use Cyonima\Compiler\Ast\FunctionDecl;
 use Cyonima\Compiler\Ast\IfStmt;
 use Cyonima\Compiler\Ast\IncludeStmt;
 use Cyonima\Compiler\Ast\IndexAssignExpr;
+use Cyonima\Compiler\Ast\InterfaceDecl;
 use Cyonima\Compiler\Ast\IndexExpr;
 use Cyonima\Compiler\Ast\InstanceofExpr;
 use Cyonima\Compiler\Ast\Literal;
@@ -270,6 +271,16 @@ final class SemanticAnalyzer
         return $functions;
     }
 
+    /** @return list<InterfaceDecl> */
+    private function builtinInterfaceDeclarations(int $line): array
+    {
+        return [
+            new InterfaceDecl('Countable', [], [
+                new MethodDecl('count', [], 'int', null, true, false, $line),
+            ], [], $line),
+        ];
+    }
+
     /**
      * @return array<string, ClassInfo>
      */
@@ -279,8 +290,19 @@ final class SemanticAnalyzer
         $rawInterfaces = [];
         $this->rawTypes = [];
         $reserved = ['array', 'int', 'float', 'bool', 'string', 'void', 'this', 'callable', 'parent', 'self', 'static'];
+        $interfaces = $program->interfaces;
+        $declaredInterfaces = array_map(
+            static fn (InterfaceDecl $declaration): string => $declaration->name,
+            $interfaces,
+        );
 
-        foreach ($program->interfaces as $declaration) {
+        foreach ($this->builtinInterfaceDeclarations($program->line) as $builtin) {
+            if (!in_array($builtin->name, $declaredInterfaces, true)) {
+                $interfaces[] = $builtin;
+            }
+        }
+
+        foreach ($interfaces as $declaration) {
             $name = $declaration->name;
 
             if (in_array(strtolower($name), $reserved, true)) {
@@ -3460,6 +3482,11 @@ final class SemanticAnalyzer
                 }
 
                 if ($expected === 'array') {
+                    if ($expression->name === 'count'
+                        && $this->isCountableType($arguments[$index])) {
+                        continue;
+                    }
+
                     if (!$this->isArrayType($arguments[$index])) {
                         throw new CompilerException(
                             "ligne {$expression->line} : {$expression->name} attend un tableau, reçu {$arguments[$index]}",
@@ -4547,6 +4574,18 @@ final class SemanticAnalyzer
     private function isObjectType(string $type): bool
     {
         return isset($this->classes[$type]);
+    }
+
+    private function isCountableType(string $type): bool
+    {
+        $type = $this->unwrapNullable($type);
+
+        if ($type === 'Countable') {
+            return true;
+        }
+
+        return isset($this->classes[$type])
+            && $this->implementsInterface($type, 'Countable');
     }
 
     private function isSubclassOf(string $child, string $parent): bool

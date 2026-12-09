@@ -6424,6 +6424,57 @@ try {
 }
 
 // ---------------------------------------------------------------------------
+T::section('29d. Compilateur PHP — Countable');
+
+$countableSource = <<<'PHP'
+<?php
+class Bag implements Countable {
+    public function count(): int {
+        return 4;
+    }
+}
+
+function total(Countable $value): int {
+    return count($value);
+}
+
+$bag = new Bag();
+echo count($bag), "\n";
+echo total($bag), "\n";
+PHP;
+
+$countableC = $compilePhp('countable', $countableSource, 'c');
+$countableCSource = (string) file_get_contents($countableC['cPath']);
+T::ok(str_contains($countableCSource, 'Countable'), 'countable : interface native');
+
+if (!$hasGcc) {
+    T::skip('gcc absent : exécution Countable non testée');
+} else {
+    $countableElf = $compilePhp('countable', $countableSource, 'elf');
+    T::same(
+        "4\n4\n",
+        shell_exec(escapeshellarg((string) $countableElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : count() sur Countable',
+    );
+}
+
+try {
+    $compilePhp(
+        'countable-broken',
+        '<?php class Broken implements Countable {}',
+        'c',
+    );
+    T::ok(false, 'countable : méthode count obligatoire');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'Countable')
+            || str_contains($exception->getMessage(), 'count'),
+        'countable : méthode count obligatoire',
+        $exception->getMessage(),
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('30. Modules natifs — SQLite');
 
 $sqliteSource = <<<'PHP'

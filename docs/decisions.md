@@ -2747,6 +2747,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   et `mb_convert_encoding` restent absentes. La sonde de compatibilité passe de
   `interprété` à `partiel`.
 
+311. **SPL — `Countable`** : l’analyse injecte une déclaration d’interface
+  native `Countable { count(): int; }` quand l’utilisateur ne la déclare pas.
+  Les classes qui l’implémentent passent par la table d’interface habituelle.
+  `count($objet)` est abaissé en `MethodCallInstruction` vers `count`, ce qui
+  couvre les objets concrets et les paramètres typés `Countable`. La sonde SPL
+  passe de `interprété` à `partiel` ; `ArrayObject`, `ArrayAccess` et
+  `Iterator` restent à faire.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

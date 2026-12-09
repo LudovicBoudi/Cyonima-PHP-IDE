@@ -490,6 +490,9 @@ function talk(Speaker $speaker): string {
   concrète ;
 - une classe abstraite peut laisser des méthodes d’interface non implémentées ;
 - dispatch d’interface via `CyObjectHeader` et la table `cy_ifaces` ;
+- `Countable` est une interface native : `implements Countable` exige
+  `count(): int`, et `count($objet)` appelle la méthode via la table
+  d’interface ;
 - `new` sur une interface ou une classe abstraite est refusé.
 
 ### Membres statiques

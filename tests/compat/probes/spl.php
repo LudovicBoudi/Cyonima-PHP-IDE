@@ -2,5 +2,13 @@
 
 declare(strict_types=1);
 
-$items = new ArrayObject([1, 2, 3]);
-echo count($items), "\n";
+class Bag implements Countable
+{
+    public function count(): int
+    {
+        return 3;
+    }
+}
+
+$bag = new Bag();
+echo count($bag), "\n";

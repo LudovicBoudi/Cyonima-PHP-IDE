@@ -1487,6 +1487,26 @@ final class IrBuilder
                 return $result;
             }
 
+            if ($expression->name === 'count'
+                && count($expression->arguments) === 1
+                && $this->isCountableType((string) $expression->arguments[0]->type)) {
+                $object = $this->lowerExpr($expression->arguments[0], $function);
+                $className = $this->unwrapNullableType(
+                    (string) $expression->arguments[0]->type,
+                );
+                $result = $this->newTemporary('int', $function);
+                $function->instructions[] = new MethodCallInstruction(
+                    $className,
+                    'count',
+                    $object,
+                    [],
+                    $result,
+                );
+                $this->appendExceptionCheck($function);
+
+                return $result;
+            }
+
             $callName = $expression->resolvedName ?? $expression->name;
             $arguments = array_map(
                 fn (Expr $argument): Operand => $this->lowerExpr($argument, $function),
@@ -1743,6 +1763,29 @@ final class IrBuilder
     private function isNullableType(string $type): bool
     {
         return str_starts_with($type, '?');
+    }
+
+    private function isCountableType(string $type): bool
+    {
+        $type = $this->unwrapNullableType($type);
+
+        if ($type === 'Countable') {
+            return true;
+        }
+
+        $class = $this->analysis->classes[$type] ?? null;
+
+        while ($class !== null) {
+            if (in_array('Countable', $class->interfaces, true)) {
+                return true;
+            }
+
+            $class = $class->parentName === null
+                ? null
+                : ($this->analysis->classes[$class->parentName] ?? null);
+        }
+
+        return false;
     }
 
     private function unwrapNullableType(string $type): string

@@ -24,11 +24,10 @@
         {
             "name": "spl",
             "priority": "P0",
-            "status": "interpreted",
+            "status": "partial",
             "probe": "tests/compat/probes/spl.php",
             "expect": "3\n",
-            "requires_extension": "SPL",
-            "note": "ArrayObject/ArrayAccess/Iterator à porter dans le runtime natif.",
+            "note": "Countable et count($objet) compilés ; ArrayObject/ArrayAccess/Iterator restent à porter.",
             "libraries": ["psr/log", "monolog/monolog", "symfony/console", "doctrine/dbal"]
         },
         {
