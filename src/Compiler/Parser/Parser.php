@@ -474,15 +474,16 @@ final class Parser
             return 'array<' . $element . '>';
         }
 
-        if (preg_match('/^array<string,([^,<>]+)>$/', $type, $matches) === 1) {
-            $element = $matches[1];
+        if (preg_match('/^array<(string|int),([^,<>]+)>$/', $type, $matches) === 1) {
+            $key = $matches[1];
+            $element = $matches[2];
 
             if (!in_array($element, ['int', 'float', 'bool', 'string'], true)
                 && $element !== 'callable') {
                 $element = $this->resolveClassName(ltrim($element, '\\'), str_starts_with($element, '\\'));
             }
 
-            return 'array<string,' . $element . '>';
+            return 'array<' . $key . ',' . $element . '>';
         }
 
         return $type;
@@ -2440,6 +2441,19 @@ final class Parser
             return 'array<string>';
         }
 
+        if ($this->check(TokenType::IntType)
+            && $this->peekAt(1)->type === TokenType::Comma) {
+            $this->advance();
+            $this->advance();
+            $value = $this->parseArrayElementType($token);
+            $this->consume(
+                TokenType::Greater,
+                'attendu : > après le type de tableau associatif',
+            );
+
+            return 'array<int,' . $value . '>';
+        }
+
         $element = $this->parseArrayElementType($token);
         $this->consume(TokenType::Greater, 'attendu : > après le type de tableau');
 
@@ -2624,7 +2638,7 @@ final class Parser
         $type = str_replace([' ', "\t"], '', $type);
 
         if (preg_match('/^array<([^,<>]+)>$/', $type) === 1
-            || preg_match('/^array<string,([^,<>]+)>$/', $type) === 1) {
+            || preg_match('/^array<(?:string|int),([^,<>]+)>$/', $type) === 1) {
             return $type;
         }
 

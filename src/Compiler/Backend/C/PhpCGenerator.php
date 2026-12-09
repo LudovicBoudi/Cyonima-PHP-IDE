@@ -1171,9 +1171,10 @@ final class PhpCGenerator
 
         if ($instruction instanceof MapInstruction) {
             $lines = [];
+            $keyKind = $this->mapKeyType((string) $instruction->result->type);
 
             foreach ($instruction->entries as [$key, $value]) {
-                $lines[] = 'cy_map_set_string_'
+                $lines[] = 'cy_map_set_' . $keyKind . '_'
                     . $this->arrayElementSuffix($instruction->valueType)
                     . '(' . $this->operand($instruction->result) . ', '
                     . $this->operand($key) . ', '
@@ -1189,14 +1190,15 @@ final class PhpCGenerator
 
         if ($instruction instanceof MapIndexInstruction) {
             return $indent . $this->operand($instruction->result)
-                . ' = cy_map_get_string_'
+                . ' = cy_map_get_' . $this->mapKeyType((string) $instruction->map->type) . '_'
                 . $this->arrayElementSuffix($instruction->valueType)
                 . '(' . $this->operand($instruction->map) . ', '
                 . $this->operand($instruction->key) . ');';
         }
 
         if ($instruction instanceof SetMapIndexInstruction) {
-            return $indent . 'cy_map_set_string_'
+            return $indent . 'cy_map_set_'
+                . $this->mapKeyType((string) $instruction->map->type) . '_'
                 . $this->arrayElementSuffix($instruction->valueType)
                 . '(' . $this->operand($instruction->map) . ', '
                 . $this->operand($instruction->key) . ', '
@@ -1205,7 +1207,8 @@ final class PhpCGenerator
 
         if ($instruction instanceof MapKeyInstruction) {
             return $indent . $this->operand($instruction->result)
-                . ' = cy_map_key_string(' . $this->operand($instruction->map) . ', '
+                . ' = cy_map_key_' . $this->mapKeyType((string) $instruction->map->type)
+                . '(' . $this->operand($instruction->map) . ', '
                 . $this->operand($instruction->index) . ');';
         }
 
@@ -1704,7 +1707,8 @@ final class PhpCGenerator
 
         if ($instruction instanceof HasIndexInstruction) {
             $call = $instruction->map
-                ? 'cy_map_has_string(' . $this->operand($instruction->collection) . ', '
+                ? 'cy_map_has_' . $this->mapKeyType((string) $instruction->collection->type)
+                    . '(' . $this->operand($instruction->collection) . ', '
                     . $this->operand($instruction->key) . ')'
                 : 'cy_array_has_int(' . $this->operand($instruction->collection) . ', '
                     . $this->operand($instruction->key) . ')';
@@ -2384,15 +2388,24 @@ final class PhpCGenerator
         }
 
         return str_starts_with($type, 'array<')
-            && !str_starts_with($type, 'array<string,');
+            && !str_starts_with($type, 'array<string,')
+            && !str_starts_with($type, 'array<int,');
     }
 
     private function isMapType(string $type): bool
     {
         $type = $this->unwrapNullableType($type);
 
-        return str_starts_with($type, 'array<string,')
+        return (str_starts_with($type, 'array<string,')
+                || str_starts_with($type, 'array<int,'))
             && str_ends_with($type, '>');
+    }
+
+    private function mapKeyType(string $type): string
+    {
+        $type = $this->unwrapNullableType($type);
+
+        return str_starts_with($type, 'array<int,') ? 'int' : 'string';
     }
 
     private function isArrayType(string $type): bool

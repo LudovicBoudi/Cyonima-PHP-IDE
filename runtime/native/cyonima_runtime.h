@@ -1052,6 +1052,18 @@ static inline size_t cy_map_find_string(CyMap *map, const char *key)
     return (size_t) -1;
 }
 
+static inline size_t cy_map_find_int(CyMap *map, cy_int key)
+{
+    for (size_t i = 0; i < map->length; i++) {
+        if (map->entries[i].key.type == CY_VALUE_INT
+            && map->entries[i].key.as.integer == key) {
+            return i;
+        }
+    }
+
+    return (size_t) -1;
+}
+
 static inline void cy_map_type_error(void)
 {
     if (cy_exception_pending()) {
@@ -1095,6 +1107,42 @@ static inline CyValue cy_map_get_value_string(CyMap *map, const char *key)
 static inline bool cy_map_has_string(CyMap *map, const char *key)
 {
     return cy_map_find_string(map, key) != (size_t) -1;
+}
+
+static inline void cy_map_set_value_int(CyMap *map, cy_int key, CyValue value)
+{
+    size_t index = cy_map_find_int(map, key);
+
+    if (index != (size_t) -1) {
+        map->entries[index].value = value;
+        return;
+    }
+
+    cy_map_reserve(map, map->length + 1);
+    map->entries[map->length].key = cy_value_int(key);
+    map->entries[map->length].value = value;
+    map->length++;
+}
+
+static inline CyValue cy_map_get_value_int(CyMap *map, cy_int key)
+{
+    size_t index = cy_map_find_int(map, key);
+
+    if (index == (size_t) -1) {
+        cy_throw_format(
+            "clé absente du tableau associatif : %lld",
+            (long long) key
+        );
+
+        return cy_value_null();
+    }
+
+    return map->entries[index].value;
+}
+
+static inline bool cy_map_has_int(CyMap *map, cy_int key)
+{
+    return cy_map_find_int(map, key) != (size_t) -1;
 }
 
 static inline cy_int cy_map_count(CyMap *map)
@@ -1431,6 +1479,201 @@ static inline void *cy_map_value_object(CyMap *map, cy_int index)
     }
 
     return value.as.object;
+}
+
+static inline void cy_map_set_int_int(CyMap *map, cy_int key, cy_int value)
+{
+    cy_map_set_value_int(map, key, cy_value_int(value));
+}
+
+static inline cy_int cy_map_get_int_int(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type != CY_VALUE_INT) {
+        cy_map_type_error();
+    }
+
+    return value.as.integer;
+}
+
+static inline void cy_map_set_int_float(CyMap *map, cy_int key, cy_float value)
+{
+    cy_map_set_value_int(map, key, cy_value_float(value));
+}
+
+static inline cy_float cy_map_get_int_float(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type != CY_VALUE_FLOAT) {
+        cy_map_type_error();
+    }
+
+    return value.as.floating;
+}
+
+static inline void cy_map_set_int_bool(CyMap *map, cy_int key, bool value)
+{
+    cy_map_set_value_int(map, key, cy_value_bool(value));
+}
+
+static inline bool cy_map_get_int_bool(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type != CY_VALUE_BOOL) {
+        cy_map_type_error();
+    }
+
+    return value.as.boolean;
+}
+
+static inline void cy_map_set_int_string(CyMap *map, cy_int key, const char *value)
+{
+    cy_map_set_value_int(map, key, cy_value_string(value));
+}
+
+static inline const char *cy_map_get_int_string(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type != CY_VALUE_STRING) {
+        cy_map_type_error();
+    }
+
+    return value.as.string;
+}
+
+static inline void cy_map_set_int_object(CyMap *map, cy_int key, void *value)
+{
+    cy_map_set_value_int(map, key, cy_value_object(value));
+}
+
+static inline void *cy_map_get_int_object(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type != CY_VALUE_OBJECT) {
+        cy_map_type_error();
+    }
+
+    return value.as.object;
+}
+
+static inline void cy_map_set_int_array(CyMap *map, cy_int key, CyArray *value)
+{
+    cy_map_set_value_int(map, key, cy_value_array(value));
+}
+
+static inline CyArray *cy_map_get_int_array(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type != CY_VALUE_ARRAY) {
+        cy_map_type_error();
+    }
+
+    return value.as.array;
+}
+
+static inline void cy_map_set_int_map(CyMap *map, cy_int key, CyMap *value)
+{
+    cy_map_set_value_int(map, key, cy_value_map(value));
+}
+
+static inline CyMap *cy_map_get_int_map(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type != CY_VALUE_MAP) {
+        cy_map_type_error();
+    }
+
+    return value.as.map;
+}
+
+static inline void cy_map_set_int_opt_int(CyMap *map, cy_int key, CyOptInt value)
+{
+    cy_map_set_value_int(
+        map,
+        key,
+        value.has ? cy_value_int(value.value) : cy_value_null()
+    );
+}
+
+static inline CyOptInt cy_map_get_int_opt_int(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_int_none();
+    }
+
+    if (value.type != CY_VALUE_INT) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_int(value.as.integer);
+}
+
+static inline void cy_map_set_int_opt_float(CyMap *map, cy_int key, CyOptFloat value)
+{
+    cy_map_set_value_int(
+        map,
+        key,
+        value.has ? cy_value_float(value.value) : cy_value_null()
+    );
+}
+
+static inline CyOptFloat cy_map_get_int_opt_float(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_float_none();
+    }
+
+    if (value.type != CY_VALUE_FLOAT) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_float(value.as.floating);
+}
+
+static inline void cy_map_set_int_opt_bool(CyMap *map, cy_int key, CyOptBool value)
+{
+    cy_map_set_value_int(
+        map,
+        key,
+        value.has ? cy_value_bool(value.value) : cy_value_null()
+    );
+}
+
+static inline CyOptBool cy_map_get_int_opt_bool(CyMap *map, cy_int key)
+{
+    CyValue value = cy_map_get_value_int(map, key);
+
+    if (value.type == CY_VALUE_NULL) {
+        return cy_opt_bool_none();
+    }
+
+    if (value.type != CY_VALUE_BOOL) {
+        cy_map_type_error();
+    }
+
+    return cy_opt_bool(value.as.boolean);
+}
+
+static inline cy_int cy_map_key_int(CyMap *map, cy_int index)
+{
+    CyMapEntry entry = cy_map_entry_at(map, index);
+
+    if (entry.key.type != CY_VALUE_INT) {
+        cy_map_type_error();
+    }
+
+    return entry.key.as.integer;
 }
 
 static inline const char *cy_strdup(const char *value)
@@ -2020,7 +2263,20 @@ static inline void cy_json_encode_value(CyJsonBuffer *buffer, CyValue value)
                     cy_json_buffer_putc(buffer, ',');
                 }
 
-                cy_json_encode_string(buffer, value.as.map->entries[i].key.as.string);
+                if (value.as.map->entries[i].key.type == CY_VALUE_INT) {
+                    snprintf(
+                        number,
+                        sizeof number,
+                        "%lld",
+                        value.as.map->entries[i].key.as.integer
+                    );
+                    cy_json_encode_string(buffer, number);
+                } else {
+                    cy_json_encode_string(
+                        buffer,
+                        value.as.map->entries[i].key.as.string
+                    );
+                }
                 cy_json_buffer_putc(buffer, ':');
                 cy_json_encode_value(buffer, value.as.map->entries[i].value);
             }

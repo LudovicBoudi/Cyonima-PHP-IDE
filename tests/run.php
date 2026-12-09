@@ -3040,7 +3040,6 @@ C);
 $arrayErrors = [
     ['tableau hétérogène', '<?php $a = [1, "x"];', 'tableau hétérogène'],
     ['tableau mixte', '<?php $a = [1, "x" => 2];', 'tableau mélangeant index et clés associatives'],
-    ['clé associative entière', '<?php $a = [1 => 2];', 'clé associative attend string'],
     ['foreach non-tableau', '<?php $x = 1; foreach ($x as $v) {}', 'foreach attend un tableau'],
     ['foreach sans type', '<?php $a = []; foreach ($a as $v) {}', 'type de tableau inconnu'],
     ['echo de tableau', '<?php $a = [1]; echo $a;', 'echo ne peut pas afficher'],
@@ -3379,7 +3378,6 @@ PHP, 'elf');
 
 $mapErrors = [
     ['tableau mixte', '<?php $a = [1, "x" => 2];', 'tableau mélangeant index et clés associatives'],
-    ['clé entière', '<?php $a = [1 => 2];', 'clé associative attend string'],
     ['append associatif', '<?php $a = ["x" => 1]; $a[] = 2;', 'ajout [] interdit sur un tableau associatif'],
     ['clé sur liste', '<?php $a = [1, 2]; echo $a["x"];', 'index de tableau attend int'],
     ['index entier sur map', '<?php $a = ["x" => 1]; echo $a[0];', 'clé associative attend string'],
@@ -4725,6 +4723,76 @@ if ($hasGcc) {
         shell_exec(escapeshellarg((string) $runtimeErrorElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : erreurs runtime capturables',
     );
+}
+
+$intMapSource = <<<'PHP'
+<?php
+
+$scores = [1 => 10, 2 => 20];
+$scores[3] = 30;
+
+echo $scores[1], " ", $scores[3], " ", count($scores), "\n";
+echo json_encode($scores), "\n";
+
+$total = 0;
+
+foreach ($scores as $key => $value) {
+    $total += $key * $value;
+}
+
+echo $total, "\n";
+
+if (isset($scores[1], $scores[2])) {
+    echo "present\n";
+}
+
+if (isset($scores[1], $scores[9])) {
+    echo "unexpected\n";
+} else {
+    echo "missing\n";
+}
+
+function bump(array<int,int> $values): array<int,int>
+{
+    $values[4] = 40;
+    return $values;
+}
+
+$updated = bump($scores);
+echo json_encode($updated), "\n";
+echo json_encode($scores), "\n";
+PHP;
+
+$intMapC = $compilePhp('int-map', $intMapSource, 'c');
+T::ok($intMapC['ok'], 'clés associatives entières : compilation C');
+
+if ($hasGcc) {
+    $intMapElf = $compilePhp('int-map', $intMapSource, 'elf');
+    T::same(
+        "10 30 3\n{\"1\":10,\"2\":20,\"3\":30}\n140\npresent\nmissing\n"
+        . "{\"1\":10,\"2\":20,\"3\":30,\"4\":40}\n{\"1\":10,\"2\":20,\"3\":30}\n",
+        shell_exec(escapeshellarg((string) $intMapElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : clés associatives entières natives',
+    );
+}
+
+$intMapErrors = [
+    ['clés mélangées', '<?php $m = [1 => "a", "b" => "c"];', 'clés associatives mélangées'],
+    ['clé invalide', '<?php $m = [1.5 => "a"];', 'clé associative de type float'],
+    ['type de clé incompatible', '<?php function f(array<int,int> $m): void {} f(["a" => 1]);', 'attend array<int,int>, reçu array<string,int>'],
+];
+
+foreach ($intMapErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('int-map-error-' . $index, $source, 'c');
+        T::ok(false, 'clés associatives entières : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'clés associatives entières : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
 }
 
 $classErrors = [

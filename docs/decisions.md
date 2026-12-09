@@ -2670,6 +2670,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   indexées, y compris via `lowerLValueRead/Write`. Non capturée, l’exception
   conserve la sortie `stderr` et le code `1`.
 
+301. **Clés associatives entières** : `array<int,T>` est accepté par le
+  parser, les annotations et les helpers de type. `CyMap` gagne
+  `cy_map_find_int`, `set/get_value_int`, `has_int`, les setters/getters typés
+  `cy_map_{set,get}_int_*`, `cy_map_key_int` et l’encodage JSON des clés
+  entières. La sémantique infère `array<int,T>` pour les littéraux à clés
+  entières, refuse les clés mélangées et vérifie le type de clé à l’indexation,
+  à l’affectation, à `isset` et dans `foreach`. Le backend choisit la variante
+  `int`/`string` d’après le type de la table.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

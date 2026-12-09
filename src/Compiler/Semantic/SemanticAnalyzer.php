@@ -1377,7 +1377,7 @@ final class SemanticAnalyzer
 
         if ($type === 'array') {
             throw new CompilerException(
-                "ligne {$line} : type de tableau incomplet pour {$context} ; utilisez array<int> ou array<string,T>",
+                "ligne {$line} : type de tableau incomplet pour {$context} ; utilisez array<int>, array<int,T> ou array<string,T>",
             );
         }
 
@@ -1579,7 +1579,7 @@ final class SemanticAnalyzer
             }
 
             if ($this->isMapType($iterableType)) {
-                $keyType = 'string';
+                $keyType = $this->mapKeyType($iterableType) ?? 'string';
                 $elementType = $this->mapValueType($iterableType);
             } elseif ($this->isListType($iterableType)) {
                 $keyType = 'int';
@@ -2722,6 +2722,7 @@ final class SemanticAnalyzer
             $elementType = null;
             $hasKeys = false;
             $hasValues = false;
+            $keyType = null;
 
             foreach ($expression->elements as $item) {
                 $type = $this->analyzeExpr($item->value, $scope, $functions);
@@ -2734,8 +2735,21 @@ final class SemanticAnalyzer
 
                 if ($item->key !== null) {
                     $hasKeys = true;
-                    $keyType = $this->analyzeExpr($item->key, $scope, $functions);
-                    $this->requireType($keyType, 'string', $item->line, 'clé associative');
+                    $currentKey = $this->analyzeExpr($item->key, $scope, $functions);
+
+                    if (!in_array($currentKey, ['int', 'string'], true)) {
+                        throw new CompilerException(
+                            "ligne {$item->line} : clé associative de type {$currentKey}, int ou string attendu",
+                        );
+                    }
+
+                    if ($keyType !== null && $keyType !== $currentKey) {
+                        throw new CompilerException(
+                            "ligne {$item->line} : clés associatives mélangées : {$keyType} et {$currentKey}",
+                        );
+                    }
+
+                    $keyType = $currentKey;
                 } else {
                     $hasValues = true;
                 }
@@ -2756,7 +2770,9 @@ final class SemanticAnalyzer
             }
 
             if ($hasKeys) {
-                $expression->type = $elementType === null ? 'array' : $this->mapType($elementType);
+                $expression->type = $elementType === null
+                    ? 'array'
+                    : $this->mapType($elementType, $keyType ?? 'string');
             } else {
                 $expression->type = $elementType === null ? 'array' : $this->arrayType($elementType);
             }
@@ -2782,7 +2798,12 @@ final class SemanticAnalyzer
             $indexType = $this->analyzeExpr($expression->index, $scope, $functions);
 
             if ($this->isMapType($arrayType)) {
-                $this->requireType($indexType, 'string', $expression->line, 'clé associative');
+                $this->requireType(
+                    $indexType,
+                    (string) $this->mapKeyType($arrayType),
+                    $expression->line,
+                    'clé associative',
+                );
                 $elementType = $this->mapValueType($arrayType);
             } elseif ($this->isListType($arrayType)) {
                 $this->requireType($indexType, 'int', $expression->line, 'index de tableau');
@@ -2838,7 +2859,8 @@ final class SemanticAnalyzer
                     }
 
                     $arrayType = $this->isMapType($arrayType)
-                        ? 'array<string,?' . $nullableElement . '>'
+                        ? 'array<' . ($this->mapKeyType($arrayType) ?? 'string')
+                            . ',?' . $nullableElement . '>'
                         : 'array<?' . $nullableElement . '>';
                     $scope->define($expression->array->name, $arrayType);
                     $expression->array->type = $arrayType;
@@ -2890,7 +2912,8 @@ final class SemanticAnalyzer
                     }
 
                     $arrayType = $this->isMapType($arrayType)
-                        ? 'array<string,?' . $nullableElement . '>'
+                        ? 'array<' . ($this->mapKeyType($arrayType) ?? 'string')
+                            . ',?' . $nullableElement . '>'
                         : 'array<?' . $nullableElement . '>';
                     $scope->define($expression->array->name, $arrayType);
                     $expression->array->type = $arrayType;
@@ -2916,7 +2939,12 @@ final class SemanticAnalyzer
             }
 
             if ($this->isMapType($arrayType)) {
-                $this->requireType($indexType, 'string', $expression->line, 'clé associative');
+                $this->requireType(
+                    $indexType,
+                    (string) $this->mapKeyType($arrayType),
+                    $expression->line,
+                    'clé associative',
+                );
                 $elementType = $this->mapValueType($arrayType);
             } elseif ($this->isListType($arrayType)) {
                 $this->requireType($indexType, 'int', $expression->line, 'index de tableau');
@@ -3212,7 +3240,12 @@ final class SemanticAnalyzer
                 $keyType = $this->analyzeExpr($argument->index, $scope, $functions);
 
                 if ($this->isMapType($arrayType)) {
-                    $this->requireType($keyType, 'string', $expression->line, 'isset (clé associative)');
+                    $this->requireType(
+                        $keyType,
+                        (string) $this->mapKeyType($arrayType),
+                        $expression->line,
+                        'isset (clé associative)',
+                    );
                 } elseif ($this->isListType($arrayType)) {
                     $this->requireType($keyType, 'int', $expression->line, 'isset (index de tableau)');
                 } else {
@@ -4266,15 +4299,32 @@ final class SemanticAnalyzer
         }
 
         return str_starts_with($type, 'array<')
-            && !str_starts_with($type, 'array<string,');
+            && !str_starts_with($type, 'array<string,')
+            && !str_starts_with($type, 'array<int,');
     }
 
     private function isMapType(string $type): bool
     {
         $type = $this->unwrapNullable($type);
 
-        return str_starts_with($type, 'array<string,')
+        return (str_starts_with($type, 'array<string,')
+                || str_starts_with($type, 'array<int,'))
             && str_ends_with($type, '>');
+    }
+
+    private function mapKeyType(string $type): ?string
+    {
+        $type = $this->unwrapNullable($type);
+
+        if (str_starts_with($type, 'array<string,')) {
+            return 'string';
+        }
+
+        if (str_starts_with($type, 'array<int,')) {
+            return 'int';
+        }
+
+        return null;
     }
 
     private function isArrayType(string $type): bool
@@ -4296,6 +4346,10 @@ final class SemanticAnalyzer
             return substr($inner, 7);
         }
 
+        if (str_starts_with($inner, 'int,')) {
+            return substr($inner, 4);
+        }
+
         return $inner;
     }
 
@@ -4303,11 +4357,15 @@ final class SemanticAnalyzer
     {
         $type = $this->unwrapNullable($type);
 
-        if (!str_starts_with($type, 'array<string,') || !str_ends_with($type, '>')) {
-            return null;
+        if (str_starts_with($type, 'array<string,') && str_ends_with($type, '>')) {
+            return substr($type, 13, -1);
         }
 
-        return substr($type, 13, -1);
+        if (str_starts_with($type, 'array<int,') && str_ends_with($type, '>')) {
+            return substr($type, 10, -1);
+        }
+
+        return null;
     }
 
     private function arrayType(string $element): string
@@ -4315,9 +4373,9 @@ final class SemanticAnalyzer
         return 'array<' . $element . '>';
     }
 
-    private function mapType(string $value): string
+    private function mapType(string $value, string $key = 'string'): string
     {
-        return 'array<string,' . $value . '>';
+        return 'array<' . $key . ',' . $value . '>';
     }
 
     private function isNumeric(string $type): bool
@@ -4424,6 +4482,11 @@ final class SemanticAnalyzer
             }
 
             if ($this->isListType($actual) !== $this->isListType($expected)) {
+                return false;
+            }
+
+            if ($this->isMapType($actual) && $this->isMapType($expected)
+                && $this->mapKeyType($actual) !== $this->mapKeyType($expected)) {
                 return false;
             }
 

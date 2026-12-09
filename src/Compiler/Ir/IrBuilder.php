@@ -1732,6 +1732,10 @@ final class IrBuilder
             return substr($inner, 7);
         }
 
+        if (str_starts_with($inner, 'int,')) {
+            return substr($inner, 4);
+        }
+
         return $inner;
     }
 
@@ -1739,22 +1743,28 @@ final class IrBuilder
     {
         return $type === 'array'
             || (str_starts_with($type, 'array<')
-                && !str_starts_with($type, 'array<string,'));
+                && !str_starts_with($type, 'array<string,')
+                && !str_starts_with($type, 'array<int,'));
     }
 
     private function isMapType(string $type): bool
     {
-        return str_starts_with($type, 'array<string,')
+        return (str_starts_with($type, 'array<string,')
+                || str_starts_with($type, 'array<int,'))
             && str_ends_with($type, '>');
     }
 
     private function mapValueType(string $type): ?string
     {
-        if (!str_starts_with($type, 'array<string,') || !str_ends_with($type, '>')) {
-            return null;
+        if (str_starts_with($type, 'array<string,') && str_ends_with($type, '>')) {
+            return substr($type, 13, -1);
         }
 
-        return substr($type, 13, -1);
+        if (str_starts_with($type, 'array<int,') && str_ends_with($type, '>')) {
+            return substr($type, 10, -1);
+        }
+
+        return null;
     }
 
     /** @return array{params: list<string>, return: string} */

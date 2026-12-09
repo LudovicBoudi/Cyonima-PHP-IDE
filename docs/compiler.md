@@ -125,7 +125,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Chaînes | concaténation `.`, interpolation `"Bonjour $nom"`, `"{$nom}"` et expressions `"{$matrix[0][1]}"` |
 | Tableaux indexés | homogènes scalaires ou objets, `[...]`, `array(...)`, `$a[i]`, `$a[]`, `count` |
 | Tableaux associatifs | `['clé' => valeur]`, `$a['clé']`, `foreach` clé/valeur, `count` |
-| Signatures de tableaux | `array<T>`, `array<string,T>`, `T` scalaire ou classe/interface |
+| Signatures de tableaux | `array<T>`, `array<int,T>`, `array<string,T>`, `T` scalaire ou classe/interface |
 | Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??`, `++`/`--`, `+= -= *= /= %= .=` |
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
 | Vérification | `isset($a[$clé], …)` |
@@ -763,7 +763,6 @@ Les deux formats ont aussi été validés avec une application GTK4 native.
 Les constructions suivantes sont refusées avec un message et un numéro de
 ligne :
 
-- clés associatives entières (les tables associatives sont `string => valeur`) ;
 - héritage multiple de classes (la visibilité des propriétés et des méthodes
   est contrôlée) ;
 - méthodes statiques abstraites ou d’interface ;
@@ -780,9 +779,9 @@ ligne :
 - générateurs, fibres.
 
 Les tableaux indexés sont **homogènes** (`int`, `float`, `bool`, `string` ou
-une classe/interface). Les tables associatives utilisent des clés `string` et
-des valeurs homogènes. Une affectation de tableau ou de table associative crée
-une copie, comme en PHP pour les affectations par valeur.
+une classe/interface). Les tables associatives utilisent des clés `string` ou
+`int` homogènes et des valeurs homogènes. Une affectation de tableau ou de table
+associative crée une copie, comme en PHP pour les affectations par valeur.
 
 Un tableau vide `[]` est raffiné par le contexte lorsqu’il est affecté à une
 variable annotée, passé à un paramètre typé ou retourné par une fonction
@@ -853,6 +852,7 @@ function indexByName(array $users): array {
 
 - `array<T>` : tableau indexé homogène (`T` scalaire, classe ou interface) ;
 - `array<string,T>` : table associative `string => T` ;
+- `array<int,T>` : table associative `int => T` ;
 - indexation et ajout directs sur une propriété tableau :
   `$this->items[$i]`, `$this->items[] = $v`, `$this->map[$key] = $v` ;
 - indexation et ajout chaînés : `$matrix[0][1]`, `$matrix[0][1] = 9`,
@@ -901,7 +901,7 @@ function greet(?string $name): string {
 ```
 
 - supportés : `?string`, `?int`, `?float`, `?bool`, `?array<T>`,
-  `?array<string,T>`, `?Classe`, `?Interface`, `?callable(signature)` ;
+  `?array<string,T>`, `?array<int,T>`, `?Classe`, `?Interface`, `?callable(signature)` ;
 - utilisables en paramètres, retours, propriétés instance/statiques et
   captures de closures ;
 - `null` est assignable/retournable/passable vers un type nullable ;
@@ -2680,7 +2680,7 @@ Deux fichiers produisant la même classe sont refusés.
 | `{{-- ... --}}` | commentaire |
 
 Les types de `@params` suivent la syntaxe du compilateur : scalaires,
-`array<T>`, `array<string,T>`, `?T`, `callable():void`,
+`array<T>`, `array<string,T>`, `array<int,T>`, `?T`, `callable():void`,
 `callable(bool):void`, `callable(string):void`. Les classes doivent être
 nommées de façon absolue, par exemple `App\Todo` ou `\App\Todo`.
 
