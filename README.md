@@ -22,6 +22,7 @@ Deux axes, un même socle :
 | M4 — GtkSourceView / VTE | ✅ éditeur PHP coloré, terminal PTY, mini-IDE de démonstration |
 | M5 — IDE MVP | ✅ design inspiré de Visual Studio, fenêtre de démarrage, projets, licences de projet, assets, concepteur d’interface, édition multi-onglets, navigation rapide fichiers/symboles, palette de commandes, panneaux Git/Problèmes/Sortie/Diff, surveillance du projet, aperçu Markdown, terminal, LSP, Xdebug, recherche/remplacement projet et éditeur |
 | M6 — Packaging | ✅ portable, **Flatpak construit et exécuté**, **AppImage autonome (PHP + GTK, 56 Mo)** |
+| M7 — Release 0.2.0 | ✅ compilateur élargi, Git distant, solutions, recherche indexée, onglets déplaçables |
 
 Prérequis : PHP 8.3+ avec l'extension FFI, GTK4 (runtime), un serveur X/Wayland.
 
@@ -37,6 +38,8 @@ composer install
 # Fenêtre de démarrage (création / ouverture de projet)
 ./bin/cyonima
 ./bin/cyonima --project=/chemin/du/projet
+./bin/cyonima --solution=/chemin/de/la/solution
+./bin/cyonima --solution=/chemin/de/la/solution --solution-project=API
 ./bin/cyonima --auto                # démonstration scriptée
 
 # Migrations SQLite d'un projet (aussi disponibles dans le terminal de l'IDE)
@@ -82,6 +85,7 @@ Mon Projet/
 ├── assets/                 icône SVG, thème CSS, assets importés
 ├── src/main.php            point d'entrée
 ├── autoload.php            runtime Cyonima + autoload du projet
+├── composer.json           paquet, licence SPDX et PSR-4 App\ → src/
 ├── LICENSE                 texte de la licence choisie
 ├── README.md
 └── .gitignore
@@ -90,6 +94,11 @@ Mon Projet/
 Le manifeste est la source de vérité : nom, identifiant d'application, modèle,
 licence SPDX et liste des assets. L'IDE lit `CYONIMA_PROJECT` et se lance sur ce
 projet dans un processus séparé (`--project`).
+
+Les solutions multi-projets sont décrites par `.cyonima/solution.json` et
+regroupent plusieurs projets avec un projet par défaut. `--solution` ouvre la
+solution, `--solution-project=NOM` choisit un projet ; la fenêtre de démarrage
+détecte aussi une solution et lance son projet par défaut.
 
 ### Licences des projets
 
@@ -452,9 +461,12 @@ git, débogage, assets, propriétés), onglets d'éditeur multiples, panneaux
 Problèmes LSP, Sortie et Diff, terminal et barre de statut bleue.
 IntelliSense intégré (suggestions PHP sans serveur, ou LSP si configuré) avec
 filtrage de la liste pendant la frappe.
-La recherche projet parcourt les fichiers texte, exclut les dépendances et
-ouvre un résultat à la ligne exacte ; elle gère casse, mot entier, expressions
-régulières et remplacement global. `Ctrl+P` ouvre la navigation rapide par nom
+La recherche projet utilise un index mémoire incrémental, exclut les
+dépendances et ouvre un résultat à la ligne exacte ; elle gère casse, mot
+entier, expressions régulières et remplacement global. Les onglets se
+réorganisent par glisser-déposer. Le panneau Git couvre les branches, le
+merge, les conflits (`Mien`/`Leur`), le fetch/pull/push et le suivi
+`↑ahead ↓behind`. `Ctrl+P` ouvre la navigation rapide par nom
 de fichier avec filtrage flou ; `Ctrl+Shift+P` ouvre la palette de commandes
 de l'IDE ; `Ctrl+T` recherche classes, fonctions et méthodes du projet.
 `Ctrl+F`/`Ctrl+H` ouvrent la recherche et le remplacement dans l'éditeur.
@@ -594,12 +606,26 @@ Un projet peut déclarer ses sources dans `.cyonima/compiler.json` :
 
 ```json
 {
+  "autoload": true,
   "sources": ["src/Contracts", "src/Models", "src/Services"]
 }
 ```
 
 Les fichiers non-entry doivent contenir uniquement des déclarations. Voir
 `examples/native-namespaces/`.
+
+Le sous-ensemble 0.2 ajoute : namespaces avec accolades, `use const`/groupé,
+autoload PSR-4 statique, constantes globales/classe/interface et expressions
+constantes, `static::`/`parent::` statique, visibilité des propriétés,
+indexation et tableaux imbriqués, scalaires nullables (`?int`, `?float`,
+`?bool`), éléments `array<?T>`, `??`, `match` sans `default`, `isset` multiple,
+`++`/`--`, affectations combinées, valeurs par défaut de propriétés,
+`instanceof`, `clone`, callables avec tableaux, interpolation complexe et
+`require`/`include` statiques.
+
+`"autoload": true` lit `composer.json` (PSR-4, autoload-dev, classmap) et
+ajoute les sources découvertes à la compilation ; `vendor` n’est pas scanné.
+Les `require`/`include` à chemin littéral sont résolus à la compilation.
 
 Le JSON est natif :
 
@@ -611,8 +637,10 @@ $list = json_decode_array_string('["a", "b"]');
 ```
 
 `json_encode` est dispatché à la compilation (scalaires, tableaux/tables de
-scalaires). Le décodage est typé via `json_decode_int`, `json_decode_array_*`,
-`json_decode_map_*`, etc. Voir `examples/native-json.php`.
+scalaires, structures imbriquées et éléments nullables). Le décodage est typé
+via `json_decode_int`, `json_decode_array_*`, `json_decode_map_*`,
+`json_decode_array_array_*` et `json_decode_map_array_*`. Voir
+`examples/native-json.php`.
 
 Une console native est fournie :
 
