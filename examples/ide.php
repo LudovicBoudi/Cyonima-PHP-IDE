@@ -321,6 +321,10 @@ $tabDots = [];
 $tabContainers = [];
 
 $tabBar = (new Box(Orientation::HORIZONTAL, 0))->cssClass('tab-bar');
+$tabScroll = (new ScrolledWindow($tabBar))
+    ->cssClass('tab-scroll')
+    ->sizeRequest(-1, 36)
+    ->expand(true, false);
 
 $activateDocument = null;
 $closeDocument = null;
@@ -2899,7 +2903,7 @@ $mainSplit = (new Paned(Orientation::VERTICAL, 520))
     ->expand();
 
 $mainColumn = (new Box(Orientation::VERTICAL, 0))
-    ->append($tabBar, $mainSplit)
+    ->append($tabScroll, $mainSplit)
     ->expand();
 
 $workspace = (new Paned(Orientation::HORIZONTAL, 270))

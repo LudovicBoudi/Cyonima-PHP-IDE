@@ -2686,6 +2686,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   `onPreview` ; l’IDE affiche le diff dans l’onglet `DIFF`. Le remplacement
   réel reste déclenché séparément par **Tout remplacer**.
 
+303. **Barre d’onglets défilante** : la barre `tab-bar` est enveloppée dans un
+  `ScrolledWindow` horizontal de hauteur fixe (36 px) ; le défilement natif
+  GTK prend le relais quand les onglets dépassent la largeur, sans changer
+  `renderTabs`, le drag-and-drop ni l’ordre des documents.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

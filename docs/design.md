@@ -118,10 +118,11 @@ modifié, pour éviter toute perte. `Ctrl+Tab`, `Ctrl+Shift+Tab`,
 actif active le voisin ; fermer le dernier vide l'éditeur. Les onglets peuvent
 être réordonnés par glisser-déposer : un geste horizontal déplace l'onglet
 devant ou derrière ses voisins selon la position du pointeur ; `TabOrder`
-calcule l'index cible et l'ordre est conservé pour la session.
+calcule l'index cible et l'ordre est conservé pour la session. La barre est
+placée dans un `GtkScrolledWindow` horizontal : au-delà de la largeur de la
+fenêtre, elle défile.
 
-Limites : pas de barre d'onglets
-défilante au-delà de la largeur de la fenêtre, pas d'historique d'annulation
+Limites : pas d'historique d'annulation
 propre à chaque document (le buffer est partagé et son historique est remis à
 zéro à la bascule).
 
@@ -506,8 +507,6 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - les menus (Fichier, Édition, Affichage…) déclenchent les actions principales,
   mais restent gérés par l'IDE plutôt que par des `GAction` partagées ;
 - la barre de titre garde les boutons de fenêtre GNOME, simplement aplatis ;
-- les onglets se réorganisent par glisser-déposer mais ne défilent pas
-  au-delà de la largeur de la fenêtre ;
 - la recherche de symboles ne voit que les définitions statiques, pas les
   constantes, propriétés ni membres dynamiques ;
 - la palette ne mémorise pas les commandes récentes et ne permet pas de
