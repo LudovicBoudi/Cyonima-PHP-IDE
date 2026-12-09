@@ -1895,6 +1895,380 @@ static inline cy_int cy_strpos(const char *value, const char *needle)
     return found == NULL ? -1 : (cy_int) (found - value);
 }
 
+#define CY_MB_SUBSTR_REST ((cy_int) 0x7fffffffffffffffLL)
+
+static inline bool cy_utf8_continuation(unsigned char byte)
+{
+    return (byte & 0xC0) == 0x80;
+}
+
+static inline size_t cy_utf8_char_length(unsigned char byte)
+{
+    if (byte < 0x80) {
+        return 1;
+    }
+
+    if ((byte & 0xE0) == 0xC0) {
+        return 2;
+    }
+
+    if ((byte & 0xF0) == 0xE0) {
+        return 3;
+    }
+
+    if ((byte & 0xF8) == 0xF0) {
+        return 4;
+    }
+
+    return 1;
+}
+
+static inline size_t cy_utf8_decode(const unsigned char *cursor, uint32_t *codepoint)
+{
+    unsigned char first = cursor[0];
+
+    if (first < 0x80) {
+        *codepoint = first;
+        return 1;
+    }
+
+    if ((first & 0xE0) == 0xC0 && cursor[1] != 0) {
+        *codepoint = ((uint32_t) (first & 0x1F) << 6) | (cursor[1] & 0x3F);
+        return 2;
+    }
+
+    if ((first & 0xF0) == 0xE0 && cursor[1] != 0 && cursor[2] != 0) {
+        *codepoint = ((uint32_t) (first & 0x0F) << 12)
+            | ((uint32_t) (cursor[1] & 0x3F) << 6)
+            | (cursor[2] & 0x3F);
+        return 3;
+    }
+
+    if ((first & 0xF8) == 0xF0 && cursor[1] != 0 && cursor[2] != 0 && cursor[3] != 0) {
+        *codepoint = ((uint32_t) (first & 0x07) << 18)
+            | ((uint32_t) (cursor[1] & 0x3F) << 12)
+            | ((uint32_t) (cursor[2] & 0x3F) << 6)
+            | (cursor[3] & 0x3F);
+        return 4;
+    }
+
+    *codepoint = first;
+    return 1;
+}
+
+static inline size_t cy_utf8_encode(uint32_t codepoint, unsigned char *out)
+{
+    if (codepoint < 0x80) {
+        out[0] = (unsigned char) codepoint;
+        return 1;
+    }
+
+    if (codepoint < 0x800) {
+        out[0] = (unsigned char) (0xC0 | (codepoint >> 6));
+        out[1] = (unsigned char) (0x80 | (codepoint & 0x3F));
+        return 2;
+    }
+
+    if (codepoint < 0x10000) {
+        out[0] = (unsigned char) (0xE0 | (codepoint >> 12));
+        out[1] = (unsigned char) (0x80 | ((codepoint >> 6) & 0x3F));
+        out[2] = (unsigned char) (0x80 | (codepoint & 0x3F));
+        return 3;
+    }
+
+    out[0] = (unsigned char) (0xF0 | (codepoint >> 18));
+    out[1] = (unsigned char) (0x80 | ((codepoint >> 12) & 0x3F));
+    out[2] = (unsigned char) (0x80 | ((codepoint >> 6) & 0x3F));
+    out[3] = (unsigned char) (0x80 | (codepoint & 0x3F));
+    return 4;
+}
+
+static inline cy_int cy_utf8_length(const char *value)
+{
+    if (value == NULL) {
+        return 0;
+    }
+
+    cy_int count = 0;
+
+    for (const unsigned char *cursor = (const unsigned char *) value; *cursor != 0; cursor++) {
+        if (!cy_utf8_continuation(*cursor)) {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+static inline cy_int cy_utf8_count_bytes(const char *value, size_t bytes)
+{
+    cy_int count = 0;
+
+    for (size_t index = 0; index < bytes && value[index] != '\0'; index++) {
+        if (!cy_utf8_continuation((unsigned char) value[index])) {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+static inline bool cy_mb_check_encoding(const char *value)
+{
+    if (value == NULL) {
+        return false;
+    }
+
+    const unsigned char *cursor = (const unsigned char *) value;
+
+    while (*cursor != 0) {
+        unsigned char first = *cursor;
+        size_t length;
+
+        if (first < 0x80) {
+            cursor++;
+            continue;
+        }
+
+        if ((first & 0xE0) == 0xC0) {
+            if (first < 0xC2) {
+                return false;
+            }
+
+            length = 2;
+        } else if ((first & 0xF0) == 0xE0) {
+            length = 3;
+        } else if ((first & 0xF8) == 0xF0) {
+            if (first > 0xF4) {
+                return false;
+            }
+
+            length = 4;
+        } else {
+            return false;
+        }
+
+        for (size_t index = 1; index < length; index++) {
+            if (cursor[index] == 0 || (cursor[index] & 0xC0) != 0x80) {
+                return false;
+            }
+        }
+
+        cursor += length;
+    }
+
+    return true;
+}
+
+static inline cy_int cy_mb_strlen(const char *value)
+{
+    return cy_utf8_length(value);
+}
+
+static inline const char *cy_mb_substr(const char *value, cy_int start, cy_int length)
+{
+    if (value == NULL) {
+        return "";
+    }
+
+    cy_int total = cy_utf8_length(value);
+
+    if (start < 0) {
+        start = total + start;
+    }
+
+    if (start < 0) {
+        start = 0;
+    }
+
+    if (start > total) {
+        start = total;
+    }
+
+    cy_int end;
+
+    if (length == CY_MB_SUBSTR_REST) {
+        end = total;
+    } else if (length < 0) {
+        end = total + length;
+
+        if (end < start) {
+            end = start;
+        }
+    } else {
+        end = start + length;
+
+        if (end > total) {
+            end = total;
+        }
+    }
+
+    const char *begin = value;
+    cy_int index = 0;
+
+    while (index < start && *begin != '\0') {
+        begin += cy_utf8_char_length((unsigned char) *begin);
+        index++;
+    }
+
+    const char *finish = begin;
+    index = start;
+
+    while (index < end && *finish != '\0') {
+        finish += cy_utf8_char_length((unsigned char) *finish);
+        index++;
+    }
+
+    size_t bytes = (size_t) (finish - begin);
+    char *result = (char *) cy_alloc_kind(bytes + 1, CY_ALLOC_STRING);
+    memcpy(result, begin, bytes);
+    result[bytes] = '\0';
+
+    return result;
+}
+
+static inline cy_int cy_mb_strpos(const char *value, const char *needle, cy_int offset)
+{
+    if (value == NULL || needle == NULL) {
+        return -1;
+    }
+
+    cy_int total = cy_utf8_length(value);
+
+    if (offset < 0) {
+        offset = total + offset;
+    }
+
+    if (offset < 0 || offset > total) {
+        return -1;
+    }
+
+    const char *begin = value;
+    cy_int index = 0;
+
+    while (index < offset && *begin != '\0') {
+        begin += cy_utf8_char_length((unsigned char) *begin);
+        index++;
+    }
+
+    if (*needle == '\0') {
+        return offset;
+    }
+
+    const char *found = strstr(begin, needle);
+
+    if (found == NULL) {
+        return -1;
+    }
+
+    return offset + cy_utf8_count_bytes(begin, (size_t) (found - begin));
+}
+
+static inline uint32_t cy_mb_lower_codepoint(uint32_t codepoint)
+{
+    if (codepoint >= 'A' && codepoint <= 'Z') {
+        return codepoint + 32;
+    }
+
+    if ((codepoint >= 0x00C0 && codepoint <= 0x00D6)
+        || (codepoint >= 0x00D8 && codepoint <= 0x00DE)) {
+        return codepoint + 0x20;
+    }
+
+    return codepoint;
+}
+
+static inline uint32_t cy_mb_upper_codepoint(uint32_t codepoint)
+{
+    if (codepoint >= 'a' && codepoint <= 'z') {
+        return codepoint - 32;
+    }
+
+    if ((codepoint >= 0x00E0 && codepoint <= 0x00F6)
+        || (codepoint >= 0x00F8 && codepoint <= 0x00FE)) {
+        return codepoint - 0x20;
+    }
+
+    return codepoint;
+}
+
+static inline const char *cy_mb_map_case(const char *value, bool upper)
+{
+    if (value == NULL) {
+        return "";
+    }
+
+    size_t length = strlen(value);
+    char *result = (char *) cy_alloc_kind(length + 1, CY_ALLOC_STRING);
+    memcpy(result, value, length + 1);
+
+    unsigned char *cursor = (unsigned char *) result;
+
+    while (*cursor != 0) {
+        uint32_t codepoint;
+        size_t size = cy_utf8_decode(cursor, &codepoint);
+        uint32_t mapped = upper
+            ? cy_mb_upper_codepoint(codepoint)
+            : cy_mb_lower_codepoint(codepoint);
+
+        if (mapped != codepoint) {
+            unsigned char encoded[4];
+            size_t encoded_size = cy_utf8_encode(mapped, encoded);
+
+            if (encoded_size == size) {
+                memcpy(cursor, encoded, size);
+            }
+        }
+
+        cursor += size;
+    }
+
+    return result;
+}
+
+static inline const char *cy_mb_strtolower(const char *value)
+{
+    return cy_mb_map_case(value, false);
+}
+
+static inline const char *cy_mb_strtoupper(const char *value)
+{
+    return cy_mb_map_case(value, true);
+}
+
+static inline CyArray *cy_mb_str_split(const char *value, cy_int length)
+{
+    CyArray *result = cy_array_new();
+
+    if (value == NULL || *value == '\0') {
+        return result;
+    }
+
+    if (length < 1) {
+        length = 1;
+    }
+
+    const char *cursor = value;
+
+    while (*cursor != '\0') {
+        const char *chunk = cursor;
+        cy_int count = 0;
+
+        while (*cursor != '\0' && count < length) {
+            cursor += cy_utf8_char_length((unsigned char) *cursor);
+            count++;
+        }
+
+        size_t bytes = (size_t) (cursor - chunk);
+        char *part = (char *) cy_alloc_kind(bytes + 1, CY_ALLOC_STRING);
+        memcpy(part, chunk, bytes);
+        part[bytes] = '\0';
+        cy_array_push_string(result, part);
+    }
+
+    return result;
+}
+
 static inline CyArray *cy_explode(const char *separator, const char *value)
 {
     CyArray *result = cy_array_new();

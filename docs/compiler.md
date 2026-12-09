@@ -140,7 +140,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
 | Fonctions | déclaration typée, paramètres (dont `&$x`), retour, appels |
 | Sortie | `echo` multi-arguments |
-| Fonctions natives | `strlen`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes |
+| Fonctions natives | `strlen`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
 | Console | `Cyonima\Console\Application`, `Command`, `Input`, `Output` |
 | Base de données | `Cyonima\Database\Connection`, `Repository`, `Migration`, `Migrator` |
 | ORM léger | `Cyonima\Database\Entity`, `Table`, `BelongsTo`, `HasMany`, `Repository::store()`, transactions |
@@ -195,6 +195,29 @@ bin/cyonima-compile \
 
 Un exemple complet et exécutable est fourni dans
 [`examples/native-hello.php`](../examples/native-hello.php).
+
+### Chaînes UTF-8 (`mbstring` partiel)
+
+Le runtime natif fournit un sous-ensemble de `mbstring` sans dépendance
+externe :
+
+- `mb_strlen`, `mb_substr` (début et longueur en caractères, début négatif,
+  longueur négative) ;
+- `mb_strtolower`, `mb_strtoupper` pour l’ASCII et le latin-1 ;
+- `mb_strpos` (position en caractères), `mb_check_encoding` (validation UTF-8
+  de base) ;
+- `mb_str_split` (découpage en caractères).
+
+Les paramètres d’encodage optionnels sont acceptés mais ignorés : le runtime
+travaille en UTF-8. `mb_convert_encoding` et les tables de casse Unicode
+complètes restent hors du sous-ensemble.
+
+```php
+<?php
+echo mb_strlen('héllo'), "\n";       // 5
+echo mb_substr('héllo', 1, 3), "\n"; // éll
+echo mb_strtoupper('héllo'), "\n";   // HÉLLO
+```
 
 Les tableaux associatifs utilisent des clés `string` et des valeurs
 homogènes :

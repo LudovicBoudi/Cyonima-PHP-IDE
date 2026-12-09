@@ -15,11 +15,10 @@
         {
             "name": "mbstring",
             "priority": "P0",
-            "status": "interpreted",
+            "status": "partial",
             "probe": "tests/compat/probes/mbstring.php",
-            "expect": "5\n",
-            "requires_extension": "mbstring",
-            "note": "Runtime interprété uniquement ; fonctions UTF-8 à porter en C.",
+            "expect": "5\néll\nHÉLLO\n2\nutf8\n3 hé ll o\n",
+            "note": "UTF-8 : longueur, sous-chaîne, casse ASCII/Latin-1, position, validation de base, découpage. Pas de conversion d’encodage.",
             "libraries": ["twig/twig", "symfony/console", "phpoffice/phpspreadsheet"]
         },
         {

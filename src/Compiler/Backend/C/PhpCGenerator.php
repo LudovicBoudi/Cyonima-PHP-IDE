@@ -1913,6 +1913,18 @@ final class PhpCGenerator
                 . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? 'NULL') . ')',
             'strpos' => 'cy_strpos('
                 . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '""') . ')',
+            'mb_strlen' => 'cy_mb_strlen(' . ($arguments[0] ?? '""') . ')',
+            'mb_substr' => 'cy_mb_substr('
+                . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '0') . ', '
+                . ($arguments[2] ?? 'CY_MB_SUBSTR_REST') . ')',
+            'mb_strtolower' => 'cy_mb_strtolower(' . ($arguments[0] ?? '""') . ')',
+            'mb_strtoupper' => 'cy_mb_strtoupper(' . ($arguments[0] ?? '""') . ')',
+            'mb_strpos' => 'cy_mb_strpos('
+                . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '""') . ', '
+                . ($arguments[2] ?? '0') . ')',
+            'mb_check_encoding' => 'cy_mb_check_encoding(' . ($arguments[0] ?? '""') . ')',
+            'mb_str_split' => 'cy_mb_str_split('
+                . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '1') . ')',
             'stderr_write' => 'cy_cli_error(' . ($arguments[0] ?? '""') . ')',
             'cli_args' => 'cy_cli_args()',
             'intval' => $this->conversion('cy_int_from_', $instruction->arguments[0] ?? null),

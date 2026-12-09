@@ -2738,6 +2738,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   première tranche mesure `json`, `mbstring`, `spl`, `pdo`, `zip` et le module
   `sqlite` ; les extensions ne sont pas encore portées en C.
 
+310. **`mbstring` UTF-8 partiel** : le runtime C fournit `cy_mb_strlen`,
+  `cy_mb_substr`, `cy_mb_strtolower`, `cy_mb_strtoupper`, `cy_mb_strpos`,
+  `cy_mb_check_encoding` et `cy_mb_str_split`. Le compilateur accepte les
+  paramètres d’encodage optionnels mais les ignore (UTF-8 uniquement) ; les
+  bornes négatives de `mb_substr` et la position en caractères de `mb_strpos`
+  suivent PHP. La casse couvre ASCII et latin-1 ; les tables Unicode complètes
+  et `mb_convert_encoding` restent absentes. La sonde de compatibilité passe de
+  `interprété` à `partiel`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

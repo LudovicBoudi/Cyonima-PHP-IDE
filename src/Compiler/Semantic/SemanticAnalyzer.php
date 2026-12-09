@@ -3409,6 +3409,8 @@ final class SemanticAnalyzer
 
             $expectedCount = count($builtin['params']);
             $givenCount = count($arguments);
+            $optionalCount = (int) ($builtin['optional'] ?? 0);
+            $minimumCount = max(0, $expectedCount - $optionalCount);
             $optionalData = in_array(
                 $expression->name,
                 ['ui_on_click', 'ui_on_activate', 'ui_after'],
@@ -3417,10 +3419,15 @@ final class SemanticAnalyzer
 
             if ($optionalData
                 ? ($givenCount !== $expectedCount && $givenCount !== $expectedCount + 1)
-                : $givenCount !== $expectedCount) {
+                : ($givenCount < $minimumCount || $givenCount > $expectedCount)) {
                 throw new CompilerException(
                     "ligne {$expression->line} : {$expression->name} attend "
-                    . ($optionalData ? '2 ou 3' : $expectedCount) . ' argument(s)',
+                    . ($optionalData
+                        ? '2 ou 3'
+                        : ($minimumCount === $expectedCount
+                            ? (string) $expectedCount
+                            : $minimumCount . ' à ' . $expectedCount))
+                    . ' argument(s)',
                 );
             }
 
@@ -3434,6 +3441,10 @@ final class SemanticAnalyzer
             }
 
             foreach ($builtin['params'] as $index => $expected) {
+                if (!isset($arguments[$index])) {
+                    continue;
+                }
+
                 if ($expected === 'scalar') {
                     $this->requireScalar($arguments[$index], $expression->line, $expression->name);
                     continue;
@@ -4948,6 +4959,37 @@ final class SemanticAnalyzer
             'explode' => ['params' => ['string', 'string'], 'return' => 'array<string>'],
             'implode' => ['params' => ['string', 'array<string>'], 'return' => 'string'],
             'strpos' => ['params' => ['string', 'string'], 'return' => 'int'],
+            'mb_strlen' => ['params' => ['string', 'string'], 'return' => 'int', 'optional' => 1],
+            'mb_substr' => [
+                'params' => ['string', 'int', 'int', 'string'],
+                'return' => 'string',
+                'optional' => 2,
+            ],
+            'mb_strtolower' => [
+                'params' => ['string', 'string'],
+                'return' => 'string',
+                'optional' => 1,
+            ],
+            'mb_strtoupper' => [
+                'params' => ['string', 'string'],
+                'return' => 'string',
+                'optional' => 1,
+            ],
+            'mb_strpos' => [
+                'params' => ['string', 'string', 'int', 'string'],
+                'return' => 'int',
+                'optional' => 2,
+            ],
+            'mb_check_encoding' => [
+                'params' => ['string', 'string'],
+                'return' => 'bool',
+                'optional' => 1,
+            ],
+            'mb_str_split' => [
+                'params' => ['string', 'int', 'string'],
+                'return' => 'array<string>',
+                'optional' => 2,
+            ],
             'stderr_write' => ['params' => ['string'], 'return' => 'void'],
             'cli_args' => ['params' => [], 'return' => 'array<string>'],
             'intval' => ['params' => ['scalar'], 'return' => 'int'],

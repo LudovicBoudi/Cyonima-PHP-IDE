@@ -6376,6 +6376,54 @@ foreach ($paramByRefErrors as $index => [$label, $source, $needle]) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('29c. Compilateur PHP — mbstring UTF-8');
+
+$mbSource = <<<'PHP'
+<?php
+echo mb_strlen('héllo'), "\n";
+echo mb_substr('héllo', 1, 3), "\n";
+echo mb_substr('héllo', -3), "\n";
+echo mb_strtolower('HÉLLO'), "\n";
+echo mb_strpos('héllo', 'llo'), "\n";
+
+if (mb_check_encoding('héllo')) {
+    echo "utf8\n";
+} else {
+    echo "invalid\n";
+}
+
+$parts = mb_str_split('héllo', 2);
+echo count($parts), " ", $parts[0], " ", $parts[1], " ", $parts[2], "\n";
+PHP;
+
+$mbC = $compilePhp('mbstring', $mbSource, 'c');
+$mbCSource = (string) file_get_contents($mbC['cPath']);
+T::ok(str_contains($mbCSource, 'cy_mb_strlen'), 'mbstring : longueur native');
+T::ok(str_contains($mbCSource, 'cy_mb_str_split'), 'mbstring : découpage natif');
+
+if (!$hasGcc) {
+    T::skip('gcc absent : exécution mbstring non testée');
+} else {
+    $mbElf = $compilePhp('mbstring', $mbSource, 'elf');
+    T::same(
+        "5\néll\nllo\nhéllo\n2\nutf8\n3 hé ll o\n",
+        shell_exec(escapeshellarg((string) $mbElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : fonctions mbstring UTF-8',
+    );
+}
+
+try {
+    $compilePhp('mbstring-arity', '<?php echo mb_strlen();', 'c');
+    T::ok(false, 'mbstring : arité minimale');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'mb_strlen attend 1 à 2 argument(s)'),
+        'mbstring : arité minimale',
+        $exception->getMessage(),
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('30. Modules natifs — SQLite');
 
 $sqliteSource = <<<'PHP'
