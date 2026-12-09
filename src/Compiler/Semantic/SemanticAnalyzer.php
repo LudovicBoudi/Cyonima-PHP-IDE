@@ -1723,16 +1723,13 @@ final class SemanticAnalyzer
             $hasObjectCatch = false;
             $hasStringCatch = false;
             $commonCatchType = 'Throwable';
-            $catchTypes = [];
 
             foreach ($statement->catches as $catch) {
                 if ($catch->type === 'string') {
                     $hasStringCatch = true;
-                    $catchTypes[] = 'string';
                 } elseif ($this->isObjectType($catch->type)
                     && $this->isAssignable($catch->type, 'Throwable')) {
                     $hasObjectCatch = true;
-                    $catchTypes[] = $catch->type;
                 } else {
                     throw new CompilerException(
                         "ligne {$catch->line} : catch attend string, Throwable ou une classe d’exception, reçu {$catch->type}",
@@ -1748,9 +1745,6 @@ final class SemanticAnalyzer
 
             if ($hasStringCatch) {
                 $commonCatchType = 'string';
-            } elseif ($catchTypes !== []
-                && count(array_unique($catchTypes)) === 1) {
-                $commonCatchType = $catchTypes[0];
             }
 
             foreach ($statement->catches as $catch) {

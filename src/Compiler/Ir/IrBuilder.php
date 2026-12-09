@@ -631,14 +631,7 @@ final class IrBuilder
             $function->instructions[] = new JumpInstruction($noMatchLabel);
             $commonType = $statement->catches[0]->type === 'string'
                 ? 'string'
-                : $statement->catches[0]->type;
-
-            foreach ($statement->catches as $catch) {
-                if ($catch->type !== $commonType) {
-                    $commonType = 'Throwable';
-                    break;
-                }
-            }
+                : 'Throwable';
 
             foreach ($statement->catches as $index => $catch) {
                 $function->instructions[] = new LabelInstruction($bodyLabels[$index]);
