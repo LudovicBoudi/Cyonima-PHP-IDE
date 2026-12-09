@@ -230,6 +230,7 @@ final class SemanticAnalyzer
             }
 
             $params = [];
+            $byRefParams = [];
 
             foreach ($function->params as $param) {
                 if ($param->type === 'void') {
@@ -251,13 +252,19 @@ final class SemanticAnalyzer
                 }
 
                 $params[$param->name] = $param->type;
+
+                if ($param->byRef) {
+                    $byRefParams[$param->name] = true;
+                }
             }
 
-            $functions[$function->name] = new FunctionInfo(
+            $info = new FunctionInfo(
                 $function->name,
                 $params,
                 $function->returnType,
             );
+            $info->byRefParams = $byRefParams;
+            $functions[$function->name] = $info;
         }
 
         return $functions;
@@ -307,6 +314,7 @@ final class SemanticAnalyzer
                 $params = $this->collectMethodParams($method);
                 $info = new FunctionInfo($method->name, $params, $method->returnType);
                 $info->isAbstract = true;
+                $info->byRefParams = $this->collectMethodByRef($method);
                 $methods[$method->name] = $info;
                 $methodDeclarations[$method->name] = $method;
             }
@@ -481,6 +489,7 @@ final class SemanticAnalyzer
                 $info->isAbstract = $isAbstract;
                 $info->isStatic = $method->isStatic;
                 $info->isFinal = $method->isFinal;
+                $info->byRefParams = $this->collectMethodByRef($method);
                 $methods[$method->name] = $info;
                 $methodDeclarations[$method->name] = $method;
             }
@@ -1085,6 +1094,78 @@ final class SemanticAnalyzer
         return $params;
     }
 
+    /** @return array<string, true> */
+    private function collectMethodByRef(MethodDecl $method): array
+    {
+        $byRef = [];
+
+        foreach ($method->params as $param) {
+            if ($param->byRef) {
+                $byRef[$param->name] = true;
+            }
+        }
+
+        return $byRef;
+    }
+
+    /**
+     * Vérifie qu’un argument passé par référence est une variable simple.
+     *
+     * @param list<Expr> $arguments
+     */
+    private function requireReferenceArguments(
+        array $arguments,
+        FunctionInfo $info,
+        int $line,
+        string $context,
+    ): void {
+        $index = 0;
+
+        foreach (array_keys($info->params) as $name) {
+            $byRef = isset($info->byRefParams[$name]);
+            $argument = $arguments[$index] ?? null;
+            $index++;
+
+            if (!$byRef) {
+                continue;
+            }
+
+            if (!$argument instanceof VariableExpr) {
+                throw new CompilerException(
+                    "ligne {$line} : l’argument {$index} de {$context} est passé par référence : variable attendue",
+                );
+            }
+
+            $expected = $info->params[$name];
+
+            if (!$this->referenceTypeCompatible($argument->type, $expected)) {
+                throw new CompilerException(
+                    "ligne {$line} : l’argument {$index} de {$context} est passé par référence en {$expected}, reçu {$argument->type}",
+                );
+            }
+        }
+    }
+
+    /**
+     * Une référence exige le même emplacement C : seuls les pointeurs
+     * (`string`, objets, tableaux, callables) acceptent la forme nullable.
+     */
+    private function referenceTypeCompatible(string $argument, string $expected): bool
+    {
+        if ($argument === $expected) {
+            return true;
+        }
+
+        if (!$this->isNullableType($expected)) {
+            return false;
+        }
+
+        $inner = $this->nullableInnerType($expected);
+
+        return $argument === $inner
+            && !in_array($inner, ['int', 'float', 'bool'], true);
+    }
+
     private function resolveStaticClass(string $name, int $line, bool $allowInterface = false): ClassInfo
     {
         $className = in_array(strtolower($name), ['self', 'static'], true)
@@ -1242,11 +1323,24 @@ final class SemanticAnalyzer
         $childParams = array_values($child->params);
 
         if (!$this->returnTypeIsCovariant($child->returnType, $parent->returnType)
-            || $parentParams !== $childParams) {
+            || $parentParams !== $childParams
+            || $this->paramByRefSignature($parent) !== $this->paramByRefSignature($child)) {
             throw new CompilerException(
                 "ligne {$line} : signature incompatible pour la surcharge de {$context}",
             );
         }
+    }
+
+    /** @return list<bool> */
+    private function paramByRefSignature(FunctionInfo $info): array
+    {
+        $signature = [];
+
+        foreach (array_keys($info->params) as $name) {
+            $signature[] = isset($info->byRefParams[$name]);
+        }
+
+        return $signature;
     }
 
     private function returnTypeIsCovariant(string $child, string $parent): bool
@@ -1312,7 +1406,8 @@ final class SemanticAnalyzer
         string $context,
     ): FunctionInfo {
         if ($left->isStatic !== $right->isStatic
-            || array_values($left->params) !== array_values($right->params)) {
+            || array_values($left->params) !== array_values($right->params)
+            || $this->paramByRefSignature($left) !== $this->paramByRefSignature($right)) {
             throw new CompilerException(
                 "ligne {$line} : signature incompatible pour la fusion de {$context}",
             );
@@ -2141,6 +2236,13 @@ final class SemanticAnalyzer
                 );
             }
 
+            $this->requireReferenceArguments(
+                $expression->arguments,
+                $method,
+                $expression->line,
+                $parentName . '::' . $expression->method,
+            );
+
             foreach ($expression->arguments as $index => $argument) {
                 $argumentType = $arguments[$index];
 
@@ -2206,6 +2308,13 @@ final class SemanticAnalyzer
                         . count($parameters) . ' argument(s)',
                     );
                 }
+
+                $this->requireReferenceArguments(
+                    $expression->arguments,
+                    $constructor,
+                    $expression->line,
+                    $class->name . '::__construct',
+                );
 
                 foreach ($expression->arguments as $index => $argument) {
                     $argumentType = $arguments[$index];
@@ -2374,6 +2483,13 @@ final class SemanticAnalyzer
                 );
             }
 
+            $this->requireReferenceArguments(
+                $expression->arguments,
+                $method,
+                $expression->line,
+                $class->name . '::' . $expression->method,
+            );
+
             foreach ($expression->arguments as $index => $argument) {
                 $argumentType = $arguments[$index];
 
@@ -2442,6 +2558,13 @@ final class SemanticAnalyzer
                     . count($parameters) . ' argument(s)',
                 );
             }
+
+            $this->requireReferenceArguments(
+                $expression->arguments,
+                $method,
+                $expression->line,
+                $objectType . '::' . $expression->method,
+            );
 
             foreach ($expression->arguments as $index => $argument) {
                 $argumentType = $arguments[$index];
@@ -3514,6 +3637,13 @@ final class SemanticAnalyzer
 
             $this->requireType($type, $parameters[$index], $expression->line, $expression->name);
         }
+
+        $this->requireReferenceArguments(
+            $expression->arguments,
+            $function,
+            $expression->line,
+            $expression->name,
+        );
 
         $expression->type = $function->returnType;
 

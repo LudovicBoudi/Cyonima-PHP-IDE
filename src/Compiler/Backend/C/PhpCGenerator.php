@@ -8,6 +8,7 @@ use Cyonima\Compiler\CallableType;
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\Native\NativeModule;
 use Cyonima\Compiler\Semantic\ClassInfo;
+use Cyonima\Compiler\Semantic\FunctionInfo;
 use Cyonima\Compiler\Ir\AppendInstruction;
 use Cyonima\Compiler\Ir\ArrayInstruction;
 use Cyonima\Compiler\Ir\AssignInstruction;
@@ -220,6 +221,9 @@ final class PhpCGenerator
 
     /** @var array<string, true> */
     private array $boxedVariables = [];
+
+    /** @var array<string, true> */
+    private array $byRefVariables = [];
 
     private ?string $currentReturnType = null;
 
@@ -691,6 +695,7 @@ final class PhpCGenerator
         }
 
         $this->boxedVariables = $closure->function->boxedVariables;
+        $this->byRefVariables = [];
         $this->closureCaptures = $captures;
         $this->currentReturnType = $closure->returnType;
 
@@ -809,7 +814,7 @@ final class PhpCGenerator
     private function prototype(IrFunction $function): string
     {
         $params = array_map(
-            fn (IrParam $param): string => $this->cType($param->type),
+            fn (IrParam $param): string => $this->parameterType($param),
             $function->params,
         );
 
@@ -824,7 +829,7 @@ final class PhpCGenerator
         $params = [];
 
         foreach ($function->params as $param) {
-            $params[] = $this->cType($param->type) . ' '
+            $params[] = $this->parameterType($param) . ' '
                 . $this->parameterVariable($param->name);
         }
 
@@ -832,6 +837,7 @@ final class PhpCGenerator
             . $this->functionName($function->name)
             . '(' . implode(', ', $params) . ')';
         $lines[] = '{';
+        $this->byRefVariables = $this->byRefParamMap($function);
         $this->boxedVariables = $function->boxedVariables;
         $this->closureCaptures = null;
         $this->closureByRefCaptures = [];
@@ -845,6 +851,7 @@ final class PhpCGenerator
 
         $this->currentReturnType = null;
         $this->boxedVariables = [];
+        $this->byRefVariables = [];
         $lines[] = '}';
 
         return implode("\n", $lines);
@@ -866,6 +873,7 @@ final class PhpCGenerator
         }
 
         $this->boxedVariables = $main->boxedVariables;
+        $this->byRefVariables = [];
         $this->closureCaptures = null;
         $this->closureByRefCaptures = [];
         $this->declarations($main, $lines);
@@ -943,6 +951,47 @@ final class PhpCGenerator
     private function parameterVariable(string $name): string
     {
         return 'v_' . $this->identifier($name);
+    }
+
+    private function parameterType(IrParam $param): string
+    {
+        $type = $this->cType($param->type);
+
+        return $param->byRef ? $type . ' *' : $type;
+    }
+
+    /** @return array<string, true> */
+    private function byRefParamMap(IrFunction $function): array
+    {
+        $map = [];
+
+        foreach ($function->params as $param) {
+            if ($param->byRef) {
+                $map[$param->name] = true;
+            }
+        }
+
+        return $map;
+    }
+
+    private function isByRefParam(FunctionInfo $info, int $index): bool
+    {
+        $name = array_keys($info->params)[$index] ?? null;
+
+        return $name !== null && isset($info->byRefParams[$name]);
+    }
+
+    private function argumentExpression(Operand $argument, string $type, bool $byRef): string
+    {
+        if (!$byRef) {
+            return $this->valueExpression($argument, $type);
+        }
+
+        if (!$argument instanceof VariableOperand) {
+            throw new CompilerException('argument par référence : variable attendue');
+        }
+
+        return '&' . $this->operand($argument);
     }
 
     /** @param list<string> $lines */
@@ -1397,11 +1446,14 @@ final class PhpCGenerator
 
         if ($instruction instanceof ParentCallInstruction) {
             $arguments = [];
+            $methodInfo = $this->classes[$instruction->className]->methods[$instruction->method]
+                ?? null;
 
             foreach ($instruction->arguments as $index => $argument) {
-                $arguments[] = $this->valueExpression(
+                $arguments[] = $this->argumentExpression(
                     $argument,
                     $instruction->parameterTypes[$index] ?? $argument->type,
+                    $methodInfo !== null && $this->isByRefParam($methodInfo, $index),
                 );
             }
 
@@ -1505,9 +1557,10 @@ final class PhpCGenerator
                 $arguments = [];
 
                 foreach ($instruction->arguments as $index => $argument) {
-                    $arguments[] = $this->valueExpression(
+                    $arguments[] = $this->argumentExpression(
                         $argument,
                         $parameters[$index] ?? $argument->type,
+                        $this->isByRefParam($constructor, $index),
                     );
                 }
 
@@ -1578,11 +1631,14 @@ final class PhpCGenerator
 
         if ($instruction instanceof StaticCallInstruction) {
             $arguments = [];
+            $methodInfo = $this->classes[$instruction->className]->methods[$instruction->method]
+                ?? null;
 
             foreach ($instruction->arguments as $index => $argument) {
-                $arguments[] = $this->valueExpression(
+                $arguments[] = $this->argumentExpression(
                     $argument,
                     $instruction->parameterTypes[$index] ?? $argument->type,
+                    $methodInfo !== null && $this->isByRefParam($methodInfo, $index),
                 );
             }
 
@@ -1614,10 +1670,12 @@ final class PhpCGenerator
             $parameterTypes = array_values($method->params);
 
             foreach ($parameterTypes as $index => $parameterType) {
-                $parameters[] = $this->cType($parameterType);
-                $arguments[] = $this->valueExpression(
+                $parameters[] = $this->cType($parameterType)
+                    . ($this->isByRefParam($method, $index) ? ' *' : '');
+                $arguments[] = $this->argumentExpression(
                     $instruction->arguments[$index],
                     $parameterType,
+                    $this->isByRefParam($method, $index),
                 );
             }
 
@@ -1823,9 +1881,10 @@ final class PhpCGenerator
             $arguments = [];
 
             foreach ($instruction->arguments as $index => $argument) {
-                $arguments[] = $this->valueExpression(
+                $arguments[] = $this->argumentExpression(
                     $argument,
                     $instruction->parameterTypes[$index] ?? $argument->type,
+                    $instruction->parameterByRef[$index] ?? false,
                 );
             }
         }
@@ -2655,6 +2714,10 @@ final class PhpCGenerator
 
         if ($this->closureCaptures !== null && isset($this->closureCaptures[$name])) {
             return $this->closureCaptures[$name];
+        }
+
+        if (isset($this->byRefVariables[$name])) {
+            return '(*' . $this->parameterVariable($name) . ')';
         }
 
         if (isset($this->boxedVariables[$name])) {

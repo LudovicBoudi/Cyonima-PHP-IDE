@@ -138,7 +138,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Statique | `static` propriétés/méthodes, `Classe::méthode()`, `Classe::$propriété`, `self::`, `static::` |
 | Objets | objets en paramètres, retours et propriétés |
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
-| Fonctions | déclaration typée, paramètres, retour, appels |
+| Fonctions | déclaration typée, paramètres (dont `&$x`), retour, appels |
 | Sortie | `echo` multi-arguments |
 | Fonctions natives | `strlen`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes |
 | Console | `Cyonima\Console\Application`, `Command`, `Input`, `Output` |
@@ -558,6 +558,41 @@ l’omettre : il est inféré depuis l’expression.
 Un exemple complet est fourni dans
 [`examples/native-closures.php`](../examples/native-closures.php).
 
+
+### Paramètres par référence
+
+Les fonctions, méthodes d’instance et méthodes statiques acceptent des
+paramètres `&$x` :
+
+```php
+function increment(int &$value): void {
+    $value = $value + 1;
+}
+
+$count = 1;
+increment($count);
+echo $count; // 2
+```
+
+- l’argument doit être une **variable simple** ; une expression, un littéral,
+  un accès `$objet->propriété` ou `$tableau[$clé]` est refusé ;
+- le type de la variable doit correspondre exactement au type du paramètre ;
+  seuls les pointeurs (`string`, objets, tableaux, callables) acceptent la
+  forme nullable (`?string`, `?Classe`) ;
+- les écritures du callee sont immédiatement visibles chez l’appelant ;
+- `parent::méthode($x)` et les constructeurs transmettent aussi les
+  références ;
+- une méthode qui surcharge une méthode parente ou implémente une interface
+  doit déclarer les mêmes paramètres par référence ;
+- un paramètre par référence ne peut pas être capturé par référence dans une
+  closure ; les paramètres de closure eux-mêmes ne peuvent pas être `&$x` ;
+- codegen : le paramètre C devient un pointeur (`cy_int * v_value`) et les
+  accès sont déréférencés (`(*v_value)`), ce qui partage l’emplacement de
+  l’appelant sans copie ni écriture de retour.
+
+Les paramètres par référence des closures, les retours par référence et
+`foreach ($a as &$v)` restent hors du sous-ensemble.
+
 ### Modules natifs
 
 Un module natif fournit des fonctions C liées au binaire, avec une signature
@@ -769,11 +804,11 @@ ligne :
 - `json_encode` d’objets/closures et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
   paramètres ;
-- capture de `$this`, closures `static`, paramètres `&$x` ;
+- capture de `$this`, closures `static`, paramètres `&$x` des closures ;
 - closures en paramètres, retours, propriétés ou éléments de tableau,
   invocation immédiate `(function () {})()` ;
 - `eval`, réflexion, autoload ;
-- références (`&$x`) ;
+- retours par référence et `foreach ($a as &$v)` ;
 - `catch (A|B $e)` ;
 - `break` dans un `try`/`catch` avec `finally` ;
 - générateurs, fibres.

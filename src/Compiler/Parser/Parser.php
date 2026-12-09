@@ -508,18 +508,15 @@ final class Parser
 
     private function parseFunctionAfterKeyword(Token $keyword): FunctionDecl
     {
-        $name = $this->consume(TokenType::Identifier, 'attendu : nom de fonction après function');
-        $this->consume(TokenType::LeftParen, 'attendu : ( après le nom de fonction');
-        $params = [];
-
-        if (!$this->check(TokenType::RightParen)) {
-            do {
-                $type = $this->parseType();
-                $variable = $this->consume(TokenType::Variable, 'attendu : paramètre $nom après son type');
-                $params[] = new Param((string) $variable->literal, $type, $variable->line);
-            } while ($this->match(TokenType::Comma));
+        if ($this->check(TokenType::Ampersand)) {
+            throw new CompilerException(
+                "ligne {$this->peek()->line} : retour par référence non supporté",
+            );
         }
 
+        $name = $this->consume(TokenType::Identifier, 'attendu : nom de fonction après function');
+        $this->consume(TokenType::LeftParen, 'attendu : ( après le nom de fonction');
+        $params = $this->parseParameters();
         $this->consume(TokenType::RightParen, 'attendu : ) après les paramètres');
         $returnType = 'void';
 
@@ -863,6 +860,12 @@ final class Parser
         string $visibility = 'public',
         bool $isFinal = false,
     ): MethodDecl {
+        if ($this->check(TokenType::Ampersand)) {
+            throw new CompilerException(
+                "ligne {$this->peek()->line} : retour par référence non supporté",
+            );
+        }
+
         $name = $this->consume(TokenType::Identifier, 'attendu : nom de méthode après function');
 
         if ($isStatic && $name->literal === '__construct') {
@@ -1104,12 +1107,26 @@ final class Parser
         $this->consume(TokenType::LeftParen, 'attendu : ( après foreach');
         $iterable = $this->parseExpression();
         $this->consume(TokenType::As, 'attendu : as dans foreach');
+
+        if ($this->check(TokenType::Ampersand)) {
+            throw new CompilerException(
+                "ligne {$this->peek()->line} : foreach par référence non supporté",
+            );
+        }
+
         $first = $this->consume(TokenType::Variable, 'attendu : variable après foreach ... as');
         $keyName = null;
         $value = $first;
 
         if ($this->match(TokenType::Arrow)) {
             $keyName = (string) $first->literal;
+
+            if ($this->check(TokenType::Ampersand)) {
+                throw new CompilerException(
+                    "ligne {$this->peek()->line} : foreach par référence non supporté",
+                );
+            }
+
             $value = $this->consume(TokenType::Variable, 'attendu : variable de valeur après =>');
         }
 
@@ -2181,18 +2198,31 @@ final class Parser
     }
 
     /** @return list<Param> */
-    private function parseParameters(): array
+    private function parseParameters(bool $allowByRef = true): array
     {
         $params = [];
 
         if (!$this->check(TokenType::RightParen)) {
             do {
                 $type = $this->parseType();
+                $byRef = $this->match(TokenType::Ampersand);
+
+                if ($byRef && !$allowByRef) {
+                    throw new CompilerException(
+                        'paramètre par référence non supporté dans une closure',
+                    );
+                }
+
                 $variable = $this->consume(
                     TokenType::Variable,
                     'attendu : paramètre $nom après son type',
                 );
-                $params[] = new Param((string) $variable->literal, $type, $variable->line);
+                $params[] = new Param(
+                    (string) $variable->literal,
+                    $type,
+                    $variable->line,
+                    $byRef,
+                );
             } while ($this->match(TokenType::Comma));
         }
 
@@ -2201,8 +2231,14 @@ final class Parser
 
     private function parseAnonymousFunctionAfterKeyword(Token $keyword): ClosureExpr
     {
+        if ($this->check(TokenType::Ampersand)) {
+            throw new CompilerException(
+                "ligne {$this->peek()->line} : retour par référence non supporté",
+            );
+        }
+
         $this->consume(TokenType::LeftParen, 'attendu : ( après function anonyme');
-        $params = $this->parseParameters();
+        $params = $this->parseParameters(false);
         $this->consume(TokenType::RightParen, 'attendu : ) après les paramètres');
         $use = [];
         $useByRef = [];
@@ -2253,7 +2289,7 @@ final class Parser
     private function parseArrowFunctionAfterKeyword(Token $keyword): ClosureExpr
     {
         $this->consume(TokenType::LeftParen, 'attendu : ( après fn');
-        $params = $this->parseParameters();
+        $params = $this->parseParameters(false);
         $this->consume(TokenType::RightParen, 'attendu : ) après les paramètres');
         $returnType = null;
 
@@ -2539,7 +2575,7 @@ final class Parser
 
             $result[] = $type === $param->type
                 ? $param
-                : new Param($param->name, $type, $param->line);
+                : new Param($param->name, $type, $param->line, $param->byRef);
         }
 
         return $result;

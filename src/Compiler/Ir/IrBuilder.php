@@ -105,7 +105,7 @@ final class IrBuilder
             $paramNames = [];
 
             foreach ($function->params as $param) {
-                $params[] = new IrParam($param->name, $param->type);
+                $params[] = new IrParam($param->name, $param->type, $param->byRef);
                 $paramNames[$param->name] = true;
             }
 
@@ -122,6 +122,7 @@ final class IrBuilder
             $this->continueLabels = [];
             $this->exceptionLabels = [$exceptionLabel];
             $this->lowerStatements($function->body->statements, $ir);
+            $this->assertByRefNotCaptured($ir);
             $this->exceptionLabels = [];
             $ir->instructions[] = new JumpInstruction($normalEnd);
             $ir->instructions[] = new LabelInstruction($exceptionLabel);
@@ -158,7 +159,7 @@ final class IrBuilder
                 $paramNames = $method->isStatic ? [] : ['this' => true];
 
                 foreach ($method->params as $param) {
-                    $params[] = new IrParam($param->name, $param->type);
+                    $params[] = new IrParam($param->name, $param->type, $param->byRef);
                     $paramNames[$param->name] = true;
                 }
 
@@ -176,6 +177,7 @@ final class IrBuilder
                 $this->exceptionLabels = [$exceptionLabel];
                 $this->currentClass = $classDeclaration->name;
                 $this->lowerStatements($method->body->statements, $ir);
+                $this->assertByRefNotCaptured($ir);
                 $this->currentClass = null;
                 $this->exceptionLabels = [];
                 $ir->instructions[] = new JumpInstruction($normalEnd);
@@ -209,6 +211,21 @@ final class IrBuilder
         $main->instructions[] = new LabelInstruction($normalEnd);
 
         return new IrProgram($functions, $methods, $this->closures, $main);
+    }
+
+    /**
+     * Une référence capturée par une closure serait copiée dans une cellule :
+     * les écritures ne remonteraient pas vers l’appelant.
+     */
+    private function assertByRefNotCaptured(IrFunction $function): void
+    {
+        foreach ($function->params as $param) {
+            if ($param->byRef && isset($function->boxedVariables[$param->name])) {
+                throw new CompilerException(
+                    "le paramètre par référence \${$param->name} ne peut pas être capturé par référence dans une closure",
+                );
+            }
+        }
     }
 
     /** @param list<Stmt> $statements */
@@ -724,7 +741,7 @@ final class IrBuilder
             $paramNames = [];
 
             foreach ($expression->params as $param) {
-                $params[] = new IrParam($param->name, $param->type);
+                $params[] = new IrParam($param->name, $param->type, $param->byRef);
                 $paramNames[$param->name] = true;
             }
 
@@ -1475,9 +1492,17 @@ final class IrBuilder
                 fn (Expr $argument): Operand => $this->lowerExpr($argument, $function),
                 $expression->arguments,
             );
-            $parameterTypes = isset($this->analysis->functions[$callName])
-                ? array_values($this->analysis->functions[$callName]->params)
-                : null;
+            $functionInfo = $this->analysis->functions[$callName] ?? null;
+            $parameterTypes = $functionInfo === null
+                ? null
+                : array_values($functionInfo->params);
+            $parameterByRef = [];
+
+            if ($functionInfo !== null) {
+                foreach (array_keys($functionInfo->params) as $paramName) {
+                    $parameterByRef[] = isset($functionInfo->byRefParams[$paramName]);
+                }
+            }
 
             if ($expression->type === 'void') {
                 $function->instructions[] = new CallInstruction(
@@ -1485,6 +1510,7 @@ final class IrBuilder
                     $arguments,
                     null,
                     $parameterTypes,
+                    $parameterByRef,
                 );
                 $this->appendExceptionCheck($function);
 
@@ -1497,6 +1523,7 @@ final class IrBuilder
                 $arguments,
                 $result,
                 $parameterTypes,
+                $parameterByRef,
             );
             $this->appendExceptionCheck($function);
 

@@ -2704,6 +2704,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   drapeau de signature ; le repli ligne à ligne couvre les mêmes familles.
   La recherche `Ctrl+T` les affiche avec les libellés correspondants.
 
+306. **Paramètres par référence** : `Param` porte un drapeau `byRef`, le parser
+  accepte `Type &$x` pour les fonctions et méthodes, et `FunctionInfo` expose
+  `byRefParams`. L’analyse exige une variable simple, le même type (ou un
+  pointeur vers sa forme nullable) et une signature identique lors d’une
+  surcharge ou d’une implémentation d’interface. Le backend C déclare le
+  paramètre en pointeur et `variable()` le déréférence, donc les écritures sont
+  partagées sans copie de retour. Les closures (`&$x` en paramètre ou capture
+  par référence d’un paramètre), les retours par référence et
+  `foreach ($a as &$v)` restent refusés explicitement.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

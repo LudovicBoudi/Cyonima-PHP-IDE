@@ -12,6 +12,9 @@ final class FunctionInfo
 
     public bool $isFinal = false;
 
+    /** @var array<string, true> */
+    public array $byRefParams = [];
+
     /** @var array<string, string> */
     public array $variables = [];
 

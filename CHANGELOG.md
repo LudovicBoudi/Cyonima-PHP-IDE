@@ -9,7 +9,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - aperçu diff avant remplacement global dans la recherche projet ;
 - barre d’onglets défilante ;
 - historique des commandes de la palette ;
-- recherche de symboles étendue aux constantes, propriétés et cas d’énumération.
+- recherche de symboles étendue aux constantes, propriétés et cas d’énumération ;
+- paramètres par référence `&$x` pour les fonctions, méthodes et constructeurs.
 
 ## [0.3.0] — 2026-12-09
 

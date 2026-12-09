@@ -10,6 +10,7 @@ final class Param extends Node
         public readonly string $name,
         public readonly string $type,
         int $line,
+        public readonly bool $byRef = false,
     ) {
         parent::__construct($line);
     }

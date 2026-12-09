@@ -6162,6 +6162,139 @@ foreach ($byRefErrors as $index => [$label, $source, $needle]) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('29b. Compilateur PHP — paramètres par référence');
+
+$paramByRefSource = <<<'PHP'
+<?php
+function increment(int &$value): void {
+    $value = $value + 1;
+}
+
+function swapNames(string &$left, string &$right): void {
+    $temporary = $left;
+    $left = $right;
+    $right = $temporary;
+}
+
+function shout(?string &$text): void {
+    if ($text !== null) {
+        $text = $text . "!";
+    }
+}
+
+class Crate {
+    public int $seed = 0;
+
+    public function __construct(int &$seed) {
+        $seed = $seed + 10;
+        $this->seed = $seed;
+    }
+}
+
+class Base {
+    public function add(int &$value): void {
+        $value = $value + 1;
+    }
+}
+
+class Child extends Base {
+    public function add(int &$value): void {
+        parent::add($value);
+        $value = $value * 2;
+    }
+}
+
+function replaceCrate(Crate &$crate): void {
+    $fresh = 5;
+    $crate = new Crate($fresh);
+}
+
+$count = 1;
+increment($count);
+increment($count);
+echo $count, "\n";
+
+$a = "a";
+$b = "b";
+swapNames($a, $b);
+echo $a, $b, "\n";
+
+$name = "ok";
+shout($name);
+echo $name, "\n";
+
+$seed = 1;
+$first = new Crate($seed);
+echo $seed, " ", $first->seed, "\n";
+
+$child = new Child();
+$value = 3;
+$child->add($value);
+echo $value, "\n";
+
+$other = $first;
+replaceCrate($first);
+echo $first->seed, " ", $other->seed, "\n";
+PHP;
+
+$paramByRefC = $compilePhp('param-by-ref', $paramByRefSource, 'c');
+$paramByRefCSource = (string) file_get_contents($paramByRefC['cPath']);
+T::ok(
+    str_contains($paramByRefCSource, 'cy_int * v_value'),
+    'paramètres par référence : signature pointeur',
+);
+
+if (!$hasGcc) {
+    T::skip('gcc absent : exécution des paramètres par référence non testée');
+} else {
+    $paramByRefElf = $compilePhp('param-by-ref', $paramByRefSource, 'elf');
+    T::same(
+        "3\nba\nok!\n11 11\n8\n15 11\n",
+        shell_exec(escapeshellarg((string) $paramByRefElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : fonctions, méthodes, constructeur et parent par référence',
+    );
+}
+
+$paramByRefErrors = [
+    ['argument non variable', '<?php function f(int &$v): void {} f(1);', 'variable attendue'],
+    ['type incompatible', '<?php function f(int &$v): void {} $x = "s"; f($x);', 'f attend int'],
+    ['closure par référence', '<?php $c = function (int &$v): void {};', 'paramètre par référence non supporté'],
+    [
+        'capture par référence',
+        '<?php function f(int &$v): void { $c = function () use (&$v): void {}; }',
+        'ne peut pas être capturé par référence',
+    ],
+    [
+        'surcharge incompatible',
+        '<?php class A { public function f(int $v): void {} } class B extends A { public function f(int &$v): void {} }',
+        'signature incompatible',
+    ],
+    [
+        'foreach par référence',
+        '<?php $a = [1]; foreach ($a as &$v) { $v = $v + 1; }',
+        'foreach par référence non supporté',
+    ],
+    [
+        'retour par référence',
+        '<?php function &f(): int { $x = 1; return $x; }',
+        'retour par référence non supporté',
+    ],
+];
+
+foreach ($paramByRefErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('param-by-ref-error-' . $index, $source, 'c');
+        T::ok(false, 'paramètres par référence : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'paramètres par référence : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
 T::section('30. Modules natifs — SQLite');
 
 $sqliteSource = <<<'PHP'
