@@ -34,6 +34,7 @@ use Cyonima\Runtime\OutputLog;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\Sqlite;
 use Cyonima\Runtime\CommandHistory;
+use Cyonima\Runtime\Compatibility;
 use Cyonima\Runtime\Config;
 use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
@@ -1164,6 +1165,42 @@ $startWindow = new Cyonima\App\StartWindow(dirname(__DIR__));
 T::ok($startWindow instanceof Cyonima\App\StartWindow, 'fenêtre de démarrage : construction');
 
 $removeTree($base);
+
+
+// ---------------------------------------------------------------------------
+T::section('12b. Compatibilité desktop');
+
+$compatManifest = Compatibility::load(dirname(__DIR__) . '/spec/compatibility.json');
+T::same('desktop-linux', $compatManifest['profile'], 'compatibilité : profil');
+T::same(5, count($compatManifest['extensions']), 'compatibilité : extensions');
+T::same(1, count($compatManifest['modules']), 'compatibilité : modules');
+T::same(12, count($compatManifest['libraries']), 'compatibilité : bibliothèques');
+
+$compatResults = Compatibility::evaluate(
+    $compatManifest,
+    static function (array $entry): array {
+        return match ($entry['name']) {
+            'json' => ['status' => 'partial'],
+            'mbstring', 'spl', 'pdo' => ['status' => 'interpreted'],
+            'zip' => ['status' => 'absent'],
+            'sqlite' => ['status' => 'compiled'],
+            default => ['status' => 'untested'],
+        };
+    },
+);
+T::same(6, count($compatResults), 'compatibilité : résultats');
+$compatReport = Compatibility::render($compatManifest, $compatResults);
+T::ok(
+    str_contains($compatReport, '`mbstring` | P0 | interprété'),
+    'compatibilité : rendu extension',
+);
+T::ok(str_contains($compatReport, 'Bilan : compilé : 1'), 'compatibilité : bilan');
+T::ok(
+    str_contains($compatReport, '`twig/twig` | non testé'),
+    'compatibilité : bibliothèques',
+);
+T::same('absent', Compatibility::label('absent'), 'compatibilité : libellé');
+T::same('inconnu', Compatibility::label('inconnu'), 'compatibilité : libellé inconnu');
 
 
 // ---------------------------------------------------------------------------

@@ -100,6 +100,11 @@ jobs:
       - name: Tests unitaires et UI
         run: dbus-run-session -- xvfb-run -a php -d ffi.enable=true tests/run.php
 
+      - name: Vérifier la compatibilité desktop
+        run: |
+          php bin/cyonima-compat --check --write=docs/compatibility.md
+          git diff --exit-code docs/compatibility.md
+
       - name: Sanitizers ASan / UBSan
         run: php tests/sanitize.php
 

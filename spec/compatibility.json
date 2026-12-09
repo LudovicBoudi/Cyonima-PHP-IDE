@@ -1,0 +1,141 @@
+{
+    "profile": "desktop-linux",
+    "php": "8.3",
+    "updated": "2026-12-09",
+    "extensions": [
+        {
+            "name": "json",
+            "priority": "P0",
+            "status": "partial",
+            "probe": "tests/compat/probes/json.php",
+            "expect": "[1,2,3]\n43\n",
+            "note": "Encodage typé et décodage scalaire/tableaux ; pas de json_decode générique.",
+            "libraries": ["psr/log", "monolog/monolog", "guzzlehttp/guzzle"]
+        },
+        {
+            "name": "mbstring",
+            "priority": "P0",
+            "status": "interpreted",
+            "probe": "tests/compat/probes/mbstring.php",
+            "expect": "5\n",
+            "requires_extension": "mbstring",
+            "note": "Runtime interprété uniquement ; fonctions UTF-8 à porter en C.",
+            "libraries": ["twig/twig", "symfony/console", "phpoffice/phpspreadsheet"]
+        },
+        {
+            "name": "spl",
+            "priority": "P0",
+            "status": "interpreted",
+            "probe": "tests/compat/probes/spl.php",
+            "expect": "3\n",
+            "requires_extension": "SPL",
+            "note": "ArrayObject/ArrayAccess/Iterator à porter dans le runtime natif.",
+            "libraries": ["psr/log", "monolog/monolog", "symfony/console", "doctrine/dbal"]
+        },
+        {
+            "name": "pdo",
+            "priority": "P0",
+            "status": "interpreted",
+            "probe": "tests/compat/probes/pdo.php",
+            "expect": "pdo\n",
+            "requires_extension": "PDO",
+            "note": "API PDO interprétée ; le natif utilise Cyonima\\Database\\Connection.",
+            "libraries": ["doctrine/dbal"]
+        },
+        {
+            "name": "zip",
+            "priority": "P1",
+            "status": "absent",
+            "probe": "tests/compat/probes/zip.php",
+            "error_contains": "ZipArchive",
+            "note": "Absent du profil compilé ; l’interprété dépend des extensions du PHP hôte.",
+            "libraries": ["phpoffice/phpspreadsheet"]
+        }
+    ],
+    "modules": [
+        {
+            "name": "sqlite",
+            "priority": "P0",
+            "status": "compiled",
+            "probe": "tests/compat/probes/sqlite.php",
+            "expect": "2\n",
+            "modules": ["sqlite"],
+            "note": "Module natif sqlite_open/sqlite_exec/sqlite_query_int.",
+            "libraries": ["doctrine/dbal"]
+        }
+    ],
+    "libraries": [
+        {
+            "name": "psr/log",
+            "status": "untested",
+            "requires": ["json", "spl"],
+            "note": "Interfaces PSR-3 ; première cible après SPL."
+        },
+        {
+            "name": "psr/container",
+            "status": "untested",
+            "requires": ["spl"],
+            "note": "Interfaces PSR-11."
+        },
+        {
+            "name": "monolog/monolog",
+            "status": "untested",
+            "requires": ["json", "spl"],
+            "note": "Journalisation ; dépend surtout de SPL."
+        },
+        {
+            "name": "symfony/yaml",
+            "status": "untested",
+            "requires": ["ctype", "spl"],
+            "note": "Configuration YAML pure PHP."
+        },
+        {
+            "name": "ramsey/uuid",
+            "status": "untested",
+            "requires": ["core"],
+            "note": "Identifiants ; dépend de random_bytes."
+        },
+        {
+            "name": "twig/twig",
+            "status": "untested",
+            "requires": ["mbstring", "ctype", "spl", "json"],
+            "note": "Templates ; cible après mbstring."
+        },
+        {
+            "name": "symfony/console",
+            "status": "untested",
+            "requires": ["mbstring", "spl"],
+            "note": "Outils en ligne de commande."
+        },
+        {
+            "name": "nesbot/carbon",
+            "status": "untested",
+            "requires": ["date", "json"],
+            "note": "Dates ; nécessite DateTime compilé."
+        },
+        {
+            "name": "guzzlehttp/guzzle",
+            "status": "untested",
+            "requires": ["curl", "json"],
+            "note": "HTTP ; le module curl natif existe déjà."
+        },
+        {
+            "name": "doctrine/dbal",
+            "status": "untested",
+            "requires": ["pdo", "spl"],
+            "note": "Couche base de données."
+        },
+        {
+            "name": "phpoffice/phpspreadsheet",
+            "status": "untested",
+            "requires": ["zip", "dom", "simplexml", "mbstring", "gd"],
+            "note": "Tableurs ; cible lourde mais forte valeur bureau."
+        },
+        {
+            "name": "dompdf/dompdf",
+            "status": "untested",
+            "requires": ["dom", "mbstring", "gd"],
+            "note": "Export PDF."
+        }
+    ]
+}

@@ -4,6 +4,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+- matrice de compatibilité desktop (`spec/compatibility.json`, `bin/cyonima-compat`) et sondes CI.
+
 ## [0.4.0] — 2026-12-09
 
 Quatrième version : erreurs runtime capturables, tables à clés entières,

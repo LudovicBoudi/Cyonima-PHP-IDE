@@ -2728,6 +2728,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   Unreleased avec les erreurs runtime, les tables entières, les finitions IDE,
   les références et le multi-racines.
 
+309. **Matrice de compatibilité desktop** : `spec/compatibility.json` décrit
+  les extensions, modules natifs et bibliothèques du profil bureau Linux avec
+  un statut (`compiled`, `partial`, `interpreted`, `absent`, `untested`).
+  `bin/cyonima-compat` exécute les sondes de `tests/compat/probes/` : compilation
+  et exécution native pour `compiled`/`partial`, exécution PHP pour
+  `interpreted`, échec de compilation attendu pour `absent`. Le rapport Markdown
+  `docs/compatibility.md` est généré et la CI vérifie qu’il reste à jour. Cette
+  première tranche mesure `json`, `mbstring`, `spl`, `pdo`, `zip` et le module
+  `sqlite` ; les extensions ne sont pas encore portées en C.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

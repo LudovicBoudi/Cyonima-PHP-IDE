@@ -1,0 +1,318 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/autoload.php';
+
+use Cyonima\Compiler\CompilerException;
+use Cyonima\Compiler\PhpCompiler;
+use Cyonima\Runtime\Compatibility;
+
+$root = dirname(__DIR__);
+$manifestPath = $root . '/spec/compatibility.json';
+$write = null;
+$check = false;
+$json = false;
+
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--help' || $argument === '-h') {
+        echo <<<HELP
+        cyonima-compat — matrice de compatibilité desktop
+
+        Usage :
+          cyonima-compat [options]
+
+        Options :
+          --manifest=FILE   manifeste JSON (défaut : spec/compatibility.json)
+          --write=FILE      écrit le rapport Markdown
+          --check           échoue si une sonde ne correspond pas au statut
+          --json            affiche les résultats bruts en JSON
+          --help            affiche cette aide
+
+        HELP;
+        exit(0);
+    }
+
+    if (str_starts_with($argument, '--manifest=')) {
+        $manifestPath = substr($argument, strlen('--manifest='));
+        continue;
+    }
+
+    if (str_starts_with($argument, '--write=')) {
+        $write = substr($argument, strlen('--write='));
+        continue;
+    }
+
+    if ($argument === '--check') {
+        $check = true;
+        continue;
+    }
+
+    if ($argument === '--json') {
+        $json = true;
+        continue;
+    }
+}
+
+try {
+    $manifest = Compatibility::load($manifestPath);
+} catch (InvalidArgumentException $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
+}
+
+$temporary = sys_get_temp_dir() . '/cyonima-compat-' . getmypid();
+removeTree($temporary);
+mkdir($temporary, 0777, true);
+register_shutdown_function(static fn () => removeTree($temporary));
+
+$results = Compatibility::evaluate(
+    $manifest,
+    static fn (array $entry): array => probe($entry, $root, $temporary),
+);
+
+if ($json) {
+    echo json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";
+} else {
+    $report = Compatibility::render($manifest, $results);
+
+    if ($write !== null) {
+        $target = str_starts_with($write, '/') ? $write : $root . '/' . $write;
+        $directory = dirname($target);
+
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            fwrite(STDERR, "Impossible de créer : {$directory}\n");
+            exit(1);
+        }
+
+        if (file_put_contents($target, $report) === false) {
+            fwrite(STDERR, "Impossible d’écrire : {$target}\n");
+            exit(1);
+        }
+
+        echo "Compatibilité écrite : {$write}\n";
+    } else {
+        echo $report;
+    }
+}
+
+if (!$check) {
+    exit(0);
+}
+
+$failed = 0;
+
+foreach (['extensions', 'modules'] as $section) {
+    foreach ($manifest[$section] as $entry) {
+        $result = $results[$entry['kind'] . ':' . $entry['name']] ?? ['status' => 'untested'];
+        $status = $result['status'];
+        $expected = $entry['status'];
+
+        if ($status === $expected) {
+            continue;
+        }
+
+        if ($expected === 'interpreted' && $status === 'skipped') {
+            continue;
+        }
+
+        $failed++;
+        fwrite(
+            STDERR,
+            sprintf(
+                "Compatibilité : %s attendu %s, obtenu %s%s\n",
+                $entry['name'],
+                Compatibility::label($expected),
+                Compatibility::label($status),
+                isset($result['message']) ? ' — ' . $result['message'] : '',
+            ),
+        );
+    }
+}
+
+if ($failed > 0) {
+    fwrite(STDERR, "Compatibilité : {$failed} écart(s).\n");
+    exit(1);
+}
+
+fwrite(STDERR, "Compatibilité : matrice conforme.\n");
+exit(0);
+
+/**
+ * @param array<string, mixed> $entry
+ *
+ * @return array{status: string, output?: string, message?: string}
+ */
+function probe(array $entry, string $root, string $temporary): array
+{
+    if ($entry['probe'] === null) {
+        return ['status' => 'untested'];
+    }
+
+    $path = str_starts_with((string) $entry['probe'], '/')
+        ? (string) $entry['probe']
+        : $root . '/' . $entry['probe'];
+
+    if (!is_file($path)) {
+        return ['status' => 'failed', 'message' => 'sonde introuvable : ' . $entry['probe']];
+    }
+
+    if ($entry['status'] === 'interpreted') {
+        return probeInterpreted($entry, $path);
+    }
+
+    return probeCompiled($entry, $path, $root, $temporary);
+}
+
+/**
+ * @param array<string, mixed> $entry
+ *
+ * @return array{status: string, output?: string, message?: string}
+ */
+function probeInterpreted(array $entry, string $path): array
+{
+    $extension = $entry['requiresExtension'];
+
+    if ($extension !== null && !extension_loaded($extension)) {
+        return [
+            'status' => 'skipped',
+            'message' => 'extension PHP absente : ' . $extension,
+        ];
+    }
+
+    [$code, $stdout, $stderr] = run([PHP_BINARY, '-d', 'error_reporting=E_ALL', $path]);
+
+    if ($code !== 0) {
+        return [
+            'status' => 'failed',
+            'message' => trim($stderr !== '' ? $stderr : $stdout),
+        ];
+    }
+
+    if (!matches($entry, $stdout)) {
+        return [
+            'status' => 'failed',
+            'message' => 'sortie inattendue : ' . trim($stdout),
+        ];
+    }
+
+    return ['status' => 'interpreted', 'output' => $stdout];
+}
+
+/**
+ * @param array<string, mixed> $entry
+ *
+ * @return array{status: string, output?: string, message?: string}
+ */
+function probeCompiled(array $entry, string $path, string $root, string $temporary): array
+{
+    $name = preg_replace('/[^A-Za-z0-9]+/', '-', $entry['kind'] . '-' . $entry['name']);
+    $binary = $temporary . '/' . $name . '-' . getmypid();
+    $compiler = new PhpCompiler($root, $entry['modules']);
+
+    try {
+        $compiled = $compiler->compile($path, $binary, 'elf');
+    } catch (CompilerException $exception) {
+        $message = trim($exception->getMessage());
+
+        if ($entry['status'] === 'absent') {
+            $needle = $entry['errorContains'];
+
+            if ($needle === null || str_contains($message, $needle)) {
+                return ['status' => 'absent', 'message' => $message];
+            }
+
+            return ['status' => 'failed', 'message' => 'échec inattendu : ' . $message];
+        }
+
+        return ['status' => 'failed', 'message' => $message];
+    }
+
+    if ($entry['status'] === 'absent') {
+        return [
+            'status' => 'failed',
+            'message' => 'compilation réussie alors que le statut est absent',
+        ];
+    }
+
+    $binaryPath = (string) ($compiled['binaryPath'] ?? $binary);
+    [$code, $stdout, $stderr] = run([$binaryPath]);
+
+    if ($code !== 0) {
+        return [
+            'status' => 'failed',
+            'message' => trim($stderr !== '' ? $stderr : $stdout),
+        ];
+    }
+
+    if (!matches($entry, $stdout)) {
+        return [
+            'status' => 'failed',
+            'message' => 'sortie inattendue : ' . trim($stdout),
+        ];
+    }
+
+    return ['status' => (string) $entry['status'], 'output' => $stdout];
+}
+
+/**
+ * @param array<string, mixed> $entry
+ */
+function matches(array $entry, string $output): bool
+{
+    $expect = $entry['expect'];
+
+    if ($expect === null) {
+        return true;
+    }
+
+    return rtrim($output, "\r\n") === rtrim((string) $expect, "\r\n");
+}
+
+/**
+ * @param list<string> $command
+ *
+ * @return array{0: int, 1: string, 2: string}
+ */
+function run(array $command): array
+{
+    $descriptors = [
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+    $process = proc_open($command, $descriptors, $pipes);
+
+    if (!is_resource($process)) {
+        return [1, '', 'proc_open impossible'];
+    }
+
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $code = proc_close($process);
+
+    return [$code, $stdout === false ? '' : $stdout, $stderr === false ? '' : $stderr];
+}
+
+function removeTree(string $path): void
+{
+    if (!is_dir($path)) {
+        @unlink($path);
+
+        return;
+    }
+
+    foreach (array_diff(scandir($path) ?: [], ['.', '..']) as $entry) {
+        $child = $path . '/' . $entry;
+
+        if (is_dir($child) && !is_link($child)) {
+            removeTree($child);
+        } else {
+            @unlink($child);
+        }
+    }
+
+    @rmdir($path);
+}

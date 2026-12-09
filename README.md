@@ -1542,6 +1542,7 @@ GitHub → Actions → Native Flatpak → Run workflow
 - [`docs/generateur.md`](docs/generateur.md) — fonctionnement du générateur
 - [`docs/runtime.md`](docs/runtime.md) — boucle, fibres, processus, erreurs
 - [`docs/design.md`](docs/design.md) — thème et disposition inspirés de Visual Studio
+- [`docs/compatibility.md`](docs/compatibility.md) — matrice de compatibilité desktop et bibliothèques
 - [`docs/release.md`](docs/release.md) — checklist de publication, tag et Flathub
 - [`spike/`](spike/README.md) — POC de faisabilité et mesures de fuite
 
