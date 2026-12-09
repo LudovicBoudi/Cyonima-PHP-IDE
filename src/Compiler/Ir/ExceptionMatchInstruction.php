@@ -6,12 +6,11 @@ namespace Cyonima\Compiler\Ir;
 
 final class ExceptionMatchInstruction extends Instruction
 {
-    /**
-     * @param null|string $classType null pour une capture `string`
-     */
     public function __construct(
         public readonly ?string $classType,
-        public readonly TemporaryOperand $result,
+        public readonly Operand $result,
+        public readonly bool $interface = false,
+        public readonly ?int $interfaceId = null,
     ) {
     }
 }

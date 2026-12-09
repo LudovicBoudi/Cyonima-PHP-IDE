@@ -606,10 +606,22 @@ final class IrBuilder
 
             foreach ($statement->catches as $index => $catch) {
                 $match = $this->newTemporary('bool', $function);
-                $function->instructions[] = new ExceptionMatchInstruction(
-                    $catch->type === 'string' ? null : $catch->type,
-                    $match,
-                );
+
+                if ($catch->type === 'string') {
+                    $function->instructions[] = new ExceptionMatchInstruction(null, $match);
+                } else {
+                    $catchClass = $this->analysis->classes[$catch->type]
+                        ?? throw new CompilerException(
+                            "ligne {$catch->line} : classe de catch absente : {$catch->type}",
+                        );
+                    $function->instructions[] = new ExceptionMatchInstruction(
+                        $catchClass->name,
+                        $match,
+                        $catchClass->isInterface,
+                        $catchClass->interfaceId,
+                    );
+                }
+
                 $function->instructions[] = new JumpIfTrueInstruction(
                     $match,
                     $bodyLabels[$index],
@@ -619,7 +631,14 @@ final class IrBuilder
             $function->instructions[] = new JumpInstruction($noMatchLabel);
             $commonType = $statement->catches[0]->type === 'string'
                 ? 'string'
-                : 'Exception';
+                : $statement->catches[0]->type;
+
+            foreach ($statement->catches as $catch) {
+                if ($catch->type !== $commonType) {
+                    $commonType = 'Throwable';
+                    break;
+                }
+            }
 
             foreach ($statement->catches as $index => $catch) {
                 $function->instructions[] = new LabelInstruction($bodyLabels[$index]);

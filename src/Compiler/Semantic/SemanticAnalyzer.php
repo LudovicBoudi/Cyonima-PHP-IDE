@@ -1707,14 +1707,14 @@ final class SemanticAnalyzer
                 return;
             }
 
-            if ($this->isObjectType($type) && $this->isAssignable($type, 'Exception')) {
+            if ($this->isObjectType($type) && $this->isAssignable($type, 'Throwable')) {
                 $statement->throwType = $type;
 
                 return;
             }
 
             throw new CompilerException(
-                "ligne {$statement->line} : throw attend une chaîne ou une Exception, reçu {$type}",
+                "ligne {$statement->line} : throw attend une chaîne ou un Throwable, reçu {$type}",
             );
         }
 
@@ -1722,17 +1722,20 @@ final class SemanticAnalyzer
             $this->analyzeStatement($statement->body, $scope, $returnType, $functions);
             $hasObjectCatch = false;
             $hasStringCatch = false;
-            $commonCatchType = 'Exception';
+            $commonCatchType = 'Throwable';
+            $catchTypes = [];
 
             foreach ($statement->catches as $catch) {
                 if ($catch->type === 'string') {
                     $hasStringCatch = true;
+                    $catchTypes[] = 'string';
                 } elseif ($this->isObjectType($catch->type)
-                    && $this->isAssignable($catch->type, 'Exception')) {
+                    && $this->isAssignable($catch->type, 'Throwable')) {
                     $hasObjectCatch = true;
+                    $catchTypes[] = $catch->type;
                 } else {
                     throw new CompilerException(
-                        "ligne {$catch->line} : catch attend string ou une Exception, reçu {$catch->type}",
+                        "ligne {$catch->line} : catch attend string, Throwable ou une classe d’exception, reçu {$catch->type}",
                     );
                 }
             }
@@ -1745,6 +1748,9 @@ final class SemanticAnalyzer
 
             if ($hasStringCatch) {
                 $commonCatchType = 'string';
+            } elseif ($catchTypes !== []
+                && count(array_unique($catchTypes)) === 1) {
+                $commonCatchType = $catchTypes[0];
             }
 
             foreach ($statement->catches as $catch) {

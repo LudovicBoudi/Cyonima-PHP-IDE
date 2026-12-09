@@ -2648,6 +2648,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   autorisés dans ces fichiers et ignorés à l’exécution. Un chemin dynamique
   ou introuvable produit une erreur de compilation explicite.
 
+298. **`Throwable` et catch d’interface** : le prélude déclare l’interface
+  `Throwable` (`getMessage`) implémentée par `Exception` et `Error`. `throw`
+  accepte tout `Throwable`. Les catches acceptent `string`, `Throwable`, une
+  interface qui l’étend ou une classe d’exception. `ExceptionMatchInstruction`
+  porte `interface` et `interfaceId` ; le backend teste
+  `cy_ifaces[id] != NULL` sur l’objet exception. Le type commun des variables
+  de catch est unifié (type unique ou `Throwable`).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

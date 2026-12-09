@@ -12,7 +12,27 @@ final class ExceptionPrelude
     public const SOURCE = <<<'PHP'
         <?php
 
-        class Exception
+        interface Throwable
+        {
+            public function getMessage(): string;
+        }
+
+        class Exception implements Throwable
+        {
+            public string $message;
+
+            public function __construct(string $message)
+            {
+                $this->message = $message;
+            }
+
+            public function getMessage(): string
+            {
+                return $this->message;
+            }
+        }
+
+        class Error implements Throwable
         {
             public string $message;
 

@@ -1285,6 +1285,17 @@ final class PhpCGenerator
                     . ' = !cy_exception_is_object();';
             }
 
+            if ($instruction->interface) {
+                $id = $instruction->interfaceId
+                    ?? throw new CompilerException(
+                        'interface de catch sans identifiant : ' . $instruction->classType,
+                    );
+
+                return $indent . $this->operand($instruction->result)
+                    . ' = cy_exception_is_object() && ((CyObjectHeader *) '
+                    . 'cy_exception_object())->cy_ifaces[' . $id . '] != NULL;';
+            }
+
             if (!isset($this->classIds[$instruction->classType])) {
                 throw new CompilerException(
                     'classe de catch absente : ' . $instruction->classType,

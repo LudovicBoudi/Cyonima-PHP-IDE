@@ -3884,8 +3884,8 @@ PHP, 'elf');
 }
 
 $exceptionErrors = [
-    ['throw non-string', '<?php throw 1;', 'throw attend une chaîne ou une Exception'],
-    ['catch non-string', '<?php try { echo "x"; } catch (int $e) { echo $e; }', 'catch attend string ou une Exception'],
+    ['throw non-string', '<?php throw 1;', 'throw attend une chaîne ou un Throwable'],
+    ['catch non-string', '<?php try { echo "x"; } catch (int $e) { echo $e; }', 'catch attend string, Throwable ou une classe d’exception'],
     ['try sans catch', '<?php try { echo "x"; }', 'try doit avoir au moins un catch ou un finally'],
     ['finally hors try', '<?php finally { echo "f"; }', 'finally doit suivre try/catch'],
     ['catch après try', '<?php try { echo "x"; } catch (string $e) { echo "c"; } echo $e;', 'peut ne pas être affectée'],
@@ -4603,6 +4603,78 @@ try {
         'require/include : code exécutable refusé',
         $exception->getMessage(),
     );
+}
+
+$throwableSource = <<<'PHP'
+<?php
+
+class MyException extends Exception
+{
+}
+
+function fail(int $kind): void
+{
+    if ($kind === 1) {
+        throw new MyException("custom");
+    }
+
+    if ($kind === 2) {
+        throw new Error("fatal");
+    }
+
+    throw new RuntimeException("runtime");
+}
+
+foreach ([1, 2, 3] as $kind) {
+    try {
+        fail($kind);
+    } catch (Throwable $error) {
+        echo "throwable:", $error->getMessage(), " ";
+    }
+}
+
+try {
+    throw new Error("direct");
+} catch (Error $error) {
+    echo "error:", $error->getMessage(), " ";
+}
+
+try {
+    throw new MyException("typed");
+} catch (Exception $error) {
+    echo "exception:", $error->getMessage();
+}
+
+echo "\n";
+PHP;
+
+$throwableC = $compilePhp('throwable', $throwableSource, 'c');
+T::ok($throwableC['ok'], 'Throwable : compilation C');
+
+if ($hasGcc) {
+    $throwableElf = $compilePhp('throwable', $throwableSource, 'elf');
+    T::same(
+        "throwable:custom throwable:fatal throwable:runtime error:direct exception:typed\n",
+        shell_exec(escapeshellarg((string) $throwableElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : Throwable, Error et catch d’interface',
+    );
+}
+
+$throwableErrors = [
+    ['catch interface non Throwable', '<?php interface Marker {} class E extends Exception {} try { throw new E("x"); } catch (Marker $e) { echo $e->getMessage(); }', 'catch attend string, Throwable ou une classe d’exception'],
+];
+
+foreach ($throwableErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('throwable-error-' . $index, $source, 'c');
+        T::ok(false, 'Throwable : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'Throwable : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
 }
 
 $classErrors = [
@@ -7848,8 +7920,8 @@ PHP, 'elf');
 }
 
 $exceptionErrors = [
-    ['throw objet non Exception', '<?php class Plain {} $plain = new Plain(); throw $plain;', 'throw attend une chaîne ou une Exception'],
-    ['catch objet non Exception', '<?php class Plain {} try { echo "x"; } catch (Plain $e) { echo "c"; }', 'catch attend string ou une Exception'],
+    ['throw objet non Exception', '<?php class Plain {} $plain = new Plain(); throw $plain;', 'throw attend une chaîne ou un Throwable'],
+    ['catch objet non Exception', '<?php class Plain {} try { echo "x"; } catch (Plain $e) { echo "c"; }', 'catch attend string, Throwable ou une classe d’exception'],
     ['catch mixte', '<?php try { echo "x"; } catch (string $e) { echo $e; } catch (Exception $e) { echo $e; }', 'catch string et catch d’exception non mélangeables'],
     ['break dans try/finally', '<?php try { switch (1) { case 1: break; } } finally { echo "f"; }', 'break dans try/finally non supporté'],
     ['try vide', '<?php try { echo "x"; }', 'try doit avoir au moins un catch ou un finally'],

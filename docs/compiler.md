@@ -278,19 +278,24 @@ try {
 Hiérarchie intégrée :
 
 ```text
-Exception
-├── RuntimeException
-├── LogicException
-├── InvalidArgumentException
-└── DomainException
+Throwable (interface)
+├── Exception
+│   ├── RuntimeException
+│   ├── LogicException
+│   ├── InvalidArgumentException
+│   └── DomainException
+└── Error
 ```
 
-- `throw` accepte une chaîne ou une instance de `Exception` ;
+- `throw` accepte une chaîne ou une instance de `Throwable` ;
 - `new MonException(...)` avec `class MonException extends Exception` ;
 - `$e->getMessage()` et la propriété publique `message` sont disponibles ;
 - plusieurs `catch`, évalués dans l’ordre ;
 - un `catch` par classe parente capture les sous-classes ;
 - `catch (Exception $e)` capture toutes les exceptions objets ;
+- `catch (Throwable $e)` capture exceptions **et** `Error` via l’interface ;
+- un `catch` d’une autre interface n’est accepté que si elle étend
+  `Throwable` ;
 - `finally` s’exécute après le `try`/`catch`, y compris avant un `return` ;
 - `finally` s’exécute aussi lors d’une propagation non capturée ;
 - `try { ... } finally { ... }` sans `catch` est supporté ;
@@ -303,7 +308,6 @@ Exception
 
 Limites actuelles :
 
-- pas d’interface `Throwable`, ni de `catch` d’interface ;
 - pas de `catch (A|B $e)` ;
 - `break` dans un `try`/`catch` avec `finally` est refusé ;
 - le code de `finally` est dupliqué dans les chemins normal et exceptionnel,
@@ -768,7 +772,7 @@ ligne :
   invocation immédiate `(function () {})()` ;
 - `eval`, réflexion, autoload ;
 - références (`&$x`) ;
-- interface `Throwable`, `catch` d’interface et `catch (A|B $e)` ;
+- `catch (A|B $e)` ;
 - `break` dans un `try`/`catch` avec `finally` ;
 - exceptions provenant des erreurs fatales du runtime (index hors limites,
   clé absente) : elles terminent encore le programme ;
