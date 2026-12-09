@@ -45,6 +45,7 @@ use Cyonima\Runtime\DropTarget;
 use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\Preferences;
 use Cyonima\Runtime\ProjectTrust;
+use Cyonima\Runtime\RecentFiles;
 use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FileWatcher;
@@ -1243,6 +1244,47 @@ T::ok(str_starts_with($pdfContent, '%PDF'), 'PDF : en-tête Cairo');
 T::ok(strlen($pdfContent) > 1000, 'PDF : contenu non vide', (string) strlen($pdfContent));
 @unlink($pdfPath);
 @rmdir($pdfDir);
+
+
+// ---------------------------------------------------------------------------
+T::section('12d. Fichiers récents');
+
+$recentRoot = sys_get_temp_dir() . '/cyonima_recent_' . getmypid();
+@mkdir($recentRoot, 0775, true);
+$recentA = $recentRoot . '/a.php';
+$recentB = $recentRoot . '/b.php';
+$recentC = $recentRoot . '/c.php';
+file_put_contents($recentA, "<?php\n");
+file_put_contents($recentB, "<?php\n");
+file_put_contents($recentC, "<?php\n");
+
+$recent = new RecentFiles($recentRoot . '/recent.json', 2);
+$recent->add($recentA);
+$recent->add($recentB);
+$recent->add($recentA);
+T::same(
+    [realpath($recentA), realpath($recentB)],
+    $recent->all(),
+    'fichiers récents : dédoublonnage et ordre',
+);
+$recent->add($recentC);
+T::same(
+    [realpath($recentC), realpath($recentA)],
+    $recent->all(),
+    'fichiers récents : limite',
+);
+$reloadedRecent = new RecentFiles($recentRoot . '/recent.json', 2);
+T::same($recent->all(), $reloadedRecent->all(), 'fichiers récents : rechargement');
+$recent->remove($recentA);
+T::same([realpath($recentC)], $recent->all(), 'fichiers récents : suppression');
+$recent->clear();
+T::same([], $recent->all(), 'fichiers récents : vidage');
+
+@unlink($recentA);
+@unlink($recentB);
+@unlink($recentC);
+@unlink($recentRoot . '/recent.json');
+@rmdir($recentRoot);
 
 
 // ---------------------------------------------------------------------------

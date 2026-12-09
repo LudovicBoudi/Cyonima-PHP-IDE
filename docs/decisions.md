@@ -2822,6 +2822,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   Markdown, PDF, images/vidéos et « Tous les fichiers ». Côté compilé,
   `ui_open_file_filtered` et `ui_save_file_filtered` reçoivent un nom et une
   liste de motifs séparés par `;` ou `,`.
+
+321. **Fichiers récents** : `RecentFiles` conserve jusqu’à 15 chemins dans
+  `recent-files.json`, dédoublonnés, du plus récent au plus ancien, avec
+  écriture atomique. Les chemins disparus sont filtrés à la lecture. L’IDE
+  enregistre chaque ouverture et expose « Fichiers récents… » (QuickPick) et
+  « Effacer les fichiers récents » dans le menu Fichier et la palette.
   Les callbacks de fichiers/presse-papiers sont validés en
   `callable(string):void` par l’analyse sémantique.
 

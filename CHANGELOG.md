@@ -16,7 +16,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - API natives compilées `ui_open_file`, `ui_save_file`, `ui_select_folder`, `ui_clipboard_set/get`, `ui_notify`, `ui_export_pdf`, `ui_print` et `ui_on_drop` ;
 - glisser-déposer de fichiers dans l’IDE (`DropTarget`) et dans les applications compilées ;
 - impression native multi-pages (`ui_print`) avec pagination par blocs de lignes ;
-- filtres de dialogues fichiers dans l’IDE (`FilePicker`) et côté compilé (`ui_open_file_filtered`, `ui_save_file_filtered`).
+- filtres de dialogues fichiers dans l’IDE (`FilePicker`) et côté compilé (`ui_open_file_filtered`, `ui_save_file_filtered`) ;
+- fichiers récents de l’IDE (`RecentFiles`) avec sélection rapide et purge.
 
 ## [0.4.0] — 2026-12-09
 

@@ -29,6 +29,7 @@ use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\ProjectBuilder;
 use Cyonima\Runtime\ProjectFactory;
 use Cyonima\Runtime\ProjectTrust;
+use Cyonima\Runtime\RecentFiles;
 use Cyonima\Runtime\ScrollSync;
 use Cyonima\Runtime\Solution;
 use Cyonima\Runtime\TabOrder;
@@ -99,6 +100,7 @@ $explorerRoots = array_values(array_unique($explorerRoots));
 $manifest = $hasProject ? ProjectFactory::manifest($root) : null;
 $editorSession = $hasProject ? new EditorSession($root) : null;
 $preferences = Preferences::load();
+$recentFiles = new RecentFiles();
 $runConfigs = $hasProject ? RunConfiguration::load($root) : null;
 $projectName = is_string($manifest['name'] ?? null) && $manifest['name'] !== ''
     ? $manifest['name']
@@ -675,6 +677,7 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
     &$dirty,
     &$loading,
     &$activateDocument,
+    $recentFiles,
 ): void {
     $popup->hide();
 
@@ -684,6 +687,7 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
     }
 
     $path = realpath($path) ?: $path;
+    $recentFiles->add($path);
 
     if (!isset($documents[$path])) {
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
@@ -723,6 +727,46 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
     }
 
     ($activateDocument)($path, $line);
+};
+
+$recentPicker = new QuickPick(
+    $window,
+    'Fichiers récents…',
+    function (array $labels, string $query): array {
+        if ($query === '') {
+            return $labels;
+        }
+
+        return array_values(array_filter(
+            $labels,
+            static fn (string $label): bool => stripos($label, $query) !== false,
+        ));
+    },
+    function (array $item) use ($openFile): void {
+        $openFile($item['label']);
+    },
+);
+
+$showRecentFiles = function () use ($recentPicker, $recentFiles, $window): void {
+    $paths = $recentFiles->all();
+
+    if ($paths === []) {
+        $window->toast('Aucun fichier récent');
+        return;
+    }
+
+    $recentPicker->present(array_map(
+        static fn (string $path): array => [
+            'label' => $path,
+            'detail' => basename($path),
+        ],
+        $paths,
+    ));
+};
+
+$clearRecentFiles = function () use ($recentFiles, $window): void {
+    $recentFiles->clear();
+    $window->toast('Fichiers récents effacés');
 };
 
 $openFileDialog = function () use ($window, $openFile, &$currentFile, $root): void {
@@ -3314,6 +3358,8 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
 
 $commandPalette = new CommandPalette($window, [
     ['label' => 'Fichier : Ouvrir un fichier…', 'detail' => 'Ctrl+O', 'action' => $openFileDialog],
+    ['label' => 'Fichier : fichiers récents…', 'action' => $showRecentFiles],
+    ['label' => 'Fichier : effacer les fichiers récents', 'action' => $clearRecentFiles],
     ['label' => 'Fichier : Enregistrer', 'detail' => 'Ctrl+S', 'action' => $save],
     ['label' => 'Fichier : Enregistrer sous…', 'detail' => 'Ctrl+Shift+S', 'action' => $saveAs],
     ['label' => 'Fichier : exporter le document en PDF…', 'action' => $exportPdf],
@@ -3401,6 +3447,9 @@ $commandPalette = new CommandPalette($window, [
 $menuBar = (new MenuBar())
     ->addMenu('Fichier', [
         ['label' => 'Ouvrir un fichier…', 'shortcut' => 'Ctrl+O', 'action' => $openFileDialog],
+        ['label' => 'Fichiers récents…', 'action' => $showRecentFiles],
+        ['label' => 'Effacer les fichiers récents', 'action' => $clearRecentFiles],
+        ['separator' => true],
         ['label' => 'Enregistrer', 'shortcut' => 'Ctrl+S', 'action' => $save],
         ['label' => 'Enregistrer sous…', 'shortcut' => 'Ctrl+Shift+S', 'action' => $saveAs],
         ['label' => 'Fermer l\'onglet', 'shortcut' => 'Ctrl+W', 'action' => $closeTab],
