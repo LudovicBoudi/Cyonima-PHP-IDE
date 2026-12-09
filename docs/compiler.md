@@ -493,6 +493,9 @@ function talk(Speaker $speaker): string {
 - `Countable` est une interface native : `implements Countable` exige
   `count(): int`, et `count($objet)` appelle la méthode via la table
   d’interface ;
+- `Stringable` est une interface native : `implements Stringable` exige
+  `__toString(): string`, et `echo $objet`, la concaténation `.` et les
+  paramètres typés `Stringable` utilisent cette méthode ;
 - `new` sur une interface ou une classe abstraite est refusé.
 
 ### Membres statiques

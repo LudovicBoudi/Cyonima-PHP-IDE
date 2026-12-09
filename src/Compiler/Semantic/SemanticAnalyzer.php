@@ -278,6 +278,9 @@ final class SemanticAnalyzer
             new InterfaceDecl('Countable', [], [
                 new MethodDecl('count', [], 'int', null, true, false, $line),
             ], [], $line),
+            new InterfaceDecl('Stringable', [], [
+                new MethodDecl('__toString', [], 'string', null, true, false, $line),
+            ], [], $line),
         ];
     }
 
@@ -1595,7 +1598,11 @@ final class SemanticAnalyzer
                 $nullableScalar = $this->isNullableType($type)
                     && in_array($effective, ['int', 'float', 'bool'], true);
 
+                $stringable = !$this->isNullableType($type)
+                    && $this->isStringableType($effective);
+
                 if ($type !== 'null'
+                    && !$stringable
                     && (!$this->isScalar($effective)
                         || ($this->isNullableType($type)
                             && $effective !== 'string'
@@ -3277,7 +3284,12 @@ final class SemanticAnalyzer
             );
         }
 
-        if ($this->isObjectType($left) || $this->isObjectType($right)) {
+        $stringableConcat = $operator === '.'
+            && $this->isStringableOrScalar($left)
+            && $this->isStringableOrScalar($right);
+
+        if (($this->isObjectType($left) || $this->isObjectType($right))
+            && !$stringableConcat) {
             throw new CompilerException(
                 "ligne {$expression->line} : opérateur {$operator} non supporté sur un objet",
             );
@@ -4157,8 +4169,20 @@ final class SemanticAnalyzer
 
     private function concatenation(string $left, string $right, int $line): string
     {
-        $this->requireScalar($this->unwrapNullable($left), $line, '.');
-        $this->requireScalar($this->unwrapNullable($right), $line, '.');
+        $leftType = $this->unwrapNullable($left);
+        $rightType = $this->unwrapNullable($right);
+        $leftStringable = !$this->isNullableType($left)
+            && $this->isStringableType($leftType);
+        $rightStringable = !$this->isNullableType($right)
+            && $this->isStringableType($rightType);
+
+        if (!$leftStringable) {
+            $this->requireScalar($leftType, $line, '.');
+        }
+
+        if (!$rightStringable) {
+            $this->requireScalar($rightType, $line, '.');
+        }
 
         return 'string';
     }
@@ -4586,6 +4610,29 @@ final class SemanticAnalyzer
 
         return isset($this->classes[$type])
             && $this->implementsInterface($type, 'Countable');
+    }
+
+    private function isStringableType(string $type): bool
+    {
+        $type = $this->unwrapNullable($type);
+
+        if ($type === 'Stringable') {
+            return true;
+        }
+
+        return isset($this->classes[$type])
+            && $this->implementsInterface($type, 'Stringable');
+    }
+
+    private function isStringableOrScalar(string $type): bool
+    {
+        if ($this->isNullableType($type)) {
+            return false;
+        }
+
+        $inner = $this->unwrapNullable($type);
+
+        return $this->isScalar($inner) || $this->isStringableType($inner);
     }
 
     private function isSubclassOf(string $child, string $parent): bool

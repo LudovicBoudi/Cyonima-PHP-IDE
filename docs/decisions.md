@@ -2755,6 +2755,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   passe de `interprété` à `partiel` ; `ArrayObject`, `ArrayAccess` et
   `Iterator` restent à faire.
 
+312. **SPL — `Stringable`** : une interface native
+  `Stringable { __toString(): string; }` est injectée comme `Countable`.
+  `echo`, la concaténation `.` et les paramètres typés `Stringable` appellent
+  `__toString` via la table d’interface ou la vtable concrète. Les valeurs
+  nullables restent refusées pour éviter un appel sur `null`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

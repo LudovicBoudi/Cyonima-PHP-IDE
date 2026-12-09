@@ -6,7 +6,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 - matrice de compatibilité desktop (`spec/compatibility.json`, `bin/cyonima-compat`) et sondes CI ;
 - `mbstring` UTF-8 partiel dans le runtime natif (`mb_strlen`, `mb_substr`, `mb_strtolower`, `mb_strtoupper`, `mb_strpos`, `mb_check_encoding`, `mb_str_split`) ;
-- interface native `Countable` et `count($objet)` compilé.
+- interface native `Countable` et `count($objet)` compilé ;
+- interface native `Stringable` pour `echo`, la concaténation et les paramètres typés.
 
 ## [0.4.0] — 2026-12-09
 

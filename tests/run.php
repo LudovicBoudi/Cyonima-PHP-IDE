@@ -6474,6 +6474,34 @@ try {
     );
 }
 
+$stringableSource = <<<'PHP'
+<?php
+class Tag implements Stringable {
+    public function __toString(): string {
+        return 'tag';
+    }
+}
+
+function show(Stringable $value): string {
+    return '[' . $value . ']';
+}
+
+$tag = new Tag();
+echo $tag, " ", 'x' . $tag, "\n";
+echo show($tag), "\n";
+PHP;
+
+if (!$hasGcc) {
+    T::skip('gcc absent : exécution Stringable non testée');
+} else {
+    $stringableElf = $compilePhp('stringable', $stringableSource, 'elf');
+    T::same(
+        "tag xtag\n[tag]\n",
+        shell_exec(escapeshellarg((string) $stringableElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : echo et concaténation Stringable',
+    );
+}
+
 // ---------------------------------------------------------------------------
 T::section('30. Modules natifs — SQLite');
 

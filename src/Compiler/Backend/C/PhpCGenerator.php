@@ -2200,6 +2200,10 @@ final class PhpCGenerator
         }
 
         if (isset($this->classes[$type])) {
+            if ($this->isStringableType($type)) {
+                return 'cy_echo_string(' . $this->stringableExpression($operand) . ')';
+            }
+
             throw new CompilerException('echo d’un objet non supporté par le backend C');
         }
 
@@ -2232,6 +2236,10 @@ final class PhpCGenerator
         $type = $this->unwrapNullableType($operand->type);
 
         if (isset($this->classes[$type])) {
+            if ($this->isStringableType($type)) {
+                return $this->stringableExpression($operand);
+            }
+
             throw new CompilerException('conversion d’un objet en chaîne non supportée');
         }
 
@@ -2711,6 +2719,53 @@ final class PhpCGenerator
         }
 
         return $value;
+    }
+
+    private function isStringableType(string $type): bool
+    {
+        $type = $this->unwrapNullableType($type);
+
+        if ($type === 'Stringable') {
+            return true;
+        }
+
+        $class = $this->classes[$type] ?? null;
+
+        while ($class !== null) {
+            if (in_array('Stringable', $class->interfaces, true)) {
+                return true;
+            }
+
+            $class = $class->parentName === null
+                ? null
+                : ($this->classes[$class->parentName] ?? null);
+        }
+
+        return false;
+    }
+
+    private function stringableExpression(Operand $operand): string
+    {
+        $type = $this->unwrapNullableType($operand->type);
+        $class = $this->classes[$type]
+            ?? throw new CompilerException('classe Stringable absente : ' . $type);
+        $method = $class->methods['__toString']
+            ?? throw new CompilerException('méthode __toString absente : ' . $type);
+        $slot = $class->vtableSlots['__toString']
+            ?? throw new CompilerException('slot __toString absent : ' . $type);
+        $object = $this->objectExpression($operand);
+
+        if ($class->isInterface) {
+            $vtable = '((CyVTable_' . $this->identifier($class->name) . ' *) '
+                . '((CyObjectHeader *) ' . $object . ')->cy_ifaces['
+                . ($class->interfaceId ?? 0) . '])';
+        } else {
+            $vtable = '((CyVTable_' . $this->identifier($class->name) . ' *) '
+                . $object . '->header.cy_vtable)';
+        }
+
+        return '((const char * (*)(void *)) ' . $vtable . '->slots['
+            . $slot . '])(' . $object . ')';
     }
 
     private function property(string $name): string
