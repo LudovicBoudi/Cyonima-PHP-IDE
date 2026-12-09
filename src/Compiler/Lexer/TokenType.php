@@ -54,6 +54,8 @@ enum TokenType: string
     case Throw = 'throw';
     case Finally = 'finally';
     case As = 'as';
+    case RequireKeyword = 'require';
+    case IncludeKeyword = 'include';
     case Declare = 'declare';
 
     case InstanceofKeyword = 'instanceof';

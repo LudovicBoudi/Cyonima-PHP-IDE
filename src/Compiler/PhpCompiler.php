@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cyonima\Compiler;
 
 use Cyonima\Compiler\Backend\C\PhpCGenerator;
+use Cyonima\Compiler\Ast\IncludeStmt;
 use Cyonima\Compiler\Ast\Program;
 use Cyonima\Compiler\Ir\IrBuilder;
 use Cyonima\Compiler\Lexer\Lexer;
@@ -68,6 +69,7 @@ final class PhpCompiler
         }
 
         $sourceFiles = $this->sourceFiles($sourcePath);
+        $sourceFiles = $this->expandIncludes($sourceFiles);
         $tokens = [];
         $programs = [];
 
@@ -108,10 +110,17 @@ final class PhpCompiler
             }
 
             if ($fileProgram->statements !== []) {
-                throw new CompilerException(
-                    $this->relativePath($file)
-                    . ' : un fichier source non-entry ne peut contenir que des déclarations',
+                $executable = array_filter(
+                    $fileProgram->statements,
+                    static fn ($statement): bool => !$statement instanceof IncludeStmt,
                 );
+
+                if ($executable !== []) {
+                    throw new CompilerException(
+                        $this->relativePath($file)
+                        . ' : un fichier source non-entry ne peut contenir que des déclarations',
+                    );
+                }
             }
 
             $functions = array_merge($functions, $fileProgram->functions);
@@ -769,6 +778,90 @@ final class PhpCompiler
         }
 
         return array_keys($files);
+    }
+
+    /**
+     * Résout statiquement les `require`/`include` à chemin littéral.
+     *
+     * @param list<string> $files
+     * @return list<string>
+     */
+    private function expandIncludes(array $files): array
+    {
+        $seen = array_fill_keys($files, true);
+        $queue = $files;
+
+        while (($file = array_shift($queue)) !== null) {
+            $source = @file_get_contents($file);
+
+            if ($source === false) {
+                throw new CompilerException(
+                    'Lecture impossible : ' . $this->relativePath($file),
+                );
+            }
+
+            $tokens = (new Lexer($source))->tokenize();
+            $count = count($tokens);
+
+            for ($index = 0; $index < $count; $index++) {
+                $token = $tokens[$index];
+
+                if ($token->type !== TokenType::RequireKeyword
+                    && $token->type !== TokenType::IncludeKeyword) {
+                    continue;
+                }
+
+                $next = $tokens[$index + 1] ?? null;
+                $path = null;
+
+                if ($next !== null && $next->type === TokenType::String) {
+                    $path = (string) $next->literal;
+                } elseif ($next !== null
+                    && $next->type === TokenType::InterpolatedString
+                    && is_array($next->literal)) {
+                    $parts = [];
+
+                    foreach ($next->literal as $part) {
+                        if (($part['kind'] ?? null) !== 'literal') {
+                            $parts = null;
+                            break;
+                        }
+
+                        $parts[] = (string) $part['value'];
+                    }
+
+                    if ($parts !== null) {
+                        $path = implode('', $parts);
+                    }
+                }
+
+                if ($path === null) {
+                    throw new CompilerException(
+                        "ligne {$token->line} : include/require attend un chemin littéral dans "
+                        . $this->relativePath($file),
+                    );
+                }
+
+                $resolved = str_starts_with($path, '/')
+                    ? $path
+                    : dirname($file) . DIRECTORY_SEPARATOR . $path;
+                $real = realpath($resolved);
+
+                if ($real === false || !is_file($real)) {
+                    throw new CompilerException(
+                        'Fichier inclus introuvable : ' . $path
+                        . ' (depuis ' . $this->relativePath($file) . ')',
+                    );
+                }
+
+                if (!isset($seen[$real])) {
+                    $seen[$real] = true;
+                    $queue[] = $real;
+                }
+            }
+        }
+
+        return array_keys($seen);
     }
 
     /**

@@ -2639,6 +2639,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `valueExpression()` et les retours par la même voie, ce qui copie les
   tableaux et tables comme pour les fonctions.
 
+297. **`require`/`include` statiques** : jetons dédiés et `IncludeStmt`
+  (no-op sémantique/IR). `PhpCompiler::expandIncludes()` scanne les tokens de
+  chaque fichier, résout les chemins littéraux (simples ou doubles sans
+  interpolation) relativement au fichier courant, ajoute les fichiers à la
+  liste des sources, gère les includes imbriqués et les cycles. Les fichiers
+  inclus doivent contenir uniquement des déclarations ; les includes sont
+  autorisés dans ces fichiers et ignorés à l’exécution. Un chemin dynamique
+  ou introuvable produit une erreur de compilation explicite.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

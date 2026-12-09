@@ -26,6 +26,7 @@ use Cyonima\Compiler\Ast\ForStmt;
 use Cyonima\Compiler\Ast\ForeachStmt;
 use Cyonima\Compiler\Ast\FunctionDecl;
 use Cyonima\Compiler\Ast\IfStmt;
+use Cyonima\Compiler\Ast\IncludeStmt;
 use Cyonima\Compiler\Ast\IndexAssignExpr;
 use Cyonima\Compiler\Ast\IndexExpr;
 use Cyonima\Compiler\Ast\InstanceofExpr;
@@ -1463,6 +1464,10 @@ final class SemanticAnalyzer
     ): void {
         if ($statement instanceof Block) {
             $this->analyzeStatements($statement->statements, $scope, $returnType, $functions);
+            return;
+        }
+
+        if ($statement instanceof IncludeStmt) {
             return;
         }
 
@@ -3508,6 +3513,10 @@ final class SemanticAnalyzer
     {
         if ($statement instanceof Block) {
             return $this->flowStatements($statement->statements, $assigned);
+        }
+
+        if ($statement instanceof IncludeStmt) {
+            return [$assigned, false];
         }
 
         if ($statement instanceof EchoStmt) {

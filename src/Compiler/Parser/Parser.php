@@ -29,6 +29,7 @@ use Cyonima\Compiler\Ast\ForStmt;
 use Cyonima\Compiler\Ast\ForeachStmt;
 use Cyonima\Compiler\Ast\FunctionDecl;
 use Cyonima\Compiler\Ast\IfStmt;
+use Cyonima\Compiler\Ast\IncludeStmt;
 use Cyonima\Compiler\Ast\IndexAssignExpr;
 use Cyonima\Compiler\Ast\IndexExpr;
 use Cyonima\Compiler\Ast\InstanceofExpr;
@@ -920,6 +921,47 @@ final class Parser
 
         if ($this->match(TokenType::LeftBrace)) {
             return $this->parseBlockAfterBrace($token->line);
+        }
+
+        if ($this->match(TokenType::RequireKeyword, TokenType::IncludeKeyword)) {
+            $keyword = $this->previous();
+            $path = $this->peek();
+            $literal = null;
+
+            if ($path->type === TokenType::String) {
+                $literal = (string) $path->literal;
+            } elseif ($path->type === TokenType::InterpolatedString
+                && is_array($path->literal)) {
+                $parts = [];
+
+                foreach ($path->literal as $part) {
+                    if (($part['kind'] ?? null) !== 'literal') {
+                        $parts = null;
+                        break;
+                    }
+
+                    $parts[] = (string) $part['value'];
+                }
+
+                if ($parts !== null) {
+                    $literal = implode('', $parts);
+                }
+            }
+
+            if ($literal === null) {
+                throw new CompilerException(
+                    "ligne {$keyword->line} : include/require attend un chemin littéral",
+                );
+            }
+
+            $this->advance();
+            $this->consume(TokenType::Semicolon, 'attendu : ; après include/require');
+
+            return new IncludeStmt(
+                $literal,
+                $keyword->type === TokenType::RequireKeyword,
+                $keyword->line,
+            );
         }
 
         if ($this->match(TokenType::If)) {

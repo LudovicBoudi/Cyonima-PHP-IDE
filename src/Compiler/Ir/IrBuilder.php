@@ -24,6 +24,7 @@ use Cyonima\Compiler\Ast\ExpressionStmt;
 use Cyonima\Compiler\Ast\ForStmt;
 use Cyonima\Compiler\Ast\ForeachStmt;
 use Cyonima\Compiler\Ast\IfStmt;
+use Cyonima\Compiler\Ast\IncludeStmt;
 use Cyonima\Compiler\Ast\IndexAssignExpr;
 use Cyonima\Compiler\Ast\IndexExpr;
 use Cyonima\Compiler\Ast\InstanceofExpr;
@@ -222,6 +223,10 @@ final class IrBuilder
     {
         if ($statement instanceof Block) {
             $this->lowerStatements($statement->statements, $function);
+            return;
+        }
+
+        if ($statement instanceof IncludeStmt) {
             return;
         }
 

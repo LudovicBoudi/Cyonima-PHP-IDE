@@ -4493,6 +4493,118 @@ foreach ($callableArrayErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$includeRoot = $phpRoot . '/include-project';
+mkdir($includeRoot . '/src/lib', 0775, true);
+file_put_contents($includeRoot . '/src/lib/more.php', <<<'PHP'
+<?php
+
+const EXTRA = 5;
+
+function extra(): int
+{
+    return EXTRA;
+}
+PHP);
+file_put_contents($includeRoot . '/src/lib/helper.php', <<<'PHP'
+<?php
+
+require 'more.php';
+
+class Helper
+{
+    public function value(): int
+    {
+        return extra() + 1;
+    }
+}
+PHP);
+file_put_contents($includeRoot . '/src/main.php', <<<'PHP'
+<?php
+
+require 'lib/helper.php';
+
+$helper = new Helper();
+echo $helper->value(), "\n";
+PHP);
+
+$includeC = (new PhpCompiler($includeRoot))->compile(
+    $includeRoot . '/src/main.php',
+    null,
+    'c',
+);
+T::ok($includeC['ok'], 'require/include statiques : compilation C');
+
+if ($hasGcc) {
+    $includeElf = (new PhpCompiler($includeRoot))->compile(
+        $includeRoot . '/src/main.php',
+        null,
+        'elf',
+    );
+    T::same(
+        "6\n",
+        shell_exec(escapeshellarg((string) $includeElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : require/include statiques imbriqués',
+    );
+}
+
+$includeMissingRoot = $phpRoot . '/include-missing';
+mkdir($includeMissingRoot, 0775, true);
+file_put_contents($includeMissingRoot . '/main.php', '<?php require "missing.php";');
+try {
+    (new PhpCompiler($includeMissingRoot))->compile(
+        $includeMissingRoot . '/main.php',
+        null,
+        'c',
+    );
+    T::ok(false, 'require/include : fichier absent');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'Fichier inclus introuvable'),
+        'require/include : fichier absent',
+        $exception->getMessage(),
+    );
+}
+
+$includeDynamicRoot = $phpRoot . '/include-dynamic';
+mkdir($includeDynamicRoot, 0775, true);
+file_put_contents(
+    $includeDynamicRoot . '/main.php',
+    '<?php $p = "x.php"; require $p;',
+);
+try {
+    (new PhpCompiler($includeDynamicRoot))->compile(
+        $includeDynamicRoot . '/main.php',
+        null,
+        'c',
+    );
+    T::ok(false, 'require/include : chemin dynamique refusé');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'chemin littéral'),
+        'require/include : chemin dynamique refusé',
+        $exception->getMessage(),
+    );
+}
+
+$includeExecutableRoot = $phpRoot . '/include-executable';
+mkdir($includeExecutableRoot, 0775, true);
+file_put_contents($includeExecutableRoot . '/lib.php', '<?php echo "bad";');
+file_put_contents($includeExecutableRoot . '/main.php', '<?php require "lib.php";');
+try {
+    (new PhpCompiler($includeExecutableRoot))->compile(
+        $includeExecutableRoot . '/main.php',
+        null,
+        'c',
+    );
+    T::ok(false, 'require/include : code exécutable refusé');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'que des déclarations'),
+        'require/include : code exécutable refusé',
+        $exception->getMessage(),
+    );
+}
+
 $classErrors = [
     ['classe inconnue', '<?php $x = new Missing();', 'classe inconnue'],
     ['propriété inconnue', '<?php class A { public int $x; } $a = new A(); echo $a->y;', 'propriété inconnue'],

@@ -760,14 +760,13 @@ ligne :
 - héritage multiple de classes (la visibilité des propriétés et des méthodes
   est contrôlée) ;
 - méthodes statiques abstraites ou d’interface ;
-- `require`/`include` ;
 - `json_encode` d’objets/closures et `json_decode` non typé ;
 - appel explicite à `__construct` hors `parent::`, contravariance des
   paramètres ;
 - capture de `$this`, closures `static`, paramètres `&$x` ;
 - closures en paramètres, retours, propriétés ou éléments de tableau,
   invocation immédiate `(function () {})()` ;
-- `eval`, réflexion, `include`/`require`, autoload ;
+- `eval`, réflexion, autoload ;
 - références (`&$x`) ;
 - interface `Throwable`, `catch` d’interface et `catch (A|B $e)` ;
 - `break` dans un `try`/`catch` avec `finally` ;
@@ -1046,7 +1045,11 @@ bin/cyonima-compile --project=./mon-projet \
 - l’autoload est opt-in pour ne pas aspirer les sources d’un projet hôte ;
   `vendor` n’est jamais scanné ;
 - il n’y a pas d’autoload à l’exécution : la découverte est statique à la
-  compilation.
+  compilation ;
+- `require`, `require_once`, `include` et `include_once` acceptent un chemin
+  littéral ; le fichier est ajouté aux sources à la compilation et doit
+  contenir uniquement des déclarations. Les includes sont résolus
+  récursivement et relativement au fichier courant.
 
 Limites actuelles :
 
@@ -1055,8 +1058,8 @@ Limites actuelles :
   imbriqué est refusé ;
 - `use function`, `use const` et `use` groupé (`use A\{B, C as D}`)
   supportés ;
-- pas de `require`/`include` ni de `vendor/autoload.php` ; l’autoload
-  Composer est statique et opt-in (`autoload: true`) ;
+- pas de `vendor/autoload.php` ; l’autoload Composer est statique et opt-in
+  (`autoload: true`) ;
 - les gestionnaires UI passés sous forme de chaîne ne sont pas résolus dans
   un namespace ; préférer les closures.
 
