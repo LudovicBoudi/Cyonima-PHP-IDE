@@ -122,9 +122,10 @@ calcule l'index cible et l'ordre est conservé pour la session. La barre est
 placée dans un `GtkScrolledWindow` horizontal : au-delà de la largeur de la
 fenêtre, elle défile.
 
-Limites : pas d'historique d'annulation
-propre à chaque document (le buffer est partagé et son historique est remis à
-zéro à la bascule).
+Chaque document possède son propre `GtkSourceBuffer` et donc sa propre pile
+d’annulation/rétablissement : basculer d’onglet ne perd plus l’historique.
+Les tags de recherche, le langage et le schéma de couleurs sont appliqués au
+buffer à sa création ou à son activation.
 
 ## Fil d’Ariane
 

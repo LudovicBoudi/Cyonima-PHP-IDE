@@ -16816,6 +16816,33 @@ $tabEditor->moveCursorTo(0, 6);
 T::same(6, $tabEditor->cursor()['character'], 'curseur : colonne sur première ligne');
 
 // ---------------------------------------------------------------------------
+T::section('66b. IDE — historique d’annulation par document');
+
+$historyEditor = new CodeEditor('php');
+$historyA = $historyEditor->newBuffer('php');
+$historyEditor->loadBuffer($historyA, 'A');
+$historyB = $historyEditor->newBuffer('php');
+$historyEditor->loadBuffer($historyB, 'B');
+T::ok(!$historyA->getCanUndo(), 'annulation : chargement non annulable');
+
+$historyEditor->useBuffer($historyA, 'php');
+GtkText::replaceRange($historyA->handle(), 0, 0, '1');
+T::same('1A', $historyEditor->text(), 'annulation : saisie buffer A');
+
+$historyEditor->useBuffer($historyB, 'php');
+GtkText::replaceRange($historyB->handle(), 0, 0, '2');
+T::same('2B', $historyEditor->text(), 'annulation : saisie buffer B');
+$historyEditor->undo();
+T::same('B', $historyEditor->text(), 'annulation : undo dans buffer B');
+
+$historyEditor->useBuffer($historyA, 'php');
+T::same('1A', $historyEditor->text(), 'annulation : buffer A restauré');
+$historyEditor->undo();
+T::same('A', $historyEditor->text(), 'annulation : undo dans buffer A');
+$historyEditor->redo();
+T::same('1A', $historyEditor->text(), 'annulation : redo dans buffer A');
+
+// ---------------------------------------------------------------------------
 T::section('67. IDE — navigation rapide (Ctrl+P)');
 
 $quickPaths = [

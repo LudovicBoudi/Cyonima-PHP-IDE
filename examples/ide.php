@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 
 use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Gtk\Raw\GestureDrag;
+use Cyonima\GtkSource\Raw\Buffer as RawBuffer;
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Runtime\AdwApplication;
@@ -343,7 +344,7 @@ $updateCursor = function () use ($editor, $statusPos, &$updateBreadcrumbs): void
 };
 
 // --- Documents ouverts (onglets) -------------------------------------------
-/** @var array<string, array{path: string, content: string, dirty: bool, line: int, character: int, language: string}> $documents */
+/** @var array<string, array{path: string, content: string, dirty: bool, line: int, character: int, language: string, buffer: RawBuffer}> $documents */
 $documents = [];
 /** @var list<string> $documentOrder */
 $documentOrder = [];
@@ -533,10 +534,7 @@ $activateDocument = function (string $path, int $line = 0) use (
         ($storeCurrentDocument)();
 
         $document = $documents[$path];
-        $loading = true;
-        $editor->language($document['language']);
-        $editor->setText($document['content']);
-        $loading = false;
+        $editor->useBuffer($document['buffer'], $document['language']);
 
         $currentFile = $path;
         $dirty = $document['dirty'];
@@ -629,7 +627,7 @@ $closeDocument = function (string $path) use (
     }
 
     $loading = true;
-    $editor->setText('');
+    $editor->loadBuffer($editor->buffer(), '');
     $loading = false;
     $editor->language('php');
     $window->subtitle('');
@@ -712,13 +710,20 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
             default => 'php',
         };
 
+        $content = (string) file_get_contents($path);
+        $buffer = $editor->newBuffer($language);
+        $loading = true;
+        $editor->loadBuffer($buffer, $content);
+        $loading = false;
+
         $documents[$path] = [
             'path' => $path,
-            'content' => (string) file_get_contents($path),
+            'content' => $content,
             'dirty' => false,
             'line' => 0,
             'character' => 0,
             'language' => $language,
+            'buffer' => $buffer,
         ];
         $documentOrder[] = $path;
     } elseif ($reload) {
@@ -728,7 +733,7 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
 
         if ($currentFile === $path) {
             $loading = true;
-            $editor->setText($content);
+            $editor->loadBuffer($documents[$path]['buffer'], $content);
             $loading = false;
             $dirty = false;
         }
@@ -1047,7 +1052,10 @@ $applyWorkspaceEdit = function (array $edits) use (
         && $documents[$currentFile]['dirty']
     ) {
         $loading = true;
-        $editor->setText((string) $documents[$currentFile]['content']);
+        $editor->loadBuffer(
+            $documents[$currentFile]['buffer'],
+            (string) $documents[$currentFile]['content'],
+        );
         $loading = false;
         $dirty = true;
     }
@@ -1280,7 +1288,7 @@ $formatSelection = function () use (
         }
 
         $loading = true;
-        $editor->setText($updated);
+        $editor->replaceText($updated);
         $loading = false;
         $dirty = true;
 
@@ -1544,7 +1552,10 @@ $restoreEditorSession = function () use (
         && $documents[$currentFile]['dirty']
     ) {
         $loading = true;
-        $editor->setText($documents[$currentFile]['content']);
+        $editor->loadBuffer(
+            $documents[$currentFile]['buffer'],
+            $documents[$currentFile]['content'],
+        );
         $loading = false;
         $dirty = true;
         $updateTab($currentFile, true);
@@ -1819,6 +1830,7 @@ $save = function () use (
 
     $content = $editor->text();
     file_put_contents($currentFile, $content);
+    $editor->buffer()->setModified(false);
     $symbolSearch->invalidate($currentFile);
     $dirty = false;
 
@@ -1937,6 +1949,8 @@ $saveAs = function () use (
                 default => 'php',
             };
 
+            $buffer = $editor->buffer();
+            $editor->useBuffer($buffer, $language);
             $documents[$path] = [
                 'path' => $path,
                 'content' => $content,
@@ -1944,6 +1958,7 @@ $saveAs = function () use (
                 'line' => 0,
                 'character' => 0,
                 'language' => $language,
+                'buffer' => $buffer,
             ];
 
             $currentFile = $path;
@@ -3760,7 +3775,7 @@ if ($auto) {
     Loop::after(650, fn () => $findBar->dismissHistory());
     Loop::after(660, fn () => $findBar->hide());
     Loop::after(700, function () use ($editor): void {
-        $editor->setText($editor->text() . "\nstr");
+        $editor->replaceText($editor->text() . "\nstr");
         $editor->moveCursorToEnd();
     });
     Loop::after(950, fn () => $complete(false));

@@ -2851,6 +2851,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   palette ; il est rafraîchi au changement de document et par le bouton
   Rafraîchir.
 
+325. **Historique par document** : `CodeEditor` peut créer des buffers
+  GtkSourceView indépendants (`newBuffer`), en activer un (`useBuffer`) et
+  charger un contenu sans entrée d’annulation (`loadBuffer`). Chaque document
+  conserve son buffer, son langage et sa pile undo/redo ; `replaceText` sert
+  aux remplacements annulables (formatage). Les handlers `onChanged` sont
+  reconnectés une seule fois par buffer, et les tags de recherche sont
+  installés à la création.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

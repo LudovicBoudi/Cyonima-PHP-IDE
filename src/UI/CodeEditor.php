@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cyonima\UI;
 
+use FFI;
 use Cyonima\GtkSource\Raw\Buffer as RawBuffer;
 use Cyonima\GtkSource\Raw\LanguageManager;
 use Cyonima\GtkSource\Raw\StyleSchemeManager;
@@ -24,6 +25,15 @@ final class CodeEditor extends Widget
     private RawBuffer $buffer;
     private ?RawEventControllerKey $keyController = null;
     private int $tabSize = 4;
+    private ?string $schemeId = null;
+
+    /** @var list<callable> */
+    private array $changeHandlers = [];
+
+    /** @var array<int, int> */
+    private array $bufferHandlerCounts = [];
+
+    private static ?FFI $ffi = null;
 
     public function __construct(string $language = 'php', string $text = '')
     {
@@ -65,19 +75,76 @@ final class CodeEditor extends Widget
 
     public function language(string $languageId): static
     {
-        $language = LanguageManager::getDefault()?->getLanguage($languageId);
-        if ($language !== null) {
-            $this->buffer->setLanguage($language);
-        }
+        $this->applyLanguage($this->buffer, $languageId);
+
         return $this;
     }
 
     public function scheme(string $schemeId): static
     {
-        $scheme = StyleSchemeManager::getDefault()?->getScheme($schemeId);
-        if ($scheme !== null) {
-            $this->buffer->setStyleScheme($scheme);
+        $this->schemeId = $schemeId;
+        $this->applyScheme($this->buffer, $schemeId);
+
+        return $this;
+    }
+
+    /**
+     * Crée un buffer indépendant, avec sa propre pile d’annulation.
+     */
+    public function newBuffer(string $languageId = 'php'): RawBuffer
+    {
+        $buffer = RawBuffer::new(null);
+        $buffer->setEnableUndo(true);
+        $this->applyLanguage($buffer, $languageId);
+
+        if ($this->schemeId !== null) {
+            $this->applyScheme($buffer, $this->schemeId);
         }
+
+        GtkText::installSearchTags($buffer->handle());
+
+        return $buffer;
+    }
+
+    /**
+     * Active un buffer existant dans la vue.
+     */
+    public function useBuffer(RawBuffer $buffer, string $languageId = 'php'): static
+    {
+        self::ffi()->gtk_text_view_set_buffer(
+            $this->raw()->handle(),
+            $buffer->handle(),
+        );
+        $this->buffer = $buffer;
+        $this->applyLanguage($buffer, $languageId);
+
+        if ($this->schemeId !== null) {
+            $this->applyScheme($buffer, $this->schemeId);
+        }
+
+        $this->connectHandlers($buffer);
+
+        return $this;
+    }
+
+    /**
+     * Charge un contenu sans créer d’entrée d’annulation.
+     */
+    public function loadBuffer(RawBuffer $buffer, string $text): void
+    {
+        $buffer->setEnableUndo(false);
+        $buffer->setText($text, -1);
+        $buffer->setModified(false);
+        $buffer->setEnableUndo(true);
+    }
+
+    /**
+     * Remplace le texte courant en conservant l’annulation.
+     */
+    public function replaceText(string $text): static
+    {
+        $this->buffer->setText($text, -1);
+
         return $this;
     }
 
@@ -185,8 +252,50 @@ final class CodeEditor extends Widget
     /** Appelé à chaque modification du buffer (frappe, setText…). */
     public function onChanged(callable $handler): static
     {
-        $this->buffer->connectSignal('changed', fn () => $handler($this), [], true);
+        $this->changeHandlers[] = $handler;
+        $this->connectHandlers($this->buffer);
+
         return $this;
+    }
+
+    private function connectHandlers(RawBuffer $buffer): void
+    {
+        $id = spl_object_id($buffer);
+        $connected = $this->bufferHandlerCounts[$id] ?? 0;
+        $total = count($this->changeHandlers);
+
+        for ($index = $connected; $index < $total; $index++) {
+            $handler = $this->changeHandlers[$index];
+            $buffer->connectSignal('changed', fn () => $handler($this), [], true);
+        }
+
+        $this->bufferHandlerCounts[$id] = $total;
+    }
+
+    private function applyLanguage(RawBuffer $buffer, string $languageId): void
+    {
+        $language = LanguageManager::getDefault()?->getLanguage($languageId);
+
+        if ($language !== null) {
+            $buffer->setLanguage($language);
+        }
+    }
+
+    private function applyScheme(RawBuffer $buffer, string $schemeId): void
+    {
+        $scheme = StyleSchemeManager::getDefault()?->getScheme($schemeId);
+
+        if ($scheme !== null) {
+            $buffer->setStyleScheme($scheme);
+        }
+    }
+
+    private static function ffi(): FFI
+    {
+        return self::$ffi ??= FFI::cdef(
+            'void gtk_text_view_set_buffer(void *view, void *buffer);',
+            'libgtk-4.so.1',
+        );
     }
 
     /** @return array{offset: int, line: int, character: int} */
