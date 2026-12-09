@@ -2605,6 +2605,24 @@ $searchPanel = new SearchPanel(
             return;
         }
     },
+    function (array $report) use ($diffPanel, &$showDiff, $window): void {
+        if ($report['replacements'] === 0) {
+            $window->toast('Aucun remplacement à prévisualiser');
+            return;
+        }
+
+        $diffPanel->show('Remplacement projet', $report['diff']);
+
+        if ($showDiff !== null) {
+            ($showDiff)();
+        }
+
+        $window->toast(sprintf(
+            'Aperçu : %d remplacement(s) dans %d fichier(s)',
+            $report['replacements'],
+            $report['changes'],
+        ));
+    },
 );
 
 $panelTitle = (new Label('EXPLORER'))->cssClass('panel-header')->expand(true, false);

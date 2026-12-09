@@ -253,11 +253,12 @@ le curseur positionné sur la ligne. La recherche est limitée à 200 résultats
 le remplacement sélectif n'est pas encore disponible.
 
 Trois bascules s'appliquent à la recherche et au remplacement : casse (`Aa`),
-mot entier (`Ab|`) et expression régulière (`.*`). Le champ « Remplacer par »
-et le bouton « Tout remplacer » réécrivent toutes les occurrences des fichiers
-correspondants, puis rafraîchissent la liste. L'IDE affiche le bilan et
-recharge le fichier courant s'il a été modifié, sauf s'il reste des
-modifications non enregistrées.
+mot entier (`Ab|`) et expression régulière (`.*`). Le bouton **Aperçu** calcule
+le diff sans écrire et l'affiche dans l'onglet **DIFF**. Le champ
+« Remplacer par » et le bouton « Tout remplacer » réécrivent toutes les
+occurrences des fichiers correspondants, puis rafraîchissent la liste. L'IDE
+affiche le bilan et recharge le fichier courant s'il a été modifié, sauf s'il
+reste des modifications non enregistrées.
 
 ## Fenêtre de démarrage
 
@@ -505,8 +506,6 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - les menus (Fichier, Édition, Affichage…) déclenchent les actions principales,
   mais restent gérés par l'IDE plutôt que par des `GAction` partagées ;
 - la barre de titre garde les boutons de fenêtre GNOME, simplement aplatis ;
-- la recherche projet utilise un index mémoire incrémental ; il n'y a pas
-  encore d'aperçu diff pour le remplacement ;
 - les onglets se réorganisent par glisser-déposer mais ne défilent pas
   au-delà de la largeur de la fenêtre ;
 - la recherche de symboles ne voit que les définitions statiques, pas les

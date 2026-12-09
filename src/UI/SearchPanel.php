@@ -55,14 +55,22 @@ final class SearchPanel extends Widget
     /** @var (\Closure(array{files: list<array{path: string, count: int}>, changes: int, replacements: int}): void)|null */
     private ?\Closure $onReplaced;
 
-    public function __construct(string $root, callable $onOpen, ?callable $onReplaced = null)
-    {
+    /** @var (\Closure(array{files: list<array{path: string, count: int, diff: string}>, changes: int, replacements: int, diff: string}): void)|null */
+    private ?\Closure $onPreview;
+
+    public function __construct(
+        string $root,
+        callable $onOpen,
+        ?callable $onReplaced = null,
+        ?callable $onPreview = null,
+    ) {
         parent::__construct(RawBox::new(Orientation::VERTICAL, 6));
 
         $this->root = realpath($root) ?: $root;
         $this->index = new ProjectSearchIndex($this->root);
         $this->onOpen = $onOpen(...);
         $this->onReplaced = $onReplaced === null ? null : $onReplaced(...);
+        $this->onPreview = $onPreview === null ? null : $onPreview(...);
 
         $this->entry = (new Entry('Rechercher dans le projet'))
             ->onActivate(fn (): int => $this->runSearch());
@@ -82,13 +90,20 @@ final class SearchPanel extends Widget
             ->append($this->caseButton, $this->wordButton, $this->regexButton);
 
         $this->replaceEntry = new Entry('Remplacer par');
+        $previewButton = (new Button('Aperçu'))
+            ->tooltip('Afficher le diff avant remplacement')
+            ->onClicked(fn (): array => $this->previewAll());
         $this->replaceButton = (new Button('Tout remplacer'))
             ->tooltip('Remplacer toutes les occurrences dans le projet')
             ->onClicked(fn (): array => $this->replaceAll());
 
         $replaceToolbar = (new Box(Orientation::HORIZONTAL, 4))
             ->cssClass('search-toolbar')
-            ->append($this->replaceEntry->expand(), $this->replaceButton);
+            ->append(
+                $this->replaceEntry->expand(),
+                $previewButton,
+                $this->replaceButton,
+            );
 
         $this->countLabel = RawLabel::new('0 résultat');
         $this->countLabel->setXalign(0.0);
@@ -225,6 +240,40 @@ final class SearchPanel extends Widget
         $this->countLabel->setText($count === 1 ? '1 résultat' : $count . ' résultats');
 
         return $count;
+    }
+
+    /**
+     * Calcule et affiche l’aperçu du remplacement global sans écrire.
+     *
+     * @return array{
+     *     files: list<array{path: string, count: int, diff: string}>,
+     *     changes: int,
+     *     replacements: int,
+     *     diff: string
+     * }
+     */
+    public function previewAll(): array
+    {
+        $query = $this->entry->text();
+
+        try {
+            $report = ProjectSearch::previewReplace(
+                $this->root,
+                $query,
+                $this->replaceEntry->text(),
+                $this->options,
+            );
+        } catch (\InvalidArgumentException) {
+            $this->countLabel->setText('Expression invalide');
+
+            return ['files' => [], 'changes' => 0, 'replacements' => 0, 'diff' => ''];
+        }
+
+        if ($this->onPreview !== null) {
+            ($this->onPreview)($report);
+        }
+
+        return $report;
     }
 
     /**

@@ -5,7 +5,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 ## [Unreleased]
 
 - erreurs runtime d’index/clé levées comme exceptions `string` capturables ;
-- tables associatives à clés entières `array<int,T>`.
+- tables associatives à clés entières `array<int,T>` ;
+- aperçu diff avant remplacement global dans la recherche projet.
 
 ## [0.3.0] — 2026-12-09
 

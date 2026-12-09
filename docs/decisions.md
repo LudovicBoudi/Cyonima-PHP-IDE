@@ -2679,6 +2679,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   à l’affectation, à `isset` et dans `foreach`. Le backend choisit la variante
   `int`/`string` d’après le type de la table.
 
+302. **Aperçu de remplacement projet** : `ProjectSearch::previewReplace()`
+  calcule les remplacements sans écrire, produit un diff ligne à ligne
+  (`--- a/…`, `+++ b/…`, `@@`) et le nombre d’occurrences par fichier. Le
+  panneau `SearchPanel` ajoute un bouton **Aperçu** et un callback
+  `onPreview` ; l’IDE affiche le diff dans l’onglet `DIFF`. Le remplacement
+  réel reste déclenché séparément par **Tout remplacer**.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

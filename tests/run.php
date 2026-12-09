@@ -16051,6 +16051,44 @@ T::same(
 $removeTree($uiRoot);
 $removeTree($replaceRoot);
 
+$previewRoot = sys_get_temp_dir() . '/cyonima_replace_preview_' . getmypid();
+$removeTree($previewRoot);
+mkdir($previewRoot . '/src', 0775, true);
+file_put_contents($previewRoot . '/src/a.php', "needle one\n");
+file_put_contents($previewRoot . '/src/b.php', "needle two\n");
+
+$preview = ProjectSearch::previewReplace($previewRoot, 'needle', 'thread');
+T::same(2, $preview['replacements'], 'aperçu remplacement : occurrences');
+T::same(2, $preview['changes'], 'aperçu remplacement : fichiers');
+T::ok(str_contains($preview['diff'], '-needle one'), 'aperçu remplacement : ancienne ligne');
+T::ok(str_contains($preview['diff'], '+thread one'), 'aperçu remplacement : nouvelle ligne');
+T::same(
+    "needle one\n",
+    file_get_contents($previewRoot . '/src/a.php'),
+    'aperçu remplacement : fichier inchangé',
+);
+
+$previewPanelReport = null;
+$previewPanel = new SearchPanel(
+    $previewRoot,
+    static function (string $path, int $line): void {
+    },
+    null,
+    static function (array $report) use (&$previewPanelReport): void {
+        $previewPanelReport = $report;
+    },
+);
+$previewPanel->setQuery('needle')->setReplacement('thread');
+$previewPanelResult = $previewPanel->previewAll();
+T::same(2, $previewPanelResult['replacements'], 'aperçu remplacement UI : occurrences');
+T::same($previewPanelResult, $previewPanelReport, 'aperçu remplacement UI : notification');
+T::same(
+    "needle two\n",
+    file_get_contents($previewRoot . '/src/b.php'),
+    'aperçu remplacement UI : fichier inchangé',
+);
+$removeTree($previewRoot);
+
 // ---------------------------------------------------------------------------
 T::section('65b. IDE — index de recherche projet');
 

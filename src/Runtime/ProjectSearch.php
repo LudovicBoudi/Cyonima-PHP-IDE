@@ -192,6 +192,101 @@ final class ProjectSearch
     }
 
     /**
+     * Calcule l’aperçu des remplacements sans écrire les fichiers.
+     *
+     * @param array{caseSensitive?: bool, wholeWord?: bool, regex?: bool} $options
+     *
+     * @return array{
+     *     files: list<array{path: string, count: int, diff: string}>,
+     *     changes: int,
+     *     replacements: int,
+     *     diff: string
+     * }
+     *
+     * @throws \InvalidArgumentException quand l'expression régulière est invalide
+     */
+    public static function previewReplace(
+        string $root,
+        string $query,
+        string $replacement = '',
+        array $options = [],
+    ): array {
+        $query = trim($query);
+
+        if ($query === '') {
+            return ['files' => [], 'changes' => 0, 'replacements' => 0, 'diff' => ''];
+        }
+
+        $pattern = self::pattern($query, $options, true);
+        $replacement = self::replacement($replacement, $options);
+        $root = realpath($root) ?: $root;
+        $files = [];
+        $replacements = 0;
+        $diff = '';
+
+        foreach (self::files($root) as $path) {
+            $content = @file_get_contents($path);
+
+            if ($content === false || str_contains($content, "\0")) {
+                continue;
+            }
+
+            $updated = @preg_replace($pattern, $replacement, $content, -1, $replaced);
+
+            if ($updated === null || $replaced === 0 || $updated === $content) {
+                continue;
+            }
+
+            $relative = self::relativePath($root, $path);
+            $fileDiff = self::lineDiff($relative, $content, $updated);
+            $diff .= $fileDiff;
+            $files[] = [
+                'path' => $relative,
+                'count' => $replaced,
+                'diff' => $fileDiff,
+            ];
+            $replacements += $replaced;
+        }
+
+        return [
+            'files' => $files,
+            'changes' => count($files),
+            'replacements' => $replacements,
+            'diff' => $diff,
+        ];
+    }
+
+    private static function lineDiff(string $path, string $before, string $after): string
+    {
+        $oldLines = preg_split('/\r\n|\r|\n/', $before) ?: [];
+        $newLines = preg_split('/\r\n|\r|\n/', $after) ?: [];
+        $max = max(count($oldLines), count($newLines));
+        $lines = ['--- a/' . $path, '+++ b/' . $path];
+
+        for ($index = 0; $index < $max; $index++) {
+            $old = $oldLines[$index] ?? null;
+            $new = $newLines[$index] ?? null;
+
+            if ($old === $new) {
+                continue;
+            }
+
+            $number = $index + 1;
+            $lines[] = '@@ -' . $number . ' +' . $number . ' @@';
+
+            if ($old !== null) {
+                $lines[] = '-' . $old;
+            }
+
+            if ($new !== null) {
+                $lines[] = '+' . $new;
+            }
+        }
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    /**
      * Construit le motif PCRE. Retourne null pour une expression invalide en
      * mode recherche ; lève une exception en mode remplacement.
      *
