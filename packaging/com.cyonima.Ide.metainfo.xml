@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.5.0" date="2026-12-09">
+      <description>
+        <p>Compatibilité desktop mesurée, mbstring/SPL partiels et briques bureau natives : fichiers, presse-papiers, notifications, PDF, impression et glisser-déposer.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-09">
       <description>
         <p>Erreurs runtime capturables, tables à clés entières, finitions IDE, paramètres par référence et navigateur multi-racines.</p>

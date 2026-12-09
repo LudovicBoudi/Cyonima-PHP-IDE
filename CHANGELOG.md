@@ -4,6 +4,12 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-09
+
+Cinquième version : compatibilité desktop mesurée, `mbstring`/SPL partiels,
+et briques bureau natives (fichiers, presse-papiers, notifications, PDF,
+impression, glisser-déposer).
+
 - matrice de compatibilité desktop (`spec/compatibility.json`, `bin/cyonima-compat`) et sondes CI ;
 - `mbstring` UTF-8 partiel dans le runtime natif (`mb_strlen`, `mb_substr`, `mb_strtolower`, `mb_strtoupper`, `mb_strpos`, `mb_check_encoding`, `mb_str_split`) ;
 - interface native `Countable` et `count($objet)` compilé ;

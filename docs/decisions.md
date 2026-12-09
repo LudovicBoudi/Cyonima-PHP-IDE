@@ -2807,7 +2807,9 @@ Trois écarts assumés par rapport au miroir strict du C :
   `false` si la surface est invalide. `ui_print` ouvre le dialogue
   `GtkPrintOperation`, dessine le texte via Cairo et retourne `true` si le
   travail est appliqué. L’impression pagine par blocs de 46 lignes ; la
-  pagination reste approximative (pas de mesure Cairo par ligne).
+  pagination reste approximative (pas de mesure Cairo par ligne). Les
+  callbacks de fichiers/presse-papiers sont validés en
+  `callable(string):void` par l’analyse sémantique.
 
 319. **Glisser-déposer de fichiers** : `DropTarget` attache un `GtkDropTarget`
   de type `GDK_TYPE_FILE_LIST` au widget cible et transmet chaque chemin à la
@@ -2828,8 +2830,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   écriture atomique. Les chemins disparus sont filtrés à la lecture. L’IDE
   enregistre chaque ouverture et expose « Fichiers récents… » (QuickPick) et
   « Effacer les fichiers récents » dans le menu Fichier et la palette.
-  Les callbacks de fichiers/presse-papiers sont validés en
-  `callable(string):void` par l’analyse sémantique.
+
+322. **Version 0.5.0** : `VERSION`, `Version::FALLBACK`, le workflow,
+  l’AppStream, le manifeste Flathub (`v0.5.0`), le README, le guide de
+  packaging et la checklist passent à `0.5.0`. Le changelog clôt Unreleased
+  avec la matrice de compatibilité, `mbstring`/SPL partiels et les briques
+  bureau natives.
 
 ## Références de version (machine de développement)
 
