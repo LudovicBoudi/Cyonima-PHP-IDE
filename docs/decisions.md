@@ -2790,6 +2790,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   test dans le menu Aide et la palette. Les applications compilées n’ont pas
   encore de `GApplication` : l’API `ui_notify` reste à ajouter avec ce support.
 
+317. **Export PDF** : `PdfDocument` écrit un PDF A4 via `cairo_pdf_surface_create`
+  (libcairo, déjà présent avec GTK). Il gère texte UTF-8, titres, filets,
+  sauts de page, retour à la ligne et un rendu Markdown simple (titres, listes,
+  citations, blocs de code, liens aplatis). L’IDE ajoute « Exporter le document
+  en PDF… » dans le menu Fichier et la palette, puis notifie la fin de
+  l’export. L’impression native (`GtkPrintOperation`) reste à faire.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -339,7 +339,7 @@ sélection de dossier utilisent `GtkFileDialog` de façon asynchrone
 
 | Menu | Actions |
 |---|---|
-| Fichier | Ouvrir un fichier, Enregistrer, Enregistrer sous, Fermer l'onglet, onglet suivant/précédent, Quitter |
+| Fichier | Ouvrir un fichier, Enregistrer, Enregistrer sous, Exporter en PDF, Fermer l'onglet, onglet suivant/précédent, Quitter |
 | Édition | Annuler, Rétablir, Rechercher, Remplacer, Tout sélectionner, Copier le chemin, Ouvrir le chemin du presse-papiers |
 | Affichage | Palette de commandes, Explorateur, Recherche, Git, changer de branche, fusionner une branche, Problèmes, Sortie, Diff, Aperçu Markdown, Aller au fichier, rechercher un symbole, Débogage, Assets, Propriétés, terminal |
 | Exécuter | Exécuter le fichier, Déboguer, Arrêter le débogage |

@@ -12,12 +12,14 @@ use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\Clipboard;
 use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\EditorSession;
+use Cyonima\Runtime\Errors;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GitRepository;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\LspClient;
 use Cyonima\Runtime\Notification;
+use Cyonima\Runtime\PdfDocument;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\PhpTooling;
 use Cyonima\Runtime\Process;
@@ -1894,6 +1896,46 @@ $saveAs = function () use (
     );
 };
 
+$exportPdf = function () use (
+    $app,
+    $editor,
+    $window,
+    $root,
+    &$currentFile,
+): void {
+    $initialName = $currentFile === null
+        ? 'document.pdf'
+        : pathinfo($currentFile, PATHINFO_FILENAME) . '.pdf';
+    $initialFolder = $currentFile === null ? $root : dirname($currentFile);
+
+    FilePicker::save(
+        $window->raw()->handle(),
+        'Exporter le document en PDF',
+        function (string $path) use ($app, $editor, $window): void {
+            if (!str_ends_with(strtolower($path), '.pdf')) {
+                $path .= '.pdf';
+            }
+
+            try {
+                PdfDocument::fromMarkdown($path, $editor->text());
+            } catch (\Throwable $exception) {
+                Errors::report($exception, 'pdf-export');
+                $window->toast('Export PDF impossible : ' . basename($path));
+                return;
+            }
+
+            Notification::send(
+                $app->raw()->handle(),
+                'Export PDF terminé',
+                basename($path),
+            );
+            $window->toast('PDF exporté : ' . basename($path));
+        },
+        $initialName,
+        $initialFolder,
+    );
+};
+
 $run = function () use ($editor, $terminal, $window, $save, $outputPanel, $requireTrust, &$currentFile): void {
     if (!$requireTrust()) {
         return;
@@ -3246,6 +3288,7 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Fichier : Ouvrir un fichier…', 'detail' => 'Ctrl+O', 'action' => $openFileDialog],
     ['label' => 'Fichier : Enregistrer', 'detail' => 'Ctrl+S', 'action' => $save],
     ['label' => 'Fichier : Enregistrer sous…', 'detail' => 'Ctrl+Shift+S', 'action' => $saveAs],
+    ['label' => 'Fichier : exporter le document en PDF…', 'action' => $exportPdf],
     ['label' => 'Édition : copier le chemin du fichier', 'action' => $copyPath],
     ['label' => 'Édition : ouvrir le chemin du presse-papiers', 'action' => $openClipboardPath],
     ['label' => 'Fichier : Fermer l\'onglet', 'detail' => 'Ctrl+W', 'action' => $closeTab],
@@ -3336,6 +3379,7 @@ $menuBar = (new MenuBar())
         ['label' => 'Onglet suivant', 'shortcut' => 'Ctrl+Tab', 'action' => fn () => $nextTab(1)],
         ['label' => 'Onglet précédent', 'shortcut' => 'Ctrl+Shift+Tab', 'action' => fn () => $nextTab(-1)],
         ['separator' => true],
+        ['label' => 'Exporter le document en PDF…', 'action' => $exportPdf],
         ['label' => 'Exporter l’application (AppImage)', 'action' => $exportApplication],
         ['label' => 'Exporter l’application (Flatpak)', 'action' => fn () => $exportApplication(ProjectBuilder::FORMAT_FLATPAK)],
         ['separator' => true],

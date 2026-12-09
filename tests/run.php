@@ -32,6 +32,7 @@ use Cyonima\Runtime\Version;
 use Cyonima\Runtime\MigrationRunner;
 use Cyonima\Runtime\Notification;
 use Cyonima\Runtime\OutputLog;
+use Cyonima\Runtime\PdfDocument;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\Sqlite;
 use Cyonima\Runtime\Clipboard;
@@ -1222,6 +1223,24 @@ T::ok(
 );
 T::same('absent', Compatibility::label('absent'), 'compatibilité : libellé');
 T::same('inconnu', Compatibility::label('inconnu'), 'compatibilité : libellé inconnu');
+
+
+// ---------------------------------------------------------------------------
+T::section('12c. Export PDF');
+
+$pdfDir = sys_get_temp_dir() . '/cyonima_pdf_' . getmypid();
+@mkdir($pdfDir, 0775, true);
+$pdfPath = $pdfDir . '/document.pdf';
+PdfDocument::fromMarkdown(
+    $pdfPath,
+    "# Titre\n\nBonjour é\n\n- premier\n- second\n\n```php\necho 1;\n```\n",
+);
+T::ok(is_file($pdfPath), 'PDF : fichier créé');
+$pdfContent = is_file($pdfPath) ? (string) file_get_contents($pdfPath) : '';
+T::ok(str_starts_with($pdfContent, '%PDF'), 'PDF : en-tête Cairo');
+T::ok(strlen($pdfContent) > 1000, 'PDF : contenu non vide', (string) strlen($pdfContent));
+@unlink($pdfPath);
+@rmdir($pdfDir);
 
 
 // ---------------------------------------------------------------------------
