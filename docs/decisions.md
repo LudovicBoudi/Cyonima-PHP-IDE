@@ -2697,6 +2697,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   libellé, réordonne les items avec les commandes récentes en premier et expose
   `history()`. La personnalisation des raccourcis reste hors périmètre.
 
+305. **Symboles étendus** : `SymbolIndex` indexe désormais les constantes
+  globales et de classe, les propriétés déclarées et les cas d’énumération,
+  avec les types `constant`, `property`, `case`. Le scanner token détecte les
+  déclarations `const` multiples et évite les paramètres de méthode via un
+  drapeau de signature ; le repli ligne à ligne couvre les mêmes familles.
+  La recherche `Ctrl+T` les affiche avec les libellés correspondants.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

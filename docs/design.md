@@ -174,8 +174,9 @@ bouton `Vider` et la commande de palette `Sortie : vider` remettent le journal
 
 `Ctrl+T` ouvre une recherche de définitions PHP du projet, construite sur le
 même popover que Ctrl+P. `SymbolIndex` parcourt les fichiers `.php` avec
-`token_get_all` et relève classes, interfaces, traits, énumérations, fonctions
-et méthodes, en tenant compte de l'espace de noms et de la classe englobante.
+`token_get_all` et relève classes, interfaces, traits, énumérations, fonctions,
+méthodes, constantes globales/de classe, propriétés et cas d’énumération, en
+tenant compte de l'espace de noms et de la classe englobante.
 Chaque entrée affiche le nom qualifié, le type et `chemin:ligne` ; le choix
 ouvre le fichier à la ligne. Les définitions conditionnelles, les fermetures et
 les classes anonymes ne sont pas indexées ; le résultat est limité à 5 000
@@ -508,8 +509,6 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - les menus (Fichier, Édition, Affichage…) déclenchent les actions principales,
   mais restent gérés par l'IDE plutôt que par des `GAction` partagées ;
 - la barre de titre garde les boutons de fenêtre GNOME, simplement aplatis ;
-- la recherche de symboles ne voit que les définitions statiques, pas les
-  constantes, propriétés ni membres dynamiques ;
 - la palette mémorise les commandes récentes mais ne permet pas de
   personnaliser les raccourcis ;
 - l'intégration Git couvre le statut local, les branches, le merge, les

@@ -16883,6 +16883,10 @@ namespace App;
 
 class Demo
 {
+    public int $count;
+    private string $name;
+    const VERSION = 1;
+
     public function run(): void
     {
     }
@@ -16905,6 +16909,8 @@ enum Status
     case Active;
 }
 
+const LIMIT = 3;
+
 function globalHelper(): void
 {
 }
@@ -16912,10 +16918,14 @@ PHP);
 file_put_contents($symbolRoot . '/vendor/Ignored.php', "<?php\nclass VendorIgnored {}\n");
 
 $symbols = SymbolIndex::scan($symbolRoot);
-T::same(7, count($symbols), 'symboles : nombre de définitions');
+T::same(12, count($symbols), 'symboles : nombre de définitions');
 $symbolNames = array_column($symbols, 'name');
 T::ok(in_array('App\\Demo', $symbolNames, true), 'symboles : classe avec espace de noms');
 T::ok(in_array('App\\Demo::run', $symbolNames, true), 'symboles : méthode');
+T::ok(in_array('App\\Demo::$count', $symbolNames, true), 'symboles : propriété');
+T::ok(in_array('App\\Demo::VERSION', $symbolNames, true), 'symboles : constante de classe');
+T::ok(in_array('App\\LIMIT', $symbolNames, true), 'symboles : constante globale');
+T::ok(in_array('App\\Status::Active', $symbolNames, true), 'symboles : cas d’énumération');
 T::ok(in_array('App\\Contract', $symbolNames, true), 'symboles : interface');
 T::ok(in_array('App\\Reusable', $symbolNames, true), 'symboles : trait');
 T::ok(in_array('App\\Status', $symbolNames, true), 'symboles : énumération');
@@ -16941,10 +16951,15 @@ namespace Fallback;
 
 class Sample
 {
+    public int $value;
+    const MODE = 1;
+
     public function method(): void
     {
     }
 }
+
+const LIMIT = 2;
 
 function helper(): void
 {
@@ -16953,6 +16968,9 @@ PHP);
 $fallbackNames = array_column($fallbackSymbols, 'name');
 T::ok(in_array('Fallback\\Sample', $fallbackNames, true), 'symboles : repli sans tokenizer (classe)');
 T::ok(in_array('Fallback\\Sample::method', $fallbackNames, true), 'symboles : repli sans tokenizer (méthode)');
+T::ok(in_array('Fallback\\Sample::$value', $fallbackNames, true), 'symboles : repli sans tokenizer (propriété)');
+T::ok(in_array('Fallback\\Sample::MODE', $fallbackNames, true), 'symboles : repli sans tokenizer (constante de classe)');
+T::ok(in_array('Fallback\\LIMIT', $fallbackNames, true), 'symboles : repli sans tokenizer (constante globale)');
 T::ok(in_array('Fallback\\helper', $fallbackNames, true), 'symboles : repli sans tokenizer (fonction)');
 
 $incrementalRoot = sys_get_temp_dir() . '/cyonima_symbols_inc_' . getmypid();
@@ -16994,11 +17012,11 @@ $symbolSearch = new SymbolSearch(
     },
 );
 
-T::same(7, $symbolSearch->filter(), 'symboles UI : liste');
+T::same(12, $symbolSearch->filter(), 'symboles UI : liste');
 T::same(1, $symbolSearch->setQuery('global')->count(), 'symboles UI : filtre');
 T::same(1, $symbolSearch->choose(0), 'symboles UI : sélection');
 T::same('src/Demo.php', $symbolOpened[0] ?? null, 'symboles UI : fichier');
-T::same(28, $symbolOpened[1] ?? null, 'symboles UI : ligne');
+T::same(34, $symbolOpened[1] ?? null, 'symboles UI : ligne');
 T::ok(!$symbolSearch->visible(), 'symboles UI : popover fermé');
 
 $symbolWindow->raw()->close();

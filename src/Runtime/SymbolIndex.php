@@ -22,6 +22,9 @@ final class SymbolIndex
         'enum' => 'énumération',
         'function' => 'fonction',
         'method' => 'méthode',
+        'constant' => 'constante',
+        'property' => 'propriété',
+        'case' => 'cas',
     ];
 
     /** @var array<string, array{mtime: int, size: int, symbols: list<array{name: string, shortName: string, kind: string, path: string, line: int}>}> */
@@ -167,8 +170,11 @@ final class SymbolIndex
         $namespace = '';
         $depth = 0;
         $class = null;
+        $classKind = null;
         $classDepth = 0;
         $pendingClass = null;
+        $pendingKind = null;
+        $inFunctionSignature = false;
 
         for ($index = 0; $index < $count; $index++) {
             $token = $tokens[$index];
@@ -199,12 +205,17 @@ final class SymbolIndex
                             'line' => $line,
                         ];
                         $pendingClass = $fqn;
+                        $pendingKind = $kind;
                     }
 
                     continue;
                 }
 
                 if ($type === T_FUNCTION) {
+                    if ($class !== null && $depth === $classDepth) {
+                        $inFunctionSignature = true;
+                    }
+
                     $name = self::nextSymbolName($tokens, $index + 1, allowAmpersand: true);
 
                     if ($name !== null) {
@@ -222,6 +233,79 @@ final class SymbolIndex
                     continue;
                 }
 
+                if ($type === T_CONST) {
+                    $inClass = $class !== null && $depth === $classDepth;
+                    $expectName = true;
+
+                    for ($scan = $index + 1; $scan < $count; $scan++) {
+                        $candidate = $tokens[$scan];
+
+                        if (is_array($candidate)) {
+                            if ($candidate[0] === T_STRING && $expectName) {
+                                $shortName = $candidate[1];
+                                $symbols[] = [
+                                    'name' => $inClass
+                                        ? $class . '::' . $shortName
+                                        : self::qualify($namespace, $shortName),
+                                    'shortName' => $shortName,
+                                    'kind' => 'constant',
+                                    'line' => $candidate[2],
+                                ];
+                                $expectName = false;
+                            }
+
+                            continue;
+                        }
+
+                        if ($candidate === ',') {
+                            $expectName = true;
+                            continue;
+                        }
+
+                        if ($candidate === ';') {
+                            break;
+                        }
+                    }
+
+                    continue;
+                }
+
+                if ($type === T_CASE
+                    && $classKind === 'enum'
+                    && $class !== null
+                    && $depth === $classDepth) {
+                    $name = self::nextSymbolName($tokens, $index + 1);
+
+                    if ($name !== null) {
+                        $symbols[] = [
+                            'name' => $class . '::' . $name,
+                            'shortName' => $name,
+                            'kind' => 'case',
+                            'line' => $line,
+                        ];
+                    }
+
+                    continue;
+                }
+
+                if ($type === T_VARIABLE
+                    && $class !== null
+                    && $depth === $classDepth
+                    && !$inFunctionSignature) {
+                    $shortName = ltrim($text, '$');
+
+                    if ($shortName !== '') {
+                        $symbols[] = [
+                            'name' => $class . '::$' . $shortName,
+                            'shortName' => $shortName,
+                            'kind' => 'property',
+                            'line' => $line,
+                        ];
+                    }
+
+                    continue;
+                }
+
                 if ($type === T_CURLY_OPEN || $type === T_DOLLAR_OPEN_CURLY_BRACES) {
                     $depth++;
                     continue;
@@ -232,19 +316,28 @@ final class SymbolIndex
 
             if ($token === '{') {
                 $depth++;
+                $inFunctionSignature = false;
 
                 if ($pendingClass !== null) {
                     $class = $pendingClass;
+                    $classKind = $pendingKind;
                     $classDepth = $depth;
                     $pendingClass = null;
+                    $pendingKind = null;
                 }
 
+                continue;
+            }
+
+            if ($token === ';') {
+                $inFunctionSignature = false;
                 continue;
             }
 
             if ($token === '}') {
                 if ($class !== null && $depth <= $classDepth) {
                     $class = null;
+                    $classKind = null;
                 }
 
                 $depth = max(0, $depth - 1);
@@ -266,6 +359,7 @@ final class SymbolIndex
         $symbols = [];
         $namespace = '';
         $class = null;
+        $classKind = null;
         $depth = 0;
         $classDepth = null;
 
@@ -294,6 +388,7 @@ final class SymbolIndex
                     'line' => $lineNumber,
                 ];
                 $class = $fqn;
+                $classKind = $kind;
                 $classDepth = null;
             }
 
@@ -308,6 +403,40 @@ final class SymbolIndex
                 ];
             }
 
+            if (preg_match('/^\s*(?:(?:public|protected|private)\s+)?const\s+([A-Za-z_]\w*)/', $clean, $match) === 1) {
+                $symbols[] = [
+                    'name' => $class === null
+                        ? self::qualify($namespace, $match[1])
+                        : $class . '::' . $match[1],
+                    'shortName' => $match[1],
+                    'kind' => 'constant',
+                    'line' => $lineNumber,
+                ];
+            }
+
+            if ($class !== null
+                && $classKind === 'enum'
+                && preg_match('/^\s*case\s+([A-Za-z_]\w*)/', $clean, $match) === 1) {
+                $symbols[] = [
+                    'name' => $class . '::' . $match[1],
+                    'shortName' => $match[1],
+                    'kind' => 'case',
+                    'line' => $lineNumber,
+                ];
+            }
+
+            if ($class !== null
+                && !str_contains($clean, 'function')
+                && !str_contains($clean, '(')
+                && preg_match('/\b(?:public|protected|private|static|readonly)\b[^;$]*\$([A-Za-z_]\w*)/', $clean, $match) === 1) {
+                $symbols[] = [
+                    'name' => $class . '::$' . $match[1],
+                    'shortName' => $match[1],
+                    'kind' => 'property',
+                    'line' => $lineNumber,
+                ];
+            }
+
             $depth += substr_count($clean, '{') - substr_count($clean, '}');
 
             if ($class !== null && $classDepth === null && str_contains($clean, '{')) {
@@ -316,6 +445,7 @@ final class SymbolIndex
 
             if ($class !== null && $classDepth !== null && $depth < $classDepth) {
                 $class = null;
+                $classKind = null;
                 $classDepth = null;
             }
         }

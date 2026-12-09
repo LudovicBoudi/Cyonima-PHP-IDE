@@ -8,7 +8,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - tables associatives à clés entières `array<int,T>` ;
 - aperçu diff avant remplacement global dans la recherche projet ;
 - barre d’onglets défilante ;
-- historique des commandes de la palette.
+- historique des commandes de la palette ;
+- recherche de symboles étendue aux constantes, propriétés et cas d’énumération.
 
 ## [0.3.0] — 2026-12-09
 
