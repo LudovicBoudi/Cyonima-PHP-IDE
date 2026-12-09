@@ -276,7 +276,7 @@ affichés mais pas ouverts par clic.
 
 Le bouton loupe de la barre d'activité ouvre le panneau `RECHERCHE`. La requête
 est lancée par Entrée ou par le bouton ; `ProjectSearchIndex` conserve en
-mémoire les lignes des fichiers texte du projet (1 Mio max, `vendor`,
+mémoire les lignes des fichiers texte de chaque racine (1 Mio max, `vendor`,
 `node_modules`, `dist`, `build`, `build-dir` et `.git` exclus) et ne relit un
 fichier que si sa taille ou sa date de modification change. Chaque résultat
 affiche `chemin:ligne  extrait` et un clic ouvre le fichier dans l'éditeur avec
@@ -556,6 +556,7 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - l'intégration Git couvre le statut local, les branches, le merge, les
   conflits, le fetch/pull/push et le suivi distant, mais pas la gestion des
   identifiants/SSH ni le rebase interactif ;
-- les solutions affichent plusieurs racines dans le navigateur, mais la
-  recherche, les symboles et l'exécution restent limités au projet principal ;
+- les solutions affichent plusieurs racines dans le navigateur et la recherche
+  projet couvre toutes les racines ; les symboles et l'exécution restent
+  limités au projet principal ;
 - les couleurs du terminal VTE viennent du thème système, pas du CSS.

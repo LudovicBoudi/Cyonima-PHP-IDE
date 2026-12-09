@@ -16719,6 +16719,48 @@ T::same(
 T::same(0, $selectivePanel->resultCount(), 'remplacement sélectif UI : rafraîchi');
 $removeTree($selectiveRoot);
 
+$multiRootA = sys_get_temp_dir() . '/cyonima_multi_a_' . getmypid();
+$multiRootB = sys_get_temp_dir() . '/cyonima_multi_b_' . getmypid();
+$removeTree($multiRootA);
+$removeTree($multiRootB);
+mkdir($multiRootA . '/src', 0775, true);
+mkdir($multiRootB . '/src', 0775, true);
+file_put_contents($multiRootA . '/src/a.php', "alpha\n");
+file_put_contents($multiRootB . '/src/b.php', "alpha\n");
+
+$multiOpened = null;
+$multiPanel = new SearchPanel(
+    [$multiRootA, $multiRootB],
+    function (string $path, int $line) use (&$multiOpened): void {
+        $multiOpened = [$path, $line];
+    },
+);
+$multiPanel->setQuery('alpha');
+T::same(2, $multiPanel->search('alpha'), 'recherche multi-racines : résultats');
+T::same(2, count($multiPanel->roots()), 'recherche multi-racines : racines');
+$multiPanel->activateRow(1);
+T::same(
+    [$multiRootB . '/src/b.php', 1],
+    $multiOpened,
+    'recherche multi-racines : ouverture de la seconde racine',
+);
+$multiPanel->setReplacement('beta');
+$multiReport = $multiPanel->replaceAll();
+T::same(2, $multiReport['changes'], 'recherche multi-racines : fichiers remplacés');
+T::same(2, $multiReport['replacements'], 'recherche multi-racines : occurrences');
+T::same(
+    "beta\n",
+    file_get_contents($multiRootA . '/src/a.php'),
+    'recherche multi-racines : première racine',
+);
+T::same(
+    "beta\n",
+    file_get_contents($multiRootB . '/src/b.php'),
+    'recherche multi-racines : seconde racine',
+);
+$removeTree($multiRootA);
+$removeTree($multiRootB);
+
 $previewRoot = sys_get_temp_dir() . '/cyonima_replace_preview_' . getmypid();
 $removeTree($previewRoot);
 mkdir($previewRoot . '/src', 0775, true);

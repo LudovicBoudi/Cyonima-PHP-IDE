@@ -2873,6 +2873,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   ligne, les occurrences suivantes d’une même ligne apparaissent après
   rafraîchissement.
 
+328. **Recherche multi-racines** : `SearchPanel` accepte une liste de racines,
+  crée un `ProjectSearchIndex` par racine et fusionne les résultats (200 max)
+  en préfixant l’affichage par le nom de la racine. Les résultats stockent le
+  chemin absolu ; l’ouverture et le remplacement unitaire fonctionnent donc
+  dans n’importe quelle racine. `replaceAll` et `previewAll` bouclent sur les
+  racines et fusionnent les rapports ; `ProjectSearch` ajoute `absolute` aux
+  fichiers concernés. L’IDE passe les racines de la solution au panneau.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

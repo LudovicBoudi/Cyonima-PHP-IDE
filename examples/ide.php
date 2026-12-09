@@ -2958,7 +2958,7 @@ $projectProperties = new ProjectPropertiesPanel(
     },
 );
 $searchPanel = new SearchPanel(
-    $root,
+    $explorerRoots,
     function (string $path, int $line) use ($openFile): void {
         $openFile($path, $line);
     },
@@ -2976,7 +2976,9 @@ $searchPanel = new SearchPanel(
         }
 
         foreach ($report['files'] as $file) {
-            $symbolSearch->invalidate($root . DIRECTORY_SEPARATOR . $file['path']);
+            $symbolSearch->invalidate(
+                $file['absolute'] ?? $root . DIRECTORY_SEPARATOR . $file['path'],
+            );
         }
 
         $window->toast(sprintf(
@@ -2990,7 +2992,7 @@ $searchPanel = new SearchPanel(
         }
 
         foreach ($report['files'] as $file) {
-            $absolute = $root . '/' . $file['path'];
+            $absolute = $file['absolute'] ?? $root . '/' . $file['path'];
 
             if (realpath($absolute) !== realpath($currentFile)) {
                 continue;

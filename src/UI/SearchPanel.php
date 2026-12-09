@@ -25,7 +25,12 @@ final class SearchPanel extends Widget
     ];
 
     private readonly string $root;
-    private readonly ProjectSearchIndex $index;
+
+    /** @var list<string> */
+    private readonly array $roots;
+
+    /** @var list<ProjectSearchIndex> */
+    private readonly array $indexes;
     private Entry $entry;
     private Button $button;
     private Entry $replaceEntry;
@@ -46,7 +51,7 @@ final class SearchPanel extends Widget
     /** @var list<RawListBoxRow> */
     private array $rows = [];
 
-    /** @var list<array{path: string, line: int, column: int}> */
+    /** @var list<array{path: string, display: string, line: int, column: int}> */
     private array $results = [];
 
     /** @var \Closure(string, int): void */
@@ -58,16 +63,37 @@ final class SearchPanel extends Widget
     /** @var (\Closure(array{files: list<array{path: string, count: int, diff: string}>, changes: int, replacements: int, diff: string}): void)|null */
     private ?\Closure $onPreview;
 
+    /**
+     * @param string|list<string> $root une ou plusieurs racines de recherche
+     */
     public function __construct(
-        string $root,
+        string|array $root,
         callable $onOpen,
         ?callable $onReplaced = null,
         ?callable $onPreview = null,
     ) {
         parent::__construct(RawBox::new(Orientation::VERTICAL, 6));
 
-        $this->root = realpath($root) ?: $root;
-        $this->index = new ProjectSearchIndex($this->root);
+        $roots = [];
+
+        foreach (is_array($root) ? $root : [$root] as $candidate) {
+            $path = realpath($candidate) ?: $candidate;
+
+            if ($path !== '' && !in_array($path, $roots, true)) {
+                $roots[] = $path;
+            }
+        }
+
+        if ($roots === []) {
+            $roots[] = is_array($root) ? (string) ($root[0] ?? '.') : $root;
+        }
+
+        $this->roots = $roots;
+        $this->root = $roots[0];
+        $this->indexes = array_map(
+            static fn (string $path): ProjectSearchIndex => new ProjectSearchIndex($path),
+            $this->roots,
+        );
         $this->onOpen = $onOpen(...);
         $this->onReplaced = $onReplaced === null ? null : $onReplaced(...);
         $this->onPreview = $onPreview === null ? null : $onPreview(...);
@@ -200,49 +226,82 @@ final class SearchPanel extends Widget
     /** @return array{files: int, lines: int, scanned: int} */
     public function indexStats(): array
     {
-        return $this->index->stats();
+        $stats = ['files' => 0, 'lines' => 0, 'scanned' => 0];
+
+        foreach ($this->indexes as $index) {
+            $current = $index->stats();
+
+            foreach ($stats as $key => $value) {
+                $stats[$key] = $value + (int) ($current[$key] ?? 0);
+            }
+        }
+
+        return $stats;
+    }
+
+    /** @return list<string> */
+    public function roots(): array
+    {
+        return $this->roots;
     }
 
     public function search(string $query): int
     {
         $this->clearResults();
 
-        try {
-            $matches = $this->index->search($query, 200, $this->options);
-        } catch (\InvalidArgumentException) {
-            $this->countLabel->setText('Expression invalide');
-            return 0;
-        }
+        $multiple = count($this->roots) > 1;
+        $remaining = 200;
 
-        foreach ($matches as $match) {
-            $label = (new Label(sprintf(
-                '%s:%d  %s',
-                $match['path'],
-                $match['line'],
-                $match['text'],
-            )))->xalign(0.0)->cssClass('search-result');
+        foreach ($this->indexes as $rootIndex => $index) {
+            if ($remaining <= 0) {
+                break;
+            }
 
-            $replace = (new IconButton(
-                'edit-find-replace-symbolic',
-                'Remplacer cette occurrence',
-            ))->onClicked(function () use ($match): void {
-                $this->replaceAt($match['path'], $match['line'], $match['column']);
-            });
+            try {
+                $matches = $index->search($query, $remaining, $this->options);
+            } catch (\InvalidArgumentException) {
+                $this->countLabel->setText('Expression invalide');
+                return 0;
+            }
 
-            $content = (new Box(Orientation::HORIZONTAL, 4))
-                ->append($label->expand(true, false), $replace);
+            $root = $this->roots[$rootIndex];
+            $prefix = $multiple ? basename($root) . '/' : '';
 
-            $row = RawListBoxRow::new();
-            $row->setChild($content->raw());
-            $row->setActivatable(true);
-            $this->list->append($row);
+            foreach ($matches as $match) {
+                $absolute = rtrim($root, '/') . '/' . $match['path'];
+                $display = $prefix . $match['path'];
+                $label = (new Label(sprintf(
+                    '%s:%d  %s',
+                    $display,
+                    $match['line'],
+                    $match['text'],
+                )))->xalign(0.0)->cssClass('search-result');
 
-            $this->rows[] = $row;
-            $this->results[] = [
-                'path' => $match['path'],
-                'line' => $match['line'],
-                'column' => $match['column'],
-            ];
+                $replace = (new IconButton(
+                    'edit-find-replace-symbolic',
+                    'Remplacer cette occurrence',
+                ))->onClicked(function () use ($absolute, $match): void {
+                    $this->replaceAt($absolute, $match['line'], $match['column']);
+                });
+
+                $content = (new Box(Orientation::HORIZONTAL, 4))
+                    ->append($label->expand(true, false), $replace);
+
+                $row = RawListBoxRow::new();
+                $row->setChild($content->raw());
+                $row->setActivatable(true);
+                $this->list->append($row);
+
+                $this->rows[] = $row;
+                $this->results[] = [
+                    'path' => $absolute,
+                    'display' => $display,
+                    'line' => $match['line'],
+                    'column' => $match['column'],
+                ];
+            }
+
+            $remaining = 200 - count($this->results);
         }
 
         $count = count($this->results);
@@ -265,18 +324,36 @@ final class SearchPanel extends Widget
     {
         $query = $this->entry->text();
 
+        $files = [];
+        $changes = 0;
+        $replacements = 0;
+        $diff = '';
+
         try {
-            $report = ProjectSearch::previewReplace(
-                $this->root,
-                $query,
-                $this->replaceEntry->text(),
-                $this->options,
-            );
+            foreach ($this->roots as $root) {
+                $report = ProjectSearch::previewReplace(
+                    $root,
+                    $query,
+                    $this->replaceEntry->text(),
+                    $this->options,
+                );
+                $files = array_merge($files, $report['files']);
+                $changes += $report['changes'];
+                $replacements += $report['replacements'];
+                $diff .= $report['diff'];
+            }
         } catch (\InvalidArgumentException) {
             $this->countLabel->setText('Expression invalide');
 
             return ['files' => [], 'changes' => 0, 'replacements' => 0, 'diff' => ''];
         }
+
+        $report = [
+            'files' => $files,
+            'changes' => $changes,
+            'replacements' => $replacements,
+            'diff' => $diff,
+        ];
 
         if ($this->onPreview !== null) {
             ($this->onPreview)($report);
@@ -315,7 +392,10 @@ final class SearchPanel extends Widget
             return $report;
         }
 
-        $this->index->invalidate();
+        foreach ($this->indexes as $index) {
+            $index->invalidate();
+        }
+
         $remaining = $this->search($query);
         $this->countLabel->setText(sprintf(
             '1 remplacement · %d résultat(s)',
@@ -353,20 +433,37 @@ final class SearchPanel extends Widget
     public function replaceAll(): array
     {
         $query = $this->entry->text();
+        $files = [];
+        $changes = 0;
+        $replacements = 0;
 
         try {
-            $report = ProjectSearch::replace(
-                $this->root,
-                $query,
-                $this->replaceEntry->text(),
-                $this->options,
-            );
+            foreach ($this->roots as $root) {
+                $report = ProjectSearch::replace(
+                    $root,
+                    $query,
+                    $this->replaceEntry->text(),
+                    $this->options,
+                );
+                $files = array_merge($files, $report['files']);
+                $changes += $report['changes'];
+                $replacements += $report['replacements'];
+            }
         } catch (\InvalidArgumentException) {
             $this->countLabel->setText('Expression invalide');
             return ['files' => [], 'changes' => 0, 'replacements' => 0];
         }
 
-        $this->index->invalidate();
+        $report = [
+            'files' => $files,
+            'changes' => $changes,
+            'replacements' => $replacements,
+        ];
+
+        foreach ($this->indexes as $index) {
+            $index->invalidate();
+        }
+
         $remaining = $this->search($query);
 
         if ($report['replacements'] > 0) {
@@ -435,6 +532,6 @@ final class SearchPanel extends Widget
             return;
         }
 
-        ($this->onOpen)($this->root . '/' . $result['path'], $result['line']);
+        ($this->onOpen)($result['path'], $result['line']);
     }
 }

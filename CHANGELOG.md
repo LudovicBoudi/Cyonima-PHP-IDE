@@ -8,7 +8,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - panneau Plan du document avec les symboles du buffer courant ;
 - historique d’annulation/rétablissement propre à chaque document (un buffer GtkSourceView par fichier) ;
 - éditeur scindé vertical partageant le buffer courant (`Ctrl+\`) ;
-- remplacement sélectif d’un résultat de recherche, avec bouton par ligne.
+- remplacement sélectif d’un résultat de recherche, avec bouton par ligne ;
+- recherche et remplacement projet sur toutes les racines d’une solution.
 
 ## [0.5.0] — 2026-12-09
 

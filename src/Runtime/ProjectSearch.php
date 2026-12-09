@@ -179,6 +179,7 @@ final class ProjectSearch
 
             $files[] = [
                 'path' => self::relativePath($root, $path),
+                'absolute' => $path,
                 'count' => $replaced,
             ];
             $replacements += $replaced;
@@ -275,6 +276,7 @@ final class ProjectSearch
         return [
             'files' => [[
                 'path' => self::relativePath($root, $absolute),
+                'absolute' => $absolute,
                 'count' => 1,
             ]],
             'changes' => 1,
@@ -333,6 +335,7 @@ final class ProjectSearch
             $diff .= $fileDiff;
             $files[] = [
                 'path' => $relative,
+                'absolute' => $path,
                 'count' => $replaced,
                 'diff' => $fileDiff,
             ];
