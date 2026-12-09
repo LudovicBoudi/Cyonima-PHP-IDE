@@ -303,6 +303,9 @@ Throwable (interface)
   restent supportées, mais ne se mélangent pas avec les objets dans un même
   `try` ;
 - propagation automatique entre fonctions via le drapeau global ;
+- un index hors limites ou une clé absente lève une exception `string`
+  capturable (`index 5 hors limites (taille 2)`, `clé absente...`) ; non
+  capturée, elle termine avec le code `1` ;
 - l’objet exception et son message sont des racines GC ;
 - une exception non capturée écrit sur `stderr` et termine avec le code `1`.
 
@@ -774,10 +777,7 @@ ligne :
 - références (`&$x`) ;
 - `catch (A|B $e)` ;
 - `break` dans un `try`/`catch` avec `finally` ;
-- exceptions provenant des erreurs fatales du runtime (index hors limites,
-  clé absente) : elles terminent encore le programme ;
-- générateurs, fibres ;
-- index ou clé absents : le runtime s’arrête avec un message explicite.
+- générateurs, fibres.
 
 Les tableaux indexés sont **homogènes** (`int`, `float`, `bool`, `string` ou
 une classe/interface). Les tables associatives utilisent des clés `string` et

@@ -2,6 +2,10 @@
 
 Toutes les dates sont au format AAAA-MM-JJ.
 
+## [Unreleased]
+
+- erreurs runtime d’index/clé levées comme exceptions `string` capturables.
+
 ## [0.3.0] — 2026-12-09
 
 Troisième version : finitions du compilateur PHP, callables avec tableaux,

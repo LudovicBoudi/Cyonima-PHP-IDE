@@ -2661,6 +2661,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   release passent à `0.3.0`. Le changelog clôt la section Unreleased avec les
   finitions du compilateur (callables tableaux, includes, `Throwable`).
 
+300. **Erreurs runtime capturables** : `cy_throw_format()` construit un message
+  managé (`vsnprintf` + allocation GC). Les accès index hors limites, les
+  affectations négatives/trop grandes et les clés absentes lèvent désormais une
+  exception `string` au lieu de `exit(1)` ; les getters typés retournent une
+  valeur sûre sans écraser le message quand une exception est déjà en attente.
+  L’IR ajoute `ExceptionCheckInstruction` après les lectures/écritures
+  indexées, y compris via `lowerLValueRead/Write`. Non capturée, l’exception
+  conserve la sortie `stderr` et le code `1`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

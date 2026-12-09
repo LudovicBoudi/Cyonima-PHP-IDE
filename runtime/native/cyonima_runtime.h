@@ -13,6 +13,7 @@
 #include <stdbool.h>
 #include <math.h>
 #include <stdint.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -200,6 +201,27 @@ static inline void cy_throw_object(void *object, int class_id, const char *messa
     cy_current_exception_object = object;
     cy_current_exception_class = class_id;
     cy_exception_pending_flag = true;
+}
+
+static inline void cy_throw_format(const char *format, ...)
+{
+    va_list args;
+    va_list copy;
+    va_start(args, format);
+    va_copy(copy, args);
+    int needed = vsnprintf(NULL, 0, format, args);
+    va_end(args);
+
+    if (needed < 0) {
+        va_end(copy);
+        cy_throw_exception("erreur runtime");
+        return;
+    }
+
+    char *message = (char *) cy_alloc_kind((size_t) needed + 1, CY_ALLOC_STRING);
+    vsnprintf(message, (size_t) needed + 1, format, copy);
+    va_end(copy);
+    cy_throw_exception(message);
 }
 
 static inline bool cy_exception_pending(void)
@@ -617,8 +639,13 @@ static inline void cy_array_push_value(CyArray *array, CyValue value)
 static inline CyValue cy_array_get_value(CyArray *array, cy_int index)
 {
     if (index < 0 || (size_t) index >= array->length) {
-        fprintf(stderr, "cyonima: index %lld hors limites (taille %zu)\n", index, array->length);
-        exit(1);
+        cy_throw_format(
+            "index %lld hors limites (taille %zu)",
+            (long long) index,
+            array->length
+        );
+
+        return cy_value_null();
     }
 
     return array->items[index];
@@ -627,8 +654,8 @@ static inline CyValue cy_array_get_value(CyArray *array, cy_int index)
 static inline void cy_array_set_value(CyArray *array, cy_int index, CyValue value)
 {
     if (index < 0) {
-        fprintf(stderr, "cyonima: index %lld invalide\n", index);
-        exit(1);
+        cy_throw_format("index %lld invalide", (long long) index);
+        return;
     }
 
     if ((size_t) index == array->length) {
@@ -637,8 +664,12 @@ static inline void cy_array_set_value(CyArray *array, cy_int index, CyValue valu
     }
 
     if ((size_t) index > array->length) {
-        fprintf(stderr, "cyonima: index %lld hors limites (taille %zu)\n", index, array->length);
-        exit(1);
+        cy_throw_format(
+            "index %lld hors limites (taille %zu)",
+            (long long) index,
+            array->length
+        );
+        return;
     }
 
     array->items[index] = value;
@@ -674,8 +705,11 @@ static inline CyArray *cy_array_copy(CyArray *array)
 
 static inline void cy_array_type_error(void)
 {
-    fputs("cyonima: type d'élément de tableau inattendu\n", stderr);
-    exit(1);
+    if (cy_exception_pending()) {
+        return;
+    }
+
+    cy_throw_exception("type d'élément de tableau inattendu");
 }
 
 typedef struct {
@@ -1020,8 +1054,11 @@ static inline size_t cy_map_find_string(CyMap *map, const char *key)
 
 static inline void cy_map_type_error(void)
 {
-    fputs("cyonima: type de valeur associative inattendu\n", stderr);
-    exit(1);
+    if (cy_exception_pending()) {
+        return;
+    }
+
+    cy_throw_exception("type de valeur associative inattendu");
 }
 
 static inline void cy_map_set_value_string(CyMap *map, const char *key, CyValue value)
@@ -1044,8 +1081,12 @@ static inline CyValue cy_map_get_value_string(CyMap *map, const char *key)
     size_t index = cy_map_find_string(map, key);
 
     if (index == (size_t) -1) {
-        fprintf(stderr, "cyonima: clé absente du tableau associatif : %s\n", key);
-        exit(1);
+        cy_throw_format(
+            "clé absente du tableau associatif : %s",
+            key == NULL ? "" : key
+        );
+
+        return cy_value_null();
     }
 
     return map->entries[index].value;
@@ -1082,8 +1123,16 @@ static inline CyMap *cy_map_copy(CyMap *map)
 static inline CyMapEntry cy_map_entry_at(CyMap *map, cy_int index)
 {
     if (index < 0 || (size_t) index >= map->length) {
-        fprintf(stderr, "cyonima: index associatif %lld hors limites (taille %zu)\n", index, map->length);
-        exit(1);
+        cy_throw_format(
+            "index associatif %lld hors limites (taille %zu)",
+            (long long) index,
+            map->length
+        );
+
+        CyMapEntry empty;
+        memset(&empty, 0, sizeof empty);
+
+        return empty;
     }
 
     return map->entries[index];

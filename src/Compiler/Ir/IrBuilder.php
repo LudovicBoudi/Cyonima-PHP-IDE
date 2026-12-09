@@ -1275,6 +1275,8 @@ final class IrBuilder
                 );
             }
 
+            $this->appendExceptionCheck($function);
+
             return $result;
         }
 
@@ -1311,6 +1313,8 @@ final class IrBuilder
                     (string) $expression->type,
                 );
             }
+
+            $this->appendExceptionCheck($function);
 
             return $value;
         }
@@ -1565,6 +1569,8 @@ final class IrBuilder
                 );
             }
 
+            $this->appendExceptionCheck($function);
+
             return $result;
         }
 
@@ -1636,6 +1642,8 @@ final class IrBuilder
                     $type,
                 );
             }
+
+            $this->appendExceptionCheck($function);
 
             return;
         }

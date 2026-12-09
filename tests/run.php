@@ -4677,6 +4677,56 @@ foreach ($throwableErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$runtimeErrorSource = <<<'PHP'
+<?php
+
+$list = [1, 2];
+$map = ["a" => 10];
+
+try {
+    echo $list[5], "\n";
+} catch (string $error) {
+    echo "index: ", $error, "\n";
+}
+
+try {
+    echo $map["b"], "\n";
+} catch (string $error) {
+    echo "key: ", $error, "\n";
+}
+
+try {
+    $list[9] = 3;
+} catch (string $error) {
+    echo "set: ", $error, "\n";
+}
+
+try {
+    $list[-1] = 3;
+} catch (string $error) {
+    echo "negative: ", $error, "\n";
+}
+
+$list[] = 4;
+echo json_encode($list), "\n";
+PHP;
+
+$runtimeErrorC = $compilePhp('runtime-errors', $runtimeErrorSource, 'c');
+T::ok($runtimeErrorC['ok'], 'erreurs runtime capturables : compilation C');
+
+if ($hasGcc) {
+    $runtimeErrorElf = $compilePhp('runtime-errors', $runtimeErrorSource, 'elf');
+    T::same(
+        "index: index 5 hors limites (taille 2)\n"
+        . "key: clé absente du tableau associatif : b\n"
+        . "set: index 9 hors limites (taille 2)\n"
+        . "negative: index -1 invalide\n"
+        . "[1,2,4]\n",
+        shell_exec(escapeshellarg((string) $runtimeErrorElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : erreurs runtime capturables',
+    );
+}
+
 $classErrors = [
     ['classe inconnue', '<?php $x = new Missing();', 'classe inconnue'],
     ['propriété inconnue', '<?php class A { public int $x; } $a = new A(); echo $a->y;', 'propriété inconnue'],
