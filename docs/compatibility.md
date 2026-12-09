@@ -7,6 +7,13 @@ Source : `spec/compatibility.json`. Les statuts sont vérifiés par
 sonde dans un binaire natif, `interprété` la lance avec PHP, `absent`
 vérifie que la compilation échoue explicitement.
 
+## Frontière du profil
+
+- type `mixed` : non supporté
+- tableaux hétérogènes : non supportés
+
+Le profil compilé refuse mixed et les tableaux hétérogènes. Les bibliothèques qui en dépendent (ArrayObject, PDO, Doctrine, Twig, PhpSpreadsheet) restent exécutées par l’interpréteur PHP.
+
 Bilan : compilé : 1 · partiel : 3 · interprété : 1 · absent : 1.
 
 ## Extensions PHP

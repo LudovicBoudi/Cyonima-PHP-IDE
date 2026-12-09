@@ -2,6 +2,11 @@
     "profile": "desktop-linux",
     "php": "8.3",
     "updated": "2026-12-09",
+    "boundary": {
+        "mixed": false,
+        "heterogeneous_arrays": false,
+        "note": "Le profil compilé refuse mixed et les tableaux hétérogènes. Les bibliothèques qui en dépendent (ArrayObject, PDO, Doctrine, Twig, PhpSpreadsheet) restent exécutées par l’interpréteur PHP."
+    },
     "extensions": [
         {
             "name": "json",

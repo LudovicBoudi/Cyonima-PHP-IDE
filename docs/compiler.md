@@ -827,6 +827,10 @@ Les deux formats ont aussi été validés avec une application GTK4 native.
 Les constructions suivantes sont refusées avec un message et un numéro de
 ligne :
 
+- type `mixed`, unions de types et tableaux hétérogènes ;
+- `ArrayObject`, `ArrayAccess`, `Iterator`/`Traversable` et les bibliothèques
+  qui en dépendent (PDO générique, Doctrine, Twig, PhpSpreadsheet) : elles
+  restent exécutées par l’interpréteur PHP, pas par le profil compilé ;
 - héritage multiple de classes (la visibilité des propriétés et des méthodes
   est contrôlée) ;
 - méthodes statiques abstraites ou d’interface ;

@@ -2761,6 +2761,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `__toString` via la table d’interface ou la vtable concrète. Les valeurs
   nullables restent refusées pour éviter un appel sur `null`.
 
+313. **Profil natif strict** : le profil compilé n’introduit pas de type
+  `mixed` ni de tableaux hétérogènes. `ArrayObject`, `ArrayAccess`,
+  `Iterator`/`Traversable` et les bibliothèques qui en dépendent (PDO
+  générique, Doctrine, Twig, PhpSpreadsheet) restent exécutés par
+  l’interpréteur PHP. La matrice `spec/compatibility.json` expose cette
+  frontière (`boundary`) et `docs/compatibility.md` la rend visible. Les
+  efforts se concentrent sur les API natives utiles au bureau, pas sur la
+  parité complète avec les bibliothèques PHP.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -37,6 +37,7 @@ final class Compatibility
      *     profile: string,
      *     php: string,
      *     updated: string,
+     *     boundary: array{mixed: bool, heterogeneousArrays: bool, note: string},
      *     extensions: list<array<string, mixed>>,
      *     modules: list<array<string, mixed>>,
      *     libraries: list<array<string, mixed>>
@@ -56,10 +57,17 @@ final class Compatibility
             throw new \InvalidArgumentException('Manifeste de compatibilité invalide : ' . $file);
         }
 
+        $boundary = is_array($data['boundary'] ?? null) ? $data['boundary'] : [];
+
         return [
             'profile' => (string) ($data['profile'] ?? 'desktop-linux'),
             'php' => (string) ($data['php'] ?? ''),
             'updated' => (string) ($data['updated'] ?? ''),
+            'boundary' => [
+                'mixed' => ($boundary['mixed'] ?? false) === true,
+                'heterogeneousArrays' => ($boundary['heterogeneous_arrays'] ?? false) === true,
+                'note' => (string) ($boundary['note'] ?? ''),
+            ],
             'extensions' => self::entries($data['extensions'] ?? [], 'extension'),
             'modules' => self::entries($data['modules'] ?? [], 'module'),
             'libraries' => self::libraries($data['libraries'] ?? []),
@@ -220,8 +228,19 @@ final class Compatibility
             'sonde dans un binaire natif, `interprété` la lance avec PHP, `absent`',
             'vérifie que la compilation échoue explicitement.',
             '',
+            '## Frontière du profil',
+            '',
+            '- type `mixed` : ' . ($manifest['boundary']['mixed'] ? 'supporté' : 'non supporté'),
+            '- tableaux hétérogènes : '
+                . ($manifest['boundary']['heterogeneousArrays'] ? 'supportés' : 'non supportés'),
         ];
 
+        if ($manifest['boundary']['note'] !== '') {
+            $lines[] = '';
+            $lines[] = $manifest['boundary']['note'];
+        }
+
+        $lines[] = '';
         $lines = array_merge($lines, self::summary($manifest, $results));
 
         foreach (['extensions' => 'Extensions PHP', 'modules' => 'Modules natifs'] as $section => $title) {

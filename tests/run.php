@@ -1175,6 +1175,12 @@ T::same('desktop-linux', $compatManifest['profile'], 'compatibilité : profil');
 T::same(5, count($compatManifest['extensions']), 'compatibilité : extensions');
 T::same(1, count($compatManifest['modules']), 'compatibilité : modules');
 T::same(12, count($compatManifest['libraries']), 'compatibilité : bibliothèques');
+T::same(false, $compatManifest['boundary']['mixed'], 'compatibilité : mixed refusé');
+T::same(
+    false,
+    $compatManifest['boundary']['heterogeneousArrays'],
+    'compatibilité : tableaux hétérogènes refusés',
+);
 
 $compatResults = Compatibility::evaluate(
     $compatManifest,
@@ -1193,6 +1199,11 @@ $compatReport = Compatibility::render($compatManifest, $compatResults);
 T::ok(
     str_contains($compatReport, '`mbstring` | P0 | interprété'),
     'compatibilité : rendu extension',
+);
+T::ok(
+    str_contains($compatReport, 'Frontière du profil')
+        && str_contains($compatReport, '`mixed` : non supporté'),
+    'compatibilité : frontière du profil',
 );
 T::ok(str_contains($compatReport, 'Bilan : compilé : 1'), 'compatibilité : bilan');
 T::ok(
