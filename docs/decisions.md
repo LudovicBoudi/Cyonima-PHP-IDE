@@ -2722,6 +2722,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   existants et passe toutes les racines au navigateur. La recherche, les
   symboles, la compilation et le débogage restent sur le projet principal.
 
+308. **Version 0.4.0** : `VERSION`, `Version::FALLBACK`, le workflow de build,
+  l’AppStream, le manifeste Flathub (`v0.4.0`), le README, le guide de packaging
+  et la checklist de release passent à `0.4.0`. Le changelog clôt la section
+  Unreleased avec les erreurs runtime, les tables entières, les finitions IDE,
+  les références et le multi-racines.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -4,6 +4,11 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-09
+
+Quatrième version : erreurs runtime capturables, tables à clés entières,
+finitions IDE, paramètres par référence et navigateur multi-racines.
+
 - erreurs runtime d’index/clé levées comme exceptions `string` capturables ;
 - tables associatives à clés entières `array<int,T>` ;
 - aperçu diff avant remplacement global dans la recherche projet ;
