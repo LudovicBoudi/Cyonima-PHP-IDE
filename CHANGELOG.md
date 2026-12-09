@@ -4,7 +4,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
-- fil d’Ariane cliquable au-dessus de l’éditeur (fichier, namespace, classe, méthode).
+- fil d’Ariane cliquable au-dessus de l’éditeur (fichier, namespace, classe, méthode) ;
+- panneau Plan du document avec les symboles du buffer courant.
 
 ## [0.5.0] — 2026-12-09
 

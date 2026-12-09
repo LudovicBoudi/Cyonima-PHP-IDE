@@ -150,6 +150,16 @@ final class SymbolIndex
         return (new self($root))->refresh();
     }
 
+    /**
+     * Analyse un source PHP déjà chargé (éditeur, buffer non enregistré).
+     *
+     * @return list<array{name: string, shortName: string, kind: string, line: int}>
+     */
+    public static function scanSource(string $code): array
+    {
+        return self::scanCode($code);
+    }
+
     public static function kindLabel(string $kind): string
     {
         return self::KIND_LABELS[$kind] ?? $kind;

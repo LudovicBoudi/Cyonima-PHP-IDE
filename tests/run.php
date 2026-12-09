@@ -606,6 +606,38 @@ T::ok(method_exists(Clipboard::class, 'readText'), 'presse-papiers : lecture nat
 T::ok(method_exists(Notification::class, 'send'), 'notifications : envoi natif');
 T::ok(method_exists(DropTarget::class, 'attach'), 'glisser-déposer : attachement natif');
 
+$outlineOpened = null;
+$outlinePanel = new UI\OutlinePanel(
+    function (string $path, int $line) use (&$outlineOpened): void {
+        $outlineOpened = [$path, $line];
+    },
+);
+$outlinePanel->update('/tmp/outline.php', <<<'PHP'
+<?php
+namespace App;
+
+class Demo
+{
+    public function run(): void
+    {
+    }
+}
+PHP);
+T::same(2, $outlinePanel->count(), 'plan : symboles du document');
+T::same(
+    ['▸ Demo', '    ƒ run'],
+    $outlinePanel->labels(),
+    'plan : libellés et indentation',
+);
+$outlinePanel->activateRow(1);
+T::same(
+    ['/tmp/outline.php', 6],
+    $outlineOpened,
+    'plan : navigation vers le symbole',
+);
+$outlinePanel->update(null, '');
+T::same(0, $outlinePanel->count(), 'plan : aucun document');
+
 $lsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
 $lsp->attach();
 

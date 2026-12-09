@@ -59,6 +59,7 @@ use Cyonima\UI\Label;
 use Cyonima\UI\MarkdownPreview;
 use Cyonima\UI\MenuBar;
 use Cyonima\UI\Paned;
+use Cyonima\UI\OutlinePanel;
 use Cyonima\UI\OutputPanel;
 use Cyonima\UI\ProblemsPanel;
 use Cyonima\UI\ProjectPropertiesPanel;
@@ -2855,6 +2856,7 @@ $activityBar->raw()->setSizeRequest(48, -1);
 
 $explorerButton = (new IconButton('folder-symbolic', 'Explorateur'))->cssClass('active');
 $searchButton = (new IconButton('edit-find-symbolic', 'Recherche'));
+$outlineButton = (new IconButton('format-justify-left-symbolic', 'Plan du document'));
 $gitButton = (new IconButton('view-list-symbolic', 'Git'));
 $debugActivity = (new IconButton('applications-engineering-symbolic', 'Débogage'));
 $assetsButton = (new IconButton('folder-pictures-symbolic', 'Assets'));
@@ -2866,6 +2868,7 @@ $activitySpacer = (new Box(Orientation::VERTICAL, 0))->expand(false, true);
 $activityBar->append(
     $explorerButton,
     $searchButton,
+    $outlineButton,
     $gitButton,
     $debugActivity,
     $assetsButton,
@@ -2878,6 +2881,11 @@ $activityBar->append(
 // --- Panneau latéral -------------------------------------------------------
 $activePanel = 'explorer';
 $browser = new FileBrowser($explorerRoots, $openFile);
+$outlinePanel = new OutlinePanel(
+    function (string $path, int $line) use ($openFile): void {
+        $openFile($path, $line);
+    },
+);
 
 if ($solution !== null && count($explorerRoots) > 1) {
     $window->toast(sprintf(
@@ -2976,8 +2984,16 @@ $refreshButton = (new IconButton('view-refresh-symbolic', 'Rafraîchir'))
         $projectProperties,
         $searchPanel,
         $gitPanel,
+        $outlinePanel,
+        $editor,
+        &$currentFile,
         &$activePanel,
     ): void {
+        if ($activePanel === 'outline') {
+            $outlinePanel->update($currentFile, $editor->text());
+            return;
+        }
+
         if ($activePanel === 'assets') {
             $assetPanel->refresh();
             return;
@@ -3005,6 +3021,7 @@ $panelHeader = (new Box(Orientation::HORIZONTAL, 4))
     ->append($panelTitle, $refreshButton);
 
 $explorerPage = (new ScrolledWindow($browser))->expand();
+$outlinePage = (new ScrolledWindow($outlinePanel))->expand()->visible(false);
 $searchPage = (new ScrolledWindow($searchPanel))->expand()->visible(false);
 $gitPage = (new ScrolledWindow($gitPanel))->expand()->visible(false);
 $debugPage = (new ScrolledWindow($debugPanel))->expand()->visible(false);
@@ -3014,6 +3031,7 @@ $propertiesPage = (new ScrolledWindow($projectProperties))->expand()->visible(fa
 $panelPages = (new Box(Orientation::VERTICAL, 0))
     ->append(
         $explorerPage,
+        $outlinePage,
         $searchPage,
         $gitPage,
         $debugPage,
@@ -3029,6 +3047,7 @@ $sidePanel->raw()->setSizeRequest(180, -1);
 
 $sidePanelMap = [
     'explorer' => [$explorerPage, $explorerButton, 'EXPLORER'],
+    'outline' => [$outlinePage, $outlineButton, 'PLAN'],
     'search' => [$searchPage, $searchButton, 'RECHERCHE'],
     'git' => [$gitPage, $gitButton, 'GIT'],
     'debug' => [$debugPage, $debugActivity, 'DÉBOGAGE'],
@@ -3044,6 +3063,9 @@ $showSidePanel = function (string $name) use (
     $assetPanel,
     $projectProperties,
     $gitPanel,
+    $outlinePanel,
+    $editor,
+    &$currentFile,
 ): void {
     if (!isset($sidePanelMap[$name])) {
         return;
@@ -3067,11 +3089,13 @@ $showSidePanel = function (string $name) use (
         'assets' => $assetPanel->refresh(),
         'properties' => $projectProperties->refresh(),
         'git' => $gitPanel->refresh(),
+        'outline' => $outlinePanel->update($currentFile, $editor->text()),
         default => null,
     };
 };
 
 $showExplorer = fn () => $showSidePanel('explorer');
+$showOutlinePanel = fn () => $showSidePanel('outline');
 $showSearchPanel = fn () => $showSidePanel('search');
 $showGitPanel = fn () => $showSidePanel('git');
 $showDebugPanel = fn () => $showSidePanel('debug');
@@ -3079,6 +3103,7 @@ $showAssetsPanel = fn () => $showSidePanel('assets');
 $showPropertiesPanel = fn () => $showSidePanel('properties');
 
 $explorerButton->onClicked(fn () => $showExplorer());
+$outlineButton->onClicked(fn () => $showOutlinePanel());
 $searchButton->onClicked(fn () => $showSearchPanel());
 $gitButton->onClicked(fn () => $showGitPanel());
 $debugActivity->onClicked(fn () => $showDebugPanel());
@@ -3121,12 +3146,15 @@ $breadcrumbBar = (new Box(Orientation::HORIZONTAL, 4))->cssClass('breadcrumb');
 
 /** @var list<Widget> $breadcrumbWidgets */
 $breadcrumbWidgets = [];
+$outlineFile = null;
 
 $updateBreadcrumbs = function () use (
     $editor,
     $breadcrumbBar,
+    $outlinePanel,
     &$breadcrumbWidgets,
     &$currentFile,
+    &$outlineFile,
     &$updateBreadcrumbs,
 ): void {
     foreach ($breadcrumbWidgets as $widget) {
@@ -3139,8 +3167,15 @@ $updateBreadcrumbs = function () use (
         return;
     }
 
+    $text = $editor->text();
+
+    if ($outlineFile !== $currentFile) {
+        $outlinePanel->update($currentFile, $text);
+        $outlineFile = $currentFile;
+    }
+
     $cursor = $editor->cursor();
-    $crumbs = Breadcrumbs::fromCode($editor->text(), $cursor['line']);
+    $crumbs = Breadcrumbs::fromCode($text, $cursor['line']);
     array_unshift($crumbs, [
         'label' => basename($currentFile),
         'line' => 1,
@@ -3447,6 +3482,7 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Recherche : vider l’historique', 'action' => fn () => $findBar->clearHistory()],
     ['label' => 'Affichage : aperçu Markdown', 'detail' => 'Ctrl+Shift+V', 'action' => fn () => $togglePreview()],
     ['label' => 'Affichage : Explorateur', 'action' => $showExplorer],
+    ['label' => 'Affichage : plan du document', 'action' => $showOutlinePanel],
     ['label' => 'Affichage : Recherche', 'action' => $showSearchPanel],
     ['label' => 'Affichage : Problèmes', 'action' => fn () => ($showBottomTab)('problems')],
     ['label' => 'Affichage : Sortie', 'action' => fn () => ($showBottomTab)('output')],
@@ -3562,6 +3598,7 @@ $menuBar = (new MenuBar())
     ->addMenu('Affichage', [
         ['label' => 'Palette de commandes…', 'shortcut' => 'Ctrl+Shift+P', 'action' => fn () => $commandPalette->present()],
         ['label' => 'Explorateur', 'action' => $showExplorer],
+        ['label' => 'Plan du document', 'action' => $showOutlinePanel],
         ['label' => 'Recherche', 'action' => $showSearchPanel],
         ['label' => 'Problèmes', 'action' => fn () => ($showBottomTab)('problems')],
         ['label' => 'Sortie', 'action' => fn () => ($showBottomTab)('output')],

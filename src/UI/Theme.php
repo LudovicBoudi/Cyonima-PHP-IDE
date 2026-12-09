@@ -611,6 +611,33 @@ list row:selected {
     padding: 0 2px;
 }
 
+.outline-row {
+    color: #cccccc;
+    font-size: 12px;
+    padding: 2px 6px;
+}
+
+.outline-class,
+.outline-interface,
+.outline-trait,
+.outline-enum {
+    color: #4ec9b0;
+}
+
+.outline-method,
+.outline-function {
+    color: #dcdcaa;
+}
+
+.outline-property {
+    color: #9cdcfe;
+}
+
+.outline-constant,
+.outline-case {
+    color: #ce9178;
+}
+
 .panel-tabs {
     background-color: #1e1e1e;
     border-top: 1px solid #3f3f46;

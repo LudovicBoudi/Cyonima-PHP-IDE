@@ -135,6 +135,16 @@ sélectionne les symboles dont la plage de lignes contient le curseur ; les
 closures ne remplacent pas la méthode englobante. Chaque segment sauf le
 dernier est cliquable et replace le curseur sur la ligne du symbole.
 
+## Plan du document
+
+Le bouton **Plan du document** de la barre d’activité ouvre un panneau listant
+les symboles du fichier courant : classes, interfaces, traits, énumérations,
+fonctions, méthodes, propriétés, constantes et cas d’énumération.
+`SymbolIndex::scanSource()` analyse le buffer de l’éditeur, y compris les
+modifications non enregistrées ; les membres sont indentés et colorés par
+type. Un clic ouvre le fichier à la ligne du symbole. Le panneau est rafraîchi
+au changement de document et par le bouton **Rafraîchir**.
+
 ## Navigation rapide
 
 `Ctrl+P` ouvre un popover centré avec un champ de recherche. La liste est

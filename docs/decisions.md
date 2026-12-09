@@ -2844,6 +2844,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   précédents sont des boutons qui repositionnent l’éditeur. Les closures sont
   ignorées et ne masquent pas la méthode englobante.
 
+324. **Plan du document** : `SymbolIndex::scanSource()` expose l’analyse du
+  buffer courant. `OutlinePanel` liste les symboles avec indentation et
+  couleurs par type ; chaque ligne ouvre le fichier à sa ligne. Le panneau
+  `PLAN` est accessible depuis la barre d’activité, le menu Affichage et la
+  palette ; il est rafraîchi au changement de document et par le bouton
+  Rafraîchir.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
