@@ -24,6 +24,12 @@ final class FilePicker
         void  gtk_file_dialog_set_modal(void *dialog, int modal);
         void  gtk_file_dialog_set_initial_folder(void *dialog, void *folder);
         void  gtk_file_dialog_set_initial_name(void *dialog, const char *name);
+        void  gtk_file_dialog_set_filters(void *dialog, void *filters);
+        void  gtk_file_dialog_set_default_filter(void *dialog, void *filter);
+        unsigned long gtk_file_filter_get_type(void);
+        void *gtk_file_filter_new(void);
+        void  gtk_file_filter_set_name(void *filter, const char *name);
+        void  gtk_file_filter_add_pattern(void *filter, const char *pattern);
         void  gtk_file_dialog_open(void *dialog, void *parent, void *cancellable, CyonimaFileCallback callback, void *data);
         void *gtk_file_dialog_open_finish(void *dialog, void *result, void *error);
         void  gtk_file_dialog_save(void *dialog, void *parent, void *cancellable, CyonimaFileCallback callback, void *data);
@@ -37,6 +43,7 @@ final class FilePicker
         C;
 
     private static ?FFI $ffi = null;
+    private static ?FFI $gio = null;
     private static int $nextId = 0;
 
     /** @var array<int, CData> */
@@ -53,6 +60,15 @@ final class FilePicker
         return self::$ffi ??= FFI::cdef(self::CDEF, 'libgtk-4.so.1');
     }
 
+    private static function gio(): FFI
+    {
+        return self::$gio ??= FFI::cdef(
+            'void *g_list_store_new(unsigned long item_type);'
+            . 'void g_list_store_append(void *store, void *item);',
+            'libgio-2.0.so.0',
+        );
+    }
+
     /**
      * Ancien nom conservé pour les appelants existants.
      *
@@ -64,8 +80,9 @@ final class FilePicker
         string $title,
         callable $onSelected,
         ?string $initialFolder = null,
+        array $filters = [],
     ): void {
-        self::open($parent, $title, $onSelected, $initialFolder);
+        self::open($parent, $title, $onSelected, $initialFolder, $filters);
     }
 
     /**
@@ -77,8 +94,9 @@ final class FilePicker
         string $title,
         callable $onSelected,
         ?string $initialFolder = null,
+        array $filters = [],
     ): void {
-        self::present('open', $parent, $title, $onSelected, $initialFolder, null);
+        self::present('open', $parent, $title, $onSelected, $initialFolder, null, $filters);
     }
 
     /**
@@ -91,8 +109,17 @@ final class FilePicker
         callable $onSelected,
         ?string $initialName = null,
         ?string $initialFolder = null,
+        array $filters = [],
     ): void {
-        self::present('save', $parent, $title, $onSelected, $initialFolder, $initialName);
+        self::present(
+            'save',
+            $parent,
+            $title,
+            $onSelected,
+            $initialFolder,
+            $initialName,
+            $filters,
+        );
     }
 
     /**
@@ -104,8 +131,17 @@ final class FilePicker
         string $title,
         callable $onSelected,
         ?string $initialFolder = null,
+        array $filters = [],
     ): void {
-        self::present('folder', $parent, $title, $onSelected, $initialFolder, null);
+        self::present(
+            'folder',
+            $parent,
+            $title,
+            $onSelected,
+            $initialFolder,
+            null,
+            $filters,
+        );
     }
 
     /**
@@ -118,6 +154,7 @@ final class FilePicker
         callable $onSelected,
         ?string $initialFolder,
         ?string $initialName,
+        array $filters = [],
     ): void {
         $ffi = self::ffi();
         $dialog = $ffi->gtk_file_dialog_new();
@@ -141,6 +178,8 @@ final class FilePicker
         if ($kind === 'save' && $initialName !== null && $initialName !== '') {
             $ffi->gtk_file_dialog_set_initial_name($dialog, $initialName);
         }
+
+        self::applyFilters($dialog, $filters);
 
         $id = ++self::$nextId;
         self::$dialogs[$id] = $dialog;
@@ -216,5 +255,60 @@ final class FilePicker
             ),
             default => $ffi->gtk_file_dialog_open($dialog, $parent, null, $callback, null),
         };
+    }
+
+    /**
+     * @param array<string, list<string>> $filters
+     */
+    private static function applyFilters(CData $dialog, array $filters): void
+    {
+        if ($filters === []) {
+            return;
+        }
+
+        $ffi = self::ffi();
+        $store = self::gio()->g_list_store_new($ffi->gtk_file_filter_get_type());
+
+        if ($store === null) {
+            return;
+        }
+
+        $created = [];
+        $default = null;
+
+        foreach ($filters as $name => $patterns) {
+            $filter = $ffi->gtk_file_filter_new();
+
+            if ($filter === null) {
+                continue;
+            }
+
+            $ffi->gtk_file_filter_set_name($filter, (string) $name);
+
+            foreach ((array) $patterns as $pattern) {
+                if (is_string($pattern) && $pattern !== '') {
+                    $ffi->gtk_file_filter_add_pattern($filter, $pattern);
+                }
+            }
+
+            self::gio()->g_list_store_append($store, $filter);
+            $created[] = $filter;
+
+            if ($default === null) {
+                $default = $filter;
+            }
+        }
+
+        $ffi->gtk_file_dialog_set_filters($dialog, $store);
+
+        if ($default !== null) {
+            $ffi->gtk_file_dialog_set_default_filter($dialog, $default);
+        }
+
+        foreach ($created as $filter) {
+            $ffi->g_object_unref($filter);
+        }
+
+        $ffi->g_object_unref($store);
     }
 }

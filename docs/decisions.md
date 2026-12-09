@@ -2815,6 +2815,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   fenêtre et appelle la closure `callable(string):void` pour chaque fichier.
   L’IDE ouvre le fichier déposé ; un dossier est signalé par un toast sans
   changement de racine.
+
+320. **Filtres de dialogues fichiers** : `FilePicker` accepte un tableau
+  `nom => motifs` et construit un `GtkFileFilter` + `GListStore` pour
+  `gtk_file_dialog_set_filters`/`set_default_filter`. L’IDE propose PHP,
+  Markdown, PDF, images/vidéos et « Tous les fichiers ». Côté compilé,
+  `ui_open_file_filtered` et `ui_save_file_filtered` reçoivent un nom et une
+  liste de motifs séparés par `;` ou `,`.
   Les callbacks de fichiers/presse-papiers sont validés en
   `callable(string):void` par l’analyse sémantique.
 

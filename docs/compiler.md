@@ -2476,7 +2476,9 @@ widgets référencés par des handles `int` (1..N). Il initialise GTK avec
 | `ui_on_activate_closure(int $entry, callable():void $cb)` | validation (closure) |
 | `ui_after_closure(int $ms, callable():void $cb)` | timer (closure) |
 | `ui_open_file(string $title, callable(string):void $cb)` | dialogue d’ouverture de fichier |
+| `ui_open_file_filtered(string $title, string $filterName, string $patterns, callable(string):void $cb)` | ouverture avec filtre (`*.php;*.phtml`) |
 | `ui_save_file(string $title, string $defaultName, callable(string):void $cb)` | dialogue d’enregistrement |
+| `ui_save_file_filtered(string $title, string $defaultName, string $filterName, string $patterns, callable(string):void $cb)` | enregistrement avec filtre |
 | `ui_select_folder(string $title, callable(string):void $cb)` | sélection de dossier |
 | `ui_clipboard_set(string $text)` | écrit dans le presse-papiers |
 | `ui_clipboard_get(callable(string):void $cb)` | lit le presse-papiers |

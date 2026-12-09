@@ -335,7 +335,9 @@ La barre de menus est fonctionnelle : chaque titre ouvre un `GtkPopover` ancré
 directement dessus, comme dans Visual Studio. Les actions couvrent les
 opérations réelles de l'IDE. Les dialogues d'ouverture, d'enregistrement et de
 sélection de dossier utilisent `GtkFileDialog` de façon asynchrone
-(`FilePicker`) : le dernier dossier ou nom de fichier sert de point de départ.
+(`FilePicker`) : le dernier dossier ou nom de fichier sert de point de départ,
+et des filtres (PHP, Markdown, PDF, images/vidéos, tous les fichiers) sont
+appliqués selon l’action.
 
 | Menu | Actions |
 |---|---|

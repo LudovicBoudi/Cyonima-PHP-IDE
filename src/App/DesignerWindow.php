@@ -2391,6 +2391,12 @@ final class DesignerWindow
             function (string $path) use ($target): void {
                 $this->applyAssetPath($target, $path);
             },
+            null,
+            [
+                'Images' => ['*.png', '*.jpg', '*.jpeg', '*.svg', '*.webp'],
+                'Vidéos' => ['*.mp4', '*.webm'],
+                'Tous les fichiers' => ['*'],
+            ],
         );
     }
 

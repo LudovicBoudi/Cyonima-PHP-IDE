@@ -3572,6 +3572,8 @@ final class SemanticAnalyzer
                     'ui_select_folder',
                     'ui_clipboard_get',
                     'ui_on_drop',
+                    'ui_open_file_filtered',
+                    'ui_save_file_filtered',
                 ],
                 true,
             )) {
@@ -3584,6 +3586,8 @@ final class SemanticAnalyzer
                     'ui_save_file' => 2,
                     'ui_clipboard_get' => 0,
                     'ui_on_drop' => 0,
+                    'ui_open_file_filtered' => 3,
+                    'ui_save_file_filtered' => 4,
                     default => 1,
                 };
                 $callableType = $arguments[$callableIndex] ?? null;
@@ -3600,7 +3604,8 @@ final class SemanticAnalyzer
                     'ui_game_on_draw_closure' => 'callable():void ou callable(int):void',
                     'ui_game_start_closure' => 'callable():void ou callable(float):void',
                     'ui_open_file', 'ui_save_file', 'ui_select_folder',
-                    'ui_clipboard_get', 'ui_on_drop' => 'callable(string):void',
+                    'ui_clipboard_get', 'ui_on_drop', 'ui_open_file_filtered',
+                    'ui_save_file_filtered' => 'callable(string):void',
                     default => 'callable():void',
                 };
 
@@ -3654,7 +3659,8 @@ final class SemanticAnalyzer
                     'ui_game_on_draw_closure' => [[], ['int']],
                     'ui_game_start_closure' => [[], ['float']],
                     'ui_open_file', 'ui_save_file', 'ui_select_folder',
-                    'ui_clipboard_get', 'ui_on_drop' => [['string']],
+                    'ui_clipboard_get', 'ui_on_drop', 'ui_open_file_filtered',
+                    'ui_save_file_filtered' => [['string']],
                     default => [[]],
                 };
 
@@ -5118,6 +5124,14 @@ final class SemanticAnalyzer
             'json_decode_map_array_string' => ['params' => ['string'], 'return' => 'array<string,array<string>>'],
             'ui_init' => ['params' => ['string'], 'return' => 'void'],
             'ui_open_file' => ['params' => ['string', 'callable'], 'return' => 'void'],
+            'ui_open_file_filtered' => [
+                'params' => ['string', 'string', 'string', 'callable'],
+                'return' => 'void',
+            ],
+            'ui_save_file_filtered' => [
+                'params' => ['string', 'string', 'string', 'string', 'callable'],
+                'return' => 'void',
+            ],
             'ui_save_file' => [
                 'params' => ['string', 'string', 'callable'],
                 'return' => 'void',

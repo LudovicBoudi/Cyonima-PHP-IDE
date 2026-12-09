@@ -201,7 +201,9 @@ final class PhpCGenerator
         'gl_width',
         'gl_height',
         'ui_open_file',
+        'ui_open_file_filtered',
         'ui_save_file',
+        'ui_save_file_filtered',
         'ui_select_folder',
         'ui_clipboard_set',
         'ui_clipboard_get',
@@ -2114,7 +2116,11 @@ final class PhpCGenerator
             'game_image_height' => 'cy_game_image_height('
                 . ($arguments[0] ?? '""') . ')',
             'ui_open_file' => 'cy_ui_open_file(' . implode(', ', $arguments) . ')',
+            'ui_open_file_filtered' => 'cy_ui_open_file_filtered('
+                . implode(', ', $arguments) . ')',
             'ui_save_file' => 'cy_ui_save_file(' . implode(', ', $arguments) . ')',
+            'ui_save_file_filtered' => 'cy_ui_save_file_filtered('
+                . implode(', ', $arguments) . ')',
             'ui_select_folder' => 'cy_ui_select_folder(' . implode(', ', $arguments) . ')',
             'ui_clipboard_set' => 'cy_ui_clipboard_set(' . ($arguments[0] ?? '""') . ')',
             'ui_clipboard_get' => 'cy_ui_clipboard_get(' . ($arguments[0] ?? 'NULL') . ')',

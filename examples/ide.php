@@ -735,6 +735,11 @@ $openFileDialog = function () use ($window, $openFile, &$currentFile, $root): vo
             $openFile($path);
         },
         $initialFolder,
+        [
+            'Fichiers PHP' => ['*.php'],
+            'Markdown' => ['*.md'],
+            'Tous les fichiers' => ['*'],
+        ],
     );
 };
 
@@ -1907,6 +1912,11 @@ $saveAs = function () use (
         },
         basename($old),
         dirname($old),
+        [
+            'Fichiers PHP' => ['*.php'],
+            'Markdown' => ['*.md'],
+            'Tous les fichiers' => ['*'],
+        ],
     );
 };
 
@@ -1947,6 +1957,10 @@ $exportPdf = function () use (
         },
         $initialName,
         $initialFolder,
+        [
+            'Documents PDF' => ['*.pdf'],
+            'Tous les fichiers' => ['*'],
+        ],
     );
 };
 

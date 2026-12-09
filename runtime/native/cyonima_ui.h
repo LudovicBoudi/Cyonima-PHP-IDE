@@ -1600,10 +1600,12 @@ static inline void cy_ui_file_finished(
     g_free(request);
 }
 
-static inline void cy_ui_file_dialog(
+static inline void cy_ui_file_dialog_filtered(
     CyUiFileKind kind,
     const char *title,
     const char *default_name,
+    const char *filter_name,
+    const char *patterns,
     CyClosure *closure
 )
 {
@@ -1617,6 +1619,32 @@ static inline void cy_ui_file_dialog(
 
     if (default_name != NULL && *default_name != '\0') {
         gtk_file_dialog_set_initial_name(dialog, default_name);
+    }
+
+    if (filter_name != NULL && *filter_name != '\0'
+        && patterns != NULL && *patterns != '\0') {
+        GtkFileFilter *filter = gtk_file_filter_new();
+        gtk_file_filter_set_name(filter, filter_name);
+        char *copy = g_strdup(patterns);
+        char *token = strtok(copy, ";,");
+
+        while (token != NULL) {
+            char *pattern = g_strstrip(token);
+
+            if (*pattern != '\0') {
+                gtk_file_filter_add_pattern(filter, pattern);
+            }
+
+            token = strtok(NULL, ";,");
+        }
+
+        g_free(copy);
+        GListStore *store = g_list_store_new(GTK_TYPE_FILE_FILTER);
+        g_list_store_append(store, filter);
+        gtk_file_dialog_set_filters(dialog, G_LIST_MODEL(store));
+        gtk_file_dialog_set_default_filter(dialog, filter);
+        g_object_unref(store);
+        g_object_unref(filter);
     }
 
     CyUiFileRequest *request = g_new0(CyUiFileRequest, 1);
@@ -1650,7 +1678,31 @@ static inline void cy_ui_file_dialog(
 
 static inline void cy_ui_open_file(const char *title, CyClosure *closure)
 {
-    cy_ui_file_dialog(CY_UI_FILE_OPEN, title, NULL, closure);
+    cy_ui_file_dialog_filtered(
+        CY_UI_FILE_OPEN,
+        title,
+        NULL,
+        NULL,
+        NULL,
+        closure
+    );
+}
+
+static inline void cy_ui_open_file_filtered(
+    const char *title,
+    const char *filter_name,
+    const char *patterns,
+    CyClosure *closure
+)
+{
+    cy_ui_file_dialog_filtered(
+        CY_UI_FILE_OPEN,
+        title,
+        NULL,
+        filter_name,
+        patterns,
+        closure
+    );
 }
 
 static inline void cy_ui_save_file(
@@ -1659,12 +1711,44 @@ static inline void cy_ui_save_file(
     CyClosure *closure
 )
 {
-    cy_ui_file_dialog(CY_UI_FILE_SAVE, title, default_name, closure);
+    cy_ui_file_dialog_filtered(
+        CY_UI_FILE_SAVE,
+        title,
+        default_name,
+        NULL,
+        NULL,
+        closure
+    );
+}
+
+static inline void cy_ui_save_file_filtered(
+    const char *title,
+    const char *default_name,
+    const char *filter_name,
+    const char *patterns,
+    CyClosure *closure
+)
+{
+    cy_ui_file_dialog_filtered(
+        CY_UI_FILE_SAVE,
+        title,
+        default_name,
+        filter_name,
+        patterns,
+        closure
+    );
 }
 
 static inline void cy_ui_select_folder(const char *title, CyClosure *closure)
 {
-    cy_ui_file_dialog(CY_UI_FILE_FOLDER, title, NULL, closure);
+    cy_ui_file_dialog_filtered(
+        CY_UI_FILE_FOLDER,
+        title,
+        NULL,
+        NULL,
+        NULL,
+        closure
+    );
 }
 
 typedef struct {

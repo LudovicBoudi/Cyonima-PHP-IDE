@@ -6557,6 +6557,12 @@ ui_open_file('Ouvrir', function (string $path): void {
 ui_save_file('Enregistrer', 'export.txt', function (string $path): void {
     ui_notify('Enregistré', $path);
 });
+ui_open_file_filtered('Ouvrir PHP', 'Fichiers PHP', '*.php;*.phtml', function (string $path): void {
+    ui_clipboard_set($path);
+});
+ui_save_file_filtered('Enregistrer PDF', 'export.pdf', 'Documents PDF', '*.pdf', function (string $path): void {
+    ui_notify('PDF', $path);
+});
 ui_select_folder('Dossier', function (string $path): void {
     ui_clipboard_set($path);
 });
@@ -6604,6 +6610,11 @@ T::ok(
 T::ok(
     str_contains($nativeDesktopCSource, 'cy_ui_on_drop'),
     'UI native : glisser-déposer',
+);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_open_file_filtered')
+        && str_contains($nativeDesktopCSource, 'cy_ui_save_file_filtered'),
+    'UI native : filtres de fichiers',
 );
 
 $nativeDesktopGtk = trim((string) shell_exec(
