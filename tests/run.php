@@ -33,6 +33,7 @@ use Cyonima\Runtime\MigrationRunner;
 use Cyonima\Runtime\OutputLog;
 use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\Sqlite;
+use Cyonima\Runtime\Clipboard;
 use Cyonima\Runtime\CommandHistory;
 use Cyonima\Runtime\Compatibility;
 use Cyonima\Runtime\Config;
@@ -595,6 +596,8 @@ T::same($examples . '/adw.php', $openedByClick, 'clic réel : row-activated ouvr
 T::ok(method_exists(FilePicker::class, 'open'), 'dialogues : ouverture native');
 T::ok(method_exists(FilePicker::class, 'save'), 'dialogues : enregistrement natif');
 T::ok(method_exists(FilePicker::class, 'selectFolder'), 'dialogues : dossier natif');
+T::ok(method_exists(Clipboard::class, 'setText'), 'presse-papiers : écriture native');
+T::ok(method_exists(Clipboard::class, 'readText'), 'presse-papiers : lecture native');
 
 $lsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
 $lsp->attach();

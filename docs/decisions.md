@@ -2778,6 +2778,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   migre l’onglet courant vers le nouveau chemin (document, LSP, index de
   symboles, Git, récupération de session).
 
+315. **Presse-papiers natif** : `Clipboard` encapsule `GdkClipboard` via
+  `gdk_display_get_clipboard`. L’écriture est synchrone (`setText`), la
+  lecture passe par `gdk_clipboard_read_text_async` et une callback conservée
+  jusqu’à la réponse. L’IDE expose « Copier le chemin du fichier » et
+  « Ouvrir le chemin du presse-papiers » dans le menu Édition et la palette.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

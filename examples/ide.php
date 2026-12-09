@@ -9,6 +9,7 @@ use Cyonima\Gtk\Raw\GestureDrag;
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Runtime\AdwApplication;
+use Cyonima\Runtime\Clipboard;
 use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\FilePicker;
@@ -731,6 +732,29 @@ $openFileDialog = function () use ($window, $openFile, &$currentFile, $root): vo
         },
         $initialFolder,
     );
+};
+
+$copyPath = function () use ($window, &$currentFile): void {
+    if ($currentFile === null) {
+        $window->toast('Aucun fichier ouvert');
+        return;
+    }
+
+    Clipboard::setText($currentFile);
+    $window->toast('Chemin copié : ' . basename($currentFile));
+};
+
+$openClipboardPath = function () use ($window, $openFile): void {
+    Clipboard::readText(function (string $text) use ($window, $openFile): void {
+        $text = trim($text);
+
+        if ($text === '' || !is_file($text)) {
+            $window->toast('Aucun chemin de fichier dans le presse-papiers');
+            return;
+        }
+
+        $openFile($text);
+    });
 };
 
 // --- Navigation LSP -------------------------------------------------------
@@ -3201,6 +3225,8 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Fichier : Ouvrir un fichier…', 'detail' => 'Ctrl+O', 'action' => $openFileDialog],
     ['label' => 'Fichier : Enregistrer', 'detail' => 'Ctrl+S', 'action' => $save],
     ['label' => 'Fichier : Enregistrer sous…', 'detail' => 'Ctrl+Shift+S', 'action' => $saveAs],
+    ['label' => 'Édition : copier le chemin du fichier', 'action' => $copyPath],
+    ['label' => 'Édition : ouvrir le chemin du presse-papiers', 'action' => $openClipboardPath],
     ['label' => 'Fichier : Fermer l\'onglet', 'detail' => 'Ctrl+W', 'action' => $closeTab],
     ['label' => 'Fichier : Onglet suivant', 'detail' => 'Ctrl+Tab', 'action' => fn () => $nextTab(1)],
     ['label' => 'Fichier : Onglet précédent', 'detail' => 'Ctrl+Shift+Tab', 'action' => fn () => $nextTab(-1)],
@@ -3307,6 +3333,9 @@ $menuBar = (new MenuBar())
         ['label' => 'Remplacer…', 'shortcut' => 'Ctrl+H', 'action' => fn () => $findBar->showReplace()],
         ['separator' => true],
         ['label' => 'Tout sélectionner', 'shortcut' => 'Ctrl+A', 'action' => fn () => $editor->selectAll()],
+        ['separator' => true],
+        ['label' => 'Copier le chemin du fichier', 'action' => $copyPath],
+        ['label' => 'Ouvrir le chemin du presse-papiers', 'action' => $openClipboardPath],
         ['separator' => true],
         ['label' => 'Aller à la définition', 'shortcut' => 'F12', 'action' => $goToDefinition],
         ['label' => 'Références du symbole', 'shortcut' => 'Maj+F12', 'action' => $findReferences],
