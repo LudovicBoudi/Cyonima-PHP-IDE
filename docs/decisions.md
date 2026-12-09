@@ -2859,6 +2859,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   reconnectés une seule fois par buffer, et les tags de recherche sont
   installés à la création.
 
+326. **Éditeur scindé** : `CodeEditor::splitView()` crée une seconde vue qui
+  partage le buffer courant (texte, undo/redo, tags de recherche) tout en
+  gardant son propre curseur et défilement. Le panneau vertical est masqué par
+  défaut ; `Ctrl+\` et le menu Affichage le basculent. La vue secondaire suit
+  le buffer actif lors des changements d’onglet, des fermetures et des
+  « Enregistrer sous ».
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

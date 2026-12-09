@@ -214,9 +214,31 @@ $findBar = new FindBar($editor, null, $window);
 $markdownPreview = new MarkdownPreview();
 $previewVisible = false;
 $editorScrolled = (new ScrolledWindow($editor))->expand();
+$secondaryEditor = $editor->splitView();
+$secondaryScrolled = (new ScrolledWindow($secondaryEditor))->expand()->visible(false);
+$editorStackSplit = (new Paned(Orientation::VERTICAL, 400))
+    ->start($editorScrolled)
+    ->end($secondaryScrolled);
+$splitVisible = false;
+$toggleSplit = function () use (
+    $editor,
+    $secondaryEditor,
+    $secondaryScrolled,
+    &$splitVisible,
+): void {
+    $splitVisible = !$splitVisible;
+    $secondaryScrolled->visible($splitVisible);
+
+    if ($splitVisible) {
+        $secondaryEditor->grabFocus();
+    } else {
+        $editor->grabFocus();
+    }
+};
+
 $previewPage = (new ScrolledWindow($markdownPreview))->expand()->visible(false);
 $editorSplit = (new Paned(Orientation::HORIZONTAL, 760))
-    ->start($editorScrolled)
+    ->start($editorStackSplit)
     ->end($previewPage)
     ->expand()
     ->resizeStart(false);
@@ -509,6 +531,7 @@ $updateTab = function (?string $path, bool $isDirty) use (
 
 $activateDocument = function (string $path, int $line = 0) use (
     $editor,
+    $secondaryEditor,
     $window,
     $popup,
     $updateCursor,
@@ -535,6 +558,7 @@ $activateDocument = function (string $path, int $line = 0) use (
 
         $document = $documents[$path];
         $editor->useBuffer($document['buffer'], $document['language']);
+        $secondaryEditor->useBuffer($editor->buffer(), $document['language']);
 
         $currentFile = $path;
         $dirty = $document['dirty'];
@@ -563,6 +587,7 @@ $activateDocument = function (string $path, int $line = 0) use (
 
 $closeDocument = function (string $path) use (
     $editor,
+    $secondaryEditor,
     $window,
     $popup,
     $editorSession,
@@ -630,6 +655,7 @@ $closeDocument = function (string $path) use (
     $editor->loadBuffer($editor->buffer(), '');
     $loading = false;
     $editor->language('php');
+    $secondaryEditor->useBuffer($editor->buffer(), 'php');
     $window->subtitle('');
     ($renderTabs)();
     $updateCursor();
@@ -1854,6 +1880,7 @@ $save = function () use (
 
 $saveAs = function () use (
     $editor,
+    $secondaryEditor,
     $window,
     $updateTab,
     $refreshGit,
@@ -1887,6 +1914,7 @@ $saveAs = function () use (
             $symbolSearch,
             $editorSession,
             $renderTabs,
+            $secondaryEditor,
             $lsp,
             $lspReady,
             $old,
@@ -1951,6 +1979,7 @@ $saveAs = function () use (
 
             $buffer = $editor->buffer();
             $editor->useBuffer($buffer, $language);
+            $secondaryEditor->useBuffer($buffer, $language);
             $documents[$path] = [
                 'path' => $path,
                 'content' => $content,
@@ -2599,6 +2628,7 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $symbolSearch,
     $findBar,
     $togglePreview,
+    $toggleSplit,
     $goToDefinition,
     $findReferences,
     $renameSymbol,
@@ -2667,6 +2697,10 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
         }
         if ($keyval === 0x76 && $shift) { // Ctrl+Shift+V
             $togglePreview();
+            return true;
+        }
+        if ($keyval === 0x5c) { // Ctrl+\
+            $toggleSplit();
             return true;
         }
         if ($keyval === 0x2e) { // Ctrl+.
@@ -3496,6 +3530,7 @@ $commandPalette = new CommandPalette($window, [
     }],
     ['label' => 'Recherche : vider l’historique', 'action' => fn () => $findBar->clearHistory()],
     ['label' => 'Affichage : aperçu Markdown', 'detail' => 'Ctrl+Shift+V', 'action' => fn () => $togglePreview()],
+    ['label' => 'Affichage : éditeur scindé', 'detail' => 'Ctrl+\\', 'action' => $toggleSplit],
     ['label' => 'Affichage : Explorateur', 'action' => $showExplorer],
     ['label' => 'Affichage : plan du document', 'action' => $showOutlinePanel],
     ['label' => 'Affichage : Recherche', 'action' => $showSearchPanel],
@@ -3619,6 +3654,7 @@ $menuBar = (new MenuBar())
         ['label' => 'Sortie', 'action' => fn () => ($showBottomTab)('output')],
         ['label' => 'Diff', 'action' => fn () => ($showBottomTab)('diff')],
         ['label' => 'Aperçu Markdown', 'shortcut' => 'Ctrl+Shift+V', 'action' => fn () => $togglePreview()],
+        ['label' => 'Éditeur scindé', 'shortcut' => 'Ctrl+\\', 'action' => $toggleSplit],
         ['label' => 'Git', 'action' => fn () => $showGitPanel()],
         ['label' => 'Changer de branche…', 'action' => function () use ($showGitPanel, $gitPanel): void {
             $showGitPanel();

@@ -26,6 +26,7 @@ final class CodeEditor extends Widget
     private ?RawEventControllerKey $keyController = null;
     private int $tabSize = 4;
     private ?string $schemeId = null;
+    private string $languageId = 'php';
 
     /** @var list<callable> */
     private array $changeHandlers = [];
@@ -75,9 +76,15 @@ final class CodeEditor extends Widget
 
     public function language(string $languageId): static
     {
+        $this->languageId = $languageId;
         $this->applyLanguage($this->buffer, $languageId);
 
         return $this;
+    }
+
+    public function currentLanguage(): string
+    {
+        return $this->languageId;
     }
 
     public function scheme(string $schemeId): static
@@ -116,6 +123,7 @@ final class CodeEditor extends Widget
             $buffer->handle(),
         );
         $this->buffer = $buffer;
+        $this->languageId = $languageId;
         $this->applyLanguage($buffer, $languageId);
 
         if ($this->schemeId !== null) {
@@ -146,6 +154,23 @@ final class CodeEditor extends Widget
         $this->buffer->setText($text, -1);
 
         return $this;
+    }
+
+    /**
+     * Seconde vue partageant le buffer courant (éditeur scindé).
+     */
+    public function splitView(): self
+    {
+        $view = new self($this->languageId);
+        $view->tabWidth($this->tabSize);
+
+        if ($this->schemeId !== null) {
+            $view->scheme($this->schemeId);
+        }
+
+        $view->useBuffer($this->buffer, $this->languageId);
+
+        return $view;
     }
 
     /** Largeur d’indentation en espaces (2 à 8 en pratique). */

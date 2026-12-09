@@ -16842,6 +16842,13 @@ T::same('A', $historyEditor->text(), 'annulation : undo dans buffer A');
 $historyEditor->redo();
 T::same('1A', $historyEditor->text(), 'annulation : redo dans buffer A');
 
+$splitPrimary = new CodeEditor('php', 'abc');
+$splitSecondary = $splitPrimary->splitView();
+T::same($splitPrimary->buffer(), $splitSecondary->buffer(), 'éditeur scindé : buffer partagé');
+T::same('abc', $splitSecondary->text(), 'éditeur scindé : contenu partagé');
+GtkText::replaceRange($splitSecondary->buffer()->handle(), 0, 0, 'X');
+T::same('Xabc', $splitPrimary->text(), 'éditeur scindé : modification bidirectionnelle');
+
 // ---------------------------------------------------------------------------
 T::section('67. IDE — navigation rapide (Ctrl+P)');
 

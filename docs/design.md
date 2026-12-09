@@ -127,6 +127,14 @@ d’annulation/rétablissement : basculer d’onglet ne perd plus l’historique
 Les tags de recherche, le langage et le schéma de couleurs sont appliqués au
 buffer à sa création ou à son activation.
 
+## Éditeur scindé
+
+`Ctrl+\` ou **Affichage → Éditeur scindé** ajoute une seconde vue verticale
+partageant le buffer courant : les frappes, l’annulation et les modifications
+sont communes aux deux vues, mais chaque vue garde son curseur et son
+défilement. La seconde vue suit le document actif lors d’un changement
+d’onglet. Elle est masquée par défaut et se ferme par le même raccourci.
+
 ## Fil d’Ariane
 
 Une barre discrète au-dessus de l’éditeur affiche le chemin logique du curseur :
