@@ -208,6 +208,7 @@ final class PhpCGenerator
         'ui_notify',
         'ui_export_pdf',
         'ui_print',
+        'ui_on_drop',
         'ui_quit',
         'ui_run',
     ];
@@ -2120,6 +2121,7 @@ final class PhpCGenerator
             'ui_notify' => 'cy_ui_notify(' . implode(', ', $arguments) . ')',
             'ui_export_pdf' => 'cy_ui_export_pdf(' . implode(', ', $arguments) . ')',
             'ui_print' => 'cy_ui_print(' . ($arguments[0] ?? '""') . ')',
+            'ui_on_drop' => 'cy_ui_on_drop(' . ($arguments[0] ?? 'NULL') . ')',
             'ui_quit' => 'cy_ui_quit()',
             'ui_run' => 'cy_ui_run()',
             default => $this->functionName($instruction->name)

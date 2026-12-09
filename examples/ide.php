@@ -11,6 +11,7 @@ use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Runtime\AdwApplication;
 use Cyonima\Runtime\Clipboard;
 use Cyonima\Runtime\Diagnostics;
+use Cyonima\Runtime\DropTarget;
 use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\Errors;
 use Cyonima\Runtime\FilePicker;
@@ -768,6 +769,19 @@ $openClipboardPath = function () use ($window, $openFile): void {
         $openFile($text);
     });
 };
+
+DropTarget::attach(
+    $window->raw()->handle(),
+    function (string $path) use ($openFile, $window): void {
+        if (is_dir($path)) {
+            $window->toast('Dossier déposé : ' . basename($path));
+            return;
+        }
+
+        $openFile($path);
+        $window->toast('Fichier déposé : ' . basename($path));
+    },
+);
 
 // --- Navigation LSP -------------------------------------------------------
 $openLocation = function (array $location) use (

@@ -41,6 +41,7 @@ use Cyonima\Runtime\Compatibility;
 use Cyonima\Runtime\Config;
 use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
+use Cyonima\Runtime\DropTarget;
 use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\Preferences;
 use Cyonima\Runtime\ProjectTrust;
@@ -601,6 +602,7 @@ T::ok(method_exists(FilePicker::class, 'selectFolder'), 'dialogues : dossier nat
 T::ok(method_exists(Clipboard::class, 'setText'), 'presse-papiers : écriture native');
 T::ok(method_exists(Clipboard::class, 'readText'), 'presse-papiers : lecture native');
 T::ok(method_exists(Notification::class, 'send'), 'notifications : envoi natif');
+T::ok(method_exists(DropTarget::class, 'attach'), 'glisser-déposer : attachement natif');
 
 $lsp = LspClient::start([PHP_BINARY, __DIR__ . '/fixtures/fake_lsp.php']);
 $lsp->attach();
@@ -6564,6 +6566,9 @@ ui_clipboard_get(function (string $text): void {
 ui_notify('Titre', 'Corps');
 ui_export_pdf('export.pdf', 'Texte');
 ui_print('Texte');
+ui_on_drop(function (string $path): void {
+    ui_notify('Déposé', $path);
+});
 PHP;
 
 $nativeDesktopC = $compilePhp('native-desktop', $nativeDesktopSource, 'c');
@@ -6595,6 +6600,10 @@ T::ok(
 T::ok(
     str_contains($nativeDesktopCSource, 'cy_ui_print'),
     'UI native : impression',
+);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_on_drop'),
+    'UI native : glisser-déposer',
 );
 
 $nativeDesktopGtk = trim((string) shell_exec(

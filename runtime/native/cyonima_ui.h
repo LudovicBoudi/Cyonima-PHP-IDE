@@ -1969,6 +1969,80 @@ static inline bool cy_ui_print(const char *text)
     return result == GTK_PRINT_OPERATION_RESULT_APPLY;
 }
 
+static inline gboolean cy_ui_drop_received(
+    GtkDropTarget *target,
+    const GValue *value,
+    double x,
+    double y,
+    gpointer data
+)
+{
+    (void) target;
+    (void) x;
+    (void) y;
+
+    CyClosure *closure = (CyClosure *) data;
+
+    if (!G_VALUE_HOLDS(value, GDK_TYPE_FILE_LIST)) {
+        return FALSE;
+    }
+
+    GdkFileList *file_list = (GdkFileList *) g_value_get_boxed(value);
+
+    if (file_list == NULL) {
+        return FALSE;
+    }
+
+    GSList *files = gdk_file_list_get_files(file_list);
+    gboolean handled = FALSE;
+
+    for (GSList *item = files; item != NULL; item = item->next) {
+        GFile *file = G_FILE(item->data);
+
+        if (file == NULL) {
+            continue;
+        }
+
+        char *path = g_file_get_path(file);
+
+        if (path != NULL) {
+            cy_ui_call_closure_string(closure, path);
+            g_free(path);
+            handled = TRUE;
+        }
+    }
+
+    return handled;
+}
+
+static inline void cy_ui_on_drop(CyClosure *closure)
+{
+    if (cy_ui_primary_window == NULL) {
+        return;
+    }
+
+    GtkDropTarget *target = gtk_drop_target_new(
+        GDK_TYPE_FILE_LIST,
+        GDK_ACTION_COPY
+    );
+
+    if (target == NULL) {
+        return;
+    }
+
+    cy_add_root(closure);
+    g_signal_connect(
+        target,
+        "drop",
+        G_CALLBACK(cy_ui_drop_received),
+        closure
+    );
+    gtk_widget_add_controller(
+        cy_ui_primary_window,
+        GTK_EVENT_CONTROLLER(target)
+    );
+}
+
 static inline void cy_ui_notify(const char *title, const char *body)
 {
     if (cy_ui_application == NULL) {

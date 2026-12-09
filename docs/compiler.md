@@ -2483,6 +2483,7 @@ widgets référencés par des handles `int` (1..N). Il initialise GTK avec
 | `ui_notify(string $title, string $body)` | notification système |
 | `ui_export_pdf(string $path, string $text): bool` | export PDF texte via Cairo |
 | `ui_print(string $text): bool` | impression native (`GtkPrintOperation`) |
+| `ui_on_drop(callable(string):void $cb)` | glisser-déposer de fichiers sur la fenêtre |
 | `ui_click(int $button)` | émet un clic (tests/démo) |
 | `ui_quit()` | arrête la boucle GTK |
 | `ui_run(): int` | lance la boucle GTK |

@@ -3571,6 +3571,7 @@ final class SemanticAnalyzer
                     'ui_save_file',
                     'ui_select_folder',
                     'ui_clipboard_get',
+                    'ui_on_drop',
                 ],
                 true,
             )) {
@@ -3582,6 +3583,7 @@ final class SemanticAnalyzer
                     'ui_shortcut' => 2,
                     'ui_save_file' => 2,
                     'ui_clipboard_get' => 0,
+                    'ui_on_drop' => 0,
                     default => 1,
                 };
                 $callableType = $arguments[$callableIndex] ?? null;
@@ -3598,7 +3600,7 @@ final class SemanticAnalyzer
                     'ui_game_on_draw_closure' => 'callable():void ou callable(int):void',
                     'ui_game_start_closure' => 'callable():void ou callable(float):void',
                     'ui_open_file', 'ui_save_file', 'ui_select_folder',
-                    'ui_clipboard_get' => 'callable(string):void',
+                    'ui_clipboard_get', 'ui_on_drop' => 'callable(string):void',
                     default => 'callable():void',
                 };
 
@@ -3652,7 +3654,7 @@ final class SemanticAnalyzer
                     'ui_game_on_draw_closure' => [[], ['int']],
                     'ui_game_start_closure' => [[], ['float']],
                     'ui_open_file', 'ui_save_file', 'ui_select_folder',
-                    'ui_clipboard_get' => [['string']],
+                    'ui_clipboard_get', 'ui_on_drop' => [['string']],
                     default => [[]],
                 };
 
@@ -5126,6 +5128,7 @@ final class SemanticAnalyzer
             'ui_notify' => ['params' => ['string', 'string'], 'return' => 'void'],
             'ui_export_pdf' => ['params' => ['string', 'string'], 'return' => 'bool'],
             'ui_print' => ['params' => ['string'], 'return' => 'bool'],
+            'ui_on_drop' => ['params' => ['callable'], 'return' => 'void'],
             'ui_window' => ['params' => ['string', 'int', 'int'], 'return' => 'int'],
             'ui_box' => ['params' => ['bool', 'int'], 'return' => 'int'],
             'ui_label' => ['params' => ['string'], 'return' => 'int'],

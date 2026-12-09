@@ -2807,6 +2807,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `false` si la surface est invalide. `ui_print` ouvre le dialogue
   `GtkPrintOperation`, dessine le texte via Cairo et retourne `true` si le
   travail est appliqué. L’impression est mono-page et sans pagination fine.
+
+319. **Glisser-déposer de fichiers** : `DropTarget` attache un `GtkDropTarget`
+  de type `GDK_TYPE_FILE_LIST` au widget cible et transmet chaque chemin à la
+  callback. Côté compilé, `cy_ui_on_drop` attache le contrôleur à la première
+  fenêtre et appelle la closure `callable(string):void` pour chaque fichier.
+  L’IDE ouvre le fichier déposé ; un dossier est signalé par un toast sans
+  changement de racine.
   Les callbacks de fichiers/presse-papiers sont validés en
   `callable(string):void` par l’analyse sémantique.
 
