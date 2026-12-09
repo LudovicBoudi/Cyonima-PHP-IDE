@@ -6562,6 +6562,8 @@ ui_clipboard_get(function (string $text): void {
     ui_notify('Presse-papiers', $text);
 });
 ui_notify('Titre', 'Corps');
+ui_export_pdf('export.pdf', 'Texte');
+ui_print('Texte');
 PHP;
 
 $nativeDesktopC = $compilePhp('native-desktop', $nativeDesktopSource, 'c');
@@ -6585,6 +6587,14 @@ T::ok(
 T::ok(
     str_contains($nativeDesktopCSource, 'cy_ui_notify'),
     'UI native : notification',
+);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_export_pdf'),
+    'UI native : export PDF',
+);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_print'),
+    'UI native : impression',
 );
 
 $nativeDesktopGtk = trim((string) shell_exec(

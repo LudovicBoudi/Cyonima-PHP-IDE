@@ -2799,10 +2799,14 @@ Trois écarts assumés par rapport au miroir strict du C :
 
 318. **Briques bureau dans le runtime compilé** : `cyonima_ui.h` expose
   `cy_ui_open_file`, `cy_ui_save_file`, `cy_ui_select_folder`,
-  `cy_ui_clipboard_set`, `cy_ui_clipboard_get` et `cy_ui_notify`, reliés aux
-  builtins `ui_*`. Les dialogues et la lecture du presse-papiers sont
-  asynchrones ; les closures sont enracinées jusqu’à la réponse. `ui_init`
-  crée un `GApplication` non unique et l’enregistre pour les notifications.
+  `cy_ui_clipboard_set`, `cy_ui_clipboard_get`, `cy_ui_notify` et
+  `cy_ui_export_pdf`, reliés aux builtins `ui_*`. Les dialogues et la lecture
+  du presse-papiers sont asynchrones ; les closures sont enracinées jusqu’à la
+  réponse. `ui_init` crée un `GApplication` non unique et l’enregistre pour les
+  notifications. `ui_export_pdf` écrit un PDF texte A4 avec cairo et retourne
+  `false` si la surface est invalide. `ui_print` ouvre le dialogue
+  `GtkPrintOperation`, dessine le texte via Cairo et retourne `true` si le
+  travail est appliqué. L’impression est mono-page et sans pagination fine.
   Les callbacks de fichiers/presse-papiers sont validés en
   `callable(string):void` par l’analyse sémantique.
 

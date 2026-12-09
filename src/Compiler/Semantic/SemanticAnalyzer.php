@@ -5124,6 +5124,8 @@ final class SemanticAnalyzer
             'ui_clipboard_set' => ['params' => ['string'], 'return' => 'void'],
             'ui_clipboard_get' => ['params' => ['callable'], 'return' => 'void'],
             'ui_notify' => ['params' => ['string', 'string'], 'return' => 'void'],
+            'ui_export_pdf' => ['params' => ['string', 'string'], 'return' => 'bool'],
+            'ui_print' => ['params' => ['string'], 'return' => 'bool'],
             'ui_window' => ['params' => ['string', 'int', 'int'], 'return' => 'int'],
             'ui_box' => ['params' => ['bool', 'int'], 'return' => 'int'],
             'ui_label' => ['params' => ['string'], 'return' => 'int'],

@@ -15,6 +15,7 @@
 #include <gtk/gtk.h>
 #include <gio/gio.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
+#include <cairo-pdf.h>
 
 #define CY_UI_MIN_WIDGETS 32
 
@@ -1726,6 +1727,246 @@ static inline void cy_ui_clipboard_get(CyClosure *closure)
         cy_ui_clipboard_finished,
         request
     );
+}
+
+static inline bool cy_ui_export_pdf(const char *path, const char *text)
+{
+    if (path == NULL || *path == '\0') {
+        return false;
+    }
+
+    cairo_surface_t *surface = cairo_pdf_surface_create(path, 595.276, 841.89);
+
+    if (surface == NULL || cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
+        if (surface != NULL) {
+            cairo_surface_destroy(surface);
+        }
+
+        return false;
+    }
+
+    cairo_t *cr = cairo_create(surface);
+
+    if (cr == NULL || cairo_status(cr) != CAIRO_STATUS_SUCCESS) {
+        if (cr != NULL) {
+            cairo_destroy(cr);
+        }
+
+        cairo_surface_destroy(surface);
+        return false;
+    }
+
+    cairo_select_font_face(
+        cr,
+        "sans",
+        CAIRO_FONT_SLANT_NORMAL,
+        CAIRO_FONT_WEIGHT_NORMAL
+    );
+    cairo_set_font_size(cr, 11.0);
+    cairo_set_source_rgb(cr, 0.1, 0.1, 0.1);
+
+    double y = 61.0;
+    const char *cursor = text == NULL ? "" : text;
+
+    while (*cursor != '\0') {
+        const char *end = strchr(cursor, '\n');
+        size_t length = end == NULL ? strlen(cursor) : (size_t) (end - cursor);
+        char *line = g_strndup(cursor, length);
+        const char *part = line;
+
+        while (*part != '\0') {
+            size_t remaining = strlen(part);
+            size_t take = remaining > 90 ? 90 : remaining;
+
+            if (remaining > take) {
+                size_t cut = take;
+
+                while (cut > 0 && part[cut] != ' ' && part[cut] != '\t') {
+                    cut--;
+                }
+
+                if (cut > 0) {
+                    take = cut;
+                }
+            }
+
+            while (take > 0
+                && ((unsigned char) part[take] & 0xC0) == 0x80) {
+                take--;
+            }
+
+            char buffer[256];
+
+            if (take > sizeof(buffer) - 1) {
+                take = sizeof(buffer) - 1;
+            }
+
+            memcpy(buffer, part, take);
+            buffer[take] = '\0';
+
+            if (y > 792.0) {
+                cairo_show_page(cr);
+                y = 61.0;
+            }
+
+            cairo_move_to(cr, 50.0, y);
+            cairo_show_text(cr, buffer);
+            y += 16.0;
+
+            part += take;
+
+            while (*part == ' ' || *part == '\t') {
+                part++;
+            }
+        }
+
+        g_free(line);
+
+        if (end == NULL) {
+            break;
+        }
+
+        cursor = end + 1;
+    }
+
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
+
+    return true;
+}
+
+static char *cy_ui_print_text_data = NULL;
+
+static inline void cy_ui_print_draw_page(
+    GtkPrintOperation *operation,
+    GtkPrintContext *context,
+    gpointer user_data
+)
+{
+    (void) operation;
+    (void) user_data;
+
+    cairo_t *cr = gtk_print_context_get_cairo_context(context);
+
+    if (cr == NULL) {
+        return;
+    }
+
+    cairo_select_font_face(
+        cr,
+        "sans",
+        CAIRO_FONT_SLANT_NORMAL,
+        CAIRO_FONT_WEIGHT_NORMAL
+    );
+    cairo_set_font_size(cr, 11.0);
+    cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+
+    double y = 50.0;
+    const char *cursor = cy_ui_print_text_data == NULL
+        ? ""
+        : cy_ui_print_text_data;
+
+    while (*cursor != '\0') {
+        const char *end = strchr(cursor, '\n');
+        size_t length = end == NULL ? strlen(cursor) : (size_t) (end - cursor);
+        char *line = g_strndup(cursor, length);
+        const char *part = line;
+
+        while (*part != '\0') {
+            size_t remaining = strlen(part);
+            size_t take = remaining > 90 ? 90 : remaining;
+
+            if (remaining > take) {
+                size_t cut = take;
+
+                while (cut > 0 && part[cut] != ' ' && part[cut] != '\t') {
+                    cut--;
+                }
+
+                if (cut > 0) {
+                    take = cut;
+                }
+            }
+
+            while (take > 0
+                && ((unsigned char) part[take] & 0xC0) == 0x80) {
+                take--;
+            }
+
+            char buffer[256];
+
+            if (take > sizeof(buffer) - 1) {
+                take = sizeof(buffer) - 1;
+            }
+
+            memcpy(buffer, part, take);
+            buffer[take] = '\0';
+            cairo_move_to(cr, 50.0, y);
+            cairo_show_text(cr, buffer);
+            y += 16.0;
+
+            part += take;
+
+            while (*part == ' ' || *part == '\t') {
+                part++;
+            }
+        }
+
+        g_free(line);
+
+        if (end == NULL) {
+            break;
+        }
+
+        cursor = end + 1;
+    }
+}
+
+static inline bool cy_ui_print(const char *text)
+{
+    if (!cy_ui_initialized) {
+        return false;
+    }
+
+    GtkPrintOperation *operation = gtk_print_operation_new();
+
+    if (operation == NULL) {
+        return false;
+    }
+
+    gtk_print_operation_set_n_pages(operation, 1);
+    gtk_print_operation_set_job_name(operation, "Cyonima");
+
+    g_free(cy_ui_print_text_data);
+    cy_ui_print_text_data = g_strdup(text == NULL ? "" : text);
+
+    g_signal_connect(
+        operation,
+        "draw-page",
+        G_CALLBACK(cy_ui_print_draw_page),
+        NULL
+    );
+
+    GtkWindow *parent = cy_ui_primary_window == NULL
+        ? NULL
+        : GTK_WINDOW(cy_ui_primary_window);
+    GError *error = NULL;
+    GtkPrintOperationResult result = gtk_print_operation_run(
+        operation,
+        GTK_PRINT_OPERATION_ACTION_PRINT_DIALOG,
+        parent,
+        &error
+    );
+
+    if (error != NULL) {
+        g_error_free(error);
+    }
+
+    g_free(cy_ui_print_text_data);
+    cy_ui_print_text_data = NULL;
+    g_object_unref(operation);
+
+    return result == GTK_PRINT_OPERATION_RESULT_APPLY;
 }
 
 static inline void cy_ui_notify(const char *title, const char *body)

@@ -206,6 +206,8 @@ final class PhpCGenerator
         'ui_clipboard_set',
         'ui_clipboard_get',
         'ui_notify',
+        'ui_export_pdf',
+        'ui_print',
         'ui_quit',
         'ui_run',
     ];
@@ -2116,6 +2118,8 @@ final class PhpCGenerator
             'ui_clipboard_set' => 'cy_ui_clipboard_set(' . ($arguments[0] ?? '""') . ')',
             'ui_clipboard_get' => 'cy_ui_clipboard_get(' . ($arguments[0] ?? 'NULL') . ')',
             'ui_notify' => 'cy_ui_notify(' . implode(', ', $arguments) . ')',
+            'ui_export_pdf' => 'cy_ui_export_pdf(' . implode(', ', $arguments) . ')',
+            'ui_print' => 'cy_ui_print(' . ($arguments[0] ?? '""') . ')',
             'ui_quit' => 'cy_ui_quit()',
             'ui_run' => 'cy_ui_run()',
             default => $this->functionName($instruction->name)
