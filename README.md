@@ -23,6 +23,7 @@ Deux axes, un même socle :
 | M5 — IDE MVP | ✅ design inspiré de Visual Studio, fenêtre de démarrage, projets, licences de projet, assets, concepteur d’interface, édition multi-onglets, navigation rapide fichiers/symboles, palette de commandes, panneaux Git/Problèmes/Sortie/Diff, surveillance du projet, aperçu Markdown, terminal, LSP, Xdebug, recherche/remplacement projet et éditeur |
 | M6 — Packaging | ✅ portable, **Flatpak construit et exécuté**, **AppImage autonome (PHP + GTK, 56 Mo)** |
 | M7 — Release 0.2.0 | ✅ compilateur élargi, Git distant, solutions, recherche indexée, onglets déplaçables |
+| M8 — Release 0.3.0 | ✅ finitions compilateur, callables avec tableaux, includes, `Throwable` |
 
 Prérequis : PHP 8.3+ avec l'extension FFI, GTK4 (runtime), un serveur X/Wayland.
 
@@ -614,14 +615,14 @@ Un projet peut déclarer ses sources dans `.cyonima/compiler.json` :
 Les fichiers non-entry doivent contenir uniquement des déclarations. Voir
 `examples/native-namespaces/`.
 
-Le sous-ensemble 0.2 ajoute : namespaces avec accolades, `use const`/groupé,
+Le sous-ensemble 0.3 ajoute : namespaces avec accolades, `use const`/groupé,
 autoload PSR-4 statique, constantes globales/classe/interface et expressions
 constantes, `static::`/`parent::` statique, visibilité des propriétés,
 indexation et tableaux imbriqués, scalaires nullables (`?int`, `?float`,
 `?bool`), éléments `array<?T>`, `??`, `match` sans `default`, `isset` multiple,
 `++`/`--`, affectations combinées, valeurs par défaut de propriétés,
-`instanceof`, `clone`, callables avec tableaux, interpolation complexe et
-`require`/`include` statiques.
+`instanceof`, `clone`, classes/méthodes `final`, callables avec tableaux,
+interpolation complexe, `require`/`include` statiques et `Throwable`.
 
 `"autoload": true` lit `composer.json` (PSR-4, autoload-dev, classmap) et
 ajoute les sources découvertes à la compilation ; `vendor` n’est pas scanné.
@@ -1377,8 +1378,8 @@ sont détaillés dans [`docs/compiler.md`](docs/compiler.md).
 ## Packaging
 
 ```bash
-packaging/build-portable.sh      # dist/cyonima-0.2.0-linux-x86_64.tar.gz
-./dist/cyonima-0.2.0/bin/cyonima --auto
+packaging/build-portable.sh      # dist/cyonima-0.3.0-linux-x86_64.tar.gz
+./dist/cyonima-0.3.0/bin/cyonima --auto
 packaging/test-portable.sh       # vérifie le bundle de bout en bout
 php packaging/check.php          # manifeste, desktop, icône, lanceurs
 packaging/test-flatpak.sh        # vérifie le Flatpak installé
@@ -1461,8 +1462,8 @@ L’application générée contient :
 L’utilisateur final n’a donc besoin ni de PHP ni de GTK. Pour le bundle :
 
 ```bash
-tar -xzf mon-app-0.2.0-linux-x86_64.tar.gz
-./mon-app-0.2.0/AppRun
+tar -xzf mon-app-0.3.0-linux-x86_64.tar.gz
+./mon-app-0.3.0/AppRun
 ```
 
 Prérequis AppImage en environnement source : `packaging/appimage/build-php.sh`.
@@ -1509,9 +1510,9 @@ checklist de revue et permissions à justifier.
 Le workflow de build publie trois artefacts :
 
 ```text
-cyonima-0.2.0-linux-x86_64.tar.gz
-Cyonima-0.2.0-x86_64.AppImage
-Cyonima-0.2.0-x86_64.flatpak
+cyonima-0.3.0-linux-x86_64.tar.gz
+Cyonima-0.3.0-x86_64.AppImage
+Cyonima-0.3.0-x86_64.flatpak
 ```
 
 Lors d’un tag `v*`, ces fichiers et `SHA256SUMS` sont attachés automatiquement

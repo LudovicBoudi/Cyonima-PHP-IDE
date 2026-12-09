@@ -2,7 +2,10 @@
 
 Toutes les dates sont au format AAAA-MM-JJ.
 
-## [Unreleased]
+## [0.3.0] — 2026-12-09
+
+Troisième version : finitions du compilateur PHP, callables avec tableaux,
+includes statiques et exceptions `Throwable`.
 
 - `match` sans `default` (exception `string` si aucune branche ne correspond) ;
 - `isset` avec plusieurs accès indexés (ET logique) ;
@@ -172,5 +175,6 @@ packaging et couche jeu.
 - moteur 3D immédiat sans modèles ni éclairage avancé ;
 - pas encore de soumission Flathub effective.
 
+[0.3.0]: https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.3.0
 [0.2.0]: https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.2.0
 [0.1.0]: https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.1.0

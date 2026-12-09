@@ -2656,6 +2656,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   `cy_ifaces[id] != NULL` sur l’objet exception. Le type commun des variables
   de catch est unifié (type unique ou `Throwable`).
 
+299. **Version 0.3.0** : `VERSION`, `Version::FALLBACK`, le workflow de build,
+  l’AppStream, le manifeste Flathub (`v0.3.0`), le README et les exemples de
+  release passent à `0.3.0`. Le changelog clôt la section Unreleased avec les
+  finitions du compilateur (callables tableaux, includes, `Throwable`).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
