@@ -23,6 +23,8 @@ static int cy_ui_widget_count = 0;
 static int cy_ui_widget_capacity = 0;
 static bool cy_ui_initialized = false;
 static GMainLoop *cy_ui_loop = NULL;
+static GtkWidget *cy_ui_primary_window = NULL;
+static GApplication *cy_ui_application = NULL;
 
 static inline void cy_ui_error(const char *message)
 {
@@ -258,6 +260,15 @@ static inline void cy_ui_init(const char *app_id)
     cy_ui_loop = g_main_loop_new(NULL, FALSE);
     cy_ui_initialized = true;
 
+    cy_ui_application = g_application_new(
+        app_id != NULL && *app_id != '\0' ? app_id : "com.cyonima.application",
+        G_APPLICATION_NON_UNIQUE
+    );
+
+    if (cy_ui_application != NULL) {
+        g_application_register(cy_ui_application, NULL, NULL);
+    }
+
     if (cy_ui_loop == NULL) {
         cy_ui_error("boucle GTK impossible");
     }
@@ -273,6 +284,10 @@ static inline cy_int cy_ui_window(const char *title, cy_int width, cy_int height
     gtk_window_set_title(GTK_WINDOW(window), title);
     gtk_window_set_default_size(GTK_WINDOW(window), (int) width, (int) height);
     g_signal_connect(window, "destroy", G_CALLBACK(cy_ui_window_destroyed), NULL);
+
+    if (cy_ui_primary_window == NULL) {
+        cy_ui_primary_window = window;
+    }
 
     return cy_ui_register(window);
 }
@@ -1513,6 +1528,226 @@ static inline void cy_ui_activate_entry(cy_int entry)
 static inline void cy_ui_set_visible(cy_int handle, bool visible)
 {
     gtk_widget_set_visible(cy_ui_widget(handle), visible);
+}
+
+/* -------------------------------------------------------------------------
+ * Dialogues fichiers, presse-papiers et notifications.
+ * ---------------------------------------------------------------------- */
+
+typedef enum {
+    CY_UI_FILE_OPEN = 0,
+    CY_UI_FILE_SAVE = 1,
+    CY_UI_FILE_FOLDER = 2
+} CyUiFileKind;
+
+typedef struct {
+    CyClosure *closure;
+    GtkFileDialog *dialog;
+    CyUiFileKind kind;
+} CyUiFileRequest;
+
+static inline void cy_ui_file_finished(
+    GObject *source,
+    GAsyncResult *result,
+    gpointer user_data
+)
+{
+    CyUiFileRequest *request = (CyUiFileRequest *) user_data;
+    GError *error = NULL;
+    GFile *file = NULL;
+
+    switch (request->kind) {
+        case CY_UI_FILE_SAVE:
+            file = gtk_file_dialog_save_finish(
+                GTK_FILE_DIALOG(source),
+                result,
+                &error
+            );
+            break;
+        case CY_UI_FILE_FOLDER:
+            file = gtk_file_dialog_select_folder_finish(
+                GTK_FILE_DIALOG(source),
+                result,
+                &error
+            );
+            break;
+        default:
+            file = gtk_file_dialog_open_finish(
+                GTK_FILE_DIALOG(source),
+                result,
+                &error
+            );
+            break;
+    }
+
+    if (file != NULL) {
+        char *path = g_file_get_path(file);
+
+        if (path != NULL) {
+            cy_ui_call_closure_string(request->closure, path);
+            g_free(path);
+        }
+
+        g_object_unref(file);
+    }
+
+    if (error != NULL) {
+        g_error_free(error);
+    }
+
+    g_object_unref(request->dialog);
+    g_free(request);
+}
+
+static inline void cy_ui_file_dialog(
+    CyUiFileKind kind,
+    const char *title,
+    const char *default_name,
+    CyClosure *closure
+)
+{
+    if (!cy_ui_initialized) {
+        cy_ui_error("appelez ui_init() avant un dialogue fichier");
+    }
+
+    GtkFileDialog *dialog = gtk_file_dialog_new();
+    gtk_file_dialog_set_title(dialog, title == NULL ? "" : title);
+    gtk_file_dialog_set_modal(dialog, TRUE);
+
+    if (default_name != NULL && *default_name != '\0') {
+        gtk_file_dialog_set_initial_name(dialog, default_name);
+    }
+
+    CyUiFileRequest *request = g_new0(CyUiFileRequest, 1);
+    request->closure = closure;
+    request->dialog = dialog;
+    request->kind = kind;
+    cy_add_root(closure);
+
+    GtkWindow *parent = cy_ui_primary_window == NULL
+        ? NULL
+        : GTK_WINDOW(cy_ui_primary_window);
+
+    switch (kind) {
+        case CY_UI_FILE_SAVE:
+            gtk_file_dialog_save(dialog, parent, NULL, cy_ui_file_finished, request);
+            break;
+        case CY_UI_FILE_FOLDER:
+            gtk_file_dialog_select_folder(
+                dialog,
+                parent,
+                NULL,
+                cy_ui_file_finished,
+                request
+            );
+            break;
+        default:
+            gtk_file_dialog_open(dialog, parent, NULL, cy_ui_file_finished, request);
+            break;
+    }
+}
+
+static inline void cy_ui_open_file(const char *title, CyClosure *closure)
+{
+    cy_ui_file_dialog(CY_UI_FILE_OPEN, title, NULL, closure);
+}
+
+static inline void cy_ui_save_file(
+    const char *title,
+    const char *default_name,
+    CyClosure *closure
+)
+{
+    cy_ui_file_dialog(CY_UI_FILE_SAVE, title, default_name, closure);
+}
+
+static inline void cy_ui_select_folder(const char *title, CyClosure *closure)
+{
+    cy_ui_file_dialog(CY_UI_FILE_FOLDER, title, NULL, closure);
+}
+
+typedef struct {
+    CyClosure *closure;
+} CyUiClipboardRequest;
+
+static inline void cy_ui_clipboard_finished(
+    GObject *source,
+    GAsyncResult *result,
+    gpointer user_data
+)
+{
+    CyUiClipboardRequest *request = (CyUiClipboardRequest *) user_data;
+    char *text = gdk_clipboard_read_text_finish(
+        GDK_CLIPBOARD(source),
+        result,
+        NULL
+    );
+
+    cy_ui_call_closure_string(request->closure, text == NULL ? "" : text);
+    g_free(text);
+    g_free(request);
+}
+
+static inline void cy_ui_clipboard_set(const char *text)
+{
+    GdkDisplay *display = gdk_display_get_default();
+
+    if (display == NULL) {
+        return;
+    }
+
+    GdkClipboard *clipboard = gdk_display_get_clipboard(display);
+
+    if (clipboard != NULL) {
+        gdk_clipboard_set_text(clipboard, text == NULL ? "" : text);
+    }
+}
+
+static inline void cy_ui_clipboard_get(CyClosure *closure)
+{
+    GdkDisplay *display = gdk_display_get_default();
+
+    if (display == NULL) {
+        return;
+    }
+
+    GdkClipboard *clipboard = gdk_display_get_clipboard(display);
+
+    if (clipboard == NULL) {
+        return;
+    }
+
+    CyUiClipboardRequest *request = g_new0(CyUiClipboardRequest, 1);
+    request->closure = closure;
+    cy_add_root(closure);
+    gdk_clipboard_read_text_async(
+        clipboard,
+        NULL,
+        cy_ui_clipboard_finished,
+        request
+    );
+}
+
+static inline void cy_ui_notify(const char *title, const char *body)
+{
+    if (cy_ui_application == NULL) {
+        return;
+    }
+
+    GNotification *notification = g_notification_new(
+        title == NULL ? "" : title
+    );
+
+    if (body != NULL && *body != '\0') {
+        g_notification_set_body(notification, body);
+    }
+
+    g_application_send_notification(
+        cy_ui_application,
+        NULL,
+        notification
+    );
+    g_object_unref(notification);
 }
 
 static inline void cy_ui_quit(void)

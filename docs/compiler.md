@@ -2475,9 +2475,20 @@ widgets référencés par des handles `int` (1..N). Il initialise GTK avec
 | `ui_on_click_closure(int $button, callable():void $cb)` | clic (closure) |
 | `ui_on_activate_closure(int $entry, callable():void $cb)` | validation (closure) |
 | `ui_after_closure(int $ms, callable():void $cb)` | timer (closure) |
+| `ui_open_file(string $title, callable(string):void $cb)` | dialogue d’ouverture de fichier |
+| `ui_save_file(string $title, string $defaultName, callable(string):void $cb)` | dialogue d’enregistrement |
+| `ui_select_folder(string $title, callable(string):void $cb)` | sélection de dossier |
+| `ui_clipboard_set(string $text)` | écrit dans le presse-papiers |
+| `ui_clipboard_get(callable(string):void $cb)` | lit le presse-papiers |
+| `ui_notify(string $title, string $body)` | notification système |
 | `ui_click(int $button)` | émet un clic (tests/démo) |
 | `ui_quit()` | arrête la boucle GTK |
 | `ui_run(): int` | lance la boucle GTK |
+
+Les dialogues et la lecture du presse-papiers sont asynchrones : la closure
+est conservée jusqu’à la réponse. Les notifications utilisent le
+`GApplication` créé par `ui_init()` ; si l’enregistrement D-Bus échoue,
+l’appel est silencieux.
 
 ### Gestionnaires
 

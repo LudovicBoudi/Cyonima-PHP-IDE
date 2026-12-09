@@ -12,7 +12,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - dialogues fichiers natifs `GtkFileDialog` (ouvrir, enregistrer sous, choisir un dossier) et raccourcis `Ctrl+O` / `Ctrl+Shift+S` dans l’IDE ;
 - presse-papiers natif `GdkClipboard` (écriture, lecture asynchrone) et actions IDE copier/ouvrir le chemin ;
 - notifications système `GNotification` à la fin des exports et action de test ;
-- export PDF via Cairo (`PdfDocument`) avec rendu Markdown simple et notification de fin.
+- export PDF via Cairo (`PdfDocument`) avec rendu Markdown simple et notification de fin ;
+- API natives compilées `ui_open_file`, `ui_save_file`, `ui_select_folder`, `ui_clipboard_set/get` et `ui_notify`.
 
 ## [0.4.0] — 2026-12-09
 

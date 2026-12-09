@@ -6543,6 +6543,80 @@ if (!$hasGcc) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('29e. UI — dialogues, presse-papiers et notifications natifs');
+
+$nativeDesktopSource = <<<'PHP'
+<?php
+ui_init('com.cyonima.native-desktop');
+$window = ui_window('Test', 400, 300);
+ui_open_file('Ouvrir', function (string $path): void {
+    ui_clipboard_set($path);
+});
+ui_save_file('Enregistrer', 'export.txt', function (string $path): void {
+    ui_notify('Enregistré', $path);
+});
+ui_select_folder('Dossier', function (string $path): void {
+    ui_clipboard_set($path);
+});
+ui_clipboard_get(function (string $text): void {
+    ui_notify('Presse-papiers', $text);
+});
+ui_notify('Titre', 'Corps');
+PHP;
+
+$nativeDesktopC = $compilePhp('native-desktop', $nativeDesktopSource, 'c');
+$nativeDesktopCSource = (string) file_get_contents($nativeDesktopC['cPath']);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_open_file'),
+    'UI native : dialogue d’ouverture',
+);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_save_file'),
+    'UI native : dialogue d’enregistrement',
+);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_select_folder'),
+    'UI native : sélection de dossier',
+);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_clipboard_get'),
+    'UI native : lecture du presse-papiers',
+);
+T::ok(
+    str_contains($nativeDesktopCSource, 'cy_ui_notify'),
+    'UI native : notification',
+);
+
+$nativeDesktopGtk = trim((string) shell_exec(
+    'pkg-config --exists gtk4 2>/dev/null && echo yes || true',
+)) === 'yes';
+
+if (!$nativeDesktopGtk) {
+    T::skip('GTK4 de développement absent : liaison des dialogues natifs non testée');
+} else {
+    $nativeDesktopElf = $compilePhp('native-desktop', $nativeDesktopSource, 'elf');
+    T::ok(
+        is_file((string) $nativeDesktopElf['binaryPath']),
+        'UI native : binaire lié',
+    );
+}
+
+try {
+    $compilePhp(
+        'native-desktop-callback',
+        '<?php ui_init("x"); ui_open_file("Ouvrir", function (int $value): void {});',
+        'c',
+    );
+    T::ok(false, 'UI native : signature de callback');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'callable(string):void'),
+        'UI native : signature de callback',
+        $exception->getMessage(),
+    );
+}
+
+// ---------------------------------------------------------------------------
 T::section('30. Modules natifs — SQLite');
 
 $sqliteSource = <<<'PHP'

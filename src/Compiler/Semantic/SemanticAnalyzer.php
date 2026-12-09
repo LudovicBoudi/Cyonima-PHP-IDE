@@ -3567,6 +3567,10 @@ final class SemanticAnalyzer
                     'ui_after_closure',
                     'ui_game_on_draw_closure',
                     'ui_game_start_closure',
+                    'ui_open_file',
+                    'ui_save_file',
+                    'ui_select_folder',
+                    'ui_clipboard_get',
                 ],
                 true,
             )) {
@@ -3576,6 +3580,8 @@ final class SemanticAnalyzer
                     'ui_menu_add_check_item' => 5,
                     'ui_menu_add_radio_item' => 7,
                     'ui_shortcut' => 2,
+                    'ui_save_file' => 2,
+                    'ui_clipboard_get' => 0,
                     default => 1,
                 };
                 $callableType = $arguments[$callableIndex] ?? null;
@@ -3591,6 +3597,8 @@ final class SemanticAnalyzer
                     'ui_menu_add_radio_item' => 'callable():void ou callable(string):void',
                     'ui_game_on_draw_closure' => 'callable():void ou callable(int):void',
                     'ui_game_start_closure' => 'callable():void ou callable(float):void',
+                    'ui_open_file', 'ui_save_file', 'ui_select_folder',
+                    'ui_clipboard_get' => 'callable(string):void',
                     default => 'callable():void',
                 };
 
@@ -3643,6 +3651,8 @@ final class SemanticAnalyzer
                     'ui_menu_add_radio_item' => [[], ['string']],
                     'ui_game_on_draw_closure' => [[], ['int']],
                     'ui_game_start_closure' => [[], ['float']],
+                    'ui_open_file', 'ui_save_file', 'ui_select_folder',
+                    'ui_clipboard_get' => [['string']],
                     default => [[]],
                 };
 
@@ -5105,6 +5115,15 @@ final class SemanticAnalyzer
             'json_decode_map_array_bool' => ['params' => ['string'], 'return' => 'array<string,array<bool>>'],
             'json_decode_map_array_string' => ['params' => ['string'], 'return' => 'array<string,array<string>>'],
             'ui_init' => ['params' => ['string'], 'return' => 'void'],
+            'ui_open_file' => ['params' => ['string', 'callable'], 'return' => 'void'],
+            'ui_save_file' => [
+                'params' => ['string', 'string', 'callable'],
+                'return' => 'void',
+            ],
+            'ui_select_folder' => ['params' => ['string', 'callable'], 'return' => 'void'],
+            'ui_clipboard_set' => ['params' => ['string'], 'return' => 'void'],
+            'ui_clipboard_get' => ['params' => ['callable'], 'return' => 'void'],
+            'ui_notify' => ['params' => ['string', 'string'], 'return' => 'void'],
             'ui_window' => ['params' => ['string', 'int', 'int'], 'return' => 'int'],
             'ui_box' => ['params' => ['bool', 'int'], 'return' => 'int'],
             'ui_label' => ['params' => ['string'], 'return' => 'int'],

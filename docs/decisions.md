@@ -2797,6 +2797,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   en PDF… » dans le menu Fichier et la palette, puis notifie la fin de
   l’export. L’impression native (`GtkPrintOperation`) reste à faire.
 
+318. **Briques bureau dans le runtime compilé** : `cyonima_ui.h` expose
+  `cy_ui_open_file`, `cy_ui_save_file`, `cy_ui_select_folder`,
+  `cy_ui_clipboard_set`, `cy_ui_clipboard_get` et `cy_ui_notify`, reliés aux
+  builtins `ui_*`. Les dialogues et la lecture du presse-papiers sont
+  asynchrones ; les closures sont enracinées jusqu’à la réponse. `ui_init`
+  crée un `GApplication` non unique et l’enregistre pour les notifications.
+  Les callbacks de fichiers/presse-papiers sont validés en
+  `callable(string):void` par l’analyse sémantique.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
