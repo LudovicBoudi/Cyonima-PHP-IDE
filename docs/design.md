@@ -216,7 +216,8 @@ même popover que Ctrl+P. `SymbolIndex` parcourt les fichiers `.php` avec
 méthodes, constantes globales/de classe, propriétés et cas d’énumération, en
 tenant compte de l'espace de noms et de la classe englobante.
 Chaque entrée affiche le nom qualifié, le type et `chemin:ligne` ; le choix
-ouvre le fichier à la ligne. Les définitions conditionnelles, les fermetures et
+ouvre le fichier à la ligne. Pour une solution, `SymbolSearch` indexe chaque
+racine et préfixe l’affichage par le nom de la racine. Les définitions conditionnelles, les fermetures et
 les classes anonymes ne sont pas indexées ; le résultat est limité à 5 000
 symboles.
 
@@ -566,7 +567,7 @@ constante suffit à changer le thème, aucune ressource externe n'est requise.
 - l'intégration Git couvre le statut local, les branches, le merge, les
   conflits, le fetch/pull/push et le suivi distant, mais pas la gestion des
   identifiants/SSH ni le rebase interactif ;
-- les solutions affichent plusieurs racines dans le navigateur et la recherche
-  projet couvre toutes les racines ; les symboles et l'exécution restent
-  limités au projet principal ;
+- les solutions affichent plusieurs racines dans le navigateur, et la
+  recherche projet comme les symboles couvrent toutes les racines ; l'exécution
+  reste limitée au projet principal ;
 - les couleurs du terminal VTE viennent du thème système, pas du CSS.

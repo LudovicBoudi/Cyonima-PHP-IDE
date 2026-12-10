@@ -2902,6 +2902,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   enregistre le fichier. GitPanel ajoute un bouton **Conflits** ; l’IDE expose
   l’onglet **CONFLITS** et indexe le fichier résolu (`git add`).
 
+332. **Symboles multi-racines** : `SymbolSearch` accepte une liste de racines,
+  maintient un `SymbolIndex` par racine et fusionne les résultats. En mode
+  multi-racines, les chemins sont absolus et l’affichage est préfixé par le
+  nom de la racine ; en mono-racine, le comportement relatif existant est
+  conservé. `invalidate()` et `cachedFileCount()` parcourent tous les index.
+  L’IDE passe les racines de la solution et ouvre les chemins absolus.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

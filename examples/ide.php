@@ -1668,9 +1668,12 @@ $quickOpen = new QuickOpen($window, $root, function (string $path) use ($openFil
 
 $symbolSearch = new SymbolSearch(
     $window,
-    $root,
+    $explorerRoots,
     function (string $path, int $line) use ($root, $openFile): void {
-        $openFile($root . DIRECTORY_SEPARATOR . $path, $line);
+        $absolute = str_starts_with($path, '/')
+            ? $path
+            : $root . DIRECTORY_SEPARATOR . $path;
+        $openFile($absolute, $line);
     },
 );
 

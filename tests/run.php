@@ -17897,6 +17897,34 @@ T::same('src/Demo.php', $symbolOpened[0] ?? null, 'symboles UI : fichier');
 T::same(34, $symbolOpened[1] ?? null, 'symboles UI : ligne');
 T::ok(!$symbolSearch->visible(), 'symboles UI : popover fermé');
 
+$symbolMultiA = sys_get_temp_dir() . '/cyonima_symbols_a_' . getmypid();
+$symbolMultiB = sys_get_temp_dir() . '/cyonima_symbols_b_' . getmypid();
+$removeTree($symbolMultiA);
+$removeTree($symbolMultiB);
+mkdir($symbolMultiA, 0775, true);
+mkdir($symbolMultiB, 0775, true);
+file_put_contents($symbolMultiA . '/Alpha.php', "<?php\nclass Alpha {}\n");
+file_put_contents($symbolMultiB . '/Beta.php', "<?php\nclass Beta {}\n");
+$symbolMultiOpened = null;
+$multiSymbolSearch = new SymbolSearch(
+    $symbolWindow,
+    [$symbolMultiA, $symbolMultiB],
+    function (string $path, int $line) use (&$symbolMultiOpened): void {
+        $symbolMultiOpened = [$path, $line];
+    },
+);
+T::same(2, count($multiSymbolSearch->roots()), 'symboles multi-racines : racines');
+T::same(2, $multiSymbolSearch->filter(), 'symboles multi-racines : symboles');
+$multiSymbolSearch->setQuery('Beta');
+T::same(1, $multiSymbolSearch->choose(0), 'symboles multi-racines : sélection');
+T::same(
+    $symbolMultiB . '/Beta.php',
+    $symbolMultiOpened[0] ?? null,
+    'symboles multi-racines : chemin absolu',
+);
+$removeTree($symbolMultiA);
+$removeTree($symbolMultiB);
+
 $symbolWindow->raw()->close();
 $removeTree($symbolRoot);
 

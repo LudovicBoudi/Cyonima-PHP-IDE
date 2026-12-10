@@ -14,23 +14,48 @@ use Cyonima\Runtime\SymbolIndex;
 final class SymbolSearch
 {
     private readonly string $root;
-    private QuickPick $pick;
-    private SymbolIndex $index;
 
-    /** @var list<array{name: string, shortName: string, kind: string, path: string, line: int}> */
+    /** @var list<string> */
+    private readonly array $roots;
+
+    /** @var list<SymbolIndex> */
+    private readonly array $indexes;
+
+    private QuickPick $pick;
+
+    /** @var list<array{name: string, shortName: string, kind: string, path: string, line: int, display: string}> */
     private array $symbols = [];
 
-    /** @var array<string, array{name: string, shortName: string, kind: string, path: string, line: int}> */
+    /** @var array<string, array{name: string, shortName: string, kind: string, path: string, line: int, display: string}> */
     private array $byLabel = [];
 
     /** @var \Closure(string, int): void */
     private \Closure $onOpen;
 
-    public function __construct(AdwWindow|Window $window, string $root, callable $onOpen)
+    /** @param string|list<string> $root */
+    public function __construct(AdwWindow|Window $window, string|array $root, callable $onOpen)
     {
-        $this->root = realpath($root) ?: $root;
+        $roots = [];
+
+        foreach (is_array($root) ? $root : [$root] as $candidate) {
+            $path = realpath($candidate) ?: $candidate;
+
+            if ($path !== '' && !in_array($path, $roots, true)) {
+                $roots[] = $path;
+            }
+        }
+
+        if ($roots === []) {
+            $roots[] = is_array($root) ? (string) ($root[0] ?? '.') : $root;
+        }
+
+        $this->roots = $roots;
+        $this->root = $roots[0];
+        $this->indexes = array_map(
+            static fn (string $path): SymbolIndex => new SymbolIndex($path),
+            $this->roots,
+        );
         $this->onOpen = $onOpen(...);
-        $this->index = new SymbolIndex($this->root);
 
         $this->pick = new QuickPick(
             $window,
@@ -51,7 +76,23 @@ final class SymbolSearch
 
     public function refresh(): static
     {
-        $this->symbols = $this->index->refresh();
+        $this->symbols = [];
+        $multiple = count($this->roots) > 1;
+
+        foreach ($this->indexes as $rootIndex => $index) {
+            $root = $this->roots[$rootIndex];
+            $prefix = $multiple ? basename($root) . '/' : '';
+
+            foreach ($index->refresh() as $symbol) {
+                $relative = $symbol['path'];
+                $symbol['path'] = $multiple
+                    ? rtrim($root, '/') . '/' . $relative
+                    : $relative;
+                $symbol['display'] = $prefix . $relative;
+                $this->symbols[] = $symbol;
+            }
+        }
+
         $this->byLabel = [];
         $items = [];
         $seen = [];
@@ -63,11 +104,15 @@ final class SymbolSearch
                 $label .= ' :' . $symbol['line'];
             }
 
+            if (isset($seen[$label])) {
+                $label .= ' · ' . $symbol['display'];
+            }
+
             $seen[$label] = true;
             $this->byLabel[$label] = $symbol;
             $items[] = [
                 'label' => $label,
-                'detail' => $symbol['path'] . ':' . $symbol['line'],
+                'detail' => $symbol['display'] . ':' . $symbol['line'],
             ];
         }
 
@@ -114,21 +159,36 @@ final class SymbolSearch
         return $this->pick->labels();
     }
 
-    /** @return list<array{name: string, shortName: string, kind: string, path: string, line: int}> */
+    /** @return list<array{name: string, shortName: string, kind: string, path: string, line: int, display: string}> */
     public function symbols(): array
     {
         return $this->symbols;
     }
 
+    /** @return list<string> */
+    public function roots(): array
+    {
+        return $this->roots;
+    }
+
     public function invalidate(string $path): static
     {
-        $this->index->invalidate($path);
+        foreach ($this->indexes as $index) {
+            $index->invalidate($path);
+        }
+
         return $this;
     }
 
     public function cachedFileCount(): int
     {
-        return $this->index->stats()['files'];
+        $count = 0;
+
+        foreach ($this->indexes as $index) {
+            $count += $index->stats()['files'];
+        }
+
+        return $count;
     }
 
     public function move(int $delta): void
@@ -154,7 +214,7 @@ final class SymbolSearch
         foreach ($this->byLabel as $label => $symbol) {
             $items[] = [
                 'label' => $label,
-                'detail' => $symbol['path'] . ':' . $symbol['line'],
+                'detail' => $symbol['display'] . ':' . $symbol['line'],
             ];
         }
 
