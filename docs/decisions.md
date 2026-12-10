@@ -3001,6 +3001,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   L’IR émet un `ExceptionMatchInstruction` par type suivi d’un saut commun ;
   le backend C réutilise `cy_exception_matches()` sans nouvelle instruction.
 
+345. **Performance de l’éditeur** : `CodeEditor::contentVersion()` est incrémenté
+  par chaque signal `changed`. Le pliage met à jour ses chevrons après 250 ms
+  d’inactivité (`Loop::after`, annulé/remplacé à chaque frappe) et ne retokenise
+  que si le couple buffer/version change. Les sticky headers comparent buffer,
+  version et ligne avant tout travail ; le tokenizer n’est relancé qu’après la
+  même pause, et les déplacements de curseur sans édition ne lisent plus le
+  buffer.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

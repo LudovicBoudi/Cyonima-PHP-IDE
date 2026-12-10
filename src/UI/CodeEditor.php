@@ -15,6 +15,7 @@ use Cyonima\Runtime\FoldRegions;
 use Cyonima\Runtime\GtkSourceGutter;
 use Cyonima\Runtime\GtkText;
 use Cyonima\Runtime\GtkSourceMarks;
+use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\TextEdit;
 
 /**
@@ -47,7 +48,9 @@ final class CodeEditor extends Widget
     /** @var list<string> */
     private array $foldMarkNames = [];
 
-    private string $foldCodeHash = '';
+    private string $foldCacheKey = '';
+    private int $contentVersion = 0;
+    private ?int $foldRefreshTimer = null;
     private ?RawGestureClick $gutterClick = null;
 
     private static ?FFI $ffi = null;
@@ -73,7 +76,6 @@ final class CodeEditor extends Widget
         $view->setRightMarginPosition(100);
         $view->setMonospace(true);
         GtkSourceMarks::installView($view->handle());
-        $this->connectFoldRefresh($this->buffer);
         $this->attachFoldGutter();
 
         if ($language !== '') {
@@ -82,6 +84,9 @@ final class CodeEditor extends Widget
         if ($text !== '') {
             $this->setText($text);
         }
+
+        $this->connectFoldRefresh($this->buffer);
+        $this->refreshFoldGutter();
     }
 
     public function raw(): RawView
@@ -616,18 +621,37 @@ final class CodeEditor extends Widget
         return $this;
     }
 
+    public function contentVersion(): int
+    {
+        return $this->contentVersion;
+    }
+
     private function connectFoldRefresh(RawBuffer $buffer): void
     {
         $buffer->connectSignal(
             'changed',
             function () use ($buffer): void {
+                $this->contentVersion++;
+
                 if ($this->buffer === $buffer) {
-                    $this->refreshFoldGutter();
+                    $this->scheduleFoldRefresh();
                 }
             },
             [],
             true,
         );
+    }
+
+    private function scheduleFoldRefresh(): void
+    {
+        if ($this->foldRefreshTimer !== null) {
+            Loop::cancelTimer($this->foldRefreshTimer);
+        }
+
+        $this->foldRefreshTimer = Loop::after(250, function (): void {
+            $this->foldRefreshTimer = null;
+            $this->refreshFoldGutter();
+        });
     }
 
     private function attachFoldGutter(): void
@@ -658,6 +682,11 @@ final class CodeEditor extends Widget
 
     private function refreshFoldGutter(): void
     {
+        if ($this->foldRefreshTimer !== null) {
+            Loop::cancelTimer($this->foldRefreshTimer);
+            $this->foldRefreshTimer = null;
+        }
+
         $handle = $this->buffer->handle();
 
         foreach ($this->foldMarkNames as $name) {
@@ -682,15 +711,14 @@ final class CodeEditor extends Widget
 
     private function syncFoldRegions(): void
     {
-        $text = $this->text();
-        $hash = md5($text);
+        $key = $this->bufferKey() . ':' . $this->contentVersion;
 
-        if ($hash === $this->foldCodeHash) {
+        if ($key === $this->foldCacheKey) {
             return;
         }
 
-        $this->foldCodeHash = $hash;
-        $this->foldRegions = FoldRegions::fromCode($text);
+        $this->foldCacheKey = $key;
+        $this->foldRegions = FoldRegions::fromCode($this->text());
     }
 
     /** @return array<int, int> */

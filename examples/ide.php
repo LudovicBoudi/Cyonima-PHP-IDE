@@ -232,8 +232,11 @@ $editorPage = (new Box(Orientation::VERTICAL, 0))
 $stickyRegions = [];
 /** @var list<Button> $stickyButtons */
 $stickyButtons = [];
-$stickyHash = '';
 $stickyShown = '';
+$stickyBuffer = null;
+$stickyRevision = -1;
+$stickyLine = -1;
+$stickyTimer = null;
 $updateStickyHeaders = function () use (
     $editor,
     $editorScrolled,
@@ -241,20 +244,58 @@ $updateStickyHeaders = function () use (
     $stickyBar,
     &$stickyRegions,
     &$stickyButtons,
-    &$stickyHash,
     &$stickyShown,
+    &$stickyBuffer,
+    &$stickyRevision,
+    &$stickyLine,
+    &$stickyTimer,
+    &$updateStickyHeaders,
 ): void {
     $adjustment = GtkScroll::vadjustment($editorScrolled->raw()->handle());
     $top = $adjustment === null ? 0.0 : GtkScroll::value($adjustment);
     $line = GtkText::lineAtY($editor->raw()->handle(), (int) $top);
-    $code = $editor->text();
-    $hash = md5($code);
+    $bufferId = spl_object_id($editor->buffer());
+    $revision = $editor->contentVersion();
 
-    if ($hash !== $stickyHash) {
-        $stickyRegions = StickyHeaders::fromCode($code);
-        $stickyHash = $hash;
+    if ($bufferId !== $stickyBuffer) {
+        $stickyBuffer = $bufferId;
+        $stickyRevision = $revision;
+
+        if ($stickyTimer !== null) {
+            Loop::cancelTimer($stickyTimer);
+            $stickyTimer = null;
+        }
+
+        $stickyRegions = StickyHeaders::fromCode($editor->text());
+        $stickyShown = '';
+    } elseif ($revision !== $stickyRevision) {
+        $stickyRevision = $revision;
+
+        if ($stickyTimer !== null) {
+            Loop::cancelTimer($stickyTimer);
+        }
+
+        $stickyTimer = Loop::after(250, function () use (
+            $editor,
+            &$stickyRegions,
+            &$stickyShown,
+            &$stickyTimer,
+            &$updateStickyHeaders,
+        ): void {
+            $stickyTimer = null;
+            $stickyRegions = StickyHeaders::fromCode($editor->text());
+            $stickyShown = '';
+            $updateStickyHeaders();
+        });
+
+        return;
     }
 
+    if ($line === $stickyLine && $stickyShown !== '') {
+        return;
+    }
+
+    $stickyLine = $line;
     $headers = StickyHeaders::headersAt($stickyRegions, $line);
     $signature = implode("\n", array_map(
         static fn (array $header): string => $header['line'] . ':' . $header['label'],

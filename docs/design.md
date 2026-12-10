@@ -161,7 +161,8 @@ en-tête reste affiché au-dessus de l’éditeur (jusqu’à trois niveaux
 d’imbrication). `StickyHeaders` repère les déclarations via le tokenizer,
 `GtkText::lineAtY()` donne la ligne au sommet du viewport et chaque en-tête est
 un bouton qui ramène le curseur sur sa déclaration. Les en-têtes sont recalculés
-au défilement et au déplacement du curseur.
+au défilement ; le tokenizer n’est relancé qu’après une pause de 250 ms et un
+changement de version du buffer.
 
 ## Pliage de code
 `Ctrl+Shift+[` replie le bloc englobant le curseur, `Ctrl+Shift+]` déplie tout.

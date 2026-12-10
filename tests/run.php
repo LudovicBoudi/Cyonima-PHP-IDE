@@ -17136,13 +17136,24 @@ T::same(1, count(StickyHeaders::fromCode($stickyConst)), 'sticky : ::class ignor
 $stickyInterpolation = "<?php\nclass A\n{\n    public function y(): string\n    {\n        return \"{\$this->z}\";\n    }\n}\n";
 T::same(2, count(StickyHeaders::fromCode($stickyInterpolation)), 'sticky : interpolation ignorée');
 $stickyEditor = new CodeEditor('php', "a\nb\nc\n");
+$versionEditor = new CodeEditor('php', 'x');
+$versionBefore = $versionEditor->contentVersion();
+$versionEditor->setText('y');
+T::ok($versionEditor->contentVersion() > $versionBefore, 'éditeur : version de contenu');
+$debouncedFold = new CodeEditor('php', '');
+$debouncedFold->setText($foldCode);
 $stickyWindow = new UI\Window('Sticky', 320, 200);
 $stickyWindow
     ->setChild(new UI\ScrolledWindow($stickyEditor))
     ->onCloseRequest(fn () => Loop::quit())
     ->present();
-Loop::after(250, function () use ($stickyEditor, $stickyWindow): void {
+Loop::after(450, function () use ($stickyEditor, $stickyWindow, $debouncedFold): void {
     T::same(0, GtkText::lineAtY($stickyEditor->raw()->handle(), 0), 'sticky : ligne au sommet');
+    T::same(
+        3,
+        $debouncedFold->foldGutterMarkCount(),
+        'pliage : chevrons rafraîchis après debounce',
+    );
     $stickyWindow->raw()->close();
 });
 Loop::run();
