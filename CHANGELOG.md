@@ -8,6 +8,7 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - icônes d’erreur et d’avertissement dans la marge de l’éditeur ;
 - chevrons de pliage cliquables dans la marge (replier/déplier un bloc) ;
 - PHP embarqué (AppImage, Flatpak) : extension `tokenizer` activée pour le pliage ;
+- compilateur natif : `catch (A | B $e)` multi-types.
 - le texte replié reste inclus dans la lecture du buffer (enregistrement, lint, LSP).
 
 ## [0.7.0] — 2026-12-10

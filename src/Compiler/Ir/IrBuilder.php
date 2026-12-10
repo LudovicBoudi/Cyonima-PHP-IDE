@@ -625,27 +625,29 @@ final class IrBuilder
             $noMatchLabel = $this->newLabel();
 
             foreach ($statement->catches as $index => $catch) {
-                $match = $this->newTemporary('bool', $function);
+                foreach ($catch->types as $type) {
+                    $match = $this->newTemporary('bool', $function);
 
-                if ($catch->type === 'string') {
-                    $function->instructions[] = new ExceptionMatchInstruction(null, $match);
-                } else {
-                    $catchClass = $this->analysis->classes[$catch->type]
-                        ?? throw new CompilerException(
-                            "ligne {$catch->line} : classe de catch absente : {$catch->type}",
+                    if ($type === 'string') {
+                        $function->instructions[] = new ExceptionMatchInstruction(null, $match);
+                    } else {
+                        $catchClass = $this->analysis->classes[$type]
+                            ?? throw new CompilerException(
+                                "ligne {$catch->line} : classe de catch absente : {$type}",
+                            );
+                        $function->instructions[] = new ExceptionMatchInstruction(
+                            $catchClass->name,
+                            $match,
+                            $catchClass->isInterface,
+                            $catchClass->interfaceId,
                         );
-                    $function->instructions[] = new ExceptionMatchInstruction(
-                        $catchClass->name,
+                    }
+
+                    $function->instructions[] = new JumpIfTrueInstruction(
                         $match,
-                        $catchClass->isInterface,
-                        $catchClass->interfaceId,
+                        $bodyLabels[$index],
                     );
                 }
-
-                $function->instructions[] = new JumpIfTrueInstruction(
-                    $match,
-                    $bodyLabels[$index],
-                );
             }
 
             $function->instructions[] = new JumpInstruction($noMatchLabel);
@@ -655,7 +657,7 @@ final class IrBuilder
 
             foreach ($statement->catches as $index => $catch) {
                 $function->instructions[] = new LabelInstruction($bodyLabels[$index]);
-                $captureType = $catch->type === 'string' ? 'string' : $catch->type;
+                $captureType = $catch->type === 'string' ? 'string' : 'Throwable';
                 $capture = $this->newTemporary($captureType, $function);
 
                 if ($catch->type === 'string') {

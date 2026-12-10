@@ -83,6 +83,7 @@ enum TokenType: string
     case PercentAssign = 'percent-assign';
     case DotAssign = 'dot-assign';
     case Ampersand = 'ampersand';
+    case Pipe = 'pipe';
     case Question = 'question';
     case Coalesce = 'coalesce';
     case Backslash = 'backslash';

@@ -314,6 +314,8 @@ Throwable (interface)
 - `new MonException(...)` avec `class MonException extends Exception` ;
 - `$e->getMessage()` et la propriété publique `message` sont disponibles ;
 - plusieurs `catch`, évalués dans l’ordre ;
+- `catch (A | B $e)` capture les exceptions des deux types (classe, interface
+  ou `Throwable`) ; `string` ne peut pas être combiné ;
 - un `catch` par classe parente capture les sous-classes ;
 - `catch (Exception $e)` capture toutes les exceptions objets ;
 - `catch (Throwable $e)` capture exceptions **et** `Error` via l’interface ;
@@ -334,7 +336,6 @@ Throwable (interface)
 
 Limites actuelles :
 
-- pas de `catch (A|B $e)` ;
 - `break` dans un `try`/`catch` avec `finally` est refusé ;
 - le code de `finally` est dupliqué dans les chemins normal et exceptionnel,
   ce qui reste sans effet observable hors retour/exception.

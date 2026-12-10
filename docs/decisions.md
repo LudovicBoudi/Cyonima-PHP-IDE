@@ -2994,6 +2994,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `--enable-tokenizer` ; sans cela, l’éditeur échoue au démarrage dans les
   paquets autonomes alors qu’il fonctionne avec le PHP de l’hôte.
 
+344. **Catch multi-types** : `TokenType::Pipe` et `CatchClause::$types`
+  représentent `catch (A | B $e)`. L’analyse vérifie chaque type
+  (`Throwable` ou classe/interface d’exception), interdit le mélange avec
+  `string`, et type la variable en `Throwable` quand il y a plusieurs types.
+  L’IR émet un `ExceptionMatchInstruction` par type suivi d’un saut commun ;
+  le backend C réutilise `cy_exception_matches()` sans nouvelle instruction.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

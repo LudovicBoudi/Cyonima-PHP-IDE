@@ -1849,14 +1849,26 @@ final class SemanticAnalyzer
             $commonCatchType = 'Throwable';
 
             foreach ($statement->catches as $catch) {
-                if ($catch->type === 'string') {
+                if (in_array('string', $catch->types, true)) {
+                    if (count($catch->types) > 1) {
+                        throw new CompilerException(
+                            "ligne {$catch->line} : catch string ne peut pas être combiné avec une classe",
+                        );
+                    }
+
                     $hasStringCatch = true;
-                } elseif ($this->isObjectType($catch->type)
-                    && $this->isAssignable($catch->type, 'Throwable')) {
-                    $hasObjectCatch = true;
-                } else {
+                    continue;
+                }
+
+                foreach ($catch->types as $type) {
+                    if ($this->isObjectType($type)
+                        && $this->isAssignable($type, 'Throwable')) {
+                        $hasObjectCatch = true;
+                        continue;
+                    }
+
                     throw new CompilerException(
-                        "ligne {$catch->line} : catch attend string, Throwable ou une classe d’exception, reçu {$catch->type}",
+                        "ligne {$catch->line} : catch attend string, Throwable ou une classe d’exception, reçu {$type}",
                     );
                 }
             }
@@ -1872,7 +1884,8 @@ final class SemanticAnalyzer
             }
 
             foreach ($statement->catches as $catch) {
-                $scope->define($catch->variable, $catch->type);
+                $catchType = count($catch->types) > 1 ? 'Throwable' : $catch->type;
+                $scope->define($catch->variable, $catchType);
                 $this->analyzeStatement($catch->body, $scope, $returnType, $functions);
             }
 

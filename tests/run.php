@@ -8640,6 +8640,26 @@ T::ok(str_contains($exceptionCSource, 'cy_exception_matches'), 'exceptions : dis
 T::ok(str_contains($exceptionCSource, 'cy_exception_suspend'), 'exceptions : finally et propagation');
 T::ok(str_contains($exceptionCSource, 'cy_class_is_a'), 'exceptions : hiérarchie de classes');
 
+$multiCatchSource = <<<'PHP'
+<?php
+function mc(int $mode): string {
+    try {
+        if ($mode === 1) {
+            throw new RuntimeException("rt");
+        }
+        throw new LogicException("logic");
+    } catch (RuntimeException | LogicException $e) {
+        return $e->getMessage();
+    }
+}
+echo mc(1), " ", mc(0), "\n";
+PHP;
+$multiCatchC = $compilePhp('exception-multi', $multiCatchSource, 'c');
+T::ok(
+    str_contains((string) file_get_contents($multiCatchC['cPath']), 'cy_exception_matches'),
+    'exceptions : multi-catch généré',
+);
+
 if (!$hasGcc) {
     T::skip('gcc absent : exécution des exceptions non testée');
 } else {
@@ -8648,6 +8668,13 @@ if (!$hasGcc) {
         "App:app+F\nRt:rt+F\nnone+F\ncleanup\ntry\ncatch-finally\nouter: second\ngc: survivor\n",
         shell_exec(escapeshellarg((string) $exceptionElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : hiérarchie, catch multiple, finally et GC',
+    );
+
+    $multiCatchElf = $compilePhp('exception-multi', $multiCatchSource, 'elf');
+    T::same(
+        "rt logic\n",
+        shell_exec(escapeshellarg((string) $multiCatchElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : catch avec types multiples',
     );
 
     $exceptionCustomElf = $compilePhp('exception-custom', <<<'PHP'
@@ -8717,6 +8744,7 @@ $exceptionErrors = [
     ['throw objet non Exception', '<?php class Plain {} $plain = new Plain(); throw $plain;', 'throw attend une chaîne ou un Throwable'],
     ['catch objet non Exception', '<?php class Plain {} try { echo "x"; } catch (Plain $e) { echo "c"; }', 'catch attend string, Throwable ou une classe d’exception'],
     ['catch mixte', '<?php try { echo "x"; } catch (string $e) { echo $e; } catch (Exception $e) { echo $e; }', 'catch string et catch d’exception non mélangeables'],
+    ['catch string combiné', '<?php try { echo "x"; } catch (string | Exception $e) { echo $e; }', 'catch string ne peut pas être combiné'],
     ['break dans try/finally', '<?php try { switch (1) { case 1: break; } } finally { echo "f"; }', 'break dans try/finally non supporté'],
     ['try vide', '<?php try { echo "x"; }', 'try doit avoir au moins un catch ou un finally'],
     ['finally hors try', '<?php finally { echo "f"; }', 'finally doit suivre try/catch'],

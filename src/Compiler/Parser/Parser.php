@@ -1208,7 +1208,12 @@ final class Parser
         while ($this->match(TokenType::Catch)) {
             $catch = $this->previous();
             $this->consume(TokenType::LeftParen, 'attendu : ( après catch');
-            $type = $this->parseType();
+            $types = [$this->parseType()];
+
+            while ($this->match(TokenType::Pipe)) {
+                $types[] = $this->parseType();
+            }
+
             $variable = $this->consume(
                 TokenType::Variable,
                 'attendu : variable après le type de catch',
@@ -1217,7 +1222,7 @@ final class Parser
             $this->consume(TokenType::LeftBrace, 'attendu : { après catch');
             $catchBody = $this->parseBlockAfterBrace($catch->line);
             $catches[] = new CatchClause(
-                $type,
+                $types,
                 (string) $variable->literal,
                 $catchBody,
                 $catch->line,

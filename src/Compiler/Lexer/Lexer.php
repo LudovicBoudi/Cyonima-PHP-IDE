@@ -541,6 +541,7 @@ final class Lexer
             '.' => TokenType::Dot,
             '=' => TokenType::Assign,
             '&' => TokenType::Ampersand,
+            '|' => TokenType::Pipe,
             '?' => TokenType::Question,
             '\\' => TokenType::Backslash,
             '<' => TokenType::Less,
