@@ -154,8 +154,16 @@ ouverts et le menu **Affichage** propose « vue secondaire : fichier courant ».
 Fermer un document affiché en secondaire réinitialise la vue. L’édition reste
 synchronisée quand les deux vues partagent le même buffer.
 
-## Pliage de code
+## Défilement collant
 
+Lorsqu’une classe ou une fonction sort par le haut de la zone visible, son
+en-tête reste affiché au-dessus de l’éditeur (jusqu’à trois niveaux
+d’imbrication). `StickyHeaders` repère les déclarations via le tokenizer,
+`GtkText::lineAtY()` donne la ligne au sommet du viewport et chaque en-tête est
+un bouton qui ramène le curseur sur sa déclaration. Les en-têtes sont recalculés
+au défilement et au déplacement du curseur.
+
+## Pliage de code
 `Ctrl+Shift+[` replie le bloc englobant le curseur, `Ctrl+Shift+]` déplie tout.
 `FoldRegions` apparie les accolades du source (hors interpolation de chaînes)
 et `CodeEditor::foldLineRange()` applique le tag invisible `cyonima-fold` aux

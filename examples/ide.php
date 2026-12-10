@@ -19,6 +19,7 @@ use Cyonima\Runtime\Errors;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FoldRegions;
 use Cyonima\Runtime\GtkScroll;
+use Cyonima\Runtime\GtkText;
 use Cyonima\Runtime\GitRepository;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\LspClient;
@@ -28,6 +29,7 @@ use Cyonima\Runtime\PhpIntellisense;
 use Cyonima\Runtime\PhpTooling;
 use Cyonima\Runtime\Process;
 use Cyonima\Runtime\Preferences;
+use Cyonima\Runtime\StickyHeaders;
 use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\ProjectBuilder;
 use Cyonima\Runtime\ProjectFactory;
@@ -217,6 +219,79 @@ $findBar = new FindBar($editor, null, $window);
 $markdownPreview = new MarkdownPreview();
 $previewVisible = false;
 $editorScrolled = (new ScrolledWindow($editor))->expand();
+
+$stickyRows = (new Box(Orientation::VERTICAL, 0))->cssClass('sticky-rows');
+$stickyBar = (new Box(Orientation::VERTICAL, 0))
+    ->cssClass('sticky-bar')
+    ->append($stickyRows)
+    ->visible(false);
+$editorPage = (new Box(Orientation::VERTICAL, 0))
+    ->expand()
+    ->append($stickyBar, $editorScrolled);
+
+/** @var list<array{start: int, end: int, label: string}> $stickyRegions */
+$stickyRegions = [];
+/** @var list<Button> $stickyButtons */
+$stickyButtons = [];
+$stickyHash = '';
+$stickyShown = '';
+$updateStickyHeaders = function () use (
+    $editor,
+    $editorScrolled,
+    $stickyRows,
+    $stickyBar,
+    &$stickyRegions,
+    &$stickyButtons,
+    &$stickyHash,
+    &$stickyShown,
+): void {
+    $adjustment = GtkScroll::vadjustment($editorScrolled->raw()->handle());
+    $top = $adjustment === null ? 0.0 : GtkScroll::value($adjustment);
+    $line = GtkText::lineAtY($editor->raw()->handle(), (int) $top);
+    $code = $editor->text();
+    $hash = md5($code);
+
+    if ($hash !== $stickyHash) {
+        $stickyRegions = StickyHeaders::fromCode($code);
+        $stickyHash = $hash;
+    }
+
+    $headers = StickyHeaders::headersAt($stickyRegions, $line);
+    $signature = implode("\n", array_map(
+        static fn (array $header): string => $header['line'] . ':' . $header['label'],
+        $headers,
+    ));
+
+    if ($signature === $stickyShown) {
+        return;
+    }
+
+    $stickyShown = $signature;
+
+    if ($stickyButtons !== []) {
+        $stickyRows->remove(...$stickyButtons);
+        $stickyButtons = [];
+    }
+
+    foreach ($headers as $header) {
+        $button = (new Button($header['label']))->cssClass('sticky-header');
+        $button->onClicked(function () use ($editor, $header): void {
+            $editor->moveCursorToLine($header['line']);
+            $editor->scrollToLine($header['line']);
+        });
+        $stickyRows->append($button);
+        $stickyButtons[] = $button;
+    }
+
+    $stickyBar->visible($headers !== []);
+};
+
+$stickyAdjustment = GtkScroll::vadjustment($editorScrolled->raw()->handle());
+
+if ($stickyAdjustment !== null) {
+    GtkScroll::connectValueChanged($stickyAdjustment, $updateStickyHeaders);
+}
+
 $secondaryEditor = $editor->splitView();
 $secondaryEmpty = $secondaryEditor->newBuffer('php');
 $secondaryEditor->useBuffer($secondaryEmpty, 'php');
@@ -236,7 +311,7 @@ $secondaryGroup = (new Box(Orientation::VERTICAL, 0))
     ->append($secondaryHeader, $secondaryScrolled)
     ->visible(false);
 $editorStackSplit = (new Paned(Orientation::VERTICAL, 400))
-    ->start($editorScrolled)
+    ->start($editorPage)
     ->end($secondaryGroup);
 $splitVisible = false;
 $toggleSplit = function () use (
@@ -402,9 +477,10 @@ $statusPos = (new Label('Ln 1, Col 1'))->cssClass('status-item');
 
 $updateBreadcrumbs = null;
 
-$updateCursor = function () use ($editor, $statusPos, &$updateBreadcrumbs): void {
+$updateCursor = function () use ($editor, $statusPos, $updateStickyHeaders, &$updateBreadcrumbs): void {
     $cursor = $editor->cursor();
     $statusPos->text(sprintf('Ln %d, Col %d', $cursor['line'] + 1, $cursor['character'] + 1));
+    $updateStickyHeaders();
 
     if ($updateBreadcrumbs !== null) {
         ($updateBreadcrumbs)();

@@ -563,6 +563,24 @@ list row:selected {
     font-size: 12px;
 }
 
+.sticky-bar {
+    background-color: #252526;
+    border-bottom: 1px solid #3f3f46;
+}
+
+.sticky-header {
+    background-color: #2d2d30;
+    color: #cccccc;
+    font-size: 12px;
+    padding: 1px 10px;
+    min-height: 22px;
+    border-radius: 0;
+}
+
+.sticky-header:hover {
+    background-color: #37373d;
+}
+
 .tab {
     background-color: #2d2d30;
     color: #969696;

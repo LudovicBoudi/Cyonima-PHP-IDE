@@ -49,6 +49,8 @@ final class GtkText
 
         void         gtk_text_view_get_cursor_locations(
             void *view, const CyonimaTextIter *iter, CyonimaRect *strong, CyonimaRect *weak);
+        void         gtk_text_view_get_line_at_y(
+            void *view, CyonimaTextIter *target_iter, int y, int *line_top);
         int          gtk_text_view_scroll_to_iter(
             void *view, CyonimaTextIter *iter, double within_margin,
             int use_align, double xalign, double yalign);
@@ -220,6 +222,22 @@ final class GtkText
             'width' => $strong->width,
             'height' => $strong->height,
         ];
+    }
+
+    /** Ligne du buffer affichée à la coordonnée verticale `y` (0-based). */
+    public static function lineAtY(CData $view, int $y): int
+    {
+        $ffi = self::ffi();
+        $iter = $ffi->new('CyonimaTextIter');
+        $top = $ffi->new('int');
+        $ffi->gtk_text_view_get_line_at_y(
+            $view,
+            FFI::addr($iter),
+            max(0, $y),
+            FFI::addr($top),
+        );
+
+        return $ffi->gtk_text_iter_get_line(FFI::addr($iter));
     }
 
     /** Point de code Unicode du caractère précédant le curseur (0 en début de buffer). */
@@ -443,7 +461,7 @@ final class GtkText
     private static function textBetween(CData $buffer, CData $start, CData $end): string
     {
         $ffi = self::ffi();
-        $pointer = $ffi->gtk_text_buffer_get_text($buffer, FFI::addr($start), FFI::addr($end), 0);
+        $pointer = $ffi->gtk_text_buffer_get_text($buffer, FFI::addr($start), FFI::addr($end), 1);
 
         if ($pointer === null) {
             return '';

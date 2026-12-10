@@ -52,6 +52,7 @@ use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FileWatcher;
 use Cyonima\Runtime\FoldRegions;
+use Cyonima\Runtime\StickyHeaders;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
 use Cyonima\Compiler\CompilerException;
@@ -17047,6 +17048,54 @@ T::ok(
     !GtkText::hasTagAtOffset($foldEditor->buffer()->handle(), 'cyonima-fold', 4),
     'pliage : tout déplié',
 );
+$foldTextEditor = new CodeEditor('php', "a\nb\nc\n");
+$foldTextEditor->foldLineRange(1, 1);
+T::same("a\nb\nc\n", $foldTextEditor->text(), 'pliage : texte complet conservé');
+
+$stickyCode = <<<'PHP'
+<?php
+class Demo
+{
+    public function run(int $x): void
+    {
+        if (true) {
+            echo 1;
+        }
+    }
+}
+PHP;
+$stickyRegions = StickyHeaders::fromCode($stickyCode);
+T::same(2, count($stickyRegions), 'sticky : déclarations détectées');
+T::same(1, $stickyRegions[0]['start'] ?? null, 'sticky : début de classe');
+T::same(9, $stickyRegions[0]['end'] ?? null, 'sticky : fin de classe');
+T::same('class Demo', $stickyRegions[0]['label'] ?? null, 'sticky : libellé de classe');
+T::same('function run(int $x): void', $stickyRegions[1]['label'] ?? null, 'sticky : libellé de méthode');
+T::same([], StickyHeaders::headersAt($stickyRegions, 1), 'sticky : en-tête masqué à sa ligne');
+T::same(
+    ['class Demo'],
+    array_column(StickyHeaders::headersAt($stickyRegions, 2), 'label'),
+    'sticky : classe seule dans le corps',
+);
+T::same(
+    ['class Demo', 'function run(int $x): void'],
+    array_column(StickyHeaders::headersAt($stickyRegions, 6), 'label'),
+    'sticky : classe et méthode imbriquées',
+);
+$stickyConst = "<?php\n\$x = Demo::class;\nfunction f() {\n    return 1;\n}\n";
+T::same(1, count(StickyHeaders::fromCode($stickyConst)), 'sticky : ::class ignoré');
+$stickyInterpolation = "<?php\nclass A\n{\n    public function y(): string\n    {\n        return \"{\$this->z}\";\n    }\n}\n";
+T::same(2, count(StickyHeaders::fromCode($stickyInterpolation)), 'sticky : interpolation ignorée');
+$stickyEditor = new CodeEditor('php', "a\nb\nc\n");
+$stickyWindow = new UI\Window('Sticky', 320, 200);
+$stickyWindow
+    ->setChild(new UI\ScrolledWindow($stickyEditor))
+    ->onCloseRequest(fn () => Loop::quit())
+    ->present();
+Loop::after(250, function () use ($stickyEditor, $stickyWindow): void {
+    T::same(0, GtkText::lineAtY($stickyEditor->raw()->handle(), 0), 'sticky : ligne au sommet');
+    $stickyWindow->raw()->close();
+});
+Loop::run();
 
 $splitPrimary = new CodeEditor('php', 'abc');
 $splitSecondary = $splitPrimary->splitView();

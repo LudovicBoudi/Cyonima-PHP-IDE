@@ -2962,6 +2962,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   `gtk_event_controller_get_current_event_state()`, chargé par un `FFI::cdef`
   local (les liaisons brutes générées ne sont pas modifiées).
 
+340. **Défilement collant** : `StickyHeaders::fromCode()` apparie les accolades
+  et étend les déclarations `class`, `interface`, `trait`, `enum` et
+  `function` (les `::class` et interpolations sont ignorés). `headersAt()`
+  retourne au plus trois en-têtes englobant la ligne visible.
+  `GtkText::lineAtY()` convertit la position de défilement en ligne ;
+  `updateStickyHeaders()` reconstruit une barre de boutons cliquables
+  au-dessus de l’éditeur à chaque défilement ou déplacement du curseur.
+  `GtkText::fromBuffer()` lit désormais le texte avec les lignes masquées
+  (`include_hidden = 1`) : un bloc replié reste présent à l’enregistrement, au
+  lint et dans les échanges LSP.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
