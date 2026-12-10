@@ -9,7 +9,10 @@ use Cyonima\GtkSource\Raw\Buffer as RawBuffer;
 use Cyonima\GtkSource\Raw\LanguageManager;
 use Cyonima\GtkSource\Raw\StyleSchemeManager;
 use Cyonima\Gtk\Raw\EventControllerKey as RawEventControllerKey;
+use Cyonima\Gtk\Raw\GestureClick as RawGestureClick;
 use Cyonima\GtkSource\Raw\View as RawView;
+use Cyonima\Runtime\FoldRegions;
+use Cyonima\Runtime\GtkSourceGutter;
 use Cyonima\Runtime\GtkText;
 use Cyonima\Runtime\GtkSourceMarks;
 use Cyonima\Runtime\TextEdit;
@@ -35,6 +38,18 @@ final class CodeEditor extends Widget
     /** @var array<int, int> */
     private array $bufferHandlerCounts = [];
 
+    /** @var array<int, array<int, int>> régions repliées par buffer */
+    private array $foldedByBuffer = [];
+
+    /** @var list<array{start: int, end: int}> */
+    private array $foldRegions = [];
+
+    /** @var list<string> */
+    private array $foldMarkNames = [];
+
+    private string $foldCodeHash = '';
+    private ?RawGestureClick $gutterClick = null;
+
     private static ?FFI $ffi = null;
 
     public function __construct(string $language = 'php', string $text = '')
@@ -58,6 +73,8 @@ final class CodeEditor extends Widget
         $view->setRightMarginPosition(100);
         $view->setMonospace(true);
         GtkSourceMarks::installView($view->handle());
+        $this->connectFoldRefresh($this->buffer);
+        $this->attachFoldGutter();
 
         if ($language !== '') {
             $this->language($language);
@@ -118,6 +135,7 @@ final class CodeEditor extends Widget
         GtkText::installDiagnosticTags($buffer->handle());
         GtkText::installFoldTag($buffer->handle());
         $this->connectHandlers($buffer);
+        $this->connectFoldRefresh($buffer);
 
         return $buffer;
     }
@@ -140,6 +158,7 @@ final class CodeEditor extends Widget
         }
 
         $this->connectHandlers($buffer);
+        $this->refreshFoldGutter();
 
         return $this;
     }
@@ -502,7 +521,198 @@ final class CodeEditor extends Widget
             return $this;
         }
 
+        [$startOffset, $endOffset] = $this->lineRangeOffsets($start, $end);
+
+        if ($startOffset === null || $endOffset === null) {
+            return $this;
+        }
+
+        GtkText::applyTagByName($this->buffer->handle(), 'cyonima-fold', $startOffset, $endOffset);
+
+        return $this;
+    }
+
+    public function unfoldLineRange(int $start, int $end): static
+    {
+        if ($end < $start) {
+            return $this;
+        }
+
+        [$startOffset, $endOffset] = $this->lineRangeOffsets($start, $end);
+
+        if ($startOffset === null || $endOffset === null) {
+            return $this;
+        }
+
+        GtkText::removeTagByName($this->buffer->handle(), 'cyonima-fold', $startOffset, $endOffset);
+
+        return $this;
+    }
+
+    /** Replie ou déplie la région englobant la ligne donnée (0-based). */
+    public function toggleFoldAtLine(int $line): bool
+    {
+        $this->syncFoldRegions();
+        $candidate = null;
+
+        foreach ($this->foldRegions as $region) {
+            if ($region['start'] <= $line && $line <= $region['end']) {
+                if ($candidate === null || $region['start'] > $candidate['start']) {
+                    $candidate = $region;
+                }
+            }
+        }
+
+        if ($candidate === null) {
+            return false;
+        }
+
+        $header = $candidate['start'];
+        $folded = &$this->foldedState();
+
+        if (isset($folded[$header])) {
+            return $this->unfoldRegionAt($header);
+        }
+
+        $folded[$header] = $candidate['end'];
+        $this->foldLineRange($header + 1, max($header + 1, $candidate['end'] - 1));
+        $this->refreshFoldGutter();
+
+        return true;
+    }
+
+    public function unfoldRegionAt(int $headerLine): bool
+    {
+        $folded = &$this->foldedState();
+
+        if (!isset($folded[$headerLine])) {
+            return false;
+        }
+
+        $end = $folded[$headerLine];
+        unset($folded[$headerLine]);
+        $this->unfoldLineRange($headerLine + 1, max($headerLine + 1, $end - 1));
+        $this->refreshFoldGutter();
+
+        return true;
+    }
+
+    public function foldedCount(): int
+    {
+        return count($this->foldedState());
+    }
+
+    public function foldGutterMarkCount(): int
+    {
+        return count($this->foldMarkNames);
+    }
+
+    public function unfoldAll(): static
+    {
+        GtkText::removeTagEverywhere($this->buffer->handle(), 'cyonima-fold');
+        $this->foldedByBuffer[$this->bufferKey()] = [];
+        $this->refreshFoldGutter();
+
+        return $this;
+    }
+
+    private function connectFoldRefresh(RawBuffer $buffer): void
+    {
+        $buffer->connectSignal(
+            'changed',
+            function () use ($buffer): void {
+                if ($this->buffer === $buffer) {
+                    $this->refreshFoldGutter();
+                }
+            },
+            [],
+            true,
+        );
+    }
+
+    private function attachFoldGutter(): void
+    {
+        $gutter = GtkSourceGutter::left($this->raw()->handle());
+
+        if ($gutter === null) {
+            return;
+        }
+
+        $click = RawGestureClick::new();
+        $click->connectSignal(
+            RawGestureClick::SIGNAL_PRESSED,
+            function (RawGestureClick $gesture, int $press, float $x, float $y): void {
+                if ($x > 24) {
+                    return;
+                }
+
+                $line = GtkText::lineAtY($this->raw()->handle(), (int) $y);
+                $this->toggleFoldAtLine($line);
+            },
+            ['int', 'double', 'double'],
+            false,
+        );
+        GtkSourceGutter::addController($gutter, $click->handle());
+        $this->gutterClick = $click;
+    }
+
+    private function refreshFoldGutter(): void
+    {
         $handle = $this->buffer->handle();
+
+        foreach ($this->foldMarkNames as $name) {
+            GtkSourceMarks::removeMark($handle, $name);
+        }
+        $this->foldMarkNames = [];
+
+        $this->syncFoldRegions();
+        $folded = $this->foldedState();
+
+        foreach ($this->foldRegions as $region) {
+            $name = 'cyonima-fold-' . $region['start'];
+            $category = isset($folded[$region['start']])
+                ? GtkSourceMarks::CATEGORY_FOLD_CLOSED
+                : GtkSourceMarks::CATEGORY_FOLD_OPEN;
+
+            if (GtkSourceMarks::addMark($handle, $region['start'], $category, $name)) {
+                $this->foldMarkNames[] = $name;
+            }
+        }
+    }
+
+    private function syncFoldRegions(): void
+    {
+        $text = $this->text();
+        $hash = md5($text);
+
+        if ($hash === $this->foldCodeHash) {
+            return;
+        }
+
+        $this->foldCodeHash = $hash;
+        $this->foldRegions = FoldRegions::fromCode($text);
+    }
+
+    /** @return array<int, int> */
+    private function &foldedState(): array
+    {
+        $key = $this->bufferKey();
+
+        if (!isset($this->foldedByBuffer[$key])) {
+            $this->foldedByBuffer[$key] = [];
+        }
+
+        return $this->foldedByBuffer[$key];
+    }
+
+    private function bufferKey(): int
+    {
+        return (int) FFI::cast('uintptr_t', $this->buffer->handle())->cdata;
+    }
+
+    /** @return null|array{0: int, 1: int} */
+    private function lineRangeOffsets(int $start, int $end): ?array
+    {
         $text = $this->text();
         $length = strlen($text);
         $starts = [0];
@@ -514,21 +724,10 @@ final class CodeEditor extends Widget
         }
 
         if (!isset($starts[$start])) {
-            return $this;
+            return null;
         }
 
-        $startOffset = $starts[$start];
-        $endOffset = $starts[$end + 1] ?? $length;
-        GtkText::applyTagByName($handle, 'cyonima-fold', $startOffset, $endOffset);
-
-        return $this;
-    }
-
-    public function unfoldAll(): static
-    {
-        GtkText::removeTagEverywhere($this->buffer->handle(), 'cyonima-fold');
-
-        return $this;
+        return [$starts[$start], $starts[$end + 1] ?? $length];
     }
 
     public function clearDiagnostics(): static

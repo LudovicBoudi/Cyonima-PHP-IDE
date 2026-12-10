@@ -168,7 +168,10 @@ au défilement et au déplacement du curseur.
 `FoldRegions` apparie les accolades du source (hors interpolation de chaînes)
 et `CodeEditor::foldLineRange()` applique le tag invisible `cyonima-fold` aux
 lignes intérieures. Les commandes sont aussi dans le menu Affichage et la
-palette. Limite : pas encore de chevrons cliquables dans la marge.
+palette. Chaque région repliable porte un chevron dans la marge
+(`go-down-symbolic` déplié, `go-next-symbolic` replié) ; un clic sur la colonne
+des chevrons replie ou déplie le bloc de la ligne cliquée. L’état replié est
+mémorisé par buffer.
 
 ## Formatage et lint à l’enregistrement
 

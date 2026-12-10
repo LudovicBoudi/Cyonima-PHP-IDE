@@ -8,16 +8,18 @@ use FFI;
 use FFI\CData;
 
 /**
- * Marques GtkSourceView pour les diagnostics dans la marge gauche.
+ * Marques GtkSourceView pour les diagnostics et les chevrons de pliage.
  *
  * Les liaisons générées n’exposent pas `GtkSourceMarkAttributes` ; on garde
- * donc les appels FFI ici, comme `GtkText` pour les buffers. Une marque est
- * créée par ligne (0-based) et supprimée avec le buffer.
+ * donc les appels FFI ici, comme `GtkText` pour les buffers. Les marques
+ * portent un nom déterministe et sont supprimées par nom.
  */
 final class GtkSourceMarks
 {
     public const CATEGORY_ERROR = 'cyonima-diagnostic-error';
     public const CATEGORY_WARNING = 'cyonima-diagnostic-warning';
+    public const CATEGORY_FOLD_OPEN = 'cyonima-fold-open';
+    public const CATEGORY_FOLD_CLOSED = 'cyonima-fold-closed';
 
     private const CDEF = <<<'C'
         typedef struct { long _alignment; char data[72]; } CyonimaMarkIter;
@@ -45,6 +47,8 @@ final class GtkSourceMarks
         $categories = [
             self::CATEGORY_ERROR => 'dialog-error-symbolic',
             self::CATEGORY_WARNING => 'dialog-warning-symbolic',
+            self::CATEGORY_FOLD_OPEN => 'go-down-symbolic',
+            self::CATEGORY_FOLD_CLOSED => 'go-next-symbolic',
         ];
 
         foreach ($categories as $category => $icon) {
@@ -54,33 +58,71 @@ final class GtkSourceMarks
         }
     }
 
+    public static function addMark(CData $buffer, int $line, string $category, string $name): bool
+    {
+        $ffi = self::ffi();
+        $key = self::key($buffer);
+
+        if ($ffi->gtk_text_buffer_get_mark($buffer, $name) !== null) {
+            return false;
+        }
+
+        $iter = $ffi->new('CyonimaMarkIter');
+        $ffi->gtk_text_buffer_get_iter_at_line(
+            $buffer,
+            FFI::addr($iter),
+            max(0, $line),
+        );
+        $mark = $ffi->gtk_source_buffer_create_source_mark(
+            $buffer,
+            $name,
+            $category,
+            FFI::addr($iter),
+        );
+
+        if ($mark === null) {
+            return false;
+        }
+
+        self::$marks[$key][] = $name;
+
+        return true;
+    }
+
+    public static function removeMark(CData $buffer, string $name): void
+    {
+        $ffi = self::ffi();
+        $mark = $ffi->gtk_text_buffer_get_mark($buffer, $name);
+
+        if ($mark === null) {
+            return;
+        }
+
+        $ffi->gtk_text_buffer_delete_mark($buffer, $mark);
+        $key = self::key($buffer);
+
+        if (isset(self::$marks[$key])) {
+            self::$marks[$key] = array_values(array_filter(
+                self::$marks[$key],
+                static fn (string $candidate): bool => $candidate !== $name,
+            ));
+        }
+    }
+
     /** @param list<int> $lines lignes 0-based */
     public static function set(CData $buffer, array $lines, int $severity = 1): void
     {
         self::clear($buffer);
         $category = $severity === 1 ? self::CATEGORY_ERROR : self::CATEGORY_WARNING;
-        $ffi = self::ffi();
-        $key = self::key($buffer);
 
         foreach ($lines as $line) {
             $line = max(0, $line);
-            $name = sprintf('cyonima-diag-%d-%d', $severity, $line);
-            $iter = $ffi->new('CyonimaMarkIter');
-            $ffi->gtk_text_buffer_get_iter_at_line(
+            self::addMark(
                 $buffer,
-                FFI::addr($iter),
                 $line,
-            );
-            $mark = $ffi->gtk_source_buffer_create_source_mark(
-                $buffer,
-                $name,
                 $category,
-                FFI::addr($iter),
+                sprintf('cyonima-diag-%d-%d', $severity, $line),
             );
-
-            if ($mark !== null) {
-                self::$marks[$key][] = $name;
-            }
         }
     }
 
@@ -92,22 +134,26 @@ final class GtkSourceMarks
             return;
         }
 
-        $ffi = self::ffi();
-
-        foreach (self::$marks[$key] as $name) {
-            $mark = $ffi->gtk_text_buffer_get_mark($buffer, $name);
-
-            if ($mark !== null) {
-                $ffi->gtk_text_buffer_delete_mark($buffer, $mark);
-            }
-        }
-
+        $names = self::$marks[$key];
         unset(self::$marks[$key]);
+
+        foreach ($names as $name) {
+            if (!str_starts_with($name, 'cyonima-diag-')) {
+                continue;
+            }
+
+            self::removeMark($buffer, $name);
+        }
     }
 
     public static function count(CData $buffer): int
     {
-        return count(self::$marks[self::key($buffer)] ?? []);
+        $prefix = 'cyonima-diag-';
+
+        return count(array_filter(
+            self::$marks[self::key($buffer)] ?? [],
+            static fn (string $name): bool => str_starts_with($name, $prefix),
+        ));
     }
 
     private static function key(CData $buffer): int

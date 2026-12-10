@@ -2981,6 +2981,19 @@ Trois écarts assumés par rapport au miroir strict du C :
   `CodeEditor::diagnosticLines()` et `clearDiagnostics()` pilotent à la fois le
   surlignage et les marques de marge.
 
+342. **Chevrons de pliage** : `CodeEditor` crée une marque
+  `cyonima-fold-open`/`-closed` par région (`go-down-symbolic` /
+  `go-next-symbolic`). `toggleFoldAtLine()` choisit la région englobante la
+  plus interne, `foldLineRange()`/`unfoldLineRange()` appliquent le tag
+  invisible, et l’état replié est conservé par buffer. Un `GtkGestureClick`
+  posé sur `GtkSourceGutter` (colonne gauche, 24 px) replie ou déplie la ligne
+  cliquée.
+
+343. **Tokenizer embarqué** : `FoldRegions` et `StickyHeaders` utilisent
+  `token_get_all()`. Le PHP de l’AppImage et celui du Flatpak activent donc
+  `--enable-tokenizer` ; sans cela, l’éditeur échoue au démarrage dans les
+  paquets autonomes alors qu’il fonctionne avec le PHP de l’hôte.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

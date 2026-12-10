@@ -17062,6 +17062,17 @@ T::ok(
 $foldTextEditor = new CodeEditor('php', "a\nb\nc\n");
 $foldTextEditor->foldLineRange(1, 1);
 T::same("a\nb\nc\n", $foldTextEditor->text(), 'pliage : texte complet conservé');
+$toggleEditor = new CodeEditor('php', $foldCode);
+T::same(3, $toggleEditor->foldGutterMarkCount(), 'pliage : chevrons des régions');
+T::ok($toggleEditor->toggleFoldAtLine(2), 'pliage : bascule repliée');
+T::same(1, $toggleEditor->foldedCount(), 'pliage : région repliée');
+T::ok($toggleEditor->toggleFoldAtLine(2), 'pliage : seconde bascule');
+T::same(0, $toggleEditor->foldedCount(), 'pliage : région dépliée');
+T::ok($toggleEditor->toggleFoldAtLine(6), 'pliage : bascule imbriquée');
+T::same(1, $toggleEditor->foldedCount(), 'pliage : région imbriquée comptée');
+T::same(3, $toggleEditor->foldGutterMarkCount(), 'pliage : chevrons conservés');
+$toggleEditor->unfoldAll();
+T::same(0, $toggleEditor->foldedCount(), 'pliage : tout déplié par la marge');
 
 $stickyCode = <<<'PHP'
 <?php

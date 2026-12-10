@@ -17,7 +17,6 @@ use Cyonima\Runtime\DropTarget;
 use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\Errors;
 use Cyonima\Runtime\FilePicker;
-use Cyonima\Runtime\FoldRegions;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
 use Cyonima\Runtime\GitRepository;
@@ -332,25 +331,14 @@ $toggleSplit = function () use (
 
 $foldCurrent = function () use ($editor, $window): void {
     $cursor = $editor->cursor();
-    $candidate = null;
+    $folded = $editor->foldedCount();
 
-    foreach (FoldRegions::fromCode($editor->text()) as $region) {
-        if ($region['start'] <= $cursor['line'] && $cursor['line'] <= $region['end']) {
-            if ($candidate === null || $region['start'] > $candidate['start']) {
-                $candidate = $region;
-            }
-        }
-    }
-
-    if ($candidate === null) {
+    if (!$editor->toggleFoldAtLine($cursor['line'])) {
         $window->toast('Aucun bloc repliable ici');
         return;
     }
 
-    $editor->foldLineRange(
-        $candidate['start'] + 1,
-        max($candidate['start'] + 1, $candidate['end'] - 1),
-    );
+    $window->toast($editor->foldedCount() > $folded ? 'Bloc replié' : 'Bloc déplié');
 };
 
 $unfoldAll = function () use ($editor): void {

@@ -76,6 +76,7 @@ export CURL_LIBS="-L$DEPS/curl/usr/lib/x86_64-linux-gnu -lcurl"
     --prefix=/usr \
     --disable-all \
     --enable-ctype \
+    --enable-tokenizer \
     --enable-cli \
     --disable-cgi \
     --disable-phpdbg \
