@@ -5,6 +5,7 @@ Toutes les dates sont au format AAAA-MM-JJ.
 ## [Unreleased]
 
 - en-têtes persistants (« sticky scroll ») des classes et fonctions PHP dans l’éditeur ;
+- icônes d’erreur et d’avertissement dans la marge de l’éditeur ;
 - le texte replié reste inclus dans la lecture du buffer (enregistrement, lint, LSP).
 
 ## [0.7.0] — 2026-12-10

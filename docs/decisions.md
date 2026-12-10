@@ -2973,6 +2973,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   (`include_hidden = 1`) : un bloc replié reste présent à l’enregistrement, au
   lint et dans les échanges LSP.
 
+341. **Icônes de diagnostic** : `GtkSourceMarks` crée des `GtkSourceMark` par
+  ligne (catégories `cyonima-diagnostic-error` / `-warning`) et installe leurs
+  attributs sur la vue (`dialog-error-symbolic` / `dialog-warning-symbolic`).
+  Les marques portent un nom déterministe et sont supprimées par nom, ce qui
+  évite de conserver des pointeurs vers des buffers détruits.
+  `CodeEditor::diagnosticLines()` et `clearDiagnostics()` pilotent à la fois le
+  surlignage et les marques de marge.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

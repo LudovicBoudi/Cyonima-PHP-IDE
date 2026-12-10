@@ -194,7 +194,9 @@ Les erreurs de compilation Cyonima (`ligne N : …`) et de `php -l`
 (`on line N`) sont converties en diagnostics du panneau **PROBLÈMES** et
 surlignent la ligne fautive dans l’éditeur avec le tag
 `cyonima-diagnostic-error`. Un `php -l` réussi efface le surlignage et les
-diagnostics du fichier.
+diagnostics du fichier. Les mêmes lignes reçoivent une marque
+`GtkSourceMark` (`dialog-error-symbolic` / `dialog-warning-symbolic`)
+visible dans la marge gauche.
 
 ## Lanceur de tests
 

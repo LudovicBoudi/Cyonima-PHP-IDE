@@ -11,6 +11,7 @@ use Cyonima\GtkSource\Raw\StyleSchemeManager;
 use Cyonima\Gtk\Raw\EventControllerKey as RawEventControllerKey;
 use Cyonima\GtkSource\Raw\View as RawView;
 use Cyonima\Runtime\GtkText;
+use Cyonima\Runtime\GtkSourceMarks;
 use Cyonima\Runtime\TextEdit;
 
 /**
@@ -56,6 +57,7 @@ final class CodeEditor extends Widget
         $view->setShowRightMargin(true);
         $view->setRightMarginPosition(100);
         $view->setMonospace(true);
+        GtkSourceMarks::installView($view->handle());
 
         if ($language !== '') {
             $this->language($language);
@@ -488,7 +490,10 @@ final class CodeEditor extends Widget
 
         $this->clearDiagnostics();
 
-        return $this->highlightLines($lines, $tag);
+        $this->highlightLines($lines, $tag);
+        GtkSourceMarks::set($this->buffer->handle(), $lines, $severity);
+
+        return $this;
     }
 
     public function foldLineRange(int $start, int $end): static
@@ -531,6 +536,7 @@ final class CodeEditor extends Widget
         $handle = $this->buffer->handle();
         GtkText::removeTagEverywhere($handle, 'cyonima-diagnostic-error');
         GtkText::removeTagEverywhere($handle, 'cyonima-diagnostic-warning');
+        GtkSourceMarks::clear($handle);
 
         return $this;
     }

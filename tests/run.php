@@ -52,6 +52,7 @@ use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FileWatcher;
 use Cyonima\Runtime\FoldRegions;
+use Cyonima\Runtime\GtkSourceMarks;
 use Cyonima\Runtime\StickyHeaders;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
@@ -17011,6 +17012,11 @@ T::ok(
     ),
     'diagnostic : ligne surlignée',
 );
+T::same(
+    1,
+    GtkSourceMarks::count($diagnosticEditor->buffer()->handle()),
+    'diagnostic : marque de marge',
+);
 $diagnosticEditor->clearDiagnostics();
 T::ok(
     !GtkText::hasTagAtOffset(
@@ -17019,6 +17025,11 @@ T::ok(
         4,
     ),
     'diagnostic : surlignage effacé',
+);
+T::same(
+    0,
+    GtkSourceMarks::count($diagnosticEditor->buffer()->handle()),
+    'diagnostic : marque de marge effacée',
 );
 
 $foldCode = <<<'PHP'
