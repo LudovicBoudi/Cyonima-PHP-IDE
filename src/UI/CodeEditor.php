@@ -41,6 +41,7 @@ final class CodeEditor extends Widget
         $this->buffer = RawBuffer::new(null);
         $this->buffer->setEnableUndo(true);
         GtkText::installDiffTags($this->buffer->handle());
+        GtkText::installDiagnosticTags($this->buffer->handle());
 
         parent::__construct(RawView::newWithBuffer($this->buffer));
 
@@ -111,6 +112,7 @@ final class CodeEditor extends Widget
 
         GtkText::installSearchTags($buffer->handle());
         GtkText::installDiffTags($buffer->handle());
+        GtkText::installDiagnosticTags($buffer->handle());
 
         return $buffer;
     }
@@ -465,6 +467,27 @@ final class CodeEditor extends Widget
             $end = $line + 1 < $count ? $starts[$line + 1] - 1 : $length;
             GtkText::applyTagByName($handle, $tag, $start, $end);
         }
+
+        return $this;
+    }
+
+    /** @param list<int> $lines lignes 0-based */
+    public function diagnosticLines(array $lines, int $severity = 1): static
+    {
+        $tag = $severity === 1
+            ? 'cyonima-diagnostic-error'
+            : 'cyonima-diagnostic-warning';
+
+        $this->clearDiagnostics();
+
+        return $this->highlightLines($lines, $tag);
+    }
+
+    public function clearDiagnostics(): static
+    {
+        $handle = $this->buffer->handle();
+        GtkText::removeTagEverywhere($handle, 'cyonima-diagnostic-error');
+        GtkText::removeTagEverywhere($handle, 'cyonima-diagnostic-warning');
 
         return $this;
     }

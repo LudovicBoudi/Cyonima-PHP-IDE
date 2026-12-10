@@ -327,6 +327,24 @@ final class GtkText
         );
     }
 
+    public static function installDiagnosticTags(CData $buffer): void
+    {
+        self::ffi()->gtk_text_buffer_create_tag(
+            $buffer,
+            'cyonima-diagnostic-error',
+            'background',
+            '#5a1d1d',
+            null,
+        );
+        self::ffi()->gtk_text_buffer_create_tag(
+            $buffer,
+            'cyonima-diagnostic-warning',
+            'background',
+            '#4d421b',
+            null,
+        );
+    }
+
     public static function applyTagByName(CData $buffer, string $name, int $start, int $end): void
     {
         $ffi = self::ffi();

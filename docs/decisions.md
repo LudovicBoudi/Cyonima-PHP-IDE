@@ -2923,6 +2923,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   localisés. `TestPanel` expose l’onglet **TESTS**, les boutons tous/fichier
   courant et des résultats cliquables. Les icônes de marge restent à ajouter.
 
+335. **Diagnostics inline** : `CodeEditor::diagnosticLines()` applique un tag
+  d’erreur/avertissement par ligne ; `GtkText::installDiagnosticTags()` crée
+  les tags sur chaque buffer. Les erreurs `CompilerException` (`ligne N`) et
+  `php -l` (`on line N`) mettent à jour `Diagnostics`, rafraîchissent le
+  panneau Problèmes et surlignent la ligne dans le fichier courant. Un lint
+  réussi efface le surlignage.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

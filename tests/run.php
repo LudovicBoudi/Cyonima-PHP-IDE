@@ -16941,6 +16941,26 @@ T::same('A', $historyEditor->text(), 'annulation : undo dans buffer A');
 $historyEditor->redo();
 T::same('1A', $historyEditor->text(), 'annulation : redo dans buffer A');
 
+$diagnosticEditor = new CodeEditor('php', "one\ntwo\nthree\n");
+$diagnosticEditor->diagnosticLines([1]);
+T::ok(
+    GtkText::hasTagAtOffset(
+        $diagnosticEditor->buffer()->handle(),
+        'cyonima-diagnostic-error',
+        4,
+    ),
+    'diagnostic : ligne surlignée',
+);
+$diagnosticEditor->clearDiagnostics();
+T::ok(
+    !GtkText::hasTagAtOffset(
+        $diagnosticEditor->buffer()->handle(),
+        'cyonima-diagnostic-error',
+        4,
+    ),
+    'diagnostic : surlignage effacé',
+);
+
 $splitPrimary = new CodeEditor('php', 'abc');
 $splitSecondary = $splitPrimary->splitView();
 T::same($splitPrimary->buffer(), $splitSecondary->buffer(), 'éditeur scindé : buffer partagé');

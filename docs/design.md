@@ -154,6 +154,14 @@ sélectionne les symboles dont la plage de lignes contient le curseur ; les
 closures ne remplacent pas la méthode englobante. Chaque segment sauf le
 dernier est cliquable et replace le curseur sur la ligne du symbole.
 
+## Diagnostics du compilateur
+
+Les erreurs de compilation Cyonima (`ligne N : …`) et de `php -l`
+(`on line N`) sont converties en diagnostics du panneau **PROBLÈMES** et
+surlignent la ligne fautive dans l’éditeur avec le tag
+`cyonima-diagnostic-error`. Un `php -l` réussi efface le surlignage et les
+diagnostics du fichier.
+
 ## Lanceur de tests
 
 L'onglet **TESTS** découvre `vendor/bin/phpunit` (avec `phpunit.xml` ou

@@ -1689,6 +1689,7 @@ $refreshProblemsTab = null;
 $outputPanel = new OutputPanel();
 $outputPanel->append('Cyonima IDE prêt', 'IDE');
 $showOutput = null;
+$showBottomTab = null;
 
 $refreshGit = null;
 $diffPanel = new DiffPanel(
@@ -1812,6 +1813,56 @@ $gitPanel = new GitPanel(
 );
 $refreshGit = function () use ($gitPanel): void {
     $gitPanel->refresh();
+};
+
+$showInlineDiagnostic = function (
+    string $path,
+    int $line,
+    string $message,
+    string $source = 'cyonima',
+) use (
+    $diagnostics,
+    $editor,
+    $window,
+    &$currentFile,
+    &$refreshProblemsTab,
+    &$showBottomTab,
+): void {
+    $line = max(0, $line);
+    $diagnostics->update('file://' . $path, [[
+        'range' => ['start' => ['line' => $line, 'character' => 0]],
+        'severity' => 1,
+        'message' => $message,
+        'source' => $source,
+    ]]);
+
+    if ($refreshProblemsTab !== null) {
+        ($refreshProblemsTab)();
+    }
+
+    if ($currentFile !== null && realpath($currentFile) === realpath($path)) {
+        $editor->diagnosticLines([$line]);
+    }
+
+    if ($showBottomTab !== null) {
+        ($showBottomTab)('problems');
+    }
+
+    $window->toast('Diagnostic : ' . substr($message, 0, 180), 8000);
+};
+
+$compilerDiagnostic = function (CompilerException $exception, string $path) use (
+    $showInlineDiagnostic,
+): void {
+    $message = $exception->getMessage();
+    $line = 1;
+
+    if (preg_match('/ligne\s+(\d+)/i', $message, $match) === 1) {
+        $line = (int) $match[1];
+    }
+
+    $clean = preg_replace('/^ligne\s+\d+\s*:\s*/i', '', $message) ?? $message;
+    ($showInlineDiagnostic)($path, $line - 1, $clean, 'cyonima');
 };
 $conflictPanel = new ConflictPanel(
     function (string $path) use (
@@ -2196,6 +2247,7 @@ $compileNativeFile = function () use (
     $save,
     $outputPanel,
     $requireTrust,
+    $compilerDiagnostic,
     &$showOutput,
     &$currentFile,
     $root,
@@ -2235,6 +2287,7 @@ $compileNativeFile = function () use (
     } catch (CompilerException $exception) {
         $reason = $exception->getMessage();
         $outputPanel->append('ELF impossible : ' . $reason, 'Compiler');
+        $compilerDiagnostic($exception, $currentFile);
     }
 
     try {
@@ -2247,6 +2300,7 @@ $compileNativeFile = function () use (
         );
     } catch (CompilerException $exception) {
         $outputPanel->append('Échec : ' . $exception->getMessage(), 'Compiler');
+        $compilerDiagnostic($exception, $currentFile);
         $window->toast('Compilation native : ' . substr($exception->getMessage(), 0, 220), 10000);
     }
 };
@@ -2257,6 +2311,7 @@ $runConfigured = function () use (
     $terminal,
     $outputPanel,
     $requireTrust,
+    $compilerDiagnostic,
     &$showOutput,
     $root,
     $hasProject,
@@ -2339,6 +2394,7 @@ $runConfigured = function () use (
         $result = $compiler->compile($entry, null, 'elf', $package);
     } catch (CompilerException $exception) {
         $outputPanel->append('Exécution native impossible : ' . $exception->getMessage(), 'Compiler');
+        $compilerDiagnostic($exception, $entry);
         $window->toast('Exécution native : ' . substr($exception->getMessage(), 0, 220), 10000);
         return;
     }
@@ -2360,6 +2416,7 @@ $compileConfigured = function () use (
     $save,
     $outputPanel,
     $requireTrust,
+    $compilerDiagnostic,
     &$showOutput,
     $root,
     $hasProject,
@@ -2410,6 +2467,7 @@ $compileConfigured = function () use (
         $window->toast('Compilation réussie : ' . basename($path), 8000);
     } catch (CompilerException $exception) {
         $outputPanel->append('Échec : ' . $exception->getMessage(), 'Compiler');
+        $compilerDiagnostic($exception, $entry);
         $window->toast('Compilation : ' . substr($exception->getMessage(), 0, 220), 10000);
     }
 };
@@ -2435,8 +2493,11 @@ $lintCurrent = function () use (
     $tooling,
     $save,
     $window,
-    &$currentFile,
+    $diagnostics,
+    $editor,
     $showToolOutput,
+    $showInlineDiagnostic,
+    &$currentFile,
 ): void {
     if ($tooling === null || $currentFile === null || !str_ends_with($currentFile, '.php')) {
         $window->toast('Ouvrez un fichier PHP dans un projet.');
@@ -2445,10 +2506,31 @@ $lintCurrent = function () use (
 
     $save();
     $process = Process::start($tooling->lintCommand($currentFile));
-    $process->onComplete(function (Process $process) use ($showToolOutput, $window, $currentFile): void {
+    $process->onComplete(function (Process $process) use (
+        $showToolOutput,
+        $showInlineDiagnostic,
+        $diagnostics,
+        $editor,
+        $window,
+        $currentFile,
+    ): void {
         $result = $process->result();
         $output = $result->output() !== '' ? $result->output() : $result->stderr;
         $showToolOutput('php -l : ' . basename($currentFile), $output);
+
+        if ($result->succeeded()) {
+            $diagnostics->update('file://' . $currentFile, []);
+            $editor->clearDiagnostics();
+        } else {
+            $line = 1;
+
+            if (preg_match('/(?:on line|line)\s+(\d+)/i', $output, $match) === 1) {
+                $line = (int) $match[1];
+            }
+
+            $showInlineDiagnostic($currentFile, $line - 1, trim($output), 'php -l');
+        }
+
         $window->toast(
             $result->succeeded() ? 'Syntaxe valide' : 'Erreur de syntaxe',
             $result->succeeded() ? 3000 : 6000,
