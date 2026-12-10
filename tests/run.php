@@ -17609,6 +17609,86 @@ if (trim((string) shell_exec('command -v git 2>/dev/null')) === '') {
     T::same(0, count($remoteRepository?->conflicts() ?? []), 'git conflits : résolus');
     T::ok(!$remoteRepository?->resolveWith('c1.txt', 'invalid'), 'git conflits : choix invalide');
 
+    $hunkBase = '';
+
+    for ($line = 1; $line <= 20; $line++) {
+        $hunkBase .= 'line ' . $line . "\n";
+    }
+
+    file_put_contents($gitRoot . '/hunks.txt', $hunkBase);
+    $repository?->stageAll();
+    $repository?->commit('base hunks');
+    $hunkModified = str_replace(
+        ["line 2\n", "line 20\n"],
+        ["line 2 changed\n", "line 20 changed\n"],
+        $hunkBase,
+    );
+    file_put_contents($gitRoot . '/hunks.txt', $hunkModified);
+    $hunkData = $repository?->diffHunks('hunks.txt') ?? ['header' => [], 'hunks' => []];
+    T::same(2, count($hunkData['hunks']), 'git hunk : deux hunks détectés');
+    T::ok($repository?->stageHunk('hunks.txt', 0) ?? false, 'git hunk : indexation du premier');
+    T::ok(
+        str_contains($repository?->diff('hunks.txt', true) ?? '', 'line 2 changed'),
+        'git hunk : premier hunk indexé',
+    );
+    T::ok(
+        !str_contains($repository?->diff('hunks.txt', true) ?? '', 'line 20 changed'),
+        'git hunk : second hunk non indexé',
+    );
+    T::ok(
+        str_contains($repository?->diff('hunks.txt') ?? '', 'line 20 changed'),
+        'git hunk : second hunk dans le diff non indexé',
+    );
+    T::ok($repository?->unstageHunk('hunks.txt', 0) ?? false, 'git hunk : désindexation');
+    T::same(
+        '',
+        trim($repository?->diff('hunks.txt', true) ?? ''),
+        'git hunk : index vide après désindexation',
+    );
+
+    $blame = $repository?->blame('a.txt') ?? [];
+    T::ok($blame !== [], 'git blame : lignes annotées');
+    T::same('Test Cyonima', $blame[0]['author'] ?? null, 'git blame : auteur');
+    T::ok(
+        str_contains($repository?->blameText('a.txt') ?? '', 'Test Cyonima'),
+        'git blame : rendu texte',
+    );
+
+    $hunkRequest = null;
+    $blameRequest = null;
+    $hunkPanel = new GitPanel(
+        $gitRoot,
+        static function (string $path): void {
+        },
+        null,
+        null,
+        null,
+        null,
+        static function (int $index) use (&$hunkRequest): void {
+            $hunkRequest = $index;
+        },
+        static function (int $index) use (&$blameRequest): void {
+            $blameRequest = $index;
+        },
+    );
+    $hunkPanelIndex = null;
+
+    foreach ($hunkPanel->entries() as $position => $entry) {
+        if ($entry['path'] === 'hunks.txt') {
+            $hunkPanelIndex = $position;
+            break;
+        }
+    }
+
+    T::ok($hunkPanelIndex !== null, 'git UI : fichier à hunks listé');
+    $hunkInfo = $hunkPanel->hunksAt((int) $hunkPanelIndex);
+    T::same(2, count($hunkInfo['hunks'] ?? []), 'git UI : hunks disponibles');
+    T::ok($hunkPanel->requestHunks((int) $hunkPanelIndex), 'git UI : demande de hunks');
+    T::same($hunkPanelIndex, $hunkRequest, 'git UI : callback hunks');
+    T::ok($hunkPanel->requestBlame((int) $hunkPanelIndex), 'git UI : demande de blame');
+    T::same($hunkPanelIndex, $blameRequest, 'git UI : callback blame');
+    T::ok($hunkPanel->stageHunkAt((int) $hunkPanelIndex, 0), 'git UI : hunk indexé');
+
     $removeTree($remoteBase);
     $removeTree($gitRoot);
 }

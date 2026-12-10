@@ -99,11 +99,13 @@ résultat dans le journal et rafraîchit le statut.
 Le diff d'un fichier s'ouvre dans l'onglet **DIFF** du panneau bas
 (`DiffPanel`) : vue en lecture seule colorée par GtkSourceView. Les fichiers
 suivis affichent leurs diffs indexé et non indexé ; un fichier non suivi est
-comparé à `/dev/null` pour montrer son contenu complet.
+comparé à `/dev/null` pour montrer son contenu complet. Le bouton **Hunks**
+liste les hunks du fichier et permet de les indexer ou désindexer
+individuellement. Le bouton **Blame** écrit l'annotation ligne à ligne dans le
+panneau **SORTIE**.
 
-Limites : pas de rebase, push/pull, suppression ni renommage de branche, pas
-d'éditeur de conflits à trois volets ; le diff est textuel, sans édition ni
-navigation entre hunks.
+Limites : pas de rebase, suppression ni renommage de branche, pas d'éditeur de
+conflits à trois volets ; le diff reste textuel, sans édition inline.
 
 ## Onglets multiples
 

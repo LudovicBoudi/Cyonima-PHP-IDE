@@ -63,6 +63,12 @@ final class GitPanel extends Widget
     /** @var (\Closure(string): void)|null */
     private ?\Closure $onBranchChanged;
 
+    /** @var (\Closure(int): void)|null */
+    private ?\Closure $onHunks;
+
+    /** @var (\Closure(int): void)|null */
+    private ?\Closure $onBlame;
+
     public function __construct(
         string $root,
         callable $onOpen,
@@ -70,6 +76,8 @@ final class GitPanel extends Widget
         ?callable $onMessage = null,
         ?callable $onDiff = null,
         ?callable $onBranchChanged = null,
+        ?callable $onHunks = null,
+        ?callable $onBlame = null,
     ) {
         parent::__construct(RawBox::new(Orientation::VERTICAL, 6));
 
@@ -80,6 +88,8 @@ final class GitPanel extends Widget
         $this->onMessage = $onMessage === null ? null : $onMessage(...);
         $this->onDiff = $onDiff === null ? null : $onDiff(...);
         $this->onBranchChanged = $onBranchChanged === null ? null : $onBranchChanged(...);
+        $this->onHunks = $onHunks === null ? null : $onHunks(...);
+        $this->onBlame = $onBlame === null ? null : $onBlame(...);
 
         $this->summaryLabel = RawLabel::new('');
         $this->summaryLabel->setXalign(0.0);
@@ -736,6 +746,76 @@ final class GitPanel extends Widget
         return true;
     }
 
+    /**
+     * @return null|array{
+     *     path: string,
+     *     staged: bool,
+     *     hunks: list<array{header: string, lines: list<string>}>
+     * }
+     */
+    public function hunksAt(int $index): ?array
+    {
+        $entry = $this->entries[$index] ?? null;
+
+        if ($entry === null || $this->repository === null) {
+            return null;
+        }
+
+        $staged = $entry['staged'] && $entry['worktree'] === ' ';
+        $data = $this->repository->diffHunks($entry['path'], $staged);
+
+        return [
+            'path' => $entry['path'],
+            'staged' => $staged,
+            'hunks' => $data['hunks'],
+        ];
+    }
+
+    public function stageHunkAt(int $index, int $hunk): bool
+    {
+        $entry = $this->entries[$index] ?? null;
+
+        if ($entry === null || $this->repository === null) {
+            return false;
+        }
+
+        $staged = $entry['staged'] && $entry['worktree'] === ' ';
+        $ok = $staged
+            ? $this->repository->unstageHunk($entry['path'], $hunk)
+            : $this->repository->stageHunk($entry['path'], $hunk);
+
+        $this->notify(
+            $ok
+                ? 'Git : hunk ' . ($staged ? 'désindexé' : 'indexé') . ' → ' . $entry['path']
+                : 'Git : opération sur le hunk impossible',
+            !$ok,
+        );
+        $this->refresh();
+
+        return $ok;
+    }
+
+    public function blameAt(int $index): ?string
+    {
+        $entry = $this->entries[$index] ?? null;
+
+        return $entry === null ? null : $this->repository?->blameText($entry['path']);
+    }
+
+    public function requestHunks(int $index): bool
+    {
+        return $this->onHunks !== null && $this->hunksAt($index) !== null
+            ? (($this->onHunks)($index) ?? true) !== false
+            : false;
+    }
+
+    public function requestBlame(int $index): bool
+    {
+        return $this->onBlame !== null && $this->blameAt($index) !== null
+            ? (($this->onBlame)($index) ?? true) !== false
+            : false;
+    }
+
     /** Simule l'activation d'un fichier. */
     public function activateRow(int $index): void
     {
@@ -801,6 +881,14 @@ final class GitPanel extends Widget
                 ->cssClass('git-row-action')
                 ->onClicked(fn (): int => $this->openIndex($position));
 
+            $hunksButton = (new IconButton('view-list-symbolic', 'Hunks'))
+                ->cssClass('git-row-action')
+                ->onClicked(fn (): bool => $this->requestHunks($position));
+
+            $blameButton = (new IconButton('document-properties-symbolic', 'Blame'))
+                ->cssClass('git-row-action')
+                ->onClicked(fn (): bool => $this->requestBlame($position));
+
             $diffButton = (new IconButton('view-reveal-symbolic', 'Diff'))
                 ->cssClass('git-row-action')
                 ->onClicked(fn (): bool => $this->showDiff($position));
@@ -835,7 +923,7 @@ final class GitPanel extends Widget
                 ->append(...array_merge(
                     [$label],
                     $conflictActions,
-                    [$open, $diffButton, $toggle],
+                    [$hunksButton, $blameButton, $open, $diffButton, $toggle],
                 ));
 
             $row = RawListBoxRow::new();

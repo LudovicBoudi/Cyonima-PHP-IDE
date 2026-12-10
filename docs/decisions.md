@@ -2881,6 +2881,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   racines et fusionnent les rapports ; `ProjectSearch` ajoute `absolute` aux
   fichiers concernés. L’IDE passe les racines de la solution au panneau.
 
+329. **Git par hunk et blame** : `GitRepository::diffHunks()` parse les en-têtes
+  et hunks d’un diff de fichier ; `stageHunk()`/`unstageHunk()` écrivent un
+  patch temporaire et l’appliquent avec `git apply --cached` (et `--reverse`
+  pour désindexer). `blame()` parse `git blame --line-porcelain`, et
+  `blameText()` produit une vue texte. GitPanel ajoute les boutons **Hunks**
+  (sélecteur QuickPick dans l’IDE) et **Blame** (panneau Sortie).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

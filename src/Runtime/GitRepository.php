@@ -454,6 +454,191 @@ final class GitRepository
         return implode("\n", $parts);
     }
 
+    /**
+     * Découpe un diff de fichier en hunks indexables.
+     *
+     * @return array{
+     *     header: list<string>,
+     *     hunks: list<array{header: string, lines: list<string>}>
+     * }
+     */
+    public function diffHunks(string $path, bool $staged = false): array
+    {
+        $diff = $this->diff($path, $staged);
+        $empty = ['header' => [], 'hunks' => []];
+
+        if (trim($diff) === '') {
+            return $empty;
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $diff) ?: [];
+        $header = [];
+        $hunks = [];
+        $current = null;
+
+        foreach ($lines as $line) {
+            if ($current === null
+                && (str_starts_with($line, 'diff --git ')
+                    || str_starts_with($line, 'index ')
+                    || str_starts_with($line, '--- ')
+                    || str_starts_with($line, '+++ '))) {
+                $header[] = $line;
+                continue;
+            }
+
+            if (str_starts_with($line, '@@')) {
+                if ($current !== null) {
+                    $hunks[] = $current;
+                }
+
+                $current = ['header' => $line, 'lines' => [$line]];
+                continue;
+            }
+
+            if ($current !== null) {
+                $current['lines'][] = $line;
+            }
+        }
+
+        if ($current !== null) {
+            $hunks[] = $current;
+        }
+
+        return ['header' => $header, 'hunks' => $hunks];
+    }
+
+    public function stageHunk(string $path, int $index): bool
+    {
+        $data = $this->diffHunks($path);
+        $hunk = $data['hunks'][$index] ?? null;
+
+        if ($hunk === null || $data['header'] === []) {
+            return false;
+        }
+
+        $patch = implode("\n", $data['header'])
+            . "\n" . implode("\n", $hunk['lines']) . "\n";
+
+        return $this->applyPatch($patch, false);
+    }
+
+    public function unstageHunk(string $path, int $index): bool
+    {
+        $data = $this->diffHunks($path, true);
+        $hunk = $data['hunks'][$index] ?? null;
+
+        if ($hunk === null || $data['header'] === []) {
+            return false;
+        }
+
+        $patch = implode("\n", $data['header'])
+            . "\n" . implode("\n", $hunk['lines']) . "\n";
+
+        return $this->applyPatch($patch, true);
+    }
+
+    private function applyPatch(string $patch, bool $reverse): bool
+    {
+        $temporary = tempnam(sys_get_temp_dir(), 'cyonima-hunk-');
+
+        if ($temporary === false || file_put_contents($temporary, $patch) === false) {
+            return false;
+        }
+
+        $arguments = ['apply', '--cached', '--whitespace=nowarn'];
+
+        if ($reverse) {
+            $arguments[] = '--reverse';
+        }
+
+        $arguments[] = $temporary;
+        $result = $this->git($arguments);
+        @unlink($temporary);
+
+        return $result['exit'] === 0;
+    }
+
+    /**
+     * @return list<array{
+     *     line: int,
+     *     commit: string,
+     *     short: string,
+     *     author: string,
+     *     date: string,
+     *     summary: string,
+     *     text: string
+     * }>
+     */
+    public function blame(string $path): array
+    {
+        $result = $this->git(['blame', '--line-porcelain', '--', $path]);
+
+        if ($result['exit'] !== 0) {
+            return [];
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $result['stdout']) ?: [];
+        $entries = [];
+        $current = null;
+
+        foreach ($lines as $line) {
+            if (preg_match('/^([0-9a-f]{40}) \d+ (\d+)/', $line, $match) === 1) {
+                $current = [
+                    'line' => (int) $match[2],
+                    'commit' => $match[1],
+                    'author' => '',
+                    'date' => '',
+                    'summary' => '',
+                    'text' => '',
+                ];
+                continue;
+            }
+
+            if ($current === null) {
+                continue;
+            }
+
+            if (str_starts_with($line, 'author ')) {
+                $current['author'] = substr($line, 7);
+            } elseif (str_starts_with($line, 'author-time ')) {
+                $timestamp = (int) substr($line, 12);
+                $current['date'] = date('Y-m-d', $timestamp);
+            } elseif (str_starts_with($line, 'summary ')) {
+                $current['summary'] = substr($line, 8);
+            } elseif (str_starts_with($line, "\t")) {
+                $current['text'] = substr($line, 1);
+                $current['short'] = substr($current['commit'], 0, 8);
+                $entries[] = $current;
+                $current = null;
+            }
+        }
+
+        usort(
+            $entries,
+            static fn (array $left, array $right): int => $left['line'] <=> $right['line'],
+        );
+
+        return $entries;
+    }
+
+    public function blameText(string $path): string
+    {
+        $lines = [];
+
+        foreach ($this->blame($path) as $entry) {
+            $lines[] = sprintf(
+                '%s  %-18s %s %4d  %s',
+                $entry['short'],
+                $entry['author'] === '' ? '—' : $entry['author'],
+                $entry['date'] === '' ? '—' : $entry['date'],
+                $entry['line'],
+                $entry['text'],
+            );
+        }
+
+        return implode("\n", $lines);
+    }
+
     private function isUntracked(string $path): bool
     {
         foreach ($this->status() as $entry) {

@@ -1689,6 +1689,9 @@ $diffPanel = new DiffPanel();
 $showDiff = null;
 
 $statusBranch = null;
+$gitPanel = null;
+$hunkPicker = null;
+$hunkMap = [];
 $gitPanel = new GitPanel(
     $root,
     function (string $path) use ($openFile): void {
@@ -1719,6 +1722,59 @@ $gitPanel = new GitPanel(
 
         if ($currentFile !== null && !$dirty && is_file($currentFile)) {
             $openFile($currentFile, 0, true);
+        }
+    },
+    function (int $index) use ($window, &$gitPanel, &$hunkPicker, &$hunkMap): void {
+        $data = $gitPanel?->hunksAt($index);
+
+        if ($data === null || $data['hunks'] === []) {
+            $window->toast('Git : aucun hunk à traiter');
+            return;
+        }
+
+        if ($hunkPicker === null) {
+            $hunkPicker = new QuickPick(
+                $window,
+                'Hunks Git…',
+                static fn (array $labels, string $query): array
+                    => QuickOpenMatcher::matchLabels($labels, $query),
+                function (array $item) use (&$gitPanel, &$hunkMap): void {
+                    $target = $hunkMap[$item['label']] ?? null;
+
+                    if ($target !== null) {
+                        $gitPanel?->stageHunkAt($target[0], $target[1]);
+                    }
+                },
+            );
+        }
+
+        $hunkMap = [];
+        $items = [];
+
+        foreach ($data['hunks'] as $position => $hunk) {
+            $label = ($data['staged'] ? 'Désindexer ' : 'Indexer ')
+                . $hunk['header'];
+            $hunkMap[$label] = [$index, $position];
+            $items[] = [
+                'label' => $label,
+                'detail' => basename($data['path']),
+            ];
+        }
+
+        $hunkPicker->present($items);
+    },
+    function (int $index) use ($window, &$gitPanel, $outputPanel, &$showOutput): void {
+        $text = $gitPanel?->blameAt($index);
+
+        if ($text === null || trim($text) === '') {
+            $window->toast('Git : blame indisponible');
+            return;
+        }
+
+        $outputPanel->append($text, 'Git blame');
+
+        if ($showOutput !== null) {
+            ($showOutput)();
         }
     },
 );
