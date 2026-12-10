@@ -4,6 +4,19 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-10
+
+Septième version : retours du compilateur et du lint directement dans
+l’éditeur, formatage à l’enregistrement, pliage de code, vue secondaire et
+édition groupée dans le concepteur.
+
+- diagnostics du compilateur et de `php -l` surlignés dans l’éditeur et le panneau Problèmes ;
+- formatage (Pint/php-cs-fixer) et lint à l’enregistrement, configurables dans les préférences ;
+- pliage de code par bloc (`Ctrl+Shift+[`) et dépliage global (`Ctrl+Shift+]`) ;
+- vue secondaire pouvant afficher un second fichier indépendant ;
+- concepteur : multi-sélection (Ctrl/Maj+clic), déplacement et suppression
+  groupés, alignement et répartition.
+
 ## [0.6.0] — 2026-12-10
 
 Sixième version : navigation et édition avancées de l’IDE, recherche et
@@ -19,13 +32,7 @@ symboles multi-racines, et outillage Git par hunk/blame/conflits.
 - édition inline de la version courante depuis le panneau Diff, avec surlignage des lignes ajoutées ;
 - éditeur de conflits Git à trois volets (Mien/Base/Leur), aperçu et indexation après résolution ;
 - recherche de symboles sur toutes les racines d’une solution ;
-- lanceur de tests PHPUnit/harnais avec panneau TESTS et résultats cliquables ;
-- diagnostics du compilateur et de `php -l` surlignés dans l’éditeur et le panneau Problèmes ;
-- formatage (Pint/php-cs-fixer) et lint à l’enregistrement, configurables dans les préférences ;
-- pliage de code par bloc (`Ctrl+Shift+[`) et dépliage global (`Ctrl+Shift+]`) ;
-- vue secondaire pouvant afficher un second fichier indépendant ;
-- concepteur : multi-sélection (Ctrl/Maj+clic), déplacement et suppression
-  groupés, alignement et répartition.
+- lanceur de tests PHPUnit/harnais avec panneau TESTS et résultats cliquables.
 
 ## [0.5.0] — 2026-12-09
 

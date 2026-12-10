@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.7.0" date="2026-12-10">
+      <description>
+        <p>Diagnostics du compilateur et du lint dans l’éditeur, formatage à l’enregistrement, pliage de code, vue secondaire et multi-sélection dans le concepteur.</p>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-12-10">
       <description>
         <p>Navigation et édition avancées de l’IDE, recherche et symboles multi-racines, et outillage Git par hunk, blame et conflits.</p>
