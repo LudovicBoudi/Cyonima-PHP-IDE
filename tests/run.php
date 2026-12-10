@@ -19477,6 +19477,8 @@ T::same(4, $preferences->editorTabWidth(), 'préférences : tabulation par défa
 T::ok($preferences->autosaveEnabled(), 'préférences : autosave actif par défaut');
 T::same(3, $preferences->autosaveInterval(), 'préférences : intervalle par défaut');
 T::ok($preferences->restoreSession(), 'préférences : session restaurée par défaut');
+T::ok(!$preferences->formatOnSave(), 'préférences : formatage désactivé par défaut');
+T::ok(!$preferences->lintOnSave(), 'préférences : lint désactivé par défaut');
 
 $preferences
     ->setEditorTabWidth(99)
@@ -19484,7 +19486,9 @@ $preferences
     ->setRecentProjectsLimit(100)
     ->setAutosaveEnabled(false)
     ->setRestoreSession(false)
-    ->setRecoveryNotice(false);
+    ->setRecoveryNotice(false)
+    ->setFormatOnSave(true)
+    ->setLintOnSave(true);
 T::same(8, $preferences->editorTabWidth(), 'préférences : tabulation bornée');
 T::same(2, $preferences->autosaveInterval(), 'préférences : intervalle borné');
 T::same(50, $preferences->recentProjectsLimit(), 'préférences : projets récents bornés');
@@ -19498,6 +19502,8 @@ $preferencesReloaded = Preferences::load($preferencesFile);
 T::same(8, $preferencesReloaded->editorTabWidth(), 'préférences : relecture tabulation');
 T::same(2, $preferencesReloaded->autosaveInterval(), 'préférences : relecture intervalle');
 T::ok(!$preferencesReloaded->restoreSession(), 'préférences : relecture session');
+T::ok($preferencesReloaded->formatOnSave(), 'préférences : relecture formatage');
+T::ok($preferencesReloaded->lintOnSave(), 'préférences : relecture lint');
 
 file_put_contents($preferencesFile, '{invalide');
 $preferencesInvalid = Preferences::load($preferencesFile);

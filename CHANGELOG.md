@@ -20,7 +20,8 @@ symboles multi-racines, et outillage Git par hunk/blame/conflits.
 - éditeur de conflits Git à trois volets (Mien/Base/Leur), aperçu et indexation après résolution ;
 - recherche de symboles sur toutes les racines d’une solution ;
 - lanceur de tests PHPUnit/harnais avec panneau TESTS et résultats cliquables ;
-- diagnostics du compilateur et de `php -l` surlignés dans l’éditeur et le panneau Problèmes.
+- diagnostics du compilateur et de `php -l` surlignés dans l’éditeur et le panneau Problèmes ;
+- formatage (Pint/php-cs-fixer) et lint à l’enregistrement, configurables dans les préférences.
 
 ## [0.5.0] — 2026-12-09
 

@@ -34,6 +34,8 @@ final class PreferencesWindow
     private SwitchRow $restoreSession;
 
     private SwitchRow $recoveryNotice;
+    private SwitchRow $formatOnSave;
+    private SwitchRow $lintOnSave;
 
     /** @var null|\Closure(Preferences): void */
     private ?\Closure $onSaved;
@@ -80,6 +82,16 @@ final class PreferencesWindow
             '15',
             (string) $preferences->recentProjectsLimit(),
         ))->sizeRequest(72, -1);
+        $this->formatOnSave = new SwitchRow(
+            'Formater à l’enregistrement',
+            'Lance Pint ou php-cs-fixer après chaque sauvegarde.',
+            $preferences->formatOnSave(),
+        );
+        $this->lintOnSave = new SwitchRow(
+            'Vérifier la syntaxe à l’enregistrement',
+            'Lance php -l et signale la ligne en cas d’erreur.',
+            $preferences->lintOnSave(),
+        );
 
         $editor = (new PreferencesGroup('Éditeur'))
             ->add(
@@ -92,6 +104,8 @@ final class PreferencesWindow
                     'Intervalle d’autosave',
                     'De 2 à 60 secondes.',
                 ))->suffix($this->autosaveInterval),
+                $this->formatOnSave,
+                $this->lintOnSave,
             );
 
         $session = (new PreferencesGroup('Session'))
@@ -145,6 +159,8 @@ final class PreferencesWindow
             ->setAutosaveInterval((int) $this->autosaveInterval->text())
             ->setRestoreSession($this->restoreSession->isActive())
             ->setRecoveryNotice($this->recoveryNotice->isActive())
+            ->setFormatOnSave($this->formatOnSave->isActive())
+            ->setLintOnSave($this->lintOnSave->isActive())
             ->setRecentProjectsLimit((int) $this->recentProjects->text());
 
         try {
@@ -184,5 +200,7 @@ final class PreferencesWindow
         $this->autosave->active($this->preferences->autosaveEnabled());
         $this->restoreSession->active($this->preferences->restoreSession());
         $this->recoveryNotice->active($this->preferences->recoveryNotice());
+        $this->formatOnSave->active($this->preferences->formatOnSave());
+        $this->lintOnSave->active($this->preferences->lintOnSave());
     }
 }

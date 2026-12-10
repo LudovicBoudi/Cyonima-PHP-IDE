@@ -145,6 +145,15 @@ sont communes aux deux vues, mais chaque vue garde son curseur et son
 défilement. La seconde vue suit le document actif lors d’un changement
 d’onglet. Elle est masquée par défaut et se ferme par le même raccourci.
 
+## Formatage et lint à l’enregistrement
+
+Les préférences **Éditeur** proposent « Formater à l’enregistrement » et
+« Vérifier la syntaxe à l’enregistrement ». Après une sauvegarde PHP, l’IDE
+lance Pint ou php-cs-fixer (si présent) puis `php -l` dans un sous-processus
+avec le répertoire du projet. Le fichier formaté est rechargé si le buffer
+n’est pas redevenu modifié ; un lint en échec met à jour les diagnostics
+inline.
+
 ## Fil d’Ariane
 
 Une barre discrète au-dessus de l’éditeur affiche le chemin logique du curseur :

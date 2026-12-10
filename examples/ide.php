@@ -1864,6 +1864,103 @@ $compilerDiagnostic = function (CompilerException $exception, string $path) use 
     $clean = preg_replace('/^ligne\s+\d+\s*:\s*/i', '', $message) ?? $message;
     ($showInlineDiagnostic)($path, $line - 1, $clean, 'cyonima');
 };
+$afterSave = function (string $path) use (
+    $preferences,
+    $diagnostics,
+    $editor,
+    $openFile,
+    $window,
+    $root,
+    &$tooling,
+    &$currentFile,
+    &$dirty,
+    $showInlineDiagnostic,
+): void {
+    if ($tooling === null || !str_ends_with($path, '.php')) {
+        return;
+    }
+
+    $lint = function () use (
+        $path,
+        $preferences,
+        $diagnostics,
+        $editor,
+        $openFile,
+        $window,
+        $root,
+        &$tooling,
+        &$currentFile,
+        &$dirty,
+        $showInlineDiagnostic,
+    ): void {
+        if (!$preferences->lintOnSave() || $tooling === null) {
+            return;
+        }
+
+        $process = Process::start($tooling->lintCommand($path), null, null, $root);
+        $process->onComplete(function (Process $process) use (
+            $path,
+            $diagnostics,
+            $editor,
+            $openFile,
+            $window,
+            &$currentFile,
+            &$dirty,
+            $showInlineDiagnostic,
+        ): void {
+            $result = $process->result();
+            $output = $result->output() !== '' ? $result->output() : $result->stderr;
+
+            if ($result->succeeded()) {
+                $diagnostics->update('file://' . $path, []);
+                $editor->clearDiagnostics();
+                return;
+            }
+
+            $line = 1;
+
+            if (preg_match('/(?:on line|line)\s+(\d+)/i', $output, $match) === 1) {
+                $line = (int) $match[1];
+            }
+
+            $showInlineDiagnostic($path, $line - 1, trim($output), 'php -l');
+        });
+    };
+
+    if (!$preferences->formatOnSave()) {
+        $lint();
+        return;
+    }
+
+    $command = $tooling->formatCommand($path);
+
+    if ($command === null) {
+        $lint();
+        return;
+    }
+
+    $process = Process::start($command, null, null, $root);
+    $process->onComplete(function (Process $process) use (
+        $path,
+        $openFile,
+        $window,
+        &$currentFile,
+        &$dirty,
+        $lint,
+    ): void {
+        if (!$process->result()->succeeded()) {
+            $window->toast('Formatage impossible : ' . basename($path), 6000);
+        } elseif ($currentFile !== null
+            && realpath($currentFile) === realpath($path)
+            && !$dirty) {
+            $openFile($path, 0, true);
+        } else {
+            $window->toast('Fichier formaté : ' . basename($path));
+        }
+
+        $lint();
+    });
+};
 $conflictPanel = new ConflictPanel(
     function (string $path) use (
         &$gitPanel,
@@ -2001,6 +2098,8 @@ $editor->onChanged(function () use (
     });
 });
 
+$tooling = null;
+$afterSave = null;
 $save = function () use (
     $editor,
     $window,
@@ -2011,6 +2110,7 @@ $save = function () use (
     &$documents,
     &$currentFile,
     &$dirty,
+    &$afterSave,
 ): bool {
     if ($currentFile === null) {
         $window->toast('Aucun fichier ouvert');
@@ -2037,6 +2137,10 @@ $save = function () use (
     }
 
     $window->toast('Enregistré : ' . basename($currentFile));
+
+    if ($afterSave !== null) {
+        ($afterSave)($currentFile);
+    }
 
     return true;
 };

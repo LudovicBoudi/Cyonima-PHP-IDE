@@ -2930,6 +2930,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   panneau Problèmes et surlignent la ligne dans le fichier courant. Un lint
   réussi efface le surlignage.
 
+336. **Formatage et lint à l’enregistrement** : `Preferences` ajoute
+  `formatOnSave` et `lintOnSave` (désactivés par défaut), exposés dans la
+  fenêtre Préférences. Après une sauvegarde PHP, l’IDE enchaîne le formateur
+  disponible puis `php -l` dans des processus séparés avec le répertoire du
+  projet. Le fichier formaté est rechargé si le buffer est propre ; un lint en
+  échec réutilise les diagnostics inline.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

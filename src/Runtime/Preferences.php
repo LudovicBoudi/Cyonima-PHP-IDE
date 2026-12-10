@@ -24,6 +24,8 @@ final class Preferences
         'restoreSession' => true,
         'recoveryNotice' => true,
         'recentProjectsLimit' => 15,
+        'formatOnSave' => false,
+        'lintOnSave' => false,
     ];
 
     /** @var array<string, int|bool> */
@@ -118,6 +120,28 @@ final class Preferences
         return $this;
     }
 
+    public function formatOnSave(): bool
+    {
+        return (bool) $this->values['formatOnSave'];
+    }
+
+    public function setFormatOnSave(bool $enabled): static
+    {
+        $this->values['formatOnSave'] = $enabled;
+        return $this;
+    }
+
+    public function lintOnSave(): bool
+    {
+        return (bool) $this->values['lintOnSave'];
+    }
+
+    public function setLintOnSave(bool $enabled): static
+    {
+        $this->values['lintOnSave'] = $enabled;
+        return $this;
+    }
+
     public function recentProjectsLimit(): int
     {
         return (int) $this->values['recentProjectsLimit'];
@@ -200,6 +224,14 @@ final class Preferences
 
         if (array_key_exists('recoveryNotice', $data)) {
             $values['recoveryNotice'] = (bool) $data['recoveryNotice'];
+        }
+
+        if (array_key_exists('formatOnSave', $data)) {
+            $values['formatOnSave'] = (bool) $data['formatOnSave'];
+        }
+
+        if (array_key_exists('lintOnSave', $data)) {
+            $values['lintOnSave'] = (bool) $data['lintOnSave'];
         }
 
         if (isset($data['recentProjectsLimit'])) {
