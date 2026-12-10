@@ -107,8 +107,13 @@ liste les hunks du fichier et permet de les indexer ou désindexer
 individuellement. Le bouton **Blame** écrit l'annotation ligne à ligne dans le
 panneau **SORTIE**.
 
-Limites : pas de rebase, suppression ni renommage de branche, pas d'éditeur de
-conflits à trois volets ; le diff reste textuel, sans édition inline.
+Les fichiers en conflit ouvrent l'onglet **CONFLITS** : chaque bloc affiche
+**Mien**, **Base** et **Leur** côte à côte, avec les choix Mien/Base/Leur/Les
+deux. L'aperçu du résultat est reconstruit à chaque choix ; **Enregistrer la
+résolution** réécrit le fichier puis l'indexe (`git add`).
+
+Limites : pas de rebase, suppression ni renommage de branche ; le diff reste
+textuel, sans édition inline.
 
 ## Onglets multiples
 

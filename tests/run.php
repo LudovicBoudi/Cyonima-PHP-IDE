@@ -40,6 +40,7 @@ use Cyonima\Runtime\Breadcrumbs;
 use Cyonima\Runtime\CommandHistory;
 use Cyonima\Runtime\Compatibility;
 use Cyonima\Runtime\Config;
+use Cyonima\Runtime\ConflictFile;
 use Cyonima\Runtime\DesignerSettings;
 use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\DropTarget;
@@ -17715,6 +17716,37 @@ if (trim((string) shell_exec('command -v git 2>/dev/null')) === '') {
     $removeTree($remoteBase);
     $removeTree($gitRoot);
 }
+
+// ---------------------------------------------------------------------------
+T::section('71b. Conflits Git — trois volets');
+
+$conflictContent = "before\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> feature\nafter\n";
+$conflictDocument = ConflictFile::parse($conflictContent);
+T::same(1, $conflictDocument->conflictCount(), 'conflits : nombre de blocs');
+T::same("before\nours\nafter\n", $conflictDocument->resolveAll('ours'), 'conflits : version mienne');
+T::same("before\ntheirs\nafter\n", $conflictDocument->resolveAll('theirs'), 'conflits : version leur');
+T::same(
+    "before\nours\ntheirs\nafter\n",
+    $conflictDocument->resolve(['both']),
+    'conflits : les deux versions',
+);
+
+$conflictPath = sys_get_temp_dir() . '/cyonima_conflict_' . getmypid() . '.txt';
+file_put_contents($conflictPath, $conflictContent);
+$conflictSaved = null;
+$conflictPanel = new UI\ConflictPanel(
+    static function (string $path) use (&$conflictSaved): void {
+        $conflictSaved = $path;
+    },
+);
+T::ok($conflictPanel->load($conflictPath), 'conflits UI : chargement');
+T::same(1, $conflictPanel->count(), 'conflits UI : nombre');
+T::ok(str_contains($conflictPanel->resolved(), 'ours'), 'conflits UI : défaut mien');
+$conflictPanel->setChoice(0, 'theirs');
+T::ok($conflictPanel->save(), 'conflits UI : enregistrement');
+T::same("before\ntheirs\nafter\n", file_get_contents($conflictPath), 'conflits UI : contenu résolu');
+T::same($conflictPath, $conflictSaved, 'conflits UI : notification');
+@unlink($conflictPath);
 
 // ---------------------------------------------------------------------------
 T::section('72. IDE — recherche de symboles');

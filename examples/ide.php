@@ -45,6 +45,7 @@ use Cyonima\UI\Button;
 use Cyonima\UI\CodeEditor;
 use Cyonima\UI\CommandPalette;
 use Cyonima\UI\CompletionPopup;
+use Cyonima\UI\ConflictPanel;
 use Cyonima\UI\DebugPanel;
 use Cyonima\UI\DiffPanel;
 use Cyonima\App\DesignerWindow;
@@ -1711,6 +1712,7 @@ $showDiff = null;
 
 $statusBranch = null;
 $gitPanel = null;
+$showConflict = null;
 $hunkPicker = null;
 $hunkMap = [];
 $gitPanel = new GitPanel(
@@ -1798,10 +1800,39 @@ $gitPanel = new GitPanel(
             ($showOutput)();
         }
     },
+    function (string $path) use (&$showConflict): void {
+        if ($showConflict !== null) {
+            ($showConflict)($path);
+        }
+    },
 );
 $refreshGit = function () use ($gitPanel): void {
     $gitPanel->refresh();
 };
+$conflictPanel = new ConflictPanel(
+    function (string $path) use (
+        &$gitPanel,
+        &$refreshGit,
+        &$currentFile,
+        &$dirty,
+        $openFile,
+        $window,
+    ): void {
+        $gitPanel?->resolve($path);
+
+        if ($refreshGit !== null) {
+            ($refreshGit)();
+        }
+
+        $window->toast('Conflit résolu : ' . basename($path));
+
+        if ($currentFile !== null
+            && !$dirty
+            && realpath($currentFile) === realpath($path)) {
+            $openFile($path, 0, true);
+        }
+    },
+);
 $showGitDiff = function () use ($gitPanel, $diffPanel, &$showDiff): void {
     $diffPanel->show('Projet', $gitPanel->diff());
 
@@ -3348,19 +3379,27 @@ $editorArea = (new Box(Orientation::VERTICAL, 0))
 $panelProblemsTab = (new Button('PROBLÈMES'))->cssClass('panel-tab');
 $panelOutputTab = (new Button('SORTIE'))->cssClass('panel-tab');
 $panelDiffTab = (new Button('DIFF'))->cssClass('panel-tab');
+$panelConflictTab = (new Button('CONFLITS'))->cssClass('panel-tab');
 $panelTerminalTab = (new Button('TERMINAL'))->cssClass('panel-tab')->cssClass('active');
 
 $panelTabs = (new Box(Orientation::HORIZONTAL, 0))
     ->cssClass('panel-tabs')
-    ->append($panelProblemsTab, $panelOutputTab, $panelDiffTab, $panelTerminalTab);
+    ->append(
+        $panelProblemsTab,
+        $panelOutputTab,
+        $panelDiffTab,
+        $panelConflictTab,
+        $panelTerminalTab,
+    );
 
 $problemsPage = (new ScrolledWindow($problemsPanel))->expand()->visible(false);
 $outputPage = $outputPanel->expand()->visible(false);
 $diffPage = $diffPanel->expand()->visible(false);
+$conflictPage = $conflictPanel->expand()->visible(false);
 $terminalPage = $terminal->expand();
 
 $bottomPages = (new Box(Orientation::VERTICAL, 0))
-    ->append($problemsPage, $outputPage, $diffPage, $terminalPage)
+    ->append($problemsPage, $outputPage, $diffPage, $conflictPage, $terminalPage)
     ->expand();
 
 $terminalVisible = true;
@@ -3372,10 +3411,12 @@ $showBottomTab = function (string $tab) use (
     $problemsPage,
     $outputPage,
     $diffPage,
+    $conflictPage,
     $terminalPage,
     $panelProblemsTab,
     $panelOutputTab,
     $panelDiffTab,
+    $panelConflictTab,
     $panelTerminalTab,
     $terminalPanel,
     &$terminalVisible,
@@ -3384,12 +3425,14 @@ $showBottomTab = function (string $tab) use (
         'problems' => $problemsPage,
         'output' => $outputPage,
         'diff' => $diffPage,
+        'conflict' => $conflictPage,
         'terminal' => $terminalPage,
     ];
     $tabs = [
         'problems' => $panelProblemsTab,
         'output' => $panelOutputTab,
         'diff' => $panelDiffTab,
+        'conflict' => $panelConflictTab,
         'terminal' => $panelTerminalTab,
     ];
 
@@ -3412,6 +3455,7 @@ $showBottomTab = function (string $tab) use (
 $panelProblemsTab->onClicked(fn () => $showBottomTab('problems'));
 $panelOutputTab->onClicked(fn () => $showBottomTab('output'));
 $panelDiffTab->onClicked(fn () => $showBottomTab('diff'));
+$panelConflictTab->onClicked(fn () => $showBottomTab('conflict'));
 $panelTerminalTab->onClicked(fn () => $showBottomTab('terminal'));
 
 $showOutput = function () use ($showBottomTab): void {
@@ -3420,6 +3464,19 @@ $showOutput = function () use ($showBottomTab): void {
 
 $showDiff = function () use ($showBottomTab): void {
     ($showBottomTab)('diff');
+};
+
+$showConflict = function (string $path) use (
+    $conflictPanel,
+    $showBottomTab,
+    $window,
+): void {
+    if (!$conflictPanel->load($path)) {
+        $window->toast('Conflit illisible : ' . basename($path));
+        return;
+    }
+
+    ($showBottomTab)('conflict');
 };
 
 $refreshProblemsTab = function () use ($diagnostics, $panelProblemsTab): void {

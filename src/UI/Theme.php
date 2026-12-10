@@ -638,6 +638,49 @@ list row:selected {
     color: #ce9178;
 }
 
+.conflict-title {
+    color: #ffffff;
+    font-weight: bold;
+    padding: 4px 8px;
+}
+
+.conflict-count {
+    color: #9cdcfe;
+    padding: 0 8px 4px;
+}
+
+.conflict-block {
+    border: 1px solid #3f3f46;
+    border-radius: 4px;
+    padding: 6px;
+}
+
+.conflict-header {
+    color: #dcdcaa;
+    font-weight: bold;
+}
+
+.conflict-column {
+    background-color: #252526;
+    padding: 4px;
+}
+
+.conflict-side-title {
+    color: #969696;
+    font-size: 11px;
+}
+
+.conflict-side {
+    font-family: monospace;
+    font-size: 12px;
+    color: #cccccc;
+}
+
+.conflict-choice.active {
+    background-color: #0e639c;
+    color: #ffffff;
+}
+
 .panel-tabs {
     background-color: #1e1e1e;
     border-top: 1px solid #3f3f46;

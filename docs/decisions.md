@@ -2895,6 +2895,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   notifie l’IDE (rafraîchissement Git, rechargement de l’onglet si propre).
   **Annuler** restaure la vue de diff.
 
+331. **Conflits à trois volets** : `ConflictFile` parse les marqueurs
+  `<<<<<<<`, `|||||||`, `=======`, `>>>>>>>` en blocs texte/conflit et résout
+  par choix (`ours`, `base`, `theirs`, `both`) en conservant la fin de fichier.
+  `ConflictPanel` affiche Mien/Base/Leur côte à côte, reconstruit l’aperçu et
+  enregistre le fichier. GitPanel ajoute un bouton **Conflits** ; l’IDE expose
+  l’onglet **CONFLITS** et indexe le fichier résolu (`git add`).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

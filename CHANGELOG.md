@@ -11,7 +11,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - remplacement sélectif d’un résultat de recherche, avec bouton par ligne ;
 - recherche et remplacement projet sur toutes les racines d’une solution ;
 - Git par hunk (indexer/désindexer un hunk) et blame ligne à ligne dans le panneau Sortie ;
-- édition inline de la version courante depuis le panneau Diff, avec surlignage des lignes ajoutées.
+- édition inline de la version courante depuis le panneau Diff, avec surlignage des lignes ajoutées ;
+- éditeur de conflits Git à trois volets (Mien/Base/Leur), aperçu et indexation après résolution.
 
 ## [0.5.0] — 2026-12-09
 

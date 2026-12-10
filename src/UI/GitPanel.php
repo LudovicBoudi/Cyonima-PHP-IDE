@@ -69,6 +69,9 @@ final class GitPanel extends Widget
     /** @var (\Closure(int): void)|null */
     private ?\Closure $onBlame;
 
+    /** @var (\Closure(string): void)|null */
+    private ?\Closure $onConflict;
+
     public function __construct(
         string $root,
         callable $onOpen,
@@ -78,6 +81,7 @@ final class GitPanel extends Widget
         ?callable $onBranchChanged = null,
         ?callable $onHunks = null,
         ?callable $onBlame = null,
+        ?callable $onConflict = null,
     ) {
         parent::__construct(RawBox::new(Orientation::VERTICAL, 6));
 
@@ -90,6 +94,7 @@ final class GitPanel extends Widget
         $this->onBranchChanged = $onBranchChanged === null ? null : $onBranchChanged(...);
         $this->onHunks = $onHunks === null ? null : $onHunks(...);
         $this->onBlame = $onBlame === null ? null : $onBlame(...);
+        $this->onConflict = $onConflict === null ? null : $onConflict(...);
 
         $this->summaryLabel = RawLabel::new('');
         $this->summaryLabel->setXalign(0.0);
@@ -816,6 +821,19 @@ final class GitPanel extends Widget
             : false;
     }
 
+    public function requestConflict(int $index): bool
+    {
+        $entry = $this->entries[$index] ?? null;
+
+        if ($entry === null || !$entry['conflict'] || $this->onConflict === null) {
+            return false;
+        }
+
+        ($this->onConflict)(rtrim($this->base, '/') . '/' . $entry['path']);
+
+        return true;
+    }
+
     /** Simule l'activation d'un fichier. */
     public function activateRow(int $index): void
     {
@@ -916,6 +934,10 @@ final class GitPanel extends Widget
                         ->cssClass('git-row-action')
                         ->tooltip('Garder la version distante')
                         ->onClicked(fn (): bool => $this->resolveTheirs($entry['path'])),
+                    (new Button('Conflits'))
+                        ->cssClass('git-row-action')
+                        ->tooltip('Ouvrir l’éditeur à trois volets')
+                        ->onClicked(fn (): bool => $this->requestConflict($position)),
                 ]
                 : [];
 
