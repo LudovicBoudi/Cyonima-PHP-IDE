@@ -2952,6 +2952,16 @@ Trois écarts assumés par rapport au miroir strict du C :
   secondaire réinitialise la vue. Les deux vues restent synchronisées quand
   elles partagent le même buffer.
 
+339. **Concepteur — multi-sélection et alignement** : `DesignerWindow` garde
+  une liste `selectionIds` et une sélection primaire ; `Ctrl+clic` bascule,
+  `Maj+clic` ajoute. Les gestes de glissement déplacent tout le groupe avec un
+  delta borné au canevas, les flèches et Suppr s’appliquent au groupe.
+  `SelectionLayout::align()` calcule les positions pures (gauche, centre,
+  droite, haut, centre vertical, bas, répartition) et le bouton **Aligner…**
+  les expose via `QuickPick`. Les modificateurs du clic viennent de
+  `gtk_event_controller_get_current_event_state()`, chargé par un `FFI::cdef`
+  local (les liaisons brutes générées ne sont pas modifiées).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

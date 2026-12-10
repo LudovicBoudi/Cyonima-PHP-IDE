@@ -1576,6 +1576,10 @@ scrollbar slider:hover {
     border: 1px solid #007acc;
 }
 
+.designer-item.selected.primary {
+    border: 2px solid #4fa8e0;
+}
+
 .asset-picker {
     background-color: #252526;
     border: 1px solid #454545;

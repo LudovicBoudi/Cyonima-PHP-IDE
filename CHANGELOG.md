@@ -23,7 +23,9 @@ symboles multi-racines, et outillage Git par hunk/blame/conflits.
 - diagnostics du compilateur et de `php -l` surlignés dans l’éditeur et le panneau Problèmes ;
 - formatage (Pint/php-cs-fixer) et lint à l’enregistrement, configurables dans les préférences ;
 - pliage de code par bloc (`Ctrl+Shift+[`) et dépliage global (`Ctrl+Shift+]`) ;
-- vue secondaire pouvant afficher un second fichier indépendant.
+- vue secondaire pouvant afficher un second fichier indépendant ;
+- concepteur : multi-sélection (Ctrl/Maj+clic), déplacement et suppression
+  groupés, alignement et répartition.
 
 ## [0.5.0] — 2026-12-09
 

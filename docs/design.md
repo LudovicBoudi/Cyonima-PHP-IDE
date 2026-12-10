@@ -455,6 +455,14 @@ Le dépôt utilise `GtkGestureDrag` : les coordonnées sont converties du bouton
 de palette vers le canevas avec `gtk_widget_compute_point()`. Les contrôles
 placés reçoivent un cadre de sélection ; un glissement met à jour leur position.
 
+**Multi-sélection** : `Ctrl+clic` ajoute ou retire un contrôle, `Maj+clic`
+l’ajoute, le dernier cliqué devient la sélection primaire (cadre plus épais).
+Le glissement, les flèches et la suppression agissent sur tout le groupe ; les
+contrôles restent dans les limites du canevas. Le bouton **Aligner…** ouvre une
+liste d’actions : gauche, centre horizontal, droite, haut, centre vertical,
+bas, et répartition horizontale ou verticale à espacement égal. Chaque
+alignement crée une seule entrée d’historique.
+
 La palette liste les formulaires déjà présents dans
 `.cyonima/forms/`, avec une vignette schématique de chaque formulaire et un
 champ de recherche par nom, slug ou classe. Un survol de 300 ms agrandit la

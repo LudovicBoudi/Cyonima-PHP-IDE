@@ -21,6 +21,7 @@ use Cyonima\Runtime\FormDocument;
 use Cyonima\Runtime\FormTrash;
 use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\ProjectFactory;
+use Cyonima\Runtime\SelectionLayout;
 use Cyonima\Runtime\UndoStack;
 use Cyonima\UI\AdwWindow;
 use Cyonima\UI\AssetPicker;
@@ -41,6 +42,7 @@ use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
 use Cyonima\UI\MenuBar;
+use Cyonima\UI\QuickPick;
 use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SectionLabel;
 use Cyonima\UI\Select;
@@ -220,6 +222,17 @@ final class DesignerWindow
     private array $items = [];
 
     private ?string $selectedId = null;
+
+    /** @var list<string> */
+    private array $selectionIds = [];
+
+    /** @var array<string, array{0: int, 1: int}> */
+    private array $dragGroup = [];
+
+    /** @var array{0: int, 1: int} */
+    private array $dragGroupDelta = [0, 0];
+
+    private ?QuickPick $alignPicker = null;
     private int $cascade = 24;
     private DesignerSettings $settings;
 
@@ -439,6 +452,17 @@ final class DesignerWindow
         return $this->selectedId;
     }
 
+    /** @return list<string> */
+    public function selectedIds(): array
+    {
+        return $this->selectionIds;
+    }
+
+    public function selectionCount(): int
+    {
+        return count($this->selectionIds);
+    }
+
     public function widgetCount(): int
     {
         return count($this->items);
@@ -508,6 +532,7 @@ final class DesignerWindow
     private function restoreSnapshot(array $snapshot): void
     {
         $selected = $this->selectedId;
+        $selection = $this->selectionIds;
         $this->form = FormDocument::fromArray(
             $snapshot,
             $this->settings->margin(),
@@ -526,18 +551,100 @@ final class DesignerWindow
 
         if ($selected !== null && isset($this->items[$selected])) {
             $this->select($selected);
+
+            foreach ($selection as $id) {
+                if ($id !== $selected && isset($this->items[$id])) {
+                    $this->select($id, true, false);
+                }
+            }
         }
 
         $this->syncHistoryButtons();
     }
 
-    public function selectControl(?string $id): bool
+    public function selectControl(?string $id, bool $additive = false): bool
     {
         if ($id === null || !isset($this->items[$id])) {
             return false;
         }
 
-        $this->select($id);
+        $this->select($id, $additive);
+
+        return true;
+    }
+
+    public function alignSelection(string $mode): bool
+    {
+        $labels = [
+            'left' => 'Alignés à gauche',
+            'center-h' => 'Centrés horizontalement',
+            'right' => 'Alignés à droite',
+            'top' => 'Alignés en haut',
+            'center-v' => 'Centrés verticalement',
+            'bottom' => 'Alignés en bas',
+            'distribute-h' => 'Répartis horizontalement',
+            'distribute-v' => 'Répartis verticalement',
+        ];
+
+        if (!isset($labels[$mode])) {
+            return false;
+        }
+
+        if (count($this->selectionIds) < 2) {
+            $this->showMessage('Sélectionnez au moins deux contrôles (Ctrl+clic).', false);
+            return false;
+        }
+
+        $items = [];
+
+        foreach ($this->selectionIds as $id) {
+            $item = $this->form->get($id);
+
+            if ($item === null) {
+                continue;
+            }
+
+            $items[] = [
+                'id' => $id,
+                'x' => $item['x'],
+                'y' => $item['y'],
+                'width' => $item['width'],
+                'height' => $item['height'],
+            ];
+        }
+
+        $positions = SelectionLayout::align($items, $mode);
+
+        if ($positions === []) {
+            return false;
+        }
+
+        foreach ($positions as $id => $position) {
+            if (!isset($this->items[$id])) {
+                continue;
+            }
+
+            $item = $this->form->update($id, $position);
+
+            if ($item === null) {
+                continue;
+            }
+
+            $this->canvas->move($this->items[$id]['wrapper'], $item['x'], $item['y']);
+            $this->items[$id]['drag'] = [$item['x'], $item['y']];
+        }
+
+        if ($this->selectedId !== null) {
+            $primary = $this->form->get($this->selectedId);
+
+            if ($primary !== null) {
+                $this->fillProperties($primary);
+            }
+        }
+
+        $this->commitState();
+        $this->refreshSelectionGuides();
+        $this->showMessage($labels[$mode] . ' (' . count($positions) . ' contrôles).', true);
 
         return true;
     }
@@ -562,18 +669,40 @@ final class DesignerWindow
 
     public function nudgeSelection(int $dx, int $dy): bool
     {
-        if ($this->selectedId === null || !isset($this->items[$this->selectedId])) {
+        if ($this->selectionIds === []) {
             return false;
         }
 
-        $item = $this->form->nudge($this->selectedId, $dx, $dy);
-        if ($item === null) {
+        $moved = 0;
+
+        foreach ($this->selectionIds as $id) {
+            if (!isset($this->items[$id])) {
+                continue;
+            }
+
+            $item = $this->form->nudge($id, $dx, $dy);
+
+            if ($item === null) {
+                continue;
+            }
+
+            $this->canvas->move($this->items[$id]['wrapper'], $item['x'], $item['y']);
+            $this->items[$id]['drag'] = [$item['x'], $item['y']];
+            $moved++;
+        }
+
+        if ($moved === 0) {
             return false;
         }
 
-        $this->canvas->move($this->items[$this->selectedId]['wrapper'], $item['x'], $item['y']);
-        $this->items[$this->selectedId]['drag'] = [$item['x'], $item['y']];
-        $this->fillProperties($item);
+        if ($this->selectedId !== null) {
+            $primary = $this->form->get($this->selectedId);
+
+            if ($primary !== null) {
+                $this->fillProperties($primary);
+            }
+        }
+
         $this->commitState();
         $this->refreshSelectionGuides();
 
@@ -2085,6 +2214,41 @@ final class DesignerWindow
         return $this->clampPoint($x, $y);
     }
 
+    /** @return array{0: int, 1: int} */
+    private function clampGroupDelta(int $dx, int $dy): array
+    {
+        if ($this->dragGroup === []) {
+            return [$dx, $dy];
+        }
+
+        $minX = PHP_INT_MAX;
+        $minY = PHP_INT_MAX;
+        $maxX = PHP_INT_MIN;
+        $maxY = PHP_INT_MIN;
+
+        foreach ($this->dragGroup as $id => [$x, $y]) {
+            $item = $this->form->get($id);
+
+            if ($item === null) {
+                continue;
+            }
+
+            $minX = min($minX, $x);
+            $minY = min($minY, $y);
+            $maxX = max($maxX, $x + $item['width']);
+            $maxY = max($maxY, $y + $item['height']);
+        }
+
+        if ($minX === PHP_INT_MAX) {
+            return [$dx, $dy];
+        }
+
+        $dx = max(-$minX, min($this->form->width() - $maxX, $dx));
+        $dy = max(-$minY, min($this->form->height() - $maxY, $dy));
+
+        return [$dx, $dy];
+    }
+
     private function syncFormSettingsFromDocument(): void
     {
         $this->margin = $this->form->margin();
@@ -2207,6 +2371,52 @@ final class DesignerWindow
         $this->resetButton = (new IconButton('edit-clear-all-symbolic', 'Réinitialiser les préférences'))
             ->onClicked(fn () => $this->resetPreferences());
 
+        $alignItems = [
+            ['label' => 'Aligner à gauche', 'detail' => 'mode gauche'],
+            ['label' => 'Centrer horizontalement', 'detail' => 'axe vertical'],
+            ['label' => 'Aligner à droite', 'detail' => 'mode droite'],
+            ['label' => 'Aligner en haut', 'detail' => 'mode haut'],
+            ['label' => 'Centrer verticalement', 'detail' => 'axe horizontal'],
+            ['label' => 'Aligner en bas', 'detail' => 'mode bas'],
+            ['label' => 'Répartir horizontalement', 'detail' => 'espacement égal'],
+            ['label' => 'Répartir verticalement', 'detail' => 'espacement égal'],
+        ];
+        $this->alignPicker = new QuickPick(
+            $this->window,
+            'Aligner ou répartir la sélection…',
+            static function (array $labels, string $query): array {
+                if ($query === '') {
+                    return $labels;
+                }
+
+                return array_values(array_filter(
+                    $labels,
+                    static fn (string $label): bool => stripos($label, $query) !== false,
+                ));
+            },
+            function (array $item): void {
+                $modes = [
+                    'Aligner à gauche' => 'left',
+                    'Centrer horizontalement' => 'center-h',
+                    'Aligner à droite' => 'right',
+                    'Aligner en haut' => 'top',
+                    'Centrer verticalement' => 'center-v',
+                    'Aligner en bas' => 'bottom',
+                    'Répartir horizontalement' => 'distribute-h',
+                    'Répartir verticalement' => 'distribute-v',
+                ];
+
+                $mode = $modes[$item['label']] ?? null;
+
+                if ($mode !== null) {
+                    $this->alignSelection($mode);
+                }
+            },
+        );
+        $alignButton = (new Button('Aligner…'))
+            ->cssClass('designer-grid-toggle')
+            ->onClicked(fn () => $this->alignPicker?->present($alignItems));
+
         $header = (new Box(Orientation::HORIZONTAL, 8))
             ->cssClass('designer-canvas-header')
             ->append(
@@ -2221,6 +2431,7 @@ final class DesignerWindow
                 $this->marginApplyButton,
                 $this->guideButton,
                 $this->distanceFilter->button(),
+                $alignButton,
                 $this->resetButton,
             );
 
@@ -2270,7 +2481,12 @@ final class DesignerWindow
         $click = RawGestureClick::new();
         $click->connectSignal(
             RawGestureClick::SIGNAL_PRESSED,
-            fn () => $this->select($id),
+            function (RawGestureClick $gesture) use ($id): void {
+                $state = $this->clickState($gesture);
+                $control = ($state & 4) !== 0; // GDK_CONTROL_MASK
+                $shift = ($state & 1) !== 0;   // GDK_SHIFT_MASK
+                $this->select($id, $control || $shift, $control);
+            },
             ['int', 'double', 'double'],
             false,
         );
@@ -2281,13 +2497,32 @@ final class DesignerWindow
         $drag->connectSignal(
             RawGestureDrag::SIGNAL_DRAG_BEGIN,
             function () use ($id): void {
-                $item = $this->form->get($id);
-                if ($item === null) {
-                    return;
+                if (!in_array($id, $this->selectionIds, true)) {
+                    $this->select($id);
                 }
 
-                $this->items[$id]['drag'] = [$item['x'], $item['y']];
-                $this->select($id);
+                $this->dragGroup = [];
+
+                foreach ($this->selectionIds as $selected) {
+                    $item = $this->form->get($selected);
+
+                    if ($item === null) {
+                        continue;
+                    }
+
+                    $this->items[$selected]['drag'] = [$item['x'], $item['y']];
+                    $this->dragGroup[$selected] = [$item['x'], $item['y']];
+                }
+
+                $this->dragGroupDelta = [0, 0];
+
+                $item = $this->form->get($id);
+
+                if ($item !== null) {
+                    $this->selectedId = $id;
+                    $this->syncSelectionClasses();
+                    $this->fillProperties($item);
+                }
             },
             ['double', 'double'],
             false,
@@ -2300,10 +2535,23 @@ final class DesignerWindow
                     return;
                 }
 
-                [$startX, $startY] = $this->items[$id]['drag'];
+                [$startX, $startY] = $this->dragGroup[$id] ?? $this->items[$id]['drag'];
                 $aligned = $this->previewAlignment($id, $startX + (int) round($offsetX), $startY + (int) round($offsetY));
+                [$deltaX, $deltaY] = $this->clampGroupDelta(
+                    $aligned['x'] - $startX,
+                    $aligned['y'] - $startY,
+                );
+                $this->dragGroupDelta = [$deltaX, $deltaY];
 
-                $this->canvas->move($this->items[$id]['wrapper'], $aligned['x'], $aligned['y']);
+                foreach ($this->dragGroup as $selected => [$x, $y]) {
+                    if (isset($this->items[$selected])) {
+                        $this->canvas->move(
+                            $this->items[$selected]['wrapper'],
+                            $x + $deltaX,
+                            $y + $deltaY,
+                        );
+                    }
+                }
             },
             ['double', 'double'],
             false,
@@ -2316,18 +2564,28 @@ final class DesignerWindow
                     return;
                 }
 
-                [$startX, $startY] = $this->items[$id]['drag'];
-                $aligned = $this->previewAlignment($id, $startX + (int) round($offsetX), $startY + (int) round($offsetY));
+                [$deltaX, $deltaY] = $this->dragGroupDelta;
 
-                $item = $this->form->update($id, ['x' => $aligned['x'], 'y' => $aligned['y']]);
-                if ($item !== null) {
-                    $this->canvas->move($this->items[$id]['wrapper'], $item['x'], $item['y']);
-                    $this->items[$id]['drag'] = [$item['x'], $item['y']];
+                foreach ($this->dragGroup as $selected => [$x, $y]) {
+                    $item = $this->form->update($selected, [
+                        'x' => $x + $deltaX,
+                        'y' => $y + $deltaY,
+                    ]);
 
-                    if ($this->selectedId === $id) {
+                    if ($item === null || !isset($this->items[$selected])) {
+                        continue;
+                    }
+
+                    $this->canvas->move($this->items[$selected]['wrapper'], $item['x'], $item['y']);
+                    $this->items[$selected]['drag'] = [$item['x'], $item['y']];
+
+                    if ($this->selectedId === $selected) {
                         $this->fillProperties($item);
                     }
                 }
+
+                $this->dragGroup = [];
+                $this->dragGroupDelta = [0, 0];
                 $this->commitState();
                 $this->refreshSelectionGuides();
             },
@@ -2665,11 +2923,12 @@ final class DesignerWindow
 
     private function clearSelectionFields(): void
     {
-        if ($this->selectedId !== null && isset($this->items[$this->selectedId])) {
-            $this->items[$this->selectedId]['wrapper']->removeCssClass('selected');
+        foreach ($this->items as $item) {
+            $item['wrapper']->removeCssClass('selected')->removeCssClass('primary');
         }
 
         $this->selectedId = null;
+        $this->selectionIds = [];
 
         foreach ($this->eventButtons as $button) {
             $this->eventsBox->remove($button);
@@ -2817,35 +3076,94 @@ final class DesignerWindow
         return $this->nudgeSelection($movement[0], $movement[1]);
     }
 
-    private function select(string $id): void
+    private function select(string $id, bool $additive = false, bool $toggle = true): void
     {
         $item = $this->form->get($id);
         if ($item === null) {
             return;
         }
 
-        if ($this->selectedId !== null && isset($this->items[$this->selectedId])) {
-            $this->items[$this->selectedId]['wrapper']->removeCssClass('selected');
+        if ($additive && $toggle && in_array($id, $this->selectionIds, true)) {
+            $this->selectionIds = array_values(array_filter(
+                $this->selectionIds,
+                static fn (string $candidate): bool => $candidate !== $id,
+            ));
+
+            if ($this->selectedId === $id) {
+                $this->selectedId = $this->selectionIds === []
+                    ? null
+                    : $this->selectionIds[count($this->selectionIds) - 1];
+            }
+
+            $this->syncSelectionClasses();
+
+            if ($this->selectedId === null) {
+                $this->clearSelectionFields();
+                return;
+            }
+
+            $primary = $this->form->get($this->selectedId);
+
+            if ($primary !== null) {
+                $this->fillProperties($primary);
+                $this->setPropertiesEnabled(true);
+                $this->syncBindingButtons($primary);
+            }
+
+            $this->refreshSelectionGuides();
+
+            return;
+        }
+
+        if (!$additive) {
+            $this->selectionIds = [];
+        }
+
+        if (!in_array($id, $this->selectionIds, true)) {
+            $this->selectionIds[] = $id;
         }
 
         $this->selectedId = $id;
-        $this->items[$id]['wrapper']->cssClass('selected');
+        $this->syncSelectionClasses();
         $this->canvas->raw()->grabFocus();
         $this->fillProperties($item);
         $this->setPropertiesEnabled(true);
+        $this->syncBindingButtons($item);
+        $this->refreshSelectionGuides();
+    }
 
+    private function syncSelectionClasses(): void
+    {
+        foreach ($this->items as $id => $item) {
+            $item['wrapper']->removeCssClass('selected')->removeCssClass('primary');
+
+            if (in_array($id, $this->selectionIds, true)) {
+                $item['wrapper']->cssClass('selected');
+
+                if ($id === $this->selectedId) {
+                    $item['wrapper']->cssClass('primary');
+                }
+            }
+        }
+    }
+
+    /** @param array<string, mixed> $item */
+    private function syncBindingButtons(array $item): void
+    {
         $isButton = $item['type'] === 'button';
         $isMedia = in_array($item['type'], ['image', 'video'], true);
         $this->iconEntry->sensitive($isButton);
         $this->iconBrowseButton->sensitive($isButton);
         $this->textBrowseButton->sensitive($isMedia);
-        $this->refreshSelectionGuides();
     }
 
     private function fillProperties(array $item): void
     {
         $types = FormDocument::types();
-        $this->selectionValue->text($item['id']);
+        $count = count($this->selectionIds);
+        $this->selectionValue->text(
+            $count > 1 ? $count . ' éléments — ' . $item['id'] : $item['id'],
+        );
         $this->typeValue->text($types[$item['type']]['name'] ?? $item['type']);
         $this->nameEntry->setText($item['name']);
         $this->textFieldLabel->text(match ($item['type']) {
@@ -2950,17 +3268,29 @@ final class DesignerWindow
 
     public function deleteSelection(): bool
     {
-        if ($this->selectedId === null || !isset($this->items[$this->selectedId])) {
+        if ($this->selectionIds === []) {
             return false;
         }
 
-        $id = $this->selectedId;
-        $this->canvas->remove($this->items[$id]['wrapper']);
-        $this->form->remove($id);
-        unset($this->items[$id]);
+        $removed = 0;
+
+        foreach ($this->selectionIds as $id) {
+            if (!isset($this->items[$id])) {
+                continue;
+            }
+
+            $this->canvas->remove($this->items[$id]['wrapper']);
+            $this->form->remove($id);
+            unset($this->items[$id]);
+            $removed++;
+        }
+
+        if ($removed === 0) {
+            return false;
+        }
 
         $this->clearSelectionFields();
-        $this->message->text('Élément supprimé.')->visible(true);
+        $this->message->text($removed > 1 ? $removed . ' éléments supprimés.' : 'Élément supprimé.')->visible(true);
         $this->commitState();
 
         return true;
@@ -3182,6 +3512,30 @@ final class DesignerWindow
     }
 
     private static ?FFI $pointFfi = null;
+    private static ?FFI $stateFfi = null;
+
+    /** Modificateurs GDK du clic courant (0 si indisponible). */
+    private function clickState(RawGestureClick $gesture): int
+    {
+        if (self::$stateFfi === null) {
+            try {
+                self::$stateFfi = FFI::cdef(
+                    'unsigned int gtk_event_controller_get_current_event_state(void *controller);',
+                    'libgtk-4.so.1',
+                );
+            } catch (\Throwable) {
+                return 0;
+            }
+        }
+
+        try {
+            return (int) self::$stateFfi->gtk_event_controller_get_current_event_state(
+                $gesture->handle(),
+            );
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
 
     /** @return null|array{0: float, 1: float} */
     private static function computePoint(Widget $source, Widget $target, float $x, float $y): ?array

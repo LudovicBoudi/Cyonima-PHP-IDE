@@ -2036,7 +2036,7 @@ T::same(40, $designer->selectedWidget()['x'] ?? null, 'concepteur historique : d
 $designer->redo();
 T::same(48, $designer->selectedWidget()['x'] ?? null, 'concepteur historique : déplacement rétabli');
 
-$designer->addControl('label', 40, 80);
+$labelControl = $designer->addControl('label', 40, 80);
 $designer->selectControl((string) $undoControl['id']);
 T::ok($designer->guidesEnabled(), 'concepteur guides : activés par défaut');
 T::ok($designer->guideCount() >= 6, 'concepteur guides : repères visibles hors glissement');
@@ -2061,6 +2061,64 @@ $previewOff = $designer->previewAlignment((string) $undoControl['id'], 37, 83);
 T::ok(!$previewOff['aligned'], 'concepteur guides : désactivés');
 $designer->setGuidesEnabled(true);
 T::ok($designer->guideCount() >= 6, 'concepteur guides : repères rétablis hors glissement');
+
+$designer->setGuidesEnabled(true);
+T::ok($designer->selectControl((string) $undoControl['id']), 'concepteur multi : sélection primaire');
+T::ok($designer->selectControl((string) $labelControl['id'], true), 'concepteur multi : ajout additif');
+T::same(2, $designer->selectionCount(), 'concepteur multi : deux contrôles');
+T::same(
+    [(string) $undoControl['id'], (string) $labelControl['id']],
+    $designer->selectedIds(),
+    'concepteur multi : ordre de sélection',
+);
+T::ok($designer->alignSelection('left'), 'concepteur multi : alignement à gauche');
+T::same(40, $designer->selectedWidget()['x'] ?? null, 'concepteur multi : primaire aligné');
+$designer->selectControl((string) $undoControl['id']);
+T::same(40, $designer->selectedWidget()['x'] ?? null, 'concepteur multi : secondaire aligné');
+$designer->selectControl((string) $labelControl['id'], true);
+T::ok($designer->nudgeSelection(0, 10), 'concepteur multi : déplacement groupé');
+T::same(90, $designer->selectedWidget()['y'] ?? null, 'concepteur multi : primaire déplacé');
+$designer->selectControl((string) $undoControl['id']);
+T::same(58, $designer->selectedWidget()['y'] ?? null, 'concepteur multi : secondaire déplacé');
+$designer->selectControl((string) $labelControl['id'], true);
+T::same(2, $designer->selectionCount(), 'concepteur multi : Ctrl+clic ajoute');
+$designer->selectControl((string) $labelControl['id'], true);
+T::same(1, $designer->selectionCount(), 'concepteur multi : Ctrl+clic retire');
+$designer->selectControl((string) $labelControl['id'], true);
+T::same(2, $designer->selectionCount(), 'concepteur multi : Ctrl+clic rajoute');
+$designer->selectControl((string) $undoControl['id']);
+
+$layoutItems = [
+    ['id' => 'a', 'x' => 10, 'y' => 20, 'width' => 40, 'height' => 10],
+    ['id' => 'b', 'x' => 100, 'y' => 50, 'width' => 20, 'height' => 10],
+    ['id' => 'c', 'x' => 200, 'y' => 80, 'width' => 20, 'height' => 10],
+];
+T::same(
+    ['a' => ['x' => 10, 'y' => 20], 'b' => ['x' => 10, 'y' => 50], 'c' => ['x' => 10, 'y' => 80]],
+    Cyonima\Runtime\SelectionLayout::align($layoutItems, 'left'),
+    'alignement : gauche',
+);
+T::same(
+    ['a' => ['x' => 180, 'y' => 20], 'b' => ['x' => 200, 'y' => 50], 'c' => ['x' => 200, 'y' => 80]],
+    Cyonima\Runtime\SelectionLayout::align($layoutItems, 'right'),
+    'alignement : droite',
+);
+T::same(
+    ['a' => ['x' => 95, 'y' => 20], 'b' => ['x' => 105, 'y' => 50], 'c' => ['x' => 105, 'y' => 80]],
+    Cyonima\Runtime\SelectionLayout::align($layoutItems, 'center-h'),
+    'alignement : centré horizontalement',
+);
+T::same(
+    ['a' => ['x' => 10, 'y' => 50], 'b' => ['x' => 100, 'y' => 50], 'c' => ['x' => 200, 'y' => 50]],
+    Cyonima\Runtime\SelectionLayout::align($layoutItems, 'center-v'),
+    'alignement : centré verticalement',
+);
+$distributed = Cyonima\Runtime\SelectionLayout::align($layoutItems, 'distribute-h');
+T::same(10, $distributed['a']['x'] ?? null, 'répartition : premier inchangé');
+T::same(115, $distributed['b']['x'] ?? null, 'répartition : espacement régulier');
+T::same(200, $distributed['c']['x'] ?? null, 'répartition : dernier inchangé');
+T::same([], Cyonima\Runtime\SelectionLayout::align($layoutItems, 'inconnu'), 'alignement : mode inconnu');
+
 $designer->close();
 
 $spacingRoot = $formRoot . '/spacing-guides';
