@@ -17,6 +17,7 @@ use Cyonima\Runtime\DropTarget;
 use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\Errors;
 use Cyonima\Runtime\FilePicker;
+use Cyonima\Runtime\FoldRegions;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GitRepository;
 use Cyonima\Runtime\Loop;
@@ -236,6 +237,33 @@ $toggleSplit = function () use (
     } else {
         $editor->grabFocus();
     }
+};
+
+$foldCurrent = function () use ($editor, $window): void {
+    $cursor = $editor->cursor();
+    $candidate = null;
+
+    foreach (FoldRegions::fromCode($editor->text()) as $region) {
+        if ($region['start'] <= $cursor['line'] && $cursor['line'] <= $region['end']) {
+            if ($candidate === null || $region['start'] > $candidate['start']) {
+                $candidate = $region;
+            }
+        }
+    }
+
+    if ($candidate === null) {
+        $window->toast('Aucun bloc repliable ici');
+        return;
+    }
+
+    $editor->foldLineRange(
+        $candidate['start'] + 1,
+        max($candidate['start'] + 1, $candidate['end'] - 1),
+    );
+};
+
+$unfoldAll = function () use ($editor): void {
+    $editor->unfoldAll();
 };
 
 $previewPage = (new ScrolledWindow($markdownPreview))->expand()->visible(false);
@@ -2927,6 +2955,8 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $findBar,
     $togglePreview,
     $toggleSplit,
+    $foldCurrent,
+    $unfoldAll,
     $goToDefinition,
     $findReferences,
     $renameSymbol,
@@ -2999,6 +3029,14 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
         }
         if ($keyval === 0x5c) { // Ctrl+\
             $toggleSplit();
+            return true;
+        }
+        if ($keyval === 0x5b && $shift) { // Ctrl+Shift+[
+            $foldCurrent();
+            return true;
+        }
+        if ($keyval === 0x5d && $shift) { // Ctrl+Shift+]
+            $unfoldAll();
             return true;
         }
         if ($keyval === 0x2e) { // Ctrl+.
@@ -3905,6 +3943,8 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Recherche : vider l’historique', 'action' => fn () => $findBar->clearHistory()],
     ['label' => 'Affichage : aperçu Markdown', 'detail' => 'Ctrl+Shift+V', 'action' => fn () => $togglePreview()],
     ['label' => 'Affichage : éditeur scindé', 'detail' => 'Ctrl+\\', 'action' => $toggleSplit],
+    ['label' => 'Affichage : replier le bloc', 'detail' => 'Ctrl+Shift+[', 'action' => $foldCurrent],
+    ['label' => 'Affichage : déplier tout', 'detail' => 'Ctrl+Shift+]', 'action' => $unfoldAll],
     ['label' => 'Affichage : Explorateur', 'action' => $showExplorer],
     ['label' => 'Affichage : plan du document', 'action' => $showOutlinePanel],
     ['label' => 'Affichage : tests', 'action' => $showTests],
@@ -4032,6 +4072,8 @@ $menuBar = (new MenuBar())
         ['label' => 'Diff', 'action' => fn () => ($showBottomTab)('diff')],
         ['label' => 'Aperçu Markdown', 'shortcut' => 'Ctrl+Shift+V', 'action' => fn () => $togglePreview()],
         ['label' => 'Éditeur scindé', 'shortcut' => 'Ctrl+\\', 'action' => $toggleSplit],
+        ['label' => 'Replier le bloc', 'shortcut' => 'Ctrl+Shift+[', 'action' => $foldCurrent],
+        ['label' => 'Déplier tout', 'shortcut' => 'Ctrl+Shift+]', 'action' => $unfoldAll],
         ['label' => 'Git', 'action' => fn () => $showGitPanel()],
         ['label' => 'Changer de branche…', 'action' => function () use ($showGitPanel, $gitPanel): void {
             $showGitPanel();

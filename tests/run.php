@@ -51,6 +51,7 @@ use Cyonima\Runtime\RecentFiles;
 use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\FilePicker;
 use Cyonima\Runtime\FileWatcher;
+use Cyonima\Runtime\FoldRegions;
 use Cyonima\Runtime\GtkScroll;
 use Cyonima\Runtime\GtkText;
 use Cyonima\Compiler\CompilerException;
@@ -16959,6 +16960,34 @@ T::ok(
         4,
     ),
     'diagnostic : surlignage effacé',
+);
+
+$foldCode = <<<'PHP'
+<?php
+class Demo
+{
+    public function run(): void
+    {
+        if (true) {
+            echo 1;
+        }
+    }
+}
+PHP;
+$foldRegions = FoldRegions::fromCode($foldCode);
+T::same(3, count($foldRegions), 'pliage : régions détectées');
+T::same(2, $foldRegions[0]['start'] ?? null, 'pliage : début classe');
+T::same(9, $foldRegions[0]['end'] ?? null, 'pliage : fin classe');
+$foldEditor = new CodeEditor('php', "one\ntwo\nthree\n");
+$foldEditor->foldLineRange(1, 1);
+T::ok(
+    GtkText::hasTagAtOffset($foldEditor->buffer()->handle(), 'cyonima-fold', 4),
+    'pliage : ligne masquée',
+);
+$foldEditor->unfoldAll();
+T::ok(
+    !GtkText::hasTagAtOffset($foldEditor->buffer()->handle(), 'cyonima-fold', 4),
+    'pliage : tout déplié',
 );
 
 $splitPrimary = new CodeEditor('php', 'abc');

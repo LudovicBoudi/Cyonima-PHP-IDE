@@ -145,6 +145,14 @@ sont communes aux deux vues, mais chaque vue garde son curseur et son
 défilement. La seconde vue suit le document actif lors d’un changement
 d’onglet. Elle est masquée par défaut et se ferme par le même raccourci.
 
+## Pliage de code
+
+`Ctrl+Shift+[` replie le bloc englobant le curseur, `Ctrl+Shift+]` déplie tout.
+`FoldRegions` apparie les accolades du source (hors interpolation de chaînes)
+et `CodeEditor::foldLineRange()` applique le tag invisible `cyonima-fold` aux
+lignes intérieures. Les commandes sont aussi dans le menu Affichage et la
+palette. Limite : pas encore de chevrons cliquables dans la marge.
+
 ## Formatage et lint à l’enregistrement
 
 Les préférences **Éditeur** proposent « Formater à l’enregistrement » et

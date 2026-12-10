@@ -42,6 +42,7 @@ final class CodeEditor extends Widget
         $this->buffer->setEnableUndo(true);
         GtkText::installDiffTags($this->buffer->handle());
         GtkText::installDiagnosticTags($this->buffer->handle());
+        GtkText::installFoldTag($this->buffer->handle());
 
         parent::__construct(RawView::newWithBuffer($this->buffer));
 
@@ -113,6 +114,7 @@ final class CodeEditor extends Widget
         GtkText::installSearchTags($buffer->handle());
         GtkText::installDiffTags($buffer->handle());
         GtkText::installDiagnosticTags($buffer->handle());
+        GtkText::installFoldTag($buffer->handle());
 
         return $buffer;
     }
@@ -481,6 +483,41 @@ final class CodeEditor extends Widget
         $this->clearDiagnostics();
 
         return $this->highlightLines($lines, $tag);
+    }
+
+    public function foldLineRange(int $start, int $end): static
+    {
+        if ($end < $start) {
+            return $this;
+        }
+
+        $handle = $this->buffer->handle();
+        $text = $this->text();
+        $length = strlen($text);
+        $starts = [0];
+
+        for ($offset = 0; $offset < $length; $offset++) {
+            if ($text[$offset] === "\n") {
+                $starts[] = $offset + 1;
+            }
+        }
+
+        if (!isset($starts[$start])) {
+            return $this;
+        }
+
+        $startOffset = $starts[$start];
+        $endOffset = $starts[$end + 1] ?? $length;
+        GtkText::applyTagByName($handle, 'cyonima-fold', $startOffset, $endOffset);
+
+        return $this;
+    }
+
+    public function unfoldAll(): static
+    {
+        GtkText::removeTagEverywhere($this->buffer->handle(), 'cyonima-fold');
+
+        return $this;
     }
 
     public function clearDiagnostics(): static

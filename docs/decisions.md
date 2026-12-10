@@ -2937,6 +2937,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   projet. Le fichier formaté est rechargé si le buffer est propre ; un lint en
   échec réutilise les diagnostics inline.
 
+337. **Pliage de code** : `FoldRegions::fromCode()` apparie les accolades via
+  le tokenizer (en ignorant l’interpolation de chaînes) et retourne des plages
+  de lignes 0-based. `CodeEditor::foldLineRange()` applique le tag invisible
+  `cyonima-fold` ; `unfoldAll()` le retire partout. `Ctrl+Shift+[` replie le
+  bloc englobant le curseur, `Ctrl+Shift+]` déplie tout. Les chevrons de marge
+  restent à ajouter.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

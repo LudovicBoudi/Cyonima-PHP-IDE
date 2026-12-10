@@ -327,6 +327,17 @@ final class GtkText
         );
     }
 
+    public static function installFoldTag(CData $buffer): void
+    {
+        self::ffi()->gtk_text_buffer_create_tag(
+            $buffer,
+            'cyonima-fold',
+            'invisible',
+            1,
+            null,
+        );
+    }
+
     public static function installDiagnosticTags(CData $buffer): void
     {
         self::ffi()->gtk_text_buffer_create_tag(
