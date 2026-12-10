@@ -10,6 +10,7 @@ final class PropertyAccessExpr extends Expr
         public readonly Expr $object,
         public readonly string $property,
         int $line,
+        public readonly bool $nullsafe = false,
     ) {
         parent::__construct($line);
     }

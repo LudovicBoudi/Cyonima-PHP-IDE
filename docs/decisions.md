@@ -3016,6 +3016,19 @@ Trois écarts assumés par rapport au miroir strict du C :
   de `tests/run.php` vérifie aussi les options `configure` des deux paquets,
   pour détecter une régression dès la CI et non au moment du tag.
 
+347. **Nullsafe `?->`** : le lexer reconnaît `?->` comme jeton de trois
+  caractères ; `PropertyAccessExpr` et `MethodCallExpr` portent un drapeau
+  `nullsafe`. L’analyse rend le résultat nullable. L’IR évalue l’objet, saute
+  sur `null` (`JumpIfNullInstruction`) vers une valeur initialisée à `null`,
+  puis n’évalue les arguments et l’accès que sur le chemin non nul. Une
+  affectation via `?->` est refusée. Limite : un maillon `->` après un `?->`
+  ne propage pas le court-circuit sur toute la chaîne.
+
+348. **Navigation des problèmes** : `ProblemsPanel::next()` et `previous()`
+  déplacent un curseur interne avec bouclage et activent la ligne
+  correspondante. `F8` / `Maj+F8` ouvrent le panneau Problèmes puis naviguent ;
+  les deux actions sont aussi dans le menu Affichage et la palette.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

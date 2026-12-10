@@ -113,6 +113,7 @@ enum TokenType: string
     case DoubleColon = 'double-colon';
     case Arrow = 'arrow';
     case ObjectArrow = 'object-arrow';
+    case NullsafeArrow = 'nullsafe-arrow';
 
     case Eof = 'eof';
 }

@@ -1326,6 +1326,12 @@ final class Parser
             }
 
             if ($expression instanceof PropertyAccessExpr) {
+                if ($expression->nullsafe) {
+                    throw new CompilerException(
+                        "ligne {$operator->line} : affectation via ?-> non supportée",
+                    );
+                }
+
                 return new PropertyAssignExpr(
                     $expression->object,
                     $expression->property,
@@ -1549,11 +1555,16 @@ final class Parser
                 continue;
             }
 
-            if ($this->match(TokenType::ObjectArrow)) {
+            $objectArrow = $this->match(TokenType::ObjectArrow);
+            $nullsafeArrow = !$objectArrow && $this->match(TokenType::NullsafeArrow);
+
+            if ($objectArrow || $nullsafeArrow) {
                 $line = $this->previous()->line;
                 $name = $this->consume(
                     TokenType::Identifier,
-                    'attendu : nom de propriété ou méthode après ->',
+                    $nullsafeArrow
+                        ? 'attendu : nom de propriété ou méthode après ?->'
+                        : 'attendu : nom de propriété ou méthode après ->',
                 );
 
                 if ($this->match(TokenType::LeftParen)) {
@@ -1571,6 +1582,7 @@ final class Parser
                         (string) $name->literal,
                         $arguments,
                         $line,
+                        $nullsafeArrow,
                     );
                     continue;
                 }
@@ -1579,6 +1591,7 @@ final class Parser
                     $expression,
                     (string) $name->literal,
                     $line,
+                    $nullsafeArrow,
                 );
                 continue;
             }

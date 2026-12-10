@@ -12,6 +12,7 @@ final class MethodCallExpr extends Expr
         public readonly string $method,
         public readonly array $arguments,
         int $line,
+        public readonly bool $nullsafe = false,
     ) {
         parent::__construct($line);
     }

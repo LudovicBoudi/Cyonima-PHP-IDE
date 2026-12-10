@@ -2400,6 +2400,11 @@ final class SemanticAnalyzer
             $this->checkPropertyVisibility($class, $expression->property, $expression->line, false);
 
             $type = $class->properties[$expression->property];
+
+            if ($expression->nullsafe) {
+                $type = $this->makeNullable($type);
+            }
+
             $expression->type = $type;
 
             return $type;
@@ -2625,7 +2630,11 @@ final class SemanticAnalyzer
 
             $expression->type = $method->returnType;
 
-            return $method->returnType;
+            if ($expression->nullsafe && $expression->type !== 'void') {
+                $expression->type = $this->makeNullable($expression->type);
+            }
+
+            return $expression->type;
         }
 
         if ($expression instanceof MatchExpr) {
@@ -4619,6 +4628,11 @@ final class SemanticAnalyzer
     private function unwrapNullable(string $type): string
     {
         return $this->nullableInnerType($type);
+    }
+
+    private function makeNullable(string $type): string
+    {
+        return $this->isNullableType($type) ? $type : '?' . $type;
     }
 
     private function isScalar(string $type): bool

@@ -10,7 +10,9 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - PHP embarqué (AppImage, Flatpak) : extension `tokenizer` activée pour le pliage ;
 - éditeur : rafraîchissement différé (250 ms) et cache par version pour le pliage et les en-têtes collants ;
 - packaging : vérification des extensions PHP embarquées (`tokenizer`, `ffi`, `mbstring`, `sqlite3`, `curl`) par les tests AppImage/Flatpak et par la suite PHPUnit ;
-- compilateur natif : `catch (A | B $e)` multi-types.
+- compilateur natif : `catch (A | B $e)` multi-types ;
+- compilateur natif : opérateur nullsafe `?->` (propriétés et méthodes) ;
+- panneau Problèmes : navigation `F8` / `Maj+F8` avec bouclage ;
 - le texte replié reste inclus dans la lecture du buffer (enregistrement, lint, LSP).
 
 ## [0.7.0] — 2026-12-10

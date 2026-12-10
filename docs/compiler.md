@@ -994,6 +994,10 @@ function greet(?string $name): string {
 - l’accès à une propriété, l’appel de méthode ou l’invocation d’une closure
   nullable compile avec une **garde runtime** : si la valeur est `null`, une
   exception `string` est levée et peut être capturée ;
+- `?->` (nullsafe) court-circuite l’accès ou l’appel : si l’objet est `null`,
+  l’expression vaut `null` sans lever d’exception et les arguments ne sont pas
+  évalués ; le résultat devient nullable ; une affectation via `?->` est
+  refusée ;
 - les propriétés nullables sont initialisées à `NULL`, comme les variables
   locales et les racines GC.
 

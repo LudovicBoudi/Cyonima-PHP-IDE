@@ -200,7 +200,8 @@ surlignent la ligne fautive dans l’éditeur avec le tag
 `cyonima-diagnostic-error`. Un `php -l` réussi efface le surlignage et les
 diagnostics du fichier. Les mêmes lignes reçoivent une marque
 `GtkSourceMark` (`dialog-error-symbolic` / `dialog-warning-symbolic`)
-visible dans la marge gauche.
+visible dans la marge gauche. `F8` et `Maj+F8` parcourent les problèmes dans
+l’ordre du panneau, en bouclant.
 
 ## Lanceur de tests
 

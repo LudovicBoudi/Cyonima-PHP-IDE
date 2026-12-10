@@ -1951,6 +1951,8 @@ $problemsPanel = new ProblemsPanel(function (string $path, int $line) use ($open
     $openFile($path, $line);
 });
 $refreshProblemsTab = null;
+$problemsNext = null;
+$problemsPrevious = null;
 
 $outputPanel = new OutputPanel();
 $outputPanel->append('Cyonima IDE prêt', 'IDE');
@@ -3208,6 +3210,8 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $signatureHelp,
     $documentSymbols,
     &$commandPalette,
+    &$problemsNext,
+    &$problemsPrevious,
 ): bool {
     Loop::after(0, $updateCursor);
 
@@ -3221,6 +3225,16 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
 
     if ($keyval === 0xffc9) { // F12 / Maj+F12
         $shift ? $findReferences() : $goToDefinition();
+        return true;
+    }
+
+    if ($keyval === 0xffc5) { // F8 / Maj+F8
+        if ($shift) {
+            $problemsPrevious !== null ? $problemsPrevious() : null;
+        } else {
+            $problemsNext !== null ? $problemsNext() : null;
+        }
+
         return true;
     }
 
@@ -3949,6 +3963,22 @@ $showBottomTab = function (string $tab) use (
     $terminalVisible = true;
 };
 
+$problemsNext = function () use ($problemsPanel, $showBottomTab, $window): void {
+    $showBottomTab('problems');
+
+    if (!$problemsPanel->next()) {
+        $window->toast('Aucun problème');
+    }
+};
+
+$problemsPrevious = function () use ($problemsPanel, $showBottomTab, $window): void {
+    $showBottomTab('problems');
+
+    if (!$problemsPanel->previous()) {
+        $window->toast('Aucun problème');
+    }
+};
+
 $panelProblemsTab->onClicked(fn () => $showBottomTab('problems'));
 $panelOutputTab->onClicked(fn () => $showBottomTab('output'));
 $panelDiffTab->onClicked(fn () => $showBottomTab('diff'));
@@ -4200,6 +4230,8 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Tests : tester le fichier courant', 'action' => $runCurrentTests],
     ['label' => 'Affichage : Recherche', 'action' => $showSearchPanel],
     ['label' => 'Affichage : Problèmes', 'action' => fn () => ($showBottomTab)('problems')],
+    ['label' => 'Navigation : problème suivant', 'detail' => 'F8', 'action' => $problemsNext],
+    ['label' => 'Navigation : problème précédent', 'detail' => 'Maj+F8', 'action' => $problemsPrevious],
     ['label' => 'Affichage : Sortie', 'action' => fn () => ($showBottomTab)('output')],
     ['label' => 'Affichage : Diff', 'action' => fn () => ($showBottomTab)('diff')],
     ['label' => 'Sortie : vider', 'action' => fn () => $outputPanel->clear()],
@@ -4316,6 +4348,8 @@ $menuBar = (new MenuBar())
         ['label' => 'Plan du document', 'action' => $showOutlinePanel],
         ['label' => 'Recherche', 'action' => $showSearchPanel],
         ['label' => 'Problèmes', 'action' => fn () => ($showBottomTab)('problems')],
+        ['label' => 'Problème suivant', 'shortcut' => 'F8', 'action' => $problemsNext],
+        ['label' => 'Problème précédent', 'shortcut' => 'Maj+F8', 'action' => $problemsPrevious],
         ['label' => 'Sortie', 'action' => fn () => ($showBottomTab)('output')],
         ['label' => 'Diff', 'action' => fn () => ($showBottomTab)('diff')],
         ['label' => 'Aperçu Markdown', 'shortcut' => 'Ctrl+Shift+V', 'action' => fn () => $togglePreview()],

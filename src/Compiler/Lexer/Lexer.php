@@ -495,6 +495,7 @@ final class Lexer
         $threeChar = match ($three) {
             '===' => TokenType::Identical,
             '!==' => TokenType::NotIdentical,
+            '?->' => TokenType::NullsafeArrow,
             default => null,
         };
 

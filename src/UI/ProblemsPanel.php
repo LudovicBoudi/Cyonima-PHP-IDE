@@ -25,6 +25,8 @@ final class ProblemsPanel extends Widget
     /** @var list<array{path: string, line: int, column: int, severity: int, message: string, source: string}> */
     private array $entries = [];
 
+    private int $cursor = -1;
+
     /** @var \Closure(string, int): void */
     private \Closure $onOpen;
 
@@ -64,6 +66,7 @@ final class ProblemsPanel extends Widget
     {
         $this->clearRows();
         $this->entries = $entries;
+        $this->cursor = -1;
 
         foreach ($entries as $entry) {
             $message = $entry['message'];
@@ -121,6 +124,37 @@ final class ProblemsPanel extends Widget
         if (isset($this->rows[$index])) {
             $this->list->emit('row-activated', $this->rows[$index]->handle());
         }
+    }
+
+    /** Active le problème suivant, en bouclant. */
+    public function next(): bool
+    {
+        return $this->step(1);
+    }
+
+    /** Active le problème précédent, en bouclant. */
+    public function previous(): bool
+    {
+        return $this->step(-1);
+    }
+
+    private function step(int $delta): bool
+    {
+        $count = count($this->entries);
+
+        if ($count === 0) {
+            return false;
+        }
+
+        if ($this->cursor < 0) {
+            $this->cursor = $delta > 0 ? 0 : $count - 1;
+        } else {
+            $this->cursor = ($this->cursor + $delta + $count) % $count;
+        }
+
+        $this->activateRow($this->cursor);
+
+        return true;
     }
 
     private function activateIndex(int $index): void

@@ -1588,6 +1588,19 @@ final class PhpCGenerator
         if ($instruction instanceof PropertyGetInstruction) {
             $object = $this->objectExpression($instruction->object);
             $access = $object . '->' . $this->property($instruction->property);
+            $objectClass = $this->unwrapNullableType($instruction->object->type);
+            $propertyType = isset($this->classes[$objectClass])
+                ? ($this->classes[$objectClass]->properties[$instruction->property] ?? null)
+                : null;
+
+            if ($this->isNullableScalarType($instruction->result->type)
+                && $propertyType !== null
+                && !$this->isNullableScalarType($propertyType)) {
+                $access = $this->nullableScalarWrap(
+                    $this->unwrapNullableType($instruction->result->type),
+                    $access,
+                );
+            }
 
             if ($this->isNullableType($instruction->object->type)) {
                 return $indent . 'if (' . $object . ' == NULL) { cy_throw_exception("accès à une propriété sur null"); } else { '
@@ -1706,6 +1719,15 @@ final class PhpCGenerator
                 . $slot . '])(' . $object
                 . ($arguments === [] ? '' : ', ' . implode(', ', $arguments))
                 . ')';
+
+            if ($instruction->result !== null
+                && $this->isNullableScalarType($instruction->result->type)
+                && !$this->isNullableScalarType($method->returnType)) {
+                $call = $this->nullableScalarWrap(
+                    $this->unwrapNullableType($instruction->result->type),
+                    $call,
+                );
+            }
 
             $statement = $instruction->result === null
                 ? $call . ';'

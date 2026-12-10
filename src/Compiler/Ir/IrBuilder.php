@@ -945,9 +945,30 @@ final class IrBuilder
         }
 
         if ($expression instanceof PropertyAccessExpr) {
+            $type = (string) $expression->type;
+
+            if ($expression->nullsafe) {
+                $object = $this->lowerExpr($expression->object, $function);
+                $result = $this->newTemporary($type, $function);
+                $end = $this->newLabel();
+                $function->instructions[] = new AssignInstruction(
+                    $result,
+                    new ConstantOperand($type, null),
+                );
+                $function->instructions[] = new JumpIfNullInstruction($object, $end);
+                $function->instructions[] = new PropertyGetInstruction(
+                    $object,
+                    $expression->property,
+                    $result,
+                );
+                $function->instructions[] = new LabelInstruction($end);
+
+                return $result;
+            }
+
             $nullable = $this->isNullableType((string) $expression->object->type);
             $object = $this->lowerExpr($expression->object, $function);
-            $result = $this->newTemporary((string) $expression->type, $function);
+            $result = $this->newTemporary($type, $function);
             $function->instructions[] = new PropertyGetInstruction(
                 $object,
                 $expression->property,
@@ -1070,6 +1091,56 @@ final class IrBuilder
         }
 
         if ($expression instanceof MethodCallExpr) {
+            if ($expression->nullsafe) {
+                $object = $this->lowerExpr($expression->object, $function);
+                $type = (string) $expression->type;
+                $end = $this->newLabel();
+                $result = null;
+
+                if ($type === 'void') {
+                    $function->instructions[] = new JumpIfNullInstruction($object, $end);
+                } else {
+                    $result = $this->newTemporary($type, $function);
+                    $function->instructions[] = new AssignInstruction(
+                        $result,
+                        new ConstantOperand($type, null),
+                    );
+                    $function->instructions[] = new JumpIfNullInstruction($object, $end);
+                }
+
+                $arguments = array_map(
+                    fn (Expr $argument): Operand => $this->lowerExpr($argument, $function),
+                    $expression->arguments,
+                );
+                $className = $this->unwrapNullableType((string) $expression->object->type);
+
+                if ($type === 'void') {
+                    $function->instructions[] = new MethodCallInstruction(
+                        $className,
+                        $expression->method,
+                        $object,
+                        $arguments,
+                        null,
+                    );
+                    $this->appendExceptionCheck($function);
+                    $function->instructions[] = new LabelInstruction($end);
+
+                    return new ConstantOperand('void', null);
+                }
+
+                $function->instructions[] = new MethodCallInstruction(
+                    $className,
+                    $expression->method,
+                    $object,
+                    $arguments,
+                    $result,
+                );
+                $this->appendExceptionCheck($function);
+                $function->instructions[] = new LabelInstruction($end);
+
+                return $result;
+            }
+
             $object = $this->lowerExpr($expression->object, $function);
             $arguments = array_map(
                 fn (Expr $argument): Operand => $this->lowerExpr($argument, $function),

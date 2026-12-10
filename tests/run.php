@@ -7474,6 +7474,66 @@ T::ok(str_contains($nullableCSource, 'appel de méthode sur null'), 'nullable : 
 T::ok(str_contains($nullableCSource, 'accès à une propriété sur null'), 'nullable : garde de propriété');
 T::ok(str_contains($nullableCSource, ' == NULL'), 'nullable : comparaisons null');
 
+$nullsafeSource = <<<'PHP'
+<?php
+class Counter {
+    public int $value;
+
+    public function __construct(int $value) {
+        $this->value = $value;
+    }
+
+    public function next(): int {
+        return $this->value + 1;
+    }
+
+    public function total(int $extra): int {
+        return $this->value + $extra;
+    }
+}
+
+function probe(?Counter $counter): string {
+    $next = $counter?->next();
+
+    if ($next === null) {
+        return "none";
+    }
+
+    return strval($next);
+}
+
+function withArgument(?Counter $counter): string {
+    $total = $counter?->total(2);
+
+    if ($total === null) {
+        return "none";
+    }
+
+    return strval($total);
+}
+
+$counter = new Counter(4);
+echo probe($counter), " ", probe(null), "\n";
+echo $counter?->value, "\n";
+echo withArgument($counter), " ", withArgument(null), "\n";
+PHP;
+$nullsafeC = $compilePhp('nullsafe', $nullsafeSource, 'c');
+T::ok(
+    str_contains((string) file_get_contents($nullsafeC['cPath']), ' == NULL'),
+    'nullsafe : saut sur null généré',
+);
+
+try {
+    $compilePhp('nullsafe-assign', '<?php class N { public int $v; } function f(?N $n): void { $n?->v = 1; }', 'c');
+    T::ok(false, 'nullsafe : affectation refusée');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'affectation via ?->'),
+        'nullsafe : affectation refusée',
+        $exception->getMessage(),
+    );
+}
+
 if (!$hasGcc) {
     T::skip('gcc absent : exécution des types nullables non testée');
 } else {
@@ -7482,6 +7542,13 @@ if (!$hasGcc) {
         "alice\nmissing\nhello bob nobody\nalice ok\n|\ncatch: appel de méthode sur null\nvalue\nprop: accès à une propriété sur null\n",
         shell_exec(escapeshellarg((string) $nullableElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : chaînes, objets et propriétés nullables',
+    );
+
+    $nullsafeElf = $compilePhp('nullsafe', $nullsafeSource, 'elf');
+    T::same(
+        "5 none\n4\n6 none\n",
+        shell_exec(escapeshellarg((string) $nullsafeElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : opérateur nullsafe ?->',
     );
 
     $nullableCallableElf = $compilePhp('nullable-callable', <<<'PHP'
@@ -17433,8 +17500,17 @@ T::same(2, $problemsPanel->count(), 'problèmes UI : liste');
 $problemsPanel->activateRow(0);
 T::same('/tmp/cyonima_diag.php', $problemOpened[0] ?? null, 'problèmes UI : fichier ouvert');
 T::same(5, $problemOpened[1] ?? null, 'problèmes UI : ligne base 1');
+T::ok($problemsPanel->next(), 'problèmes UI : problème suivant');
+T::same(5, $problemOpened[1] ?? null, 'problèmes UI : curseur sur le premier');
+T::ok($problemsPanel->next(), 'problèmes UI : second problème');
+T::same(2, $problemOpened[1] ?? null, 'problèmes UI : curseur sur le second');
+T::ok($problemsPanel->previous(), 'problèmes UI : problème précédent');
+T::same(5, $problemOpened[1] ?? null, 'problèmes UI : retour au premier');
+T::ok($problemsPanel->previous(), 'problèmes UI : bouclage arrière');
+T::same(2, $problemOpened[1] ?? null, 'problèmes UI : bouclage vers le second');
 $problemsPanel->clear();
 T::same(0, $problemsPanel->count(), 'problèmes UI : liste vidée');
+T::ok(!$problemsPanel->next(), 'problèmes UI : suivant sans problème');
 
 // ---------------------------------------------------------------------------
 T::section('70. IDE — panneau Sortie');
