@@ -16997,6 +16997,21 @@ T::same('abc', $splitSecondary->text(), 'éditeur scindé : contenu partagé');
 GtkText::replaceRange($splitSecondary->buffer()->handle(), 0, 0, 'X');
 T::same('Xabc', $splitPrimary->text(), 'éditeur scindé : modification bidirectionnelle');
 
+$multiPrimary = new CodeEditor('php', "alpha\n");
+$multiOther = $multiPrimary->newBuffer('text');
+$multiPrimary->loadBuffer($multiOther, "beta\n");
+$multiPrimary->useBuffer($multiOther, 'text');
+T::same("beta\n", $multiPrimary->text(), 'éditeur scindé : second buffer indépendant');
+T::same('text', $multiPrimary->currentLanguage(), 'éditeur scindé : langage du second buffer');
+$multiPrimary->useBuffer($multiPrimary->newBuffer('php'), 'php');
+T::same('', $multiPrimary->text(), 'éditeur scindé : retour à un buffer vide');
+$multiSeen = [];
+$multiPrimary->onChanged(function (CodeEditor $view, $buffer) use (&$multiSeen): void {
+    $multiSeen[] = $buffer;
+});
+$multiPrimary->setText('Z');
+T::same($multiPrimary->buffer(), $multiSeen[0] ?? null, 'éditeur scindé : handler reçoit le buffer');
+
 // ---------------------------------------------------------------------------
 T::section('67. IDE — navigation rapide (Ctrl+P)');
 

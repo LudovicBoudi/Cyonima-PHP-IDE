@@ -544,6 +544,25 @@ list row:selected {
     min-height: 34px;
 }
 
+.secondary-header {
+    background-color: #2d2d30;
+    border-bottom: 1px solid #3f3f46;
+    padding: 2px 6px;
+    min-height: 30px;
+}
+
+.secondary-title {
+    color: #cccccc;
+    font-size: 12px;
+    padding-left: 6px;
+}
+
+.secondary-action {
+    padding: 2px 8px;
+    min-height: 24px;
+    font-size: 12px;
+}
+
 .tab {
     background-color: #2d2d30;
     color: #969696;

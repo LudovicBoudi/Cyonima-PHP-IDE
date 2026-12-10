@@ -2944,6 +2944,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   bloc englobant le curseur, `Ctrl+Shift+]` déplie tout. Les chevrons de marge
   restent à ajouter.
 
+338. **Vue secondaire deux fichiers** : chaque document conserve son propre
+  `RawBuffer` ; `CodeEditor::useBuffer()` rebranche les handlers de changement
+  sur le buffer courant et `connectHandlers()` mémorise les connexions par
+  buffer. La vue secondaire utilise un buffer vide par défaut, un sélecteur
+  `QuickPick` liste les documents ouverts, et fermer un document affiché en
+  secondaire réinitialise la vue. Les deux vues restent synchronisées quand
+  elles partagent le même buffer.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

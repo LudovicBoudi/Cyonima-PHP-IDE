@@ -115,6 +115,7 @@ final class CodeEditor extends Widget
         GtkText::installDiffTags($buffer->handle());
         GtkText::installDiagnosticTags($buffer->handle());
         GtkText::installFoldTag($buffer->handle());
+        $this->connectHandlers($buffer);
 
         return $buffer;
     }
@@ -297,7 +298,12 @@ final class CodeEditor extends Widget
 
         for ($index = $connected; $index < $total; $index++) {
             $handler = $this->changeHandlers[$index];
-            $buffer->connectSignal('changed', fn () => $handler($this), [], true);
+            $buffer->connectSignal(
+                'changed',
+                fn () => $handler($this, $buffer),
+                [],
+                true,
+            );
         }
 
         $this->bufferHandlerCounts[$id] = $total;

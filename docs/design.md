@@ -142,8 +142,17 @@ buffer à sa création ou à son activation.
 `Ctrl+\` ou **Affichage → Éditeur scindé** ajoute une seconde vue verticale
 partageant le buffer courant : les frappes, l’annulation et les modifications
 sont communes aux deux vues, mais chaque vue garde son curseur et son
-défilement. La seconde vue suit le document actif lors d’un changement
-d’onglet. Elle est masquée par défaut et se ferme par le même raccourci.
+défilement. Tant qu’aucun fichier distinct n’est choisi, la seconde vue suit
+le document actif lors d’un changement d’onglet. Elle est masquée par défaut
+et se ferme par le même raccourci.
+
+## Vue secondaire (deux fichiers)
+
+La vue secondaire peut afficher un fichier différent de la vue principale.
+Chaque document garde son `RawBuffer` ; « Choisir… » liste les documents
+ouverts et le menu **Affichage** propose « vue secondaire : fichier courant ».
+Fermer un document affiché en secondaire réinitialise la vue. L’édition reste
+synchronisée quand les deux vues partagent le même buffer.
 
 ## Pliage de code
 

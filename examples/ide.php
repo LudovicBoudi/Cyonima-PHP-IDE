@@ -218,19 +218,35 @@ $markdownPreview = new MarkdownPreview();
 $previewVisible = false;
 $editorScrolled = (new ScrolledWindow($editor))->expand();
 $secondaryEditor = $editor->splitView();
-$secondaryScrolled = (new ScrolledWindow($secondaryEditor))->expand()->visible(false);
+$secondaryEmpty = $secondaryEditor->newBuffer('php');
+$secondaryEditor->useBuffer($secondaryEmpty, 'php');
+$secondaryFile = null;
+$secondaryLabel = (new Label('Vue secondaire : aucun fichier'))
+    ->cssClass('secondary-title')
+    ->expand(true, false);
+$secondaryChooseButton = (new Button('Choisir…'))
+    ->cssClass('secondary-action');
+$secondaryCloseButton = (new Button('Fermer'))
+    ->cssClass('secondary-action');
+$secondaryHeader = (new Box(Orientation::HORIZONTAL, 4))
+    ->cssClass('secondary-header')
+    ->append($secondaryLabel, $secondaryChooseButton, $secondaryCloseButton);
+$secondaryScrolled = (new ScrolledWindow($secondaryEditor))->expand();
+$secondaryGroup = (new Box(Orientation::VERTICAL, 0))
+    ->append($secondaryHeader, $secondaryScrolled)
+    ->visible(false);
 $editorStackSplit = (new Paned(Orientation::VERTICAL, 400))
     ->start($editorScrolled)
-    ->end($secondaryScrolled);
+    ->end($secondaryGroup);
 $splitVisible = false;
 $toggleSplit = function () use (
     $editor,
     $secondaryEditor,
-    $secondaryScrolled,
+    $secondaryGroup,
     &$splitVisible,
 ): void {
     $splitVisible = !$splitVisible;
-    $secondaryScrolled->visible($splitVisible);
+    $secondaryGroup->visible($splitVisible);
 
     if ($splitVisible) {
         $secondaryEditor->grabFocus();
@@ -575,6 +591,7 @@ $activateDocument = function (string $path, int $line = 0) use (
     &$lspVersions,
     &$storeCurrentDocument,
     &$renderTabs,
+    &$secondaryFile,
     $syncPreview,
 ): void {
     if (!isset($documents[$path])) {
@@ -588,7 +605,10 @@ $activateDocument = function (string $path, int $line = 0) use (
 
         $document = $documents[$path];
         $editor->useBuffer($document['buffer'], $document['language']);
-        $secondaryEditor->useBuffer($editor->buffer(), $document['language']);
+
+        if ($secondaryFile === null || $secondaryFile === $path) {
+            $secondaryEditor->useBuffer($editor->buffer(), $document['language']);
+        }
 
         $currentFile = $path;
         $dirty = $document['dirty'];
@@ -618,6 +638,9 @@ $activateDocument = function (string $path, int $line = 0) use (
 $closeDocument = function (string $path) use (
     $editor,
     $secondaryEditor,
+    $secondaryEmpty,
+    $secondaryLabel,
+    $secondaryGroup,
     $window,
     $popup,
     $editorSession,
@@ -633,6 +656,8 @@ $closeDocument = function (string $path) use (
     &$lspVersions,
     &$renderTabs,
     &$activateDocument,
+    &$secondaryFile,
+    &$splitVisible,
     $syncPreview,
 ): void {
     if (!isset($documents[$path])) {
@@ -642,6 +667,14 @@ $closeDocument = function (string $path) use (
     if ($documents[$path]['dirty']) {
         $window->toast('Enregistrez ou annulez les modifications avant de fermer');
         return;
+    }
+
+    if ($secondaryFile === $path) {
+        $secondaryFile = null;
+        $secondaryEditor->useBuffer($secondaryEmpty, 'php');
+        $secondaryLabel->text('Vue secondaire : aucun fichier');
+        $secondaryGroup->visible(false);
+        $splitVisible = false;
     }
 
     $index = array_search($path, $documentOrder, true);
@@ -797,6 +830,106 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
 
     ($activateDocument)($path, $line);
 };
+
+$showInSecondary = function (string $path) use (
+    $secondaryEditor,
+    $secondaryLabel,
+    $secondaryGroup,
+    &$documents,
+    &$secondaryFile,
+    &$splitVisible,
+    $window,
+): void {
+    $path = realpath($path) ?: $path;
+
+    if (!isset($documents[$path])) {
+        $window->toast('Fichier non ouvert : ' . basename($path));
+        return;
+    }
+
+    $document = $documents[$path];
+    $secondaryEditor->useBuffer($document['buffer'], $document['language']);
+    $secondaryFile = $path;
+    $secondaryLabel->text('Vue secondaire : ' . basename($path));
+    $secondaryGroup->visible(true);
+    $splitVisible = true;
+};
+
+$secondaryEditor->onChanged(function (CodeEditor $view, RawBuffer $buffer) use (
+    &$documents,
+    &$secondaryFile,
+    &$currentFile,
+    $updateTab,
+    $window,
+): void {
+    if ($buffer !== $view->buffer() || $secondaryFile === null) {
+        return;
+    }
+
+    if (!isset($documents[$secondaryFile])) {
+        return;
+    }
+
+    $documents[$secondaryFile]['dirty'] = true;
+    $documents[$secondaryFile]['content'] = $view->text();
+    $updateTab($secondaryFile, true);
+
+    if ($currentFile === $secondaryFile) {
+        $window->subtitle(basename($secondaryFile) . ' •');
+    }
+});
+
+$secondaryPicker = new QuickPick(
+    $window,
+    'Ouvrir dans la vue secondaire…',
+    function (array $labels, string $query): array {
+        if ($query === '') {
+            return $labels;
+        }
+
+        return array_values(array_filter(
+            $labels,
+            static fn (string $label): bool => stripos($label, $query) !== false,
+        ));
+    },
+    function (array $item) use (&$showInSecondary): void {
+        $showInSecondary($item['label']);
+    },
+);
+
+$chooseSecondary = function () use (
+    $secondaryPicker,
+    &$documentOrder,
+): void {
+    if ($documentOrder === []) {
+        return;
+    }
+
+    $secondaryPicker->present(array_map(
+        static fn (string $path): array => [
+            'label' => $path,
+            'detail' => basename($path),
+        ],
+        $documentOrder,
+    ));
+};
+
+$secondaryChooseButton->onClicked($chooseSecondary);
+
+$secondaryCloseButton->onClicked(function () use (
+    $secondaryEditor,
+    $secondaryEmpty,
+    $secondaryLabel,
+    $secondaryGroup,
+    &$secondaryFile,
+    &$splitVisible,
+): void {
+    $secondaryFile = null;
+    $secondaryEditor->useBuffer($secondaryEmpty, 'php');
+    $secondaryLabel->text('Vue secondaire : aucun fichier');
+    $secondaryGroup->visible(false);
+    $splitVisible = false;
+});
 
 $recentPicker = new QuickPick(
     $window,
@@ -2025,7 +2158,7 @@ $complete = null;
 $intellisenseTimer = null;
 $suppressIntellisenseUntil = 0.0;
 
-$editor->onChanged(function () use (
+$editor->onChanged(function (CodeEditor $view, RawBuffer $buffer) use (
     &$dirty,
     &$loading,
     &$currentFile,
@@ -2042,6 +2175,10 @@ $editor->onChanged(function () use (
     $editor,
     $popup,
 ): void {
+    if ($buffer !== $editor->buffer()) {
+        return;
+    }
+
     if ($loading || $currentFile === null) {
         return;
     }
@@ -3943,6 +4080,12 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Recherche : vider l’historique', 'action' => fn () => $findBar->clearHistory()],
     ['label' => 'Affichage : aperçu Markdown', 'detail' => 'Ctrl+Shift+V', 'action' => fn () => $togglePreview()],
     ['label' => 'Affichage : éditeur scindé', 'detail' => 'Ctrl+\\', 'action' => $toggleSplit],
+    ['label' => 'Affichage : vue secondaire — choisir un fichier', 'action' => $chooseSecondary],
+    ['label' => 'Affichage : vue secondaire — fichier courant', 'action' => function () use (&$currentFile, $showInSecondary): void {
+        if ($currentFile !== null) {
+            $showInSecondary($currentFile);
+        }
+    }],
     ['label' => 'Affichage : replier le bloc', 'detail' => 'Ctrl+Shift+[', 'action' => $foldCurrent],
     ['label' => 'Affichage : déplier tout', 'detail' => 'Ctrl+Shift+]', 'action' => $unfoldAll],
     ['label' => 'Affichage : Explorateur', 'action' => $showExplorer],
@@ -4072,6 +4215,12 @@ $menuBar = (new MenuBar())
         ['label' => 'Diff', 'action' => fn () => ($showBottomTab)('diff')],
         ['label' => 'Aperçu Markdown', 'shortcut' => 'Ctrl+Shift+V', 'action' => fn () => $togglePreview()],
         ['label' => 'Éditeur scindé', 'shortcut' => 'Ctrl+\\', 'action' => $toggleSplit],
+        ['label' => 'Vue secondaire : choisir un fichier…', 'action' => $chooseSecondary],
+        ['label' => 'Vue secondaire : fichier courant', 'action' => function () use (&$currentFile, $showInSecondary): void {
+            if ($currentFile !== null) {
+                $showInSecondary($currentFile);
+            }
+        }],
         ['label' => 'Replier le bloc', 'shortcut' => 'Ctrl+Shift+[', 'action' => $foldCurrent],
         ['label' => 'Déplier tout', 'shortcut' => 'Ctrl+Shift+]', 'action' => $unfoldAll],
         ['label' => 'Git', 'action' => fn () => $showGitPanel()],
