@@ -4,6 +4,11 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-10
+
+Huitième version : performance de l’éditeur, extensions PHP vérifiées dans les
+paquets, nullsafe `?->` dans le compilateur natif et navigation des problèmes.
+
 - en-têtes persistants (« sticky scroll ») des classes et fonctions PHP dans l’éditeur ;
 - icônes d’erreur et d’avertissement dans la marge de l’éditeur ;
 - chevrons de pliage cliquables dans la marge (replier/déplier un bloc) ;

@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.8.0" date="2026-12-10">
+      <description>
+        <p>Performance de l’éditeur, extensions PHP vérifiées dans les paquets, nullsafe `?->` dans le compilateur natif et navigation des problèmes.</p>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-10">
       <description>
         <p>Diagnostics du compilateur et du lint dans l’éditeur, formatage à l’enregistrement, pliage de code, vue secondaire et multi-sélection dans le concepteur.</p>
