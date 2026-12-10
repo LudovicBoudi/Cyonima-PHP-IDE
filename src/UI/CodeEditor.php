@@ -40,6 +40,7 @@ final class CodeEditor extends Widget
     {
         $this->buffer = RawBuffer::new(null);
         $this->buffer->setEnableUndo(true);
+        GtkText::installDiffTags($this->buffer->handle());
 
         parent::__construct(RawView::newWithBuffer($this->buffer));
 
@@ -109,6 +110,7 @@ final class CodeEditor extends Widget
         }
 
         GtkText::installSearchTags($buffer->handle());
+        GtkText::installDiffTags($buffer->handle());
 
         return $buffer;
     }
@@ -430,6 +432,40 @@ final class CodeEditor extends Widget
     public function editable(bool $editable = true): static
     {
         $this->raw()->setEditable($editable);
+        return $this;
+    }
+
+    /**
+     * Surligne des lignes 0-based avec le tag de diff.
+     *
+     * @param list<int> $lines
+     */
+    public function highlightLines(array $lines, string $tag = 'cyonima-diff-add'): static
+    {
+        $handle = $this->buffer->handle();
+        GtkText::removeTagEverywhere($handle, $tag);
+        $text = $this->text();
+        $length = strlen($text);
+        $starts = [0];
+
+        for ($offset = 0; $offset < $length; $offset++) {
+            if ($text[$offset] === "\n") {
+                $starts[] = $offset + 1;
+            }
+        }
+
+        $count = count($starts);
+
+        foreach (array_unique($lines) as $line) {
+            if ($line < 0 || $line >= $count) {
+                continue;
+            }
+
+            $start = $starts[$line];
+            $end = $line + 1 < $count ? $starts[$line + 1] - 1 : $length;
+            GtkText::applyTagByName($handle, $tag, $start, $end);
+        }
+
         return $this;
     }
 

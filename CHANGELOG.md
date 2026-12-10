@@ -10,7 +10,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - éditeur scindé vertical partageant le buffer courant (`Ctrl+\`) ;
 - remplacement sélectif d’un résultat de recherche, avec bouton par ligne ;
 - recherche et remplacement projet sur toutes les racines d’une solution ;
-- Git par hunk (indexer/désindexer un hunk) et blame ligne à ligne dans le panneau Sortie.
+- Git par hunk (indexer/désindexer un hunk) et blame ligne à ligne dans le panneau Sortie ;
+- édition inline de la version courante depuis le panneau Diff, avec surlignage des lignes ajoutées.
 
 ## [0.5.0] — 2026-12-09
 

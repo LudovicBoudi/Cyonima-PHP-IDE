@@ -315,6 +315,18 @@ final class GtkText
         );
     }
 
+    /** Installe le tag de ligne ajoutée/modifiée utilisé par le diff éditable. */
+    public static function installDiffTags(CData $buffer): void
+    {
+        self::ffi()->gtk_text_buffer_create_tag(
+            $buffer,
+            'cyonima-diff-add',
+            'background',
+            '#1f4d2e',
+            null,
+        );
+    }
+
     public static function applyTagByName(CData $buffer, string $name, int $start, int $end): void
     {
         $ffi = self::ffi();

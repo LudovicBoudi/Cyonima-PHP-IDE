@@ -1685,7 +1685,28 @@ $outputPanel = new OutputPanel();
 $outputPanel->append('Cyonima IDE prêt', 'IDE');
 $showOutput = null;
 
-$diffPanel = new DiffPanel();
+$refreshGit = null;
+$diffPanel = new DiffPanel(
+    function (string $path) use (
+        &$refreshGit,
+        &$currentFile,
+        &$dirty,
+        $openFile,
+        $window,
+    ): void {
+        if ($refreshGit !== null) {
+            ($refreshGit)();
+        }
+
+        $window->toast('Fichier enregistré : ' . basename($path));
+
+        if ($currentFile !== null
+            && !$dirty
+            && realpath($currentFile) === realpath($path)) {
+            $openFile($path, 0, true);
+        }
+    },
+);
 $showDiff = null;
 
 $statusBranch = null;

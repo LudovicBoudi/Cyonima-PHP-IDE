@@ -2888,6 +2888,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `blameText()` produit une vue texte. GitPanel ajoute les boutons **Hunks**
   (sélecteur QuickPick dans l’IDE) et **Blame** (panneau Sortie).
 
+330. **Édition inline du diff** : `DiffPanel` conserve le chemin et le diff
+  affiché. **Éditer** charge la version courante du fichier dans un
+  `CodeEditor` éditable, surligne avec le tag `cyonima-diff-add` les lignes
+  ajoutées déduites des hunks, puis **Enregistrer** réécrit le fichier et
+  notifie l’IDE (rafraîchissement Git, rechargement de l’onglet si propre).
+  **Annuler** restaure la vue de diff.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

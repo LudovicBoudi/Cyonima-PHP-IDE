@@ -17473,6 +17473,29 @@ if (trim((string) shell_exec('command -v git 2>/dev/null')) === '') {
     T::same('Aucun diff sélectionné', $diffPanel->title(), 'diff : remise à zéro');
     T::same('', $diffPanel->text(), 'diff : texte vidé');
 
+    $diffEditPath = sys_get_temp_dir() . '/cyonima_diff_edit_' . getmypid() . '.txt';
+    file_put_contents($diffEditPath, "old\nkeep\nnew\n");
+    $diffSaved = null;
+    $diffEditPanel = new DiffPanel(
+        static function (string $path) use (&$diffSaved): void {
+            $diffSaved = $path;
+        },
+    );
+    $diffEditPanel->show(
+        $diffEditPath,
+        "--- a/file\n+++ b/file\n@@ -1,3 +1,3 @@\n-old\n+OLD\n keep\n+new",
+    );
+    T::ok($diffEditPanel->edit(), 'diff éditable : mode édition');
+    T::ok($diffEditPanel->isEditing(), 'diff éditable : état');
+    T::same("old\nkeep\nnew\n", $diffEditPanel->text(), 'diff éditable : contenu');
+    $diffEditPanel->editor()->replaceText("old\nkeep\nedited\n");
+    T::ok($diffEditPanel->save(), 'diff éditable : enregistrement');
+    T::same("old\nkeep\nedited\n", file_get_contents($diffEditPath), 'diff éditable : fichier écrit');
+    T::same($diffEditPath, $diffSaved, 'diff éditable : notification');
+    T::ok(!$diffEditPanel->isEditing(), 'diff éditable : sortie du mode');
+    T::same('Enregistré — ' . $diffEditPath, $diffEditPanel->title(), 'diff éditable : titre');
+    @unlink($diffEditPath);
+
     $remoteBase = sys_get_temp_dir() . '/cyonima_remote_' . getmypid();
     $removeTree($remoteBase);
     mkdir($remoteBase, 0775, true);
