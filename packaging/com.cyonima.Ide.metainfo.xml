@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.6.0" date="2026-12-10">
+      <description>
+        <p>Navigation et édition avancées de l’IDE, recherche et symboles multi-racines, et outillage Git par hunk, blame et conflits.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-09">
       <description>
         <p>Compatibilité desktop mesurée, mbstring/SPL partiels et briques bureau natives : fichiers, presse-papiers, notifications, PDF, impression et glisser-déposer.</p>

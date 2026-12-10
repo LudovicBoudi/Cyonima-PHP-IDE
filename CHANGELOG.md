@@ -4,6 +4,11 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-10
+
+Sixième version : navigation et édition avancées de l’IDE, recherche et
+symboles multi-racines, et outillage Git par hunk/blame/conflits.
+
 - fil d’Ariane cliquable au-dessus de l’éditeur (fichier, namespace, classe, méthode) ;
 - panneau Plan du document avec les symboles du buffer courant ;
 - historique d’annulation/rétablissement propre à chaque document (un buffer GtkSourceView par fichier) ;

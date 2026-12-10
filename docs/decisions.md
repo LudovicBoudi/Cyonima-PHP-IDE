@@ -2909,6 +2909,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   conservé. `invalidate()` et `cachedFileCount()` parcourent tous les index.
   L’IDE passe les racines de la solution et ouvre les chemins absolus.
 
+333. **Version 0.6.0** : `VERSION`, `Version::FALLBACK`, le workflow,
+  l’AppStream, le manifeste Flathub (`v0.6.0`), le README, le guide de
+  packaging et la checklist passent à `0.6.0`. Le changelog clôt Unreleased
+  avec le fil d’Ariane, le plan, l’historique par document, l’éditeur scindé,
+  le remplacement sélectif, les recherches multi-racines et l’outillage Git
+  hunk/blame/conflits.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
