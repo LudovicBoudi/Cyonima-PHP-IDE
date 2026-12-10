@@ -72,6 +72,7 @@ use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SearchPanel;
 use Cyonima\UI\SymbolSearch;
 use Cyonima\UI\Terminal;
+use Cyonima\UI\TestPanel;
 use Cyonima\UI\Theme;
 
 /**
@@ -3309,11 +3310,13 @@ $breadcrumbBar = (new Box(Orientation::HORIZONTAL, 4))->cssClass('breadcrumb');
 /** @var list<Widget> $breadcrumbWidgets */
 $breadcrumbWidgets = [];
 $outlineFile = null;
+$testPanel = null;
 
 $updateBreadcrumbs = function () use (
     $editor,
     $breadcrumbBar,
     $outlinePanel,
+    &$testPanel,
     &$breadcrumbWidgets,
     &$currentFile,
     &$outlineFile,
@@ -3333,6 +3336,7 @@ $updateBreadcrumbs = function () use (
 
     if ($outlineFile !== $currentFile) {
         $outlinePanel->update($currentFile, $text);
+        $testPanel?->setCurrentFile($currentFile);
         $outlineFile = $currentFile;
     }
 
@@ -3379,10 +3383,21 @@ $editorArea = (new Box(Orientation::VERTICAL, 0))
     ->append($findBar, $breadcrumbBar, $editorSplit)
     ->expand();
 
+$testPanel = new TestPanel(
+    $root,
+    function (string $path, int $line) use ($openFile): void {
+        $openFile($path, $line);
+    },
+    function (string $message) use ($window): void {
+        $window->toast($message);
+    },
+);
+
 $panelProblemsTab = (new Button('PROBLÈMES'))->cssClass('panel-tab');
 $panelOutputTab = (new Button('SORTIE'))->cssClass('panel-tab');
 $panelDiffTab = (new Button('DIFF'))->cssClass('panel-tab');
 $panelConflictTab = (new Button('CONFLITS'))->cssClass('panel-tab');
+$panelTestsTab = (new Button('TESTS'))->cssClass('panel-tab');
 $panelTerminalTab = (new Button('TERMINAL'))->cssClass('panel-tab')->cssClass('active');
 
 $panelTabs = (new Box(Orientation::HORIZONTAL, 0))
@@ -3392,6 +3407,7 @@ $panelTabs = (new Box(Orientation::HORIZONTAL, 0))
         $panelOutputTab,
         $panelDiffTab,
         $panelConflictTab,
+        $panelTestsTab,
         $panelTerminalTab,
     );
 
@@ -3399,10 +3415,18 @@ $problemsPage = (new ScrolledWindow($problemsPanel))->expand()->visible(false);
 $outputPage = $outputPanel->expand()->visible(false);
 $diffPage = $diffPanel->expand()->visible(false);
 $conflictPage = $conflictPanel->expand()->visible(false);
+$testsPage = $testPanel->expand()->visible(false);
 $terminalPage = $terminal->expand();
 
 $bottomPages = (new Box(Orientation::VERTICAL, 0))
-    ->append($problemsPage, $outputPage, $diffPage, $conflictPage, $terminalPage)
+    ->append(
+        $problemsPage,
+        $outputPage,
+        $diffPage,
+        $conflictPage,
+        $testsPage,
+        $terminalPage,
+    )
     ->expand();
 
 $terminalVisible = true;
@@ -3415,11 +3439,13 @@ $showBottomTab = function (string $tab) use (
     $outputPage,
     $diffPage,
     $conflictPage,
+    $testsPage,
     $terminalPage,
     $panelProblemsTab,
     $panelOutputTab,
     $panelDiffTab,
     $panelConflictTab,
+    $panelTestsTab,
     $panelTerminalTab,
     $terminalPanel,
     &$terminalVisible,
@@ -3429,6 +3455,7 @@ $showBottomTab = function (string $tab) use (
         'output' => $outputPage,
         'diff' => $diffPage,
         'conflict' => $conflictPage,
+        'tests' => $testsPage,
         'terminal' => $terminalPage,
     ];
     $tabs = [
@@ -3436,6 +3463,7 @@ $showBottomTab = function (string $tab) use (
         'output' => $panelOutputTab,
         'diff' => $panelDiffTab,
         'conflict' => $panelConflictTab,
+        'tests' => $panelTestsTab,
         'terminal' => $panelTerminalTab,
     ];
 
@@ -3459,6 +3487,7 @@ $panelProblemsTab->onClicked(fn () => $showBottomTab('problems'));
 $panelOutputTab->onClicked(fn () => $showBottomTab('output'));
 $panelDiffTab->onClicked(fn () => $showBottomTab('diff'));
 $panelConflictTab->onClicked(fn () => $showBottomTab('conflict'));
+$panelTestsTab->onClicked(fn () => $showBottomTab('tests'));
 $panelTerminalTab->onClicked(fn () => $showBottomTab('terminal'));
 
 $showOutput = function () use ($showBottomTab): void {
@@ -3480,6 +3509,26 @@ $showConflict = function (string $path) use (
     }
 
     ($showBottomTab)('conflict');
+};
+
+$showTests = function () use ($showBottomTab): void {
+    ($showBottomTab)('tests');
+};
+
+$runTests = function () use ($testPanel, $showBottomTab): void {
+    ($showBottomTab)('tests');
+    $testPanel->refresh();
+    $testPanel->runAll();
+};
+
+$runCurrentTests = function () use (
+    $testPanel,
+    $showBottomTab,
+    &$currentFile,
+): void {
+    ($showBottomTab)('tests');
+    $testPanel->refresh();
+    $testPanel->runCurrent($currentFile ?? '');
 };
 
 $refreshProblemsTab = function () use ($diagnostics, $panelProblemsTab): void {
@@ -3672,6 +3721,9 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Affichage : éditeur scindé', 'detail' => 'Ctrl+\\', 'action' => $toggleSplit],
     ['label' => 'Affichage : Explorateur', 'action' => $showExplorer],
     ['label' => 'Affichage : plan du document', 'action' => $showOutlinePanel],
+    ['label' => 'Affichage : tests', 'action' => $showTests],
+    ['label' => 'Tests : lancer tous les tests', 'action' => $runTests],
+    ['label' => 'Tests : tester le fichier courant', 'action' => $runCurrentTests],
     ['label' => 'Affichage : Recherche', 'action' => $showSearchPanel],
     ['label' => 'Affichage : Problèmes', 'action' => fn () => ($showBottomTab)('problems')],
     ['label' => 'Affichage : Sortie', 'action' => fn () => ($showBottomTab)('output')],
@@ -3820,6 +3872,9 @@ $menuBar = (new MenuBar())
         ['label' => 'Exécuter la configuration active', 'shortcut' => 'Ctrl+Shift+F5', 'action' => $runConfigured],
         ['label' => 'Compiler la configuration active', 'action' => $compileConfigured],
         ['label' => 'Configurer les exécutions…', 'action' => $openRunConfigs],
+        ['separator' => true],
+        ['label' => 'Lancer tous les tests', 'action' => $runTests],
+        ['label' => 'Tester le fichier courant', 'action' => $runCurrentTests],
         ['separator' => true],
         ['label' => 'Déboguer', 'action' => fn () => $debugButton->click()],
         ['separator' => true],

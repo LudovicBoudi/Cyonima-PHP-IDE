@@ -18,7 +18,8 @@ symboles multi-racines, et outillage Git par hunk/blame/conflits.
 - Git par hunk (indexer/désindexer un hunk) et blame ligne à ligne dans le panneau Sortie ;
 - édition inline de la version courante depuis le panneau Diff, avec surlignage des lignes ajoutées ;
 - éditeur de conflits Git à trois volets (Mien/Base/Leur), aperçu et indexation après résolution ;
-- recherche de symboles sur toutes les racines d’une solution.
+- recherche de symboles sur toutes les racines d’une solution ;
+- lanceur de tests PHPUnit/harnais avec panneau TESTS et résultats cliquables.
 
 ## [0.5.0] — 2026-12-09
 

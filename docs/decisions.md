@@ -2916,6 +2916,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   le remplacement sélectif, les recherches multi-racines et l’outillage Git
   hunk/blame/conflits.
 
+334. **Lanceur de tests** : `TestRunner` détecte `vendor/bin/phpunit` (avec
+  configuration) ou `tests/run.php`, découvre les `*Test.php` et lance le
+  sous-processus dans la racine du projet (`Process::start` accepte un `cwd`).
+  `parse()` normalise les résumés PHPUnit et Cyonima, et extrait les échecs
+  localisés. `TestPanel` expose l’onglet **TESTS**, les boutons tous/fichier
+  courant et des résultats cliquables. Les icônes de marge restent à ajouter.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -73,6 +73,7 @@ use Cyonima\Runtime\RecentProjects;
 use Cyonima\Runtime\Solution;
 use Cyonima\Runtime\SymbolIndex;
 use Cyonima\Runtime\TabOrder;
+use Cyonima\Runtime\TestRunner;
 use Cyonima\Runtime\TextSearch;
 use Cyonima\Runtime\UndoStack;
 use Cyonima\Runtime\XdebugClient;
@@ -19969,6 +19970,49 @@ T::ok($trust->clear(), 'confiance : effacement global');
 T::ok(!$trust->isTrusted($trustRoot), 'confiance : plus aucun projet approuvé');
 
 $removeTree($trustRoot);
+
+// ---------------------------------------------------------------------------
+T::section('86. IDE — lanceur de tests');
+
+$phpunitOutput = "Tests: 5, Assertions: 10, Failures: 1, Errors: 1, Skipped: 1\n"
+    . "1) App\\DemoTest::testRun\n/tmp/DemoTest.php:12";
+$phpunitReport = TestRunner::parse($phpunitOutput, '', 1);
+T::same(2, $phpunitReport['failed'], 'tests : rapport PHPUnit échecs');
+T::same(1, $phpunitReport['skipped'], 'tests : rapport PHPUnit ignorés');
+T::ok(str_contains($phpunitReport['summary'], '5 test'), 'tests : résumé PHPUnit');
+T::ok($phpunitReport['failures'] !== [], 'tests : localisation PHPUnit');
+
+$harnessReport = TestRunner::parse(
+    "10 test(s) : 9 réussi(s), 1 échec(s), 1 ignoré(s)\n  ✗ exemple — boom",
+    '',
+    1,
+);
+T::same(9, $harnessReport['passed'], 'tests : harnais réussis');
+T::same(1, $harnessReport['failed'], 'tests : harnais échecs');
+T::ok(
+    str_contains($harnessReport['failures'][0]['message'] ?? '', 'exemple'),
+    'tests : message du harnais',
+);
+
+$testRoot = sys_get_temp_dir() . '/cyonima_tests_' . getmypid();
+$removeTree($testRoot);
+mkdir($testRoot . '/tests', 0775, true);
+file_put_contents($testRoot . '/tests/FooTest.php', "<?php\n");
+file_put_contents($testRoot . '/tests/run.php', "<?php\n");
+$testRunner = new TestRunner($testRoot);
+T::ok($testRunner->available(), 'tests : lanceur disponible');
+T::same(2, count($testRunner->discover()), 'tests : fichiers découverts');
+
+$testsOpened = null;
+$testPanel = new UI\TestPanel(
+    $testRoot,
+    function (string $path, int $line) use (&$testsOpened): void {
+        $testsOpened = [$path, $line];
+    },
+);
+T::same(2, count($testPanel->tests()), 'tests UI : fichiers listés');
+T::same('Aucun test exécuté', $testPanel->summary(), 'tests UI : résumé initial');
+$removeTree($testRoot);
 
 $removeTree($templateRoot);
 

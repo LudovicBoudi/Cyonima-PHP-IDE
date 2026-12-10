@@ -154,6 +154,16 @@ sélectionne les symboles dont la plage de lignes contient le curseur ; les
 closures ne remplacent pas la méthode englobante. Chaque segment sauf le
 dernier est cliquable et replace le curseur sur la ligne du symbole.
 
+## Lanceur de tests
+
+L'onglet **TESTS** découvre `vendor/bin/phpunit` (avec `phpunit.xml` ou
+`phpunit.xml.dist`) ou, à défaut, `tests/run.php`. Il liste les fichiers
+`*Test.php` et le harnais, lance tous les tests ou le fichier courant dans un
+sous-processus (`Process`, répertoire du projet), puis affiche le résumé et les
+échecs. Un échec PHPUnit localisé (`fichier:ligne`) est cliquable.
+
+Limite : pas encore d'icônes de test dans la marge de l'éditeur.
+
 ## Plan du document
 
 Le bouton **Plan du document** de la barre d’activité ouvre un panneau listant

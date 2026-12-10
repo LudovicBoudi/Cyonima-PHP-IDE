@@ -681,6 +681,39 @@ list row:selected {
     color: #ffffff;
 }
 
+.tests-toolbar {
+    padding: 4px;
+}
+
+.tests-summary {
+    color: #ffffff;
+    font-weight: bold;
+    padding: 2px 6px;
+}
+
+.tests-status {
+    color: #9cdcfe;
+    padding: 0 6px;
+}
+
+.tests-section {
+    color: #969696;
+    font-size: 11px;
+    padding: 4px 6px 0;
+}
+
+.tests-file {
+    font-family: monospace;
+    font-size: 12px;
+    color: #cccccc;
+}
+
+.tests-failure {
+    font-family: monospace;
+    font-size: 12px;
+    color: #f48771;
+}
+
 .panel-tabs {
     background-color: #1e1e1e;
     border-top: 1px solid #3f3f46;

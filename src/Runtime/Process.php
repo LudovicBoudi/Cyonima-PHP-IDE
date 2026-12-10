@@ -47,8 +47,12 @@ final class Process implements Awaitable
      * @param list<string> $command
      * @param array<string, string>|null $environment
      */
-    public static function start(array $command, ?string $input = null, ?array $environment = null): self
-    {
+    public static function start(
+        array $command,
+        ?string $input = null,
+        ?array $environment = null,
+        ?string $cwd = null,
+    ): self {
         $descriptors = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
@@ -56,7 +60,7 @@ final class Process implements Awaitable
         ];
 
         $pipes = [];
-        $handle = proc_open($command, $descriptors, $pipes, null, $environment);
+        $handle = proc_open($command, $descriptors, $pipes, $cwd, $environment);
         if (!is_resource($handle)) {
             throw new RuntimeException('Impossible de lancer : ' . implode(' ', $command));
         }
