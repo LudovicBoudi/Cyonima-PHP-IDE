@@ -24,6 +24,15 @@ if ! timeout 60 flatpak run --user --command=sh com.cyonima.Ide -c \
     echo "ÉCHEC : data science absente du Flatpak" >&2
     exit 1
 fi
+
+EMBEDDED_MODULES="$(timeout 60 flatpak run --user --command=php com.cyonima.Ide -m 2>&1 || true)"
+
+for extension in ffi tokenizer mbstring sqlite3 curl; do
+    if ! printf '%s\n' "$EMBEDDED_MODULES" | grep -iqx "$extension"; then
+        echo "ÉCHEC : extension PHP embarquée absente du Flatpak : $extension" >&2
+        exit 1
+    fi
+done
 mkdir -p "$DB_PROJECT/migrations"
 printf 'CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);' \
     > "$DB_PROJECT/migrations/001_notes.sql"

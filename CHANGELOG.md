@@ -9,6 +9,7 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - chevrons de pliage cliquables dans la marge (replier/déplier un bloc) ;
 - PHP embarqué (AppImage, Flatpak) : extension `tokenizer` activée pour le pliage ;
 - éditeur : rafraîchissement différé (250 ms) et cache par version pour le pliage et les en-têtes collants ;
+- packaging : vérification des extensions PHP embarquées (`tokenizer`, `ffi`, `mbstring`, `sqlite3`, `curl`) par les tests AppImage/Flatpak et par la suite PHPUnit ;
 - compilateur natif : `catch (A | B $e)` multi-types.
 - le texte replié reste inclus dans la lecture du buffer (enregistrement, lint, LSP).
 

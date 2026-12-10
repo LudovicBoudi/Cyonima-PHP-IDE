@@ -3009,6 +3009,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   même pause, et les déplacements de curseur sans édition ne lisent plus le
   buffer.
 
+346. **Tests des extensions embarquées** : `packaging/test-appimage.sh` lance
+  le PHP extrait avec `LD_LIBRARY_PATH` vers `usr/lib` et
+  `packaging/test-flatpak.sh` lance `flatpak run --command=php … -m`. Les deux
+  exigent `ffi`, `tokenizer`, `mbstring`, `sqlite3` et `curl`. Un test statique
+  de `tests/run.php` vérifie aussi les options `configure` des deux paquets,
+  pour détecter une régression dès la CI et non au moment du tag.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

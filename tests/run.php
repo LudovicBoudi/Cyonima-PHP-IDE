@@ -7053,6 +7053,16 @@ file_put_contents($packageRoot . '/.cyonima/project.json', json_encode([
 file_put_contents($packageSource, "<?php\necho \"native package\\n\";\n");
 
 $repositoryRoot = dirname(__DIR__);
+$embeddedPhpConfigure = (string) file_get_contents($repositoryRoot . '/packaging/appimage/build-php.sh')
+    . (string) file_get_contents($repositoryRoot . '/packaging/flatpak/com.cyonima.Ide.json');
+
+foreach (['--enable-tokenizer', '--with-ffi', '--enable-mbstring', '--with-pdo-sqlite', '--with-curl'] as $flag) {
+    T::ok(
+        str_contains($embeddedPhpConfigure, $flag),
+        'packaging : PHP embarqué ' . $flag,
+    );
+}
+
 $hasAppImageTool = is_file($repositoryRoot . '/.tools/appimagetool')
     || is_file($repositoryRoot . '/tools/appimagetool')
     || trim((string) shell_exec('command -v appimagetool 2>/dev/null')) !== '';

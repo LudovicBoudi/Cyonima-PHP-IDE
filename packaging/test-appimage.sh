@@ -44,6 +44,16 @@ if [ ! -d "$EXTRACT_DIR/squashfs-root/usr/share/cyonima/vendor/rubix/ml" ] \
     exit 1
 fi
 
+# Extensions requises par l’IDE embarqué (pliage, GTK, base, réseau).
+EMBEDDED_MODULES="$(cd "$EXTRACT_DIR/squashfs-root" && LD_LIBRARY_PATH="$PWD/usr/lib" ./usr/bin/php -m 2>&1 || true)"
+
+for extension in ffi tokenizer mbstring sqlite3 curl; do
+    if ! printf '%s\n' "$EMBEDDED_MODULES" | grep -iqx "$extension"; then
+        echo "ÉCHEC : extension PHP embarquée absente : $extension" >&2
+        exit 1
+    fi
+done
+
 # 3) Migrations SQLite avec le PHP embarqué (FFI + libsqlite3).
 DB_PROJECT="$(mktemp -d)"
 trap 'rm -rf "$DB_PROJECT" "$EXTRACT_DIR"' EXIT
