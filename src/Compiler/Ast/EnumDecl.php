@@ -10,6 +10,7 @@ final class EnumDecl extends Node
      * @param list<EnumCaseDecl> $cases
      * @param list<MethodDecl> $methods
      * @param list<ClassConstantDecl> $constants
+     * @param list<string> $traits
      */
     public function __construct(
         public readonly string $name,
@@ -18,6 +19,7 @@ final class EnumDecl extends Node
         public readonly ?string $backingType = null,
         public readonly array $methods = [],
         public readonly array $constants = [],
+        public readonly array $traits = [],
     ) {
         parent::__construct($line);
     }

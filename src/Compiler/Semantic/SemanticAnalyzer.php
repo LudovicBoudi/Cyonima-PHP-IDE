@@ -106,7 +106,13 @@ final class SemanticAnalyzer
     public function analyze(Program $program): Analysis
     {
         $this->constants = $this->collectConstants($program);
-        $this->enums = $this->collectEnums($program);
+        $traitDecls = [];
+
+        foreach ($program->traits as $trait) {
+            $traitDecls[$trait->name] = $trait;
+        }
+
+        $this->enums = $this->collectEnums($program, $traitDecls);
         $functions = $this->collectFunctions($program);
 
         foreach ($this->nativeFunctions as $name => $info) {
@@ -267,7 +273,7 @@ final class SemanticAnalyzer
     /**
      * @return array<string, array{cases: array<string, int>, order: list<string>, line: int}>
      */
-    private function collectEnums(Program $program): array
+    private function collectEnums(Program $program, array $traitDecls): array
     {
         $reserved = ['array', 'int', 'float', 'bool', 'string', 'void', 'this', 'callable', 'parent', 'self', 'static'];
         $enums = [];
@@ -295,6 +301,19 @@ final class SemanticAnalyzer
             }
 
             $backing = $declaration->backingType;
+            $merged = $this->mergeTraitMembers(
+                $declaration->traits,
+                $traitDecls,
+                $declaration->line,
+                $name,
+            );
+
+            if ($merged['properties'] !== []) {
+                throw new CompilerException(
+                    "ligne {$declaration->line} : propriété de trait interdite dans l’enum {$name}",
+                );
+            }
+
             $cases = [];
             $values = [];
             $seenValues = [];
@@ -341,8 +360,21 @@ final class SemanticAnalyzer
             }
 
             $constants = [];
+            $ownConstants = [];
 
             foreach ($declaration->constants as $constant) {
+                if (isset($ownConstants[$constant->name])) {
+                    throw new CompilerException(
+                        "ligne {$constant->line} : constante d’enum dupliquée {$name}::{$constant->name}",
+                    );
+                }
+
+                $ownConstants[$constant->name] = $constant;
+            }
+
+            $constantDecls = array_replace($merged['constants'], $ownConstants);
+
+            foreach (array_values($constantDecls) as $constant) {
                 if (isset($constants[$constant->name])) {
                     throw new CompilerException(
                         "ligne {$constant->line} : constante d’enum dupliquée {$name}::{$constant->name}",
@@ -359,13 +391,21 @@ final class SemanticAnalyzer
 
             $methods = [];
             $methodDeclarations = [];
+            $ownMethods = [];
 
             foreach ($declaration->methods as $method) {
-                if (isset($methods[$method->name])) {
+                if (isset($ownMethods[$method->name])) {
                     throw new CompilerException(
                         "ligne {$method->line} : méthode d’enum dupliquée {$name}::{$method->name}",
                     );
                 }
+
+                $ownMethods[$method->name] = $method;
+            }
+
+            $methodDecls = array_replace($merged['methods'], $ownMethods);
+
+            foreach (array_values($methodDecls) as $method) {
 
                 if ($method->name === '__construct' || $method->name === '__destruct') {
                     throw new CompilerException(

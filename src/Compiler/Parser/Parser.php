@@ -793,6 +793,7 @@ final class Parser
         $cases = [];
         $methods = [];
         $constants = [];
+        $traits = [];
         $savedClassConstants = $this->classConstantValues;
         $savedClassName = $this->currentClassName;
         $this->classConstantValues = [];
@@ -805,6 +806,16 @@ final class Parser
             $memberStatic = false;
             $memberAbstract = false;
             $memberFinal = false;
+
+            if ($this->match(TokenType::UseKeyword)) {
+                do {
+                    [$trait, $absolute] = $this->parseQualifiedName();
+                    $traits[] = $this->resolveClassName($trait, $absolute);
+                } while ($this->match(TokenType::Comma));
+
+                $this->consume(TokenType::Semicolon, 'attendu : ; après use de trait');
+                continue;
+            }
 
             while (true) {
                 if ($this->match(TokenType::AbstractKeyword)) {
@@ -943,6 +954,7 @@ final class Parser
             $backingType,
             $methods,
             $constants,
+            $traits,
         );
     }
 

@@ -3096,6 +3096,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `tryFrom` restent réservés ; une méthode statique appelée via `->` est
   refusée.
 
+357. **Traits dans les enums** : `EnumDecl::$traits`, `use A, B;` dans le
+  corps de l’enum et `mergeTraitMembers()` réutilisé par `collectEnums()`.
+  Les méthodes (instance ou statiques) et constantes de trait sont fusionnées
+  avant les membres propres à l’enum, qui gardent la priorité. Une propriété
+  de trait est refusée. Les traits sont résolus avant la collecte des classes,
+  via une table temporaire `nom => TraitDecl`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

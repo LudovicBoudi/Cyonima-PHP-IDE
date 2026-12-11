@@ -132,7 +132,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, composition de traits, override par la classe |
-| Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, `match` |
+| Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
 | Interfaces | `interface`, `implements`, `extends` multiple, dispatch via table d’interfaces |
 | Abstrait | `abstract class`, `abstract function`, classes non instanciables |
@@ -197,6 +197,10 @@ allocation d’objet.
 `match` accepte un sujet enum et des conditions `Enum::Case` ; le résultat
 peut être scalaire ou un autre enum. Une valeur sans branche correspondante
 lève l’exception habituelle « match sans valeur correspondante ».
+
+Les enums peuvent importer des traits (`use Labels;`) : méthodes d’instance
+ou statiques et constantes sont fusionnées ; une propriété de trait est
+refusée, la classe d’enum gardant la priorité sur un membre homonyme.
 
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms

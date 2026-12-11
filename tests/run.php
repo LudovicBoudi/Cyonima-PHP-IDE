@@ -8414,6 +8414,65 @@ foreach ($enumStaticErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$enumTraitSource = <<<'PHP'
+<?php
+trait Labels {
+    const Prefix = "suit-";
+
+    public function label(): string {
+        return $this->name;
+    }
+
+    public static function first(): Suit {
+        return self::Hearts;
+    }
+}
+
+enum Suit {
+    use Labels;
+
+    case Hearts;
+    case Spades;
+
+    public function prefixed(): string {
+        return self::Prefix . $this->name;
+    }
+}
+
+echo Suit::Hearts->label(), "\n";
+echo Suit::first()->name, "\n";
+echo Suit::Spades->prefixed(), "\n";
+PHP;
+$enumTraitC = $compilePhp('enum-traits', $enumTraitSource, 'c');
+T::ok($enumTraitC['ok'], 'traits d’enum : compilation C');
+
+if ($hasGcc) {
+    $enumTraitElf = $compilePhp('enum-traits', $enumTraitSource, 'elf');
+    T::same(
+        "Hearts\nHearts\nsuit-Spades\n",
+        shell_exec(escapeshellarg((string) $enumTraitElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : traits utilisés par un enum',
+    );
+}
+
+$enumTraitErrors = [
+    ['trait inconnu', '<?php enum E { use Missing; case A; }', 'trait inconnu : Missing'],
+    ['propriété', '<?php trait T { public int $x; } enum E { use T; case A; }', 'propriété de trait interdite dans l’enum E'],
+];
+
+foreach ($enumTraitErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('enum-trait-error-' . $index, $source, 'c');
+        T::ok(false, 'traits d’enum : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'traits d’enum : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 try {
     $compilePhp('enum-match-error', '<?php class Plain { public int $x; } $p = new Plain(); echo match ($p) { default => "x" };', 'c');
     T::ok(false, 'match enum : objet refusé');
