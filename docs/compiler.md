@@ -131,6 +131,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
+| Traits | `trait`, `use A, B;`, composition de traits, override par la classe |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
 | Interfaces | `interface`, `implements`, `extends` multiple, dispatch via table d’interfaces |
 | Abstrait | `abstract class`, `abstract function`, classes non instanciables |
@@ -159,6 +160,16 @@ alimenter un `float`, les signatures et les arguments sont contrôlés. Une
 variable utilisée après un `if` sans `else` doit avoir été affectée avant ou
 dans les deux branches. Une fonction non `void` doit retourner sur tous les
 chemins.
+
+Les `trait` sont supportés : une classe (ou un trait) importe des membres avec
+`use A, B;`. Propriétés, méthodes et constantes sont fusionnées dans la classe
+consommatrice ; la classe peut redéfinir un membre de trait. Deux traits
+apportant le même membre, un trait inconnu, un cycle de traits ou
+l’instanciation d’un trait produisent une erreur explicite.
+
+Limites : pas d’adaptation `insteadof`/`as`, pas de traits déclarés dans un
+autre fichier du projet, et une constante de trait ne peut pas référencer une
+constante de la classe consommatrice.
 
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms

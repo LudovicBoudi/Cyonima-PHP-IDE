@@ -7991,6 +7991,100 @@ foreach ($defaultErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$traitsSource = <<<'PHP'
+<?php
+trait Greets {
+    public string $greeting = "hi";
+
+    public function greet(string $name = "world"): string {
+        return $this->greeting . " " . $name;
+    }
+}
+
+trait Counts {
+    private int $count = 0;
+
+    public function bump(): int {
+        $this->count = $this->count + 1;
+        return $this->count;
+    }
+}
+
+trait Inner {
+    public function inner(): string {
+        return "inner";
+    }
+}
+
+trait Outer {
+    use Inner;
+
+    public function outer(): string {
+        return $this->inner() . "-outer";
+    }
+}
+
+class Speaker {
+    use Greets, Counts, Outer;
+
+    public function label(string $name): string {
+        return $this->greet($name);
+    }
+}
+
+trait ValueOne {
+    public function value(): int {
+        return 1;
+    }
+}
+
+class OverrideValue {
+    use ValueOne;
+
+    public function value(): int {
+        return 2;
+    }
+}
+
+$speaker = new Speaker();
+echo $speaker->greet(), "\n";
+echo $speaker->bump(), $speaker->bump(), "\n";
+echo $speaker->label("bob"), "\n";
+echo $speaker->outer(), "\n";
+echo (new OverrideValue())->value(), "\n";
+PHP;
+$traitsC = $compilePhp('traits', $traitsSource, 'c');
+T::ok($traitsC['ok'], 'traits : compilation C');
+
+if ($hasGcc) {
+    $traitsElf = $compilePhp('traits', $traitsSource, 'elf');
+    T::same(
+        "hi world\n12\nhi bob\ninner-outer\n2\n",
+        shell_exec(escapeshellarg((string) $traitsElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : traits, composition et override',
+    );
+}
+
+$traitErrors = [
+    ['trait inconnu', '<?php class A { use Missing; }', 'trait inconnu : Missing'],
+    ['instanciation', '<?php trait T { } $x = new T();', 'instanciation d’un trait interdite'],
+    ['conflit', '<?php trait A { public function x(): int { return 1; } } trait B { public function x(): int { return 2; } } class C { use A, B; }', 'conflit de traits'],
+    ['cycle', '<?php trait A { use B; } trait B { use A; } class C { use A; }', 'cycle de traits'],
+];
+
+foreach ($traitErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('trait-error-' . $index, $source, 'c');
+        T::ok(false, 'traits : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'traits : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 

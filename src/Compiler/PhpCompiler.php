@@ -146,6 +146,7 @@ final class PhpCompiler
             $entryProgram->statements,
             $entryProgram->line,
             array_merge($constants, $entryProgram->constants),
+            $entryProgram->traits,
         );
 
         $templatePaths = $this->templateFiles();
@@ -291,6 +292,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                array_merge($templateProgram->traits, $program->traits),
             );
         }
 
@@ -347,6 +349,7 @@ final class PhpCompiler
             $program->statements,
             $program->line,
             $program->constants,
+            $program->traits,
         );
 
         if ($usesDatabase) {
@@ -360,6 +363,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -374,6 +378,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
 
             $decimal = (new Parser(
@@ -386,6 +391,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
 
             $dates = (new Parser(
@@ -398,6 +404,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -412,6 +419,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
 
             $opsUnix = (new Parser(
@@ -424,6 +432,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
 
             $opsWindows = (new Parser(
@@ -436,6 +445,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -452,6 +462,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -466,6 +477,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -480,6 +492,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -494,6 +507,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -508,6 +522,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -522,6 +537,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 
@@ -536,6 +552,7 @@ final class PhpCompiler
                 $program->statements,
                 $program->line,
                 $program->constants,
+                $program->traits,
             );
         }
 

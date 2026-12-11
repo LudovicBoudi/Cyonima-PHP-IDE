@@ -51,6 +51,9 @@ use Cyonima\Compiler\Ast\ThrowStmt;
 use Cyonima\Compiler\Ast\TryStmt;
 use Cyonima\Compiler\Ast\UnaryExpr;
 use Cyonima\Compiler\Ast\UpdateExpr;
+use Cyonima\Compiler\Ast\ClassConstantDecl;
+use Cyonima\Compiler\Ast\PropertyDecl;
+use Cyonima\Compiler\Ast\TraitDecl;
 use Cyonima\Compiler\Ast\VariableExpr;
 use Cyonima\Compiler\Ast\WhileStmt;
 use Cyonima\Compiler\CallableType;
@@ -78,6 +81,9 @@ final class SemanticAnalyzer
      * @var array<string, array{kind: 'class'|'interface', parent: ?string, interfaces: list<string>}>
      */
     private array $rawTypes = [];
+
+    /** @var array<string, true> */
+    private array $traitNames = [];
 
     private ?string $currentClass = null;
 
@@ -299,7 +305,34 @@ final class SemanticAnalyzer
         $rawClasses = [];
         $rawInterfaces = [];
         $this->rawTypes = [];
+        $this->traitNames = [];
         $reserved = ['array', 'int', 'float', 'bool', 'string', 'void', 'this', 'callable', 'parent', 'self', 'static'];
+        $traitDecls = [];
+
+        foreach ($program->traits as $trait) {
+            $name = $trait->name;
+
+            if (in_array(strtolower($name), $reserved, true)) {
+                throw new CompilerException(
+                    "ligne {$trait->line} : nom de trait réservé : {$name}",
+                );
+            }
+
+            if (isset($traitDecls[$name])) {
+                throw new CompilerException(
+                    "ligne {$trait->line} : type déjà défini : {$name}",
+                );
+            }
+
+            $traitDecls[$name] = $trait;
+            $this->traitNames[$name] = true;
+            $this->rawTypes[$name] = [
+                'kind' => 'trait',
+                'parent' => null,
+                'interfaces' => [],
+            ];
+        }
+
         $interfaces = $program->interfaces;
         $declaredInterfaces = array_map(
             static fn (InterfaceDecl $declaration): string => $declaration->name,
@@ -321,7 +354,7 @@ final class SemanticAnalyzer
                 );
             }
 
-            if (isset($rawClasses[$name]) || isset($rawInterfaces[$name])) {
+            if (isset($rawClasses[$name]) || isset($rawInterfaces[$name]) || isset($traitDecls[$name])) {
                 throw new CompilerException(
                     "ligne {$declaration->line} : type déjà défini : {$name}",
                 );
@@ -399,7 +432,7 @@ final class SemanticAnalyzer
                 );
             }
 
-            if (isset($rawClasses[$name]) || isset($rawInterfaces[$name])) {
+            if (isset($rawClasses[$name]) || isset($rawInterfaces[$name]) || isset($traitDecls[$name])) {
                 throw new CompilerException(
                     "ligne {$declaration->line} : type déjà défini : {$name}",
                 );
@@ -413,7 +446,62 @@ final class SemanticAnalyzer
             $staticPropertyDefaults = [];
             $propertyNames = [];
 
+            $mergedMembers = $this->mergeTraitMembers(
+                $declaration->traits,
+                $traitDecls,
+                $declaration->line,
+                $name,
+            );
+            $classProperties = [];
+
             foreach ($declaration->properties as $property) {
+                if (isset($classProperties[$property->name])) {
+                    throw new CompilerException(
+                        "ligne {$property->line} : propriété dupliquée \${$property->name}",
+                    );
+                }
+
+                $classProperties[$property->name] = $property;
+            }
+
+            $mergedMembers['properties'] = array_replace(
+                $mergedMembers['properties'],
+                $classProperties,
+            );
+            $classMethods = [];
+
+            foreach ($declaration->methods as $method) {
+                if (isset($classMethods[$method->name])) {
+                    throw new CompilerException(
+                        "ligne {$method->line} : méthode dupliquée {$name}::{$method->name}",
+                    );
+                }
+
+                $classMethods[$method->name] = $method;
+            }
+
+            $mergedMembers['methods'] = array_replace(
+                $mergedMembers['methods'],
+                $classMethods,
+            );
+            $classConstants = [];
+
+            foreach ($declaration->constants as $constant) {
+                if (isset($classConstants[$constant->name])) {
+                    throw new CompilerException(
+                        "ligne {$constant->line} : constante de classe dupliquée {$name}::{$constant->name}",
+                    );
+                }
+
+                $classConstants[$constant->name] = $constant;
+            }
+
+            $mergedMembers['constants'] = array_replace(
+                $mergedMembers['constants'],
+                $classConstants,
+            );
+
+            foreach (array_values($mergedMembers['properties']) as $property) {
                 if (isset($propertyNames[$property->name])) {
                     throw new CompilerException(
                         "ligne {$property->line} : propriété dupliquée \${$property->name}",
@@ -447,7 +535,7 @@ final class SemanticAnalyzer
 
             $classConstants = [];
 
-            foreach ($declaration->constants as $constant) {
+            foreach (array_values($mergedMembers['constants']) as $constant) {
                 if (isset($classConstants[$constant->name])) {
                     throw new CompilerException(
                         "ligne {$constant->line} : constante de classe dupliquée {$name}::{$constant->name}",
@@ -466,7 +554,7 @@ final class SemanticAnalyzer
             $methodDeclarations = [];
             $constructor = null;
 
-            foreach ($declaration->methods as $method) {
+            foreach (array_values($mergedMembers['methods']) as $method) {
                 if (isset($methods[$method->name])) {
                     throw new CompilerException(
                         "ligne {$method->line} : méthode dupliquée {$name}::{$method->name}",
@@ -1111,6 +1199,73 @@ final class SemanticAnalyzer
     }
 
     /** @return array<string, string> */
+    /**
+     * Fusionne les membres des traits utilisés par une classe.
+     *
+     * @param list<string> $traitNames
+     * @param array<string, TraitDecl> $traitDecls
+     * @param list<string> $stack
+     * @return array{
+     *     properties: array<string, PropertyDecl>,
+     *     methods: array<string, MethodDecl>,
+     *     constants: array<string, ClassConstantDecl>
+     * }
+     */
+    private function mergeTraitMembers(
+        array $traitNames,
+        array $traitDecls,
+        int $line,
+        string $owner,
+        array $stack = [],
+    ): array {
+        $members = [
+            'properties' => [],
+            'methods' => [],
+            'constants' => [],
+        ];
+
+        foreach ($traitNames as $traitName) {
+            $trait = $traitDecls[$traitName]
+                ?? throw new CompilerException(
+                    "ligne {$line} : trait inconnu : {$traitName}",
+                );
+
+            if (in_array($traitName, $stack, true)) {
+                throw new CompilerException(
+                    "ligne {$line} : cycle de traits détecté : {$traitName}",
+                );
+            }
+
+            $nested = $this->mergeTraitMembers(
+                $trait->traits,
+                $traitDecls,
+                $line,
+                $owner,
+                [...$stack, $traitName],
+            );
+
+            foreach (['properties', 'methods', 'constants'] as $kind) {
+                $local = $nested[$kind];
+
+                foreach ($trait->{$kind} as $declaration) {
+                    $local[$declaration->name] = $declaration;
+                }
+
+                foreach ($local as $name => $declaration) {
+                    if (isset($members[$kind][$name])) {
+                        throw new CompilerException(
+                            "ligne {$line} : conflit de traits pour {$kind} {$name} dans {$owner}",
+                        );
+                    }
+
+                    $members[$kind][$name] = $declaration;
+                }
+            }
+        }
+
+        return $members;
+    }
+
     private function collectMethodParams(MethodDecl $method): array
     {
         $params = [];
@@ -2348,6 +2503,12 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof NewExpr) {
+            if (isset($this->traitNames[$expression->className])) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : instanciation d’un trait interdite : {$expression->className}",
+                );
+            }
+
             if (!isset($this->classes[$expression->className])) {
                 throw new CompilerException(
                     "ligne {$expression->line} : classe inconnue : {$expression->className}",

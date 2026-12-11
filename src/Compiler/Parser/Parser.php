@@ -50,6 +50,7 @@ use Cyonima\Compiler\Ast\PropertyDecl;
 use Cyonima\Compiler\Ast\ReturnStmt;
 use Cyonima\Compiler\Ast\StaticCallExpr;
 use Cyonima\Compiler\Ast\StaticPropertyAssignExpr;
+use Cyonima\Compiler\Ast\TraitDecl;
 use Cyonima\Compiler\Ast\StaticPropertyExpr;
 use Cyonima\Compiler\Ast\Stmt;
 use Cyonima\Compiler\Ast\SwitchCase;
@@ -104,11 +105,12 @@ final class Parser
         $functions = [];
         $classes = [];
         $interfaces = [];
+        $traits = [];
         $statements = [];
 
-        $this->parseTopLevel($functions, $classes, $interfaces, $statements, false);
+        $this->parseTopLevel($functions, $classes, $interfaces, $statements, false, $traits);
 
-        return new Program($functions, $classes, $interfaces, $statements, 1, $this->constants);
+        return new Program($functions, $classes, $interfaces, $statements, 1, $this->constants, $traits);
     }
 
     /**
@@ -116,6 +118,7 @@ final class Parser
      * @param list<ClassDecl> $classes
      * @param list<InterfaceDecl> $interfaces
      * @param list<Stmt> $statements
+     * @param list<TraitDecl> $traits
      */
     private function parseTopLevel(
         array &$functions,
@@ -123,6 +126,7 @@ final class Parser
         array &$interfaces,
         array &$statements,
         bool $braced,
+        array &$traits = [],
     ): void {
         $declarationsStarted = false;
 
@@ -171,6 +175,7 @@ final class Parser
                         $interfaces,
                         $statements,
                         true,
+                        $traits,
                     );
 
                     if (!$this->match(TokenType::RightBrace)) {
@@ -242,6 +247,11 @@ final class Parser
 
             if ($this->match(TokenType::InterfaceKeyword)) {
                 $interfaces[] = $this->parseInterfaceAfterKeyword($this->previous());
+                continue;
+            }
+
+            if ($this->match(TokenType::TraitKeyword)) {
+                $traits[] = $this->parseTraitAfterKeyword($this->previous());
                 continue;
             }
 
@@ -567,6 +577,7 @@ final class Parser
         $properties = [];
         $methods = [];
         $constants = [];
+        $traits = [];
         $savedClassConstants = $this->classConstantValues;
         $savedClassName = $this->currentClassName;
         $this->classConstantValues = [];
@@ -579,6 +590,16 @@ final class Parser
             $memberStatic = false;
             $memberFinal = false;
             $memberVisibility = 'public';
+
+            if ($this->match(TokenType::UseKeyword)) {
+                do {
+                    [$trait, $absolute] = $this->parseQualifiedName();
+                    $traits[] = $this->resolveClassName($trait, $absolute);
+                } while ($this->match(TokenType::Comma));
+
+                $this->consume(TokenType::Semicolon, 'attendu : ; après use de trait');
+                continue;
+            }
 
             while (true) {
                 if ($this->match(TokenType::AbstractKeyword)) {
@@ -729,6 +750,21 @@ final class Parser
             $constants,
             $keyword->line,
             $isFinal,
+            $traits,
+        );
+    }
+
+    private function parseTraitAfterKeyword(Token $keyword): TraitDecl
+    {
+        $class = $this->parseClassAfterKeyword($keyword, false);
+
+        return new TraitDecl(
+            $class->name,
+            $class->properties,
+            $class->methods,
+            $class->constants,
+            $keyword->line,
+            $class->traits,
         );
     }
 

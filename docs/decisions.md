@@ -3047,6 +3047,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   conservent les contrôles de type/par référence existants. Les closures
   refusent les valeurs par défaut.
 
+351. **Traits** : `TokenType::TraitKeyword`, `TraitDecl` et `ClassDecl::$traits`
+  représentent `trait` et `use A, B;`. `mergeTraitMembers()` fusionne
+  récursivement propriétés, méthodes et constantes, détecte les traits
+  inconnus, les cycles et les conflits entre traits. La classe consommatrice
+  garde la priorité sur un membre de trait. Les traits ne génèrent pas de type
+  C ; l’instanciation d’un trait est refusée. Le parseur réutilise le corps de
+  classe pour les traits.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

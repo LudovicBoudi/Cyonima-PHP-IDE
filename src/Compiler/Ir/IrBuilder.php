@@ -144,7 +144,7 @@ final class IrBuilder
                     "classe absente de l’analyse : {$classDeclaration->name}",
                 );
 
-            foreach ($classDeclaration->methods as $method) {
+            foreach ($classInfo->methodDeclarations as $method) {
                 if ($method->isAbstract || $method->body === null) {
                     continue;
                 }

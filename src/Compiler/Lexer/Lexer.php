@@ -211,6 +211,7 @@ final class Lexer
             'use' => TokenType::UseKeyword,
             'class' => TokenType::ClassKeyword,
             'interface' => TokenType::InterfaceKeyword,
+            'trait' => TokenType::TraitKeyword,
             'abstract' => TokenType::AbstractKeyword,
             'final' => TokenType::FinalKeyword,
             'implements' => TokenType::ImplementsKeyword,
