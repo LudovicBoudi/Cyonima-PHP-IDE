@@ -132,7 +132,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, composition de traits, override par la classe |
-| Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes et constantes |
+| Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
 | Interfaces | `interface`, `implements`, `extends` multiple, dispatch via table d’interfaces |
 | Abstrait | `abstract class`, `abstract function`, classes non instanciables |
@@ -183,15 +183,19 @@ Les enums backed sont aussi supportés : `enum Status: string { case Active =
 `Status::tryFrom($valeur)` qui renvoie `?Status` (`null` si absente). Les
 valeurs doivent toutes être présentes, uniques, et du type du backing.
 
-Limites : pas encore de méthodes statiques d’enum, de propriétés, ni de `match`
-sur un enum ; une constante d’enum ne peut pas référencer une case ; le type
-nullable d’un enum utilise `-1` comme sentinelle interne.
+Limites : pas encore de méthodes statiques d’enum, de propriétés, ni de
+constantes d’enum référençant une case ; le type nullable d’un enum utilise
+`-1` comme sentinelle interne.
 
 Les enums acceptent des méthodes d’instance et des constantes :
 `public function label(): string { return $this->name; }` avec `$this`,
 `self::Case`, `$this->value`, appels de méthodes et arguments nommés.
 `Suit::Hearts->label()` est compilé en appel direct de fonction C, sans
 allocation d’objet.
+
+`match` accepte un sujet enum et des conditions `Enum::Case` ; le résultat
+peut être scalaire ou un autre enum. Une valeur sans branche correspondante
+lève l’exception habituelle « match sans valeur correspondante ».
 
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms

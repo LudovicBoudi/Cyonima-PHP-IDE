@@ -22,6 +22,10 @@ echo $status->name, "=", $status->value, "\n";
 echo Status::from("off")->name, "\n";
 echo Priority::High->value, "\n";
 echo Priority::High->label(), "\n";
+echo match ($status) {
+    Status::Active => "actif",
+    Status::Off => "inactif",
+}, "\n";
 
 $missing = Status::tryFrom("missing");
 

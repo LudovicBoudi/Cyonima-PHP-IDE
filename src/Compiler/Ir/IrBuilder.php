@@ -1943,6 +1943,10 @@ final class IrBuilder
             return new ConstantOperand($type, null);
         }
 
+        if (isset($this->analysis->enums[$type])) {
+            return new ConstantOperand($type, 0);
+        }
+
         if ($this->isListType($type) || $this->isMapType($type)) {
             return new ConstantOperand($type, null);
         }

@@ -9,7 +9,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - compilateur natif : traits (`trait`, `use A, B;`, composition et override) ;
 - compilateur natif : enums unitaires (`enum`, `Enum::Case`, `->name`) ;
 - compilateur natif : enums backed (`: string`/`: int`, `->value`, `from`, `tryFrom`) ;
-- compilateur natif : méthodes d’instance et constantes d’enum.
+- compilateur natif : méthodes d’instance et constantes d’enum ;
+- compilateur natif : `match` avec sujet et résultats de type enum.
 
 ## [0.8.0] — 2026-12-10
 

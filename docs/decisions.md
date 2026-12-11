@@ -3081,6 +3081,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   propriétés et `match` restent hors périmètre, ainsi que les constantes
   référençant une case.
 
+355. **Match sur enum** : l’analyse accepte un sujet enum et des résultats
+  scalaires ou enum ; les conditions restent des constantes `Enum::Case` et
+  sont comparées par ordinal (`===`). L’IR réutilise `MatchExpr` : la valeur
+  par défaut d’un enum (`0`) complète le chemin d’exception. Une valeur sans
+  branche lève l’exception existante. Aucune vérification d’exhaustivité
+  n’est imposée.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

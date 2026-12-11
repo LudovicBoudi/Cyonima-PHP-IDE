@@ -3253,9 +3253,9 @@ final class SemanticAnalyzer
         if ($expression instanceof MatchExpr) {
             $subjectType = $this->analyzeExpr($expression->subject, $scope, $functions);
 
-            if (!$this->isScalar($subjectType)) {
+            if (!$this->isScalar($subjectType) && !$this->isEnumType($subjectType)) {
                 throw new CompilerException(
-                    "ligne {$expression->line} : match attend une valeur scalaire, reçu {$subjectType}",
+                    "ligne {$expression->line} : match attend une valeur scalaire ou un enum, reçu {$subjectType}",
                 );
             }
 
@@ -3285,7 +3285,7 @@ final class SemanticAnalyzer
 
                 $bodyType = $this->analyzeExpr($arm->body, $scope, $functions);
 
-                if (!$this->isScalar($bodyType)) {
+                if (!$this->isScalar($bodyType) && !$this->isEnumType($bodyType)) {
                     throw new CompilerException(
                         "ligne {$arm->body->line} : résultat match non scalaire : {$bodyType}",
                     );

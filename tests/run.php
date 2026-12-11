@@ -8296,6 +8296,73 @@ foreach ($enumMethodErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$enumMatchSource = <<<'PHP'
+<?php
+enum Suit {
+    case Hearts;
+    case Spades;
+    case Clubs;
+}
+
+function points(Suit $suit): int {
+    return match ($suit) {
+        Suit::Hearts => 3,
+        Suit::Spades => 2,
+        default => 0,
+    };
+}
+
+function color(Suit $suit): string {
+    return match ($suit) {
+        Suit::Hearts => "red",
+        Suit::Spades => "black",
+        default => "unknown",
+    };
+}
+
+function nextSuit(Suit $suit): Suit {
+    return match ($suit) {
+        Suit::Hearts => Suit::Spades,
+        default => Suit::Hearts,
+    };
+}
+
+echo points(Suit::Hearts), " ", points(Suit::Clubs), "\n";
+echo color(Suit::Spades), "\n";
+echo nextSuit(Suit::Hearts)->name, "\n";
+
+try {
+    echo match (Suit::Clubs) {
+        Suit::Hearts => "h",
+        Suit::Spades => "s",
+    };
+} catch (string $error) {
+    echo "no-match\n";
+}
+PHP;
+$enumMatchC = $compilePhp('enum-match', $enumMatchSource, 'c');
+T::ok($enumMatchC['ok'], 'match enum : compilation C');
+
+if ($hasGcc) {
+    $enumMatchElf = $compilePhp('enum-match', $enumMatchSource, 'elf');
+    T::same(
+        "3 0\nblack\nSpades\nno-match\n",
+        shell_exec(escapeshellarg((string) $enumMatchElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : match sur enum',
+    );
+}
+
+try {
+    $compilePhp('enum-match-error', '<?php class Plain { public int $x; } $p = new Plain(); echo match ($p) { default => "x" };', 'c');
+    T::ok(false, 'match enum : objet refusé');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'match attend une valeur scalaire ou un enum'),
+        'match enum : objet refusé',
+        $exception->getMessage(),
+    );
+}
+
 // ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 
