@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Le manifeste de développement référence le dépôt local (`type: dir`).
  * Flathub exige une source distante reproductible (tag ou commit).
  *
- *   php packaging/flathub/prepare.php --tag v0.9.0
+ *   php packaging/flathub/prepare.php --tag v0.10.0
  *   php packaging/flathub/prepare.php --commit <sha> --output /tmp/app.json
  */
 
@@ -29,7 +29,7 @@ foreach (array_slice($argv, 1) as $index => $argument) {
 }
 
 if (($tag === null) === ($commit === null)) {
-    fwrite(STDERR, "Usage : prepare.php --tag v0.9.0 | --commit <sha> [--output FILE]\n");
+    fwrite(STDERR, "Usage : prepare.php --tag v0.10.0 | --commit <sha> [--output FILE]\n");
     exit(1);
 }
 

@@ -4,6 +4,12 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-11
+
+Dixième version : consolidation du compilateur natif — classes readonly,
+constantes typées, helpers de tableaux et de chaînes, court-circuit `?->`
+propagé sur toute la chaîne.
+
 - compilateur natif : court-circuit `?->` propagé sur toute la chaîne ;
 - compilateur natif : classes `readonly` (toutes propriétés readonly) ;
 - compilateur natif : constantes de classe/interface/enum typées ;
