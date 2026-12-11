@@ -8085,6 +8085,66 @@ foreach ($traitErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$traitAdaptationSource = <<<'PHP'
+<?php
+trait GreetingA {
+    public function hello(): string {
+        return "A";
+    }
+}
+
+trait GreetingB {
+    public function hello(): string {
+        return "B";
+    }
+
+    public function other(): string {
+        return "other";
+    }
+}
+
+class Adapted {
+    use GreetingA, GreetingB {
+        GreetingA::hello insteadof GreetingB;
+        GreetingB::hello as bye;
+    }
+}
+
+$adapted = new Adapted();
+echo $adapted->hello(), $adapted->bye(), $adapted->other(), "\n";
+PHP;
+$traitAdaptationC = $compilePhp('trait-adaptations', $traitAdaptationSource, 'c');
+T::ok($traitAdaptationC['ok'], 'adaptations de traits : compilation C');
+
+if ($hasGcc) {
+    $traitAdaptationElf = $compilePhp('trait-adaptations', $traitAdaptationSource, 'elf');
+    T::same(
+        "ABother\n",
+        shell_exec(escapeshellarg((string) $traitAdaptationElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : insteadof et alias de traits',
+    );
+}
+
+$traitAdaptationErrors = [
+    ['cible inconnue', '<?php trait A { public function x(): int { return 1; } } class C { use A { A::x insteadof Missing; } }', 'trait cible inconnu'],
+    ['alias inconnu', '<?php trait A { public function x(): int { return 1; } } class C { use A { A::missing as y; } }', 'méthode de trait inconnue pour un alias'],
+    ['trait non utilisé', '<?php trait A { public function x(): int { return 1; } } trait B { public function y(): int { return 2; } } class C { use A { B::y as z; } }', 'trait non utilisé dans cette adaptation'],
+    ['visibilité alias', '<?php trait A { public function x(): int { return 1; } } class C { use A { A::x as protected; } }', 'alias de trait avec visibilité non supporté'],
+];
+
+foreach ($traitAdaptationErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('trait-adaptation-error-' . $index, $source, 'c');
+        T::ok(false, 'adaptations de traits : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'adaptations de traits : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 $enumSource = <<<'PHP'
 <?php
 enum Suit {

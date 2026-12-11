@@ -313,6 +313,8 @@ final class SemanticAnalyzer
                 $traitDecls,
                 $declaration->line,
                 $name,
+                [],
+                $declaration->traitAdaptations,
             );
 
             if ($merged['properties'] !== []) {
@@ -721,6 +723,8 @@ final class SemanticAnalyzer
                 $traitDecls,
                 $declaration->line,
                 $name,
+                [],
+                $declaration->traitAdaptations,
             );
             $classProperties = [];
 
@@ -1510,12 +1514,38 @@ final class SemanticAnalyzer
         int $line,
         string $owner,
         array $stack = [],
+        array $adaptations = [],
     ): array {
         $members = [
             'properties' => [],
             'methods' => [],
             'constants' => [],
         ];
+        $excluded = [];
+        $aliases = [];
+
+        foreach ($adaptations as $adaptation) {
+            if (!in_array($adaptation->trait, $traitNames, true)) {
+                throw new CompilerException(
+                    "ligne {$adaptation->line} : trait non utilisé dans cette adaptation : {$adaptation->trait}",
+                );
+            }
+
+            if ($adaptation->kind === 'insteadof') {
+                foreach ($adaptation->targets as $target) {
+                    if (!in_array($target, $traitNames, true)) {
+                        throw new CompilerException(
+                            "ligne {$adaptation->line} : trait cible inconnu dans insteadof : {$target}",
+                        );
+                    }
+
+                    $excluded[$target][$adaptation->method] = true;
+                }
+                continue;
+            }
+
+            $aliases[$adaptation->trait][$adaptation->method][] = (string) $adaptation->alias;
+        }
 
         foreach ($traitNames as $traitName) {
             $trait = $traitDecls[$traitName]
@@ -1536,8 +1566,13 @@ final class SemanticAnalyzer
                 $owner,
                 [...$stack, $traitName],
             );
+            $localMethods = $nested['methods'];
 
-            foreach (['properties', 'methods', 'constants'] as $kind) {
+            foreach ($trait->methods as $declaration) {
+                $localMethods[$declaration->name] = $declaration;
+            }
+
+            foreach (['properties', 'constants'] as $kind) {
                 $local = $nested[$kind];
 
                 foreach ($trait->{$kind} as $declaration) {
@@ -1552,6 +1587,50 @@ final class SemanticAnalyzer
                     }
 
                     $members[$kind][$name] = $declaration;
+                }
+            }
+
+            foreach ($localMethods as $name => $declaration) {
+                if (isset($excluded[$traitName][$name])) {
+                    continue;
+                }
+
+                if (isset($members['methods'][$name])) {
+                    throw new CompilerException(
+                        "ligne {$line} : conflit de traits pour methods {$name} dans {$owner}",
+                    );
+                }
+
+                $members['methods'][$name] = $declaration;
+            }
+
+            foreach ($aliases[$traitName] ?? [] as $name => $targets) {
+                if (!isset($localMethods[$name])) {
+                    throw new CompilerException(
+                        "ligne {$line} : méthode de trait inconnue pour un alias : {$traitName}::{$name}",
+                    );
+                }
+
+                $method = $localMethods[$name];
+
+                foreach ($targets as $alias) {
+                    if (isset($members['methods'][$alias])) {
+                        throw new CompilerException(
+                            "ligne {$line} : alias de trait en conflit : {$alias} dans {$owner}",
+                        );
+                    }
+
+                    $members['methods'][$alias] = new MethodDecl(
+                        $alias,
+                        $method->params,
+                        $method->returnType,
+                        $method->body,
+                        $method->isAbstract,
+                        $method->isStatic,
+                        $method->line,
+                        $method->visibility,
+                        $method->isFinal,
+                    );
                 }
             }
         }

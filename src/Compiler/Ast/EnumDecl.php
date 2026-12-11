@@ -20,6 +20,7 @@ final class EnumDecl extends Node
         public readonly array $methods = [],
         public readonly array $constants = [],
         public readonly array $traits = [],
+        public readonly array $traitAdaptations = [],
     ) {
         parent::__construct($line);
     }

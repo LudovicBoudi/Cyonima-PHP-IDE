@@ -22,6 +22,7 @@ final class ClassDecl extends Node
         int $line,
         public readonly bool $isFinal = false,
         public readonly array $traits = [],
+        public readonly array $traitAdaptations = [],
     ) {
         parent::__construct($line);
     }

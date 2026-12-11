@@ -3168,6 +3168,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   non nullable. Présent, la valeur réelle est utilisée même si elle est
   `null`.
 
+369. **Adaptations de traits** : `TraitAdaptation` et blocs
+  `use A, B { … }`. `insteadof` exclut la méthode des traits ciblés ;
+  `as alias` clone le `MethodDecl` sous un autre nom. Les alias avec visibilité
+  restent refusés. Erreurs explicites pour trait non utilisé, cible inconnue,
+  méthode inconnue et alias en conflit.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

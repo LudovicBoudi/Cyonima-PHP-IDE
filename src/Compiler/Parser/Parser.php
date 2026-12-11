@@ -54,6 +54,7 @@ use Cyonima\Compiler\Ast\StaticCallExpr;
 use Cyonima\Compiler\Ast\StaticPropertyAssignExpr;
 use Cyonima\Compiler\Ast\EnumCaseDecl;
 use Cyonima\Compiler\Ast\EnumDecl;
+use Cyonima\Compiler\Ast\TraitAdaptation;
 use Cyonima\Compiler\Ast\TraitDecl;
 use Cyonima\Compiler\Ast\StaticPropertyExpr;
 use Cyonima\Compiler\Ast\Stmt;
@@ -592,6 +593,7 @@ final class Parser
         $methods = [];
         $constants = [];
         $traits = [];
+        $traitAdaptations = [];
         $savedClassConstants = $this->classConstantValues;
         $savedClassName = $this->currentClassName;
         $this->classConstantValues = [];
@@ -607,12 +609,25 @@ final class Parser
             $memberVisibility = 'public';
 
             if ($this->match(TokenType::UseKeyword)) {
+                $used = [];
+
                 do {
                     [$trait, $absolute] = $this->parseQualifiedName();
-                    $traits[] = $this->resolveClassName($trait, $absolute);
+                    $used[] = $this->resolveClassName($trait, $absolute);
                 } while ($this->match(TokenType::Comma));
 
-                $this->consume(TokenType::Semicolon, 'attendu : ; après use de trait');
+                $traits = array_merge($traits, $used);
+
+                if ($this->match(TokenType::LeftBrace)) {
+                    $traitAdaptations = array_merge(
+                        $traitAdaptations,
+                        $this->parseTraitAdaptations($used),
+                    );
+                    $this->match(TokenType::Semicolon);
+                } else {
+                    $this->consume(TokenType::Semicolon, 'attendu : ; après use de trait');
+                }
+
                 continue;
             }
 
@@ -784,7 +799,86 @@ final class Parser
             $keyword->line,
             $isFinal,
             $traits,
+            $traitAdaptations,
         );
+    }
+
+    /**
+     * @param list<string> $usedTraits
+     * @return list<TraitAdaptation>
+     */
+    private function parseTraitAdaptations(array $usedTraits): array
+    {
+        $adaptations = [];
+
+        while (!$this->check(TokenType::RightBrace) && !$this->check(TokenType::Eof)) {
+            [$trait, $absolute] = $this->parseQualifiedName();
+            $trait = $this->resolveClassName($trait, $absolute);
+
+            if (!in_array($trait, $usedTraits, true)) {
+                throw new CompilerException(
+                    "ligne {$method->line} : trait non utilisé dans cette adaptation : {$trait}",
+                );
+            }
+            $this->consume(TokenType::DoubleColon, 'attendu : :: dans une adaptation de trait');
+            $method = $this->consume(
+                TokenType::Identifier,
+                'attendu : nom de méthode dans une adaptation de trait',
+            );
+
+            if ($this->match(TokenType::As)) {
+                if ($this->check(TokenType::PublicKeyword)
+                    || $this->check(TokenType::PrivateKeyword)
+                    || $this->check(TokenType::ProtectedKeyword)) {
+                    throw new CompilerException(
+                        "ligne {$method->line} : alias de trait avec visibilité non supporté",
+                    );
+                }
+
+                $alias = $this->consume(
+                    TokenType::Identifier,
+                    'attendu : alias après as dans une adaptation de trait',
+                );
+                $this->consume(TokenType::Semicolon, 'attendu : ; après l’alias de trait');
+                $adaptations[] = new TraitAdaptation(
+                    'alias',
+                    $trait,
+                    (string) $method->literal,
+                    $method->line,
+                    [],
+                    (string) $alias->literal,
+                );
+                continue;
+            }
+
+            if (!$this->check(TokenType::Identifier)
+                || strtolower((string) $this->peek()->literal) !== 'insteadof') {
+                throw new CompilerException(
+                    "ligne {$method->line} : attendu : as ou insteadof dans une adaptation de trait",
+                );
+            }
+
+            $this->advance();
+            $targets = [];
+
+            do {
+                [$target, $targetAbsolute] = $this->parseQualifiedName();
+                $targets[] = $this->resolveClassName($target, $targetAbsolute);
+            } while ($this->match(TokenType::Comma));
+
+            $this->consume(TokenType::Semicolon, 'attendu : ; après insteadof');
+            $adaptations[] = new TraitAdaptation(
+                'insteadof',
+                $trait,
+                (string) $method->literal,
+                $method->line,
+                $targets,
+            );
+        }
+
+        $this->consume(TokenType::RightBrace, 'attendu : } après les adaptations de trait');
+
+        return $adaptations;
     }
 
     private function parseTraitAfterKeyword(Token $keyword): TraitDecl
@@ -798,6 +892,7 @@ final class Parser
             $class->constants,
             $keyword->line,
             $class->traits,
+            $class->traitAdaptations,
         );
     }
 
@@ -816,6 +911,7 @@ final class Parser
         $methods = [];
         $constants = [];
         $traits = [];
+        $traitAdaptations = [];
         $savedClassConstants = $this->classConstantValues;
         $savedClassName = $this->currentClassName;
         $this->classConstantValues = [];
@@ -831,12 +927,25 @@ final class Parser
             $memberReadonly = false;
 
             if ($this->match(TokenType::UseKeyword)) {
+                $used = [];
+
                 do {
                     [$trait, $absolute] = $this->parseQualifiedName();
-                    $traits[] = $this->resolveClassName($trait, $absolute);
+                    $used[] = $this->resolveClassName($trait, $absolute);
                 } while ($this->match(TokenType::Comma));
 
-                $this->consume(TokenType::Semicolon, 'attendu : ; après use de trait');
+                $traits = array_merge($traits, $used);
+
+                if ($this->match(TokenType::LeftBrace)) {
+                    $traitAdaptations = array_merge(
+                        $traitAdaptations,
+                        $this->parseTraitAdaptations($used),
+                    );
+                    $this->match(TokenType::Semicolon);
+                } else {
+                    $this->consume(TokenType::Semicolon, 'attendu : ; après use de trait');
+                }
+
                 continue;
             }
 
@@ -987,6 +1096,7 @@ final class Parser
             $methods,
             $constants,
             $traits,
+            $traitAdaptations,
         );
     }
 

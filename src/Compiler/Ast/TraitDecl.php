@@ -19,6 +19,7 @@ final class TraitDecl extends Node
         public readonly array $constants,
         int $line,
         public readonly array $traits = [],
+        public readonly array $traitAdaptations = [],
     ) {
         parent::__construct($line);
     }

@@ -134,7 +134,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées (dont `readonly`), `new`, `$this`, méthodes, `__construct` |
-| Traits | `trait`, `use A, B;`, composition de traits, override par la classe |
+| Traits | `trait`, `use A, B;`, `insteadof`, `as alias`, composition de traits, override par la classe |
 | Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
 | Interfaces | `interface`, `implements`, `extends` multiple, dispatch via table d’interfaces |
@@ -194,13 +194,14 @@ références.
 
 Les `trait` sont supportés : une classe (ou un trait) importe des membres avec
 `use A, B;`. Propriétés, méthodes et constantes sont fusionnées dans la classe
-consommatrice ; la classe peut redéfinir un membre de trait. Deux traits
-apportant le même membre, un trait inconnu, un cycle de traits ou
-l’instanciation d’un trait produisent une erreur explicite.
+consommatrice ; la classe peut redéfinir un membre de trait. Les adaptations
+`A::méthode insteadof B;` et `B::méthode as alias;` sont supportées. Deux
+traits apportant le même membre sans adaptation, un trait inconnu, un cycle de
+traits ou l’instanciation d’un trait produisent une erreur explicite.
 
-Limites : pas d’adaptation `insteadof`/`as`, pas de traits déclarés dans un
-autre fichier du projet, et une constante de trait ne peut pas référencer une
-constante de la classe consommatrice.
+Limites : alias avec changement de visibilité non supporté, pas de traits
+déclarés dans un autre fichier du projet, et une constante de trait ne peut
+pas référencer une constante de la classe consommatrice.
 
 Les enums unitaires sont supportés : `enum Suit { case Hearts; }`, accès
 `Suit::Hearts`, propriété `->name`, types de paramètre/retour/propriété et

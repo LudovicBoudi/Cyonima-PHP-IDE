@@ -22,6 +22,7 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - compilateur natif : `??=` traite une clé ou un index absent comme `null` ;
 - compilateur natif : destructuration `[$a, $b]` et `['clé' => $a]` ;
 - compilateur natif : destructuration avec valeurs par défaut et clés absentes ;
+- compilateur natif : adaptations de traits `insteadof` et `as alias`.
 - compilateur natif : ternaire non associatif, parenthèses obligatoires pour les chaînes.
 
 ## [0.8.0] — 2026-12-10
