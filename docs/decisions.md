@@ -3156,6 +3156,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   `IndexInstruction`/`MapIndexInstruction` par entrée. Limites : pas de
   destructuration imbriquée ni de références, clé absente = exception.
 
+366. **Ternaire non associatif** : `Expr::$parenthesized` est posé par les
+  parenthèses (primaire et conditions). `parseTernary()` rejette une branche
+  `TernaryExpr` non parenthésée, alignant le compilateur sur PHP 8 ; les
+  chaînes explicites restent acceptées.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

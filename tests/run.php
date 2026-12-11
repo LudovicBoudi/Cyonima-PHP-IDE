@@ -8554,6 +8554,8 @@ if ($hasGcc) {
 $ternaryErrors = [
     ['condition non booléenne', '<?php echo 1 ? 2 : 3;', 'condition ternaire attend bool'],
     ['branches incompatibles', '<?php echo true ? 1 : "x";', 'types de branches ternaires incompatibles'],
+    ['chaîne non parenthésée', '<?php echo true ? 1 : false ? 2 : 3;', 'ternaire non associatif'],
+    ['chaîne courte non parenthésée', '<?php $x = false ?: false ?: true;', 'ternaire non associatif'],
 ];
 
 foreach ($ternaryErrors as $index => [$label, $source, $needle]) {

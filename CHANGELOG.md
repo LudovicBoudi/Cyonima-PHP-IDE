@@ -20,7 +20,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - compilateur natif : affectation `??=` sur variables, propriétés et index ;
 - compilateur natif : `??=` évalue la base de la cible une seule fois ;
 - compilateur natif : `??=` traite une clé ou un index absent comme `null` ;
-- compilateur natif : destructuration `[$a, $b]` et `['clé' => $a]`.
+- compilateur natif : destructuration `[$a, $b]` et `['clé' => $a]` ;
+- compilateur natif : ternaire non associatif, parenthèses obligatoires pour les chaînes.
 
 ## [0.8.0] — 2026-12-10
 

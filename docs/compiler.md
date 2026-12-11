@@ -168,7 +168,8 @@ chemins.
 L’opérateur ternaire est supporté : `$condition ? $a : $b` et la forme courte
 `$condition ?: $b`. La condition doit être un booléen ; les branches doivent
 avoir un type compatible (même type, numérique, ou `null` avec un type
-nullable).
+nullable). Comme en PHP 8, le ternaire est non associatif : les chaînes
+doivent être parenthésées (`$a ? $b : ($c ? $d : $e)`).
 
 Les propriétés `readonly` sont supportées : initialisation autorisée
 uniquement dans le `__construct` de la classe qui déclare la propriété, refus

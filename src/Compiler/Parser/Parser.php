@@ -1542,6 +1542,7 @@ final class Parser
         $this->consume(TokenType::LeftParen, 'attendu : (');
         $expression = $this->parseExpression();
         $this->consume(TokenType::RightParen, 'attendu : )');
+        $expression->parenthesized = true;
 
         return $expression;
     }
@@ -1747,8 +1748,21 @@ final class Parser
             $otherwise = $this->parseAssignment();
         } else {
             $then = $this->parseAssignment();
+
+            if ($then instanceof TernaryExpr && !$then->parenthesized) {
+                throw new CompilerException(
+                    "ligne {$operator->line} : ternaire non associatif, utilisez des parenthèses",
+                );
+            }
+
             $this->consume(TokenType::Colon, 'attendu : : dans une expression ternaire');
             $otherwise = $this->parseAssignment();
+        }
+
+        if ($otherwise instanceof TernaryExpr && !$otherwise->parenthesized) {
+            throw new CompilerException(
+                "ligne {$operator->line} : ternaire non associatif, utilisez des parenthèses",
+            );
         }
 
         return new TernaryExpr($condition, $then, $otherwise, $operator->line);
@@ -2196,6 +2210,7 @@ final class Parser
         if ($this->match(TokenType::LeftParen)) {
             $expression = $this->parseExpression();
             $this->consume(TokenType::RightParen, 'attendu : )');
+            $expression->parenthesized = true;
 
             return $expression;
         }
