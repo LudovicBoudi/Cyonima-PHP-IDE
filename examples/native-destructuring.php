@@ -1,6 +1,9 @@
 <?php
 
-function pair(): array<int>
+/**
+ * @return array<int>
+ */
+function pair(): array
 {
     return [3, 4];
 }
