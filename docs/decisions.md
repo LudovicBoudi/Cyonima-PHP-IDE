@@ -3186,6 +3186,11 @@ Trois écarts assumés par rapport au miroir strict du C :
   par défaut sont refusées, et l’héritage exige que parent et enfant soient
   tous deux readonly ou non. `abstract readonly` est rejeté.
 
+372. **Constantes typées** : `ClassConstantDecl::$declaredType` et parsing
+  `const <type> NOM = valeur;` pour classes, interfaces et enums (type optionnel
+  pour compatibilité). L’analyse vérifie la valeur avec `requireType` ; `int`
+  vers `float` et `null` vers nullable restent acceptés.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

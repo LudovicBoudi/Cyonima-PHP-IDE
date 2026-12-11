@@ -396,6 +396,15 @@ final class SemanticAnalyzer
                     );
                 }
 
+                if ($constant->declaredType !== null) {
+                    $this->requireType(
+                        $constant->type,
+                        $constant->declaredType,
+                        $constant->line,
+                        $name . '::' . $constant->name,
+                    );
+                }
+
                 $constants[$constant->name] = [
                     'type' => $constant->type,
                     'value' => $constant->value,
@@ -672,6 +681,15 @@ final class SemanticAnalyzer
                     );
                 }
 
+                if ($constant->declaredType !== null) {
+                    $this->requireType(
+                        $constant->type,
+                        $constant->declaredType,
+                        $constant->line,
+                        $name . '::' . $constant->name,
+                    );
+                }
+
                 $interfaceConstants[$constant->name] = [
                     'type' => $constant->type,
                     'value' => $constant->value,
@@ -831,6 +849,15 @@ final class SemanticAnalyzer
                 if (isset($classConstants[$constant->name])) {
                     throw new CompilerException(
                         "ligne {$constant->line} : constante de classe dupliquée {$name}::{$constant->name}",
+                    );
+                }
+
+                if ($constant->declaredType !== null) {
+                    $this->requireType(
+                        $constant->type,
+                        $constant->declaredType,
+                        $constant->line,
+                        $name . '::' . $constant->name,
                     );
                 }
 

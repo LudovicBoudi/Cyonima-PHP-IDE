@@ -8801,6 +8801,65 @@ foreach ($readonlyClassErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+T::section('34 quater bis. Compilateur PHP — constantes typées');
+
+$typedConstantsSource = <<<'PHP'
+<?php
+interface Limits {
+    const int INTERFACE_MAX = 3;
+}
+
+class Settings {
+    const int MAX = 10;
+    const string NAME = "x";
+    const ?int OPTIONAL = null;
+    const float RATIO = 1;
+    public const int PUBLIC_MAX = 2;
+}
+
+enum Suit {
+    case Hearts;
+    const int ENUM_VALUE = 4;
+}
+
+echo Settings::MAX, " ", Settings::NAME, " ", Settings::RATIO, " ";
+echo Settings::PUBLIC_MAX, " ", Limits::INTERFACE_MAX, " ", Suit::ENUM_VALUE, "\n";
+
+if (Settings::OPTIONAL === null) {
+    echo "null\n";
+}
+PHP;
+$typedConstantsC = $compilePhp('typed-constants', $typedConstantsSource, 'c');
+T::ok($typedConstantsC['ok'], 'constantes typées : compilation C');
+
+if ($hasGcc) {
+    $typedConstantsElf = $compilePhp('typed-constants', $typedConstantsSource, 'elf');
+    T::same(
+        "10 x 1 2 3 4\nnull\n",
+        shell_exec(escapeshellarg((string) $typedConstantsElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : constantes de classe typées',
+    );
+}
+
+$typedConstantsErrors = [
+    ['classe type incompatible', '<?php class C { const int X = "a"; }', 'C::X attend int'],
+    ['enum type incompatible', '<?php enum E { case A; const string X = 1; }', 'E::X attend string'],
+    ['interface type incompatible', '<?php interface I { const int X = "a"; }', 'I::X attend int'],
+];
+
+foreach ($typedConstantsErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('typed-constants-error-' . $index, $source, 'c');
+        T::ok(false, 'constantes typées : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'constantes typées : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('34 quinquies. Compilateur PHP — affectation ??=');
 

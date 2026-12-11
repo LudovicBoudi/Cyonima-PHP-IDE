@@ -225,8 +225,7 @@ final class Parser
             $declarationsStarted = true;
 
             if ($this->check(TokenType::Identifier)
-                && strtolower((string) $this->peek()->literal) === 'const'
-                && $this->peekAt(1)->type === TokenType::Identifier) {
+                && strtolower((string) $this->peek()->literal) === 'const') {
                 $this->parseConstDeclaration();
                 continue;
             }
@@ -686,8 +685,7 @@ final class Parser
             }
 
             if ($this->check(TokenType::Identifier)
-                && strtolower((string) $this->peek()->literal) === 'const'
-                && $this->peekAt(1)->type === TokenType::Identifier) {
+                && strtolower((string) $this->peek()->literal) === 'const') {
                 if ($memberStatic) {
                     throw new CompilerException(
                         "ligne {$line} : une constante de classe ne peut pas être static",
@@ -709,6 +707,13 @@ final class Parser
                 $this->advance();
 
                 do {
+                    $declaredType = null;
+
+                    if (!($this->check(TokenType::Identifier)
+                        && $this->peekAt(1)->type === TokenType::Assign)) {
+                        $declaredType = $this->parseType();
+                    }
+
                     $constantName = $this->consume(
                         TokenType::Identifier,
                         'attendu : nom de constante après const',
@@ -726,6 +731,7 @@ final class Parser
                         $value,
                         $memberVisibility,
                         $constantName->line,
+                        $declaredType,
                     );
                     $this->classConstantValues[(string) $constantName->literal] = [
                         'type' => $type,
@@ -1040,8 +1046,7 @@ final class Parser
             }
 
             if ($this->check(TokenType::Identifier)
-                && strtolower((string) $this->peek()->literal) === 'const'
-                && $this->peekAt(1)->type === TokenType::Identifier) {
+                && strtolower((string) $this->peek()->literal) === 'const') {
                 if ($memberStatic || $memberAbstract || $memberReadonly) {
                     throw new CompilerException(
                         "ligne {$line} : constante d’enum avec modificateur interdit",
@@ -1051,6 +1056,13 @@ final class Parser
                 $this->advance();
 
                 do {
+                    $declaredType = null;
+
+                    if (!($this->check(TokenType::Identifier)
+                        && $this->peekAt(1)->type === TokenType::Assign)) {
+                        $declaredType = $this->parseType();
+                    }
+
                     $constantName = $this->consume(
                         TokenType::Identifier,
                         'attendu : nom de constante après const',
@@ -1068,6 +1080,7 @@ final class Parser
                         $value,
                         $memberVisibility,
                         $constantName->line,
+                        $declaredType,
                     );
                     $this->classConstantValues[(string) $constantName->literal] = [
                         'type' => $type,
@@ -1172,8 +1185,7 @@ final class Parser
             }
 
             if ($this->check(TokenType::Identifier)
-                && strtolower((string) $this->peek()->literal) === 'const'
-                && $this->peekAt(1)->type === TokenType::Identifier) {
+                && strtolower((string) $this->peek()->literal) === 'const') {
                 if ($visibility !== 'public') {
                     throw new CompilerException(
                         "ligne {$line} : une constante d’interface doit être public",
@@ -1183,6 +1195,13 @@ final class Parser
                 $this->advance();
 
                 do {
+                    $declaredType = null;
+
+                    if (!($this->check(TokenType::Identifier)
+                        && $this->peekAt(1)->type === TokenType::Assign)) {
+                        $declaredType = $this->parseType();
+                    }
+
                     $constantName = $this->consume(
                         TokenType::Identifier,
                         'attendu : nom de constante après const',
@@ -1200,6 +1219,7 @@ final class Parser
                         $value,
                         'public',
                         $constantName->line,
+                        $declaredType,
                     );
                     $this->classConstantValues[(string) $constantName->literal] = [
                         'type' => $type,

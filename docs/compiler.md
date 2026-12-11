@@ -133,7 +133,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Destructuration | `[$a, $b] = …`, `[, $b]`, `['clé' => $a] = …`, valeurs par défaut `[$a = 1]` |
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
-| Classes | `class`, `readonly class`, propriétés typées (dont `readonly`), `new`, `$this`, méthodes, `__construct` |
+| Classes | `class`, `readonly class`, propriétés typées (dont `readonly`), constantes typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, `insteadof`, `as alias`, composition de traits, override par la classe |
 | Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
@@ -181,6 +181,10 @@ compilation.
 propriétés statiques et les valeurs par défaut, et exige un héritage entre
 classes readonly (ou non readonly) cohérent. `abstract readonly class` est
 refusé.
+
+Les constantes de classe, d’interface et d’enum peuvent déclarer un type :
+`const int MAX = 10;`, `const ?string NAME = null;`. La valeur est contrôlée
+contre le type déclaré (`int` vers `float` accepté).
 
 `??=` affecte une valeur uniquement si la cible est `null` ou absente : variables,
 propriétés, propriétés statiques et index de tableaux. Le type de la valeur

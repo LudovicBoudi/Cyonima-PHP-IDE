@@ -4,6 +4,10 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+- compilateur natif : court-circuit `?->` propagé sur toute la chaîne ;
+- compilateur natif : classes `readonly` (toutes propriétés readonly) ;
+- compilateur natif : constantes de classe/interface/enum typées.
+
 ## [0.9.0] — 2026-12-11
 
 Neuvième version : grande tranche compilateur natif — enums complets, traits,
