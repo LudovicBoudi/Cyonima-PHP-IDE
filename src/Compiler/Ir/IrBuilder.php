@@ -197,6 +197,50 @@ final class IrBuilder
             }
         }
 
+        foreach ($this->analysis->enums as $enumName => $enum) {
+            foreach ($enum['methods'] as $methodName => $info) {
+                $method = $enum['declarations'][$methodName] ?? null;
+
+                if ($method === null || $method->body === null) {
+                    continue;
+                }
+
+                $params = [new IrParam('this', $enumName)];
+                $paramNames = ['this' => true];
+
+                foreach ($method->params as $param) {
+                    $params[] = new IrParam($param->name, $param->type, $param->byRef);
+                    $paramNames[$param->name] = true;
+                }
+
+                $variables = array_diff_key($info->variables, $paramNames);
+                $ir = new IrFunction(
+                    $enumName . '__' . $methodName,
+                    $params,
+                    $method->returnType,
+                    $variables,
+                );
+                $exceptionLabel = $this->newLabel();
+                $normalEnd = $this->newLabel();
+                $this->breakLabels = [];
+                $this->continueLabels = [];
+                $this->exceptionLabels = [$exceptionLabel];
+                $this->lowerStatements($method->body->statements, $ir);
+                $this->assertByRefNotCaptured($ir);
+                $this->exceptionLabels = [];
+                $ir->instructions[] = new JumpInstruction($normalEnd);
+                $ir->instructions[] = new LabelInstruction($exceptionLabel);
+                $ir->instructions[] = new ReturnInstruction(
+                    $this->defaultOperand($method->returnType),
+                );
+                $ir->instructions[] = new LabelInstruction($normalEnd);
+                $ir->instructions[] = new ReturnInstruction(
+                    $this->defaultOperand($method->returnType),
+                );
+                $methods[] = new IrMethod($enumName, $methodName, $ir);
+            }
+        }
+
         $main = new IrFunction('__main', [], 'int', $this->analysis->mainVariables);
         $exceptionLabel = $this->newLabel();
         $normalEnd = $this->newLabel();
@@ -1136,6 +1180,48 @@ final class IrBuilder
         }
 
         if ($expression instanceof MethodCallExpr) {
+            $enumType = $this->unwrapNullableType((string) $expression->object->type);
+
+            if (isset($this->analysis->enums[$enumType])
+                && $expression->resolvedClass === $enumType) {
+                $enum = $this->analysis->enums[$enumType];
+                $method = $enum['methods'][$expression->method]
+                    ?? throw new CompilerException(
+                        "méthode d’enum absente : {$enumType}::{$expression->method}",
+                    );
+                $arguments = [$this->lowerExpr($expression->object, $function)];
+
+                foreach ($expression->arguments as $argument) {
+                    $arguments[] = $this->lowerExpr($argument, $function);
+                }
+
+                $parameterTypes = [$enumType, ...array_values($method->params)];
+                $name = $enumType . '__' . $expression->method;
+
+                if ($method->returnType === 'void') {
+                    $function->instructions[] = new CallInstruction(
+                        $name,
+                        $arguments,
+                        null,
+                        $parameterTypes,
+                    );
+                    $this->appendExceptionCheck($function);
+
+                    return new ConstantOperand('void', null);
+                }
+
+                $result = $this->newTemporary($method->returnType, $function);
+                $function->instructions[] = new CallInstruction(
+                    $name,
+                    $arguments,
+                    $result,
+                    $parameterTypes,
+                );
+                $this->appendExceptionCheck($function);
+
+                return $result;
+            }
+
             if ($expression->nullsafe) {
                 $object = $this->lowerExpr($expression->object, $function);
                 $type = (string) $expression->type;

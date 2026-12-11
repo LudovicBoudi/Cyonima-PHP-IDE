@@ -791,52 +791,165 @@ final class Parser
 
         $this->consume(TokenType::LeftBrace, 'attendu : { après le nom d’enum');
         $cases = [];
+        $methods = [];
+        $constants = [];
+        $savedClassConstants = $this->classConstantValues;
+        $savedClassName = $this->currentClassName;
+        $this->classConstantValues = [];
+        $this->currentClassName = $declarationName;
 
         while (!$this->check(TokenType::RightBrace) && !$this->check(TokenType::Eof)) {
-            if ($this->check(TokenType::Function)
-                || $this->check(TokenType::PublicKeyword)
-                || $this->check(TokenType::PrivateKeyword)
-                || $this->check(TokenType::ProtectedKeyword)
-                || $this->check(TokenType::StaticKeyword)
-                || $this->check(TokenType::AbstractKeyword)
-                || $this->check(TokenType::FinalKeyword)) {
-                throw new CompilerException(
-                    "ligne {$this->peek()->line} : méthodes d’enum non supportées",
-                );
+            $line = $this->peek()->line;
+            $doc = $this->peek()->docComment;
+            $memberVisibility = 'public';
+            $memberStatic = false;
+            $memberAbstract = false;
+            $memberFinal = false;
+
+            while (true) {
+                if ($this->match(TokenType::AbstractKeyword)) {
+                    $memberAbstract = true;
+                    continue;
+                }
+
+                if ($this->match(TokenType::StaticKeyword)) {
+                    $memberStatic = true;
+                    continue;
+                }
+
+                if ($this->match(TokenType::FinalKeyword)) {
+                    $memberFinal = true;
+                    continue;
+                }
+
+                if ($this->match(
+                    TokenType::PublicKeyword,
+                    TokenType::PrivateKeyword,
+                    TokenType::ProtectedKeyword,
+                )) {
+                    $memberVisibility = match ($this->previous()->type) {
+                        TokenType::PrivateKeyword => 'private',
+                        TokenType::ProtectedKeyword => 'protected',
+                        default => 'public',
+                    };
+                    continue;
+                }
+
+                break;
             }
 
-            if (!$this->match(TokenType::Case)) {
-                throw new CompilerException(
-                    "ligne {$this->peek()->line} : attendu : case dans un enum",
+            if ($this->match(TokenType::Case)) {
+                if ($memberStatic || $memberAbstract || $memberFinal) {
+                    throw new CompilerException(
+                        "ligne {$line} : modificateur interdit sur une case d’enum",
+                    );
+                }
+
+                $case = $this->previous();
+                $caseName = $this->consume(
+                    TokenType::Identifier,
+                    'attendu : nom de case après case',
                 );
+                $valueType = null;
+                $value = null;
+
+                if ($this->match(TokenType::Assign)) {
+                    [$valueType, $value] = $this->evaluateConstantExpression(
+                        $this->parseExpression(),
+                    );
+                }
+
+                $this->consume(TokenType::Semicolon, 'attendu : ; après la case d’enum');
+                $cases[] = new EnumCaseDecl(
+                    (string) $caseName->literal,
+                    $case->line,
+                    $valueType,
+                    $value,
+                );
+                continue;
             }
 
-            $case = $this->previous();
-            $caseName = $this->consume(
-                TokenType::Identifier,
-                'attendu : nom de case après case',
-            );
-            $valueType = null;
-            $value = null;
+            if ($this->check(TokenType::Identifier)
+                && strtolower((string) $this->peek()->literal) === 'const'
+                && $this->peekAt(1)->type === TokenType::Identifier) {
+                if ($memberStatic || $memberAbstract) {
+                    throw new CompilerException(
+                        "ligne {$line} : constante d’enum avec modificateur interdit",
+                    );
+                }
 
-            if ($this->match(TokenType::Assign)) {
-                [$valueType, $value] = $this->evaluateConstantExpression(
-                    $this->parseExpression(),
-                );
+                $this->advance();
+
+                do {
+                    $constantName = $this->consume(
+                        TokenType::Identifier,
+                        'attendu : nom de constante après const',
+                    );
+                    $this->consume(
+                        TokenType::Assign,
+                        'attendu : = après le nom de constante',
+                    );
+                    [$type, $value] = $this->evaluateConstantExpression(
+                        $this->parseExpression(),
+                    );
+                    $constants[] = new ClassConstantDecl(
+                        (string) $constantName->literal,
+                        $type,
+                        $value,
+                        $memberVisibility,
+                        $constantName->line,
+                    );
+                    $this->classConstantValues[(string) $constantName->literal] = [
+                        'type' => $type,
+                        'value' => $value,
+                    ];
+                } while ($this->match(TokenType::Comma));
+
+                $this->consume(TokenType::Semicolon, 'attendu : ; après const');
+                continue;
             }
 
-            $this->consume(TokenType::Semicolon, 'attendu : ; après la case d’enum');
-            $cases[] = new EnumCaseDecl(
-                (string) $caseName->literal,
-                $case->line,
-                $valueType,
-                $value,
+            if ($this->match(TokenType::Function)) {
+                if ($memberStatic) {
+                    throw new CompilerException(
+                        "ligne {$line} : méthodes statiques d’enum non supportées",
+                    );
+                }
+
+                if ($memberAbstract || $memberFinal) {
+                    throw new CompilerException(
+                        "ligne {$line} : abstract/final interdits sur une méthode d’enum",
+                    );
+                }
+
+                $methods[] = $this->parseMethodAfterFunctionKeyword(
+                    $this->previous(),
+                    false,
+                    false,
+                    $doc,
+                    $memberVisibility,
+                    false,
+                );
+                continue;
+            }
+
+            throw new CompilerException(
+                "ligne {$line} : attendu : case, const ou méthode dans un enum",
             );
         }
 
         $this->consume(TokenType::RightBrace, 'attendu : } après l’enum');
+        $this->classConstantValues = $savedClassConstants;
+        $this->currentClassName = $savedClassName;
 
-        return new EnumDecl($declarationName, $cases, $keyword->line, $backingType);
+        return new EnumDecl(
+            $declarationName,
+            $cases,
+            $keyword->line,
+            $backingType,
+            $methods,
+            $constants,
+        );
     }
 
     private function parseInterfaceAfterKeyword(Token $keyword): InterfaceDecl

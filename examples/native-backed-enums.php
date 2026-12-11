@@ -10,12 +10,18 @@ enum Priority: int
 {
     case Low = 1;
     case High = 10;
+
+    public function label(): string
+    {
+        return $this->name . "(" . strval($this->value) . ")";
+    }
 }
 
 $status = Status::Active;
 echo $status->name, "=", $status->value, "\n";
 echo Status::from("off")->name, "\n";
 echo Priority::High->value, "\n";
+echo Priority::High->label(), "\n";
 
 $missing = Status::tryFrom("missing");
 

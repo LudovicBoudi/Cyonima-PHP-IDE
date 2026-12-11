@@ -199,6 +199,60 @@ final class SemanticAnalyzer
             }
         }
 
+        foreach ($program->enums as $enumDeclaration) {
+            $enum = $this->enums[$enumDeclaration->name];
+
+            foreach ($enum['methods'] as $methodName => $method) {
+                $declaration = $enum['declarations'][$methodName];
+
+                foreach ($declaration->params as $param) {
+                    $this->validateDeclaredType(
+                        $param->type,
+                        $param->line,
+                        "paramètre de {$enumDeclaration->name}::{$methodName}",
+                        false,
+                    );
+                }
+
+                $this->validateDeclaredType(
+                    $declaration->returnType,
+                    $declaration->line,
+                    "retour de {$enumDeclaration->name}::{$methodName}",
+                    true,
+                );
+
+                $scope = new Scope(['this' => $enumDeclaration->name] + $method->params);
+                $this->currentClass = $enumDeclaration->name;
+                $this->currentStatic = false;
+                $this->analyzeStatements(
+                    $declaration->body->statements,
+                    $scope,
+                    $method->returnType,
+                    $functions,
+                );
+                $this->currentClass = null;
+                $this->currentStatic = false;
+                $method->variables = $scope->variables;
+
+                $assigned = ['this' => true];
+
+                foreach ($method->params as $name => $_type) {
+                    $assigned[$name] = true;
+                }
+
+                [, $returns] = $this->flowStatements(
+                    $declaration->body->statements,
+                    $assigned,
+                );
+
+                if ($method->returnType !== 'void' && !$returns) {
+                    throw new CompilerException(
+                        "ligne {$declaration->line} : la méthode {$enumDeclaration->name}::{$methodName} ne retourne pas sur tous les chemins",
+                    );
+                }
+            }
+        }
+
         $mainScope = new Scope();
         $this->analyzeStatements($program->statements, $mainScope, 'int', $functions);
         $this->flowStatements($program->statements, []);
@@ -282,12 +336,62 @@ final class SemanticAnalyzer
                 $cases[$case->name] = count($cases);
             }
 
+            $constants = [];
+
+            foreach ($declaration->constants as $constant) {
+                if (isset($constants[$constant->name])) {
+                    throw new CompilerException(
+                        "ligne {$constant->line} : constante d’enum dupliquée {$name}::{$constant->name}",
+                    );
+                }
+
+                $constants[$constant->name] = [
+                    'type' => $constant->type,
+                    'value' => $constant->value,
+                    'visibility' => $constant->visibility,
+                    'owner' => $name,
+                ];
+            }
+
+            $methods = [];
+            $methodDeclarations = [];
+
+            foreach ($declaration->methods as $method) {
+                if (isset($methods[$method->name])) {
+                    throw new CompilerException(
+                        "ligne {$method->line} : méthode d’enum dupliquée {$name}::{$method->name}",
+                    );
+                }
+
+                if ($method->name === '__construct' || $method->name === '__destruct') {
+                    throw new CompilerException(
+                        "ligne {$method->line} : méthode réservée interdite dans l’enum {$name}",
+                    );
+                }
+
+                $params = $this->collectMethodParams($method);
+                $info = new FunctionInfo($method->name, $params, $method->returnType);
+                $info->byRefParams = $this->collectMethodByRef($method);
+                $metadata = $this->paramMetadata(
+                    $method->params,
+                    $method->line,
+                    $name . '::' . $method->name,
+                );
+                $info->paramDefaults = $metadata['defaults'];
+                $info->requiredParams = $metadata['required'];
+                $methods[$method->name] = $info;
+                $methodDeclarations[$method->name] = $method;
+            }
+
             $enums[$name] = [
                 'cases' => $cases,
                 'order' => array_keys($cases),
                 'line' => $declaration->line,
                 'backing' => $backing,
                 'values' => $values,
+                'constants' => $constants,
+                'methods' => $methods,
+                'declarations' => $methodDeclarations,
             ];
         }
 
@@ -2217,21 +2321,48 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof ClassConstantExpr) {
-            if ($this->isEnumType($expression->className)) {
-                $enum = $this->enums[$expression->className];
+            $enumOwner = null;
 
-                if (!isset($enum['cases'][$expression->name])) {
-                    throw new CompilerException(
-                        "ligne {$expression->line} : case d’enum inconnue "
-                        . $expression->className . '::' . $expression->name,
-                    );
+            if ($this->isEnumType($expression->className)) {
+                $enumOwner = $expression->className;
+            } elseif (in_array(strtolower($expression->className), ['self', 'static'], true)
+                && $this->currentClass !== null
+                && $this->isEnumType($this->currentClass)) {
+                $enumOwner = $this->currentClass;
+            }
+
+            if ($enumOwner !== null) {
+                $enum = $this->enums[$enumOwner];
+
+                if (isset($enum['cases'][$expression->name])) {
+                    $expression->constantType = $enumOwner;
+                    $expression->constantValue = $enum['cases'][$expression->name];
+                    $expression->type = $enumOwner;
+
+                    return $expression->type;
                 }
 
-                $expression->constantType = $expression->className;
-                $expression->constantValue = $enum['cases'][$expression->name];
-                $expression->type = $expression->className;
+                if (isset($enum['constants'][$expression->name])) {
+                    $constant = $enum['constants'][$expression->name];
 
-                return $expression->type;
+                    if ($constant['visibility'] !== 'public'
+                        && $this->currentClass !== $enumOwner) {
+                        throw new CompilerException(
+                            "ligne {$expression->line} : constante d’enum inaccessible {$enumOwner}::{$expression->name}",
+                        );
+                    }
+
+                    $expression->constantType = $constant['type'];
+                    $expression->constantValue = $constant['value'];
+                    $expression->type = $constant['type'];
+
+                    return $expression->type;
+                }
+
+                throw new CompilerException(
+                    "ligne {$expression->line} : case ou constante d’enum inconnue "
+                    . $enumOwner . '::' . $expression->name,
+                );
             }
 
             if (strtolower($expression->className) === 'parent') {
@@ -2969,6 +3100,72 @@ final class SemanticAnalyzer
         if ($expression instanceof MethodCallExpr) {
             $objectType = $this->analyzeExpr($expression->object, $scope, $functions);
             $lookupType = $this->unwrapNullable($objectType);
+
+            if ($this->isEnumType($lookupType)) {
+                if ($expression->nullsafe) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : ?-> non supporté sur un enum",
+                    );
+                }
+
+                $enum = $this->enums[$lookupType];
+
+                if (!isset($enum['methods'][$expression->method])) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : méthode d’enum inconnue {$lookupType}::{$expression->method}",
+                    );
+                }
+
+                $method = $enum['methods'][$expression->method];
+                $this->applyNamedArguments(
+                    $expression->arguments,
+                    $expression->argumentNames,
+                    $method->params,
+                    $method->paramDefaults,
+                    $expression->line,
+                    $lookupType . '::' . $expression->method,
+                );
+                $expression->argumentNames = [];
+                $parameters = array_values($method->params);
+                $arguments = array_map(
+                    fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
+                    $expression->arguments,
+                );
+
+                if (count($arguments) !== count($parameters)) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : {$lookupType}::{$expression->method} attend "
+                        . count($parameters) . ' argument(s)',
+                    );
+                }
+
+                $this->requireReferenceArguments(
+                    $expression->arguments,
+                    $method,
+                    $expression->line,
+                    $lookupType . '::' . $expression->method,
+                );
+
+                foreach ($expression->arguments as $index => $argument) {
+                    $argumentType = $arguments[$index];
+
+                    if ($this->coerceEmptyArrayType($argument, $parameters[$index])) {
+                        $argumentType = $parameters[$index];
+                    }
+
+                    $this->requireType(
+                        $argumentType,
+                        $parameters[$index],
+                        $expression->line,
+                        $lookupType . '::' . $expression->method,
+                    );
+                }
+
+                $expression->resolvedClass = $lookupType;
+                $expression->type = $method->returnType;
+
+                return $method->returnType;
+            }
 
             if (!$this->isObjectType($lookupType)) {
                 throw new CompilerException(

@@ -8138,8 +8138,7 @@ if ($hasGcc) {
 }
 
 $enumErrors = [
-    ['méthode', '<?php enum Suit { case Hearts; public function x(): int { return 1; } }', 'méthodes d’enum non supportées'],
-    ['case inconnue', '<?php enum Suit { case Hearts; } echo Suit::Spades->name;', 'case d’enum inconnue'],
+    ['case inconnue', '<?php enum Suit { case Hearts; } echo Suit::Spades->name;', 'case ou constante d’enum inconnue'],
     ['instanciation', '<?php enum Suit { case Hearts; } $x = new Suit();', 'instanciation d’un enum interdite'],
     ['case dupliquée', '<?php enum Suit { case Hearts; case Hearts; }', 'case d’enum dupliquée'],
 ];
@@ -8220,6 +8219,78 @@ foreach ($backedEnumErrors as $index => [$label, $source, $needle]) {
         T::ok(
             str_contains($exception->getMessage(), $needle),
             'enums backed : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+$enumMethodSource = <<<'PHP'
+<?php
+enum Suit: string {
+    case Hearts = "hearts";
+    case Spades = "spades";
+
+    const Fallback = "hearts";
+
+    public function label(): string {
+        return $this->name . ":" . $this->value;
+    }
+
+    public function isRed(): bool {
+        return $this === self::Hearts;
+    }
+
+    public function withPrefix(string $prefix = "#"): string {
+        return $prefix . $this->name;
+    }
+
+    public function same(Suit $other): bool {
+        return $this === $other;
+    }
+}
+
+$hearts = Suit::Hearts;
+echo $hearts->label(), "\n";
+echo Suit::Spades->withPrefix(prefix: ">"), "\n";
+echo Suit::Spades->label(), "\n";
+
+if ($hearts->isRed()) {
+    echo "red\n";
+}
+
+if (!$hearts->same(Suit::Spades)) {
+    echo "different\n";
+}
+
+echo Suit::Fallback, "\n";
+PHP;
+$enumMethodC = $compilePhp('enum-methods', $enumMethodSource, 'c');
+T::ok($enumMethodC['ok'], 'méthodes d’enum : compilation C');
+
+if ($hasGcc) {
+    $enumMethodElf = $compilePhp('enum-methods', $enumMethodSource, 'elf');
+    T::same(
+        "Hearts:hearts\n>Spades\nSpades:spades\nred\ndifferent\nhearts\n",
+        shell_exec(escapeshellarg((string) $enumMethodElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : méthodes et constantes d’enum',
+    );
+}
+
+$enumMethodErrors = [
+    ['statique', '<?php enum E { case A; public static function x(): int { return 1; } }', 'méthodes statiques d’enum non supportées'],
+    ['propriété', '<?php enum E { case A; public int $x; }', 'attendu : case, const ou méthode dans un enum'],
+    ['méthode inconnue', '<?php enum E { case A; } echo E::A->missing();', 'méthode d’enum inconnue'],
+    ['constante privée', '<?php enum E { case A; private const X = 1; } echo E::X;', 'constante d’enum inaccessible'],
+];
+
+foreach ($enumMethodErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('enum-method-error-' . $index, $source, 'c');
+        T::ok(false, 'méthodes d’enum : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'méthodes d’enum : erreur ' . $label,
             $exception->getMessage(),
         );
     }

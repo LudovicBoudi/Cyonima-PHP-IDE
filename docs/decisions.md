@@ -3072,6 +3072,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `-1` comme sentinelle de `null` (comparaisons, sauts et valeurs par défaut
   adaptés).
 
+354. **Méthodes et constantes d’enum** : les méthodes d’instance sont
+  analysées avec `$this` typé enum et compilées comme fonctions
+  `Enum__méthode` recevant l’ordinal en premier paramètre ; `$this->name`,
+  `$this->value`, `self::Case`, les appels de méthodes et les arguments
+  nommés fonctionnent. Les constantes d’enum scalaires sont résolues via
+  `ClassConstantExpr`, avec contrôle de visibilité. Les méthodes statiques,
+  propriétés et `match` restent hors périmètre, ainsi que les constantes
+  référençant une case.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
