@@ -2083,6 +2083,7 @@ final class Parser
 
             if ($objectArrow || $nullsafeArrow) {
                 $line = $this->previous()->line;
+                $nullsafeChain = $nullsafeArrow || $expression->nullsafeChain;
                 $name = $this->consume(
                     TokenType::Identifier,
                     $nullsafeArrow
@@ -2102,6 +2103,7 @@ final class Parser
                         $nullsafeArrow,
                     );
                     $expression->argumentNames = $argumentNames;
+                    $expression->nullsafeChain = $nullsafeChain;
                     continue;
                 }
 
@@ -2111,6 +2113,7 @@ final class Parser
                     $line,
                     $nullsafeArrow,
                 );
+                $expression->nullsafeChain = $nullsafeChain;
                 continue;
             }
 

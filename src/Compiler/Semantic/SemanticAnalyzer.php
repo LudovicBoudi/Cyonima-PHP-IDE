@@ -3079,7 +3079,7 @@ final class SemanticAnalyzer
 
             $type = $class->properties[$expression->property];
 
-            if ($expression->nullsafe) {
+            if ($expression->nullsafe || $expression->nullsafeChain) {
                 $type = $this->makeNullable($type);
             }
 
@@ -3519,7 +3519,8 @@ final class SemanticAnalyzer
 
             $expression->type = $method->returnType;
 
-            if ($expression->nullsafe && $expression->type !== 'void') {
+            if (($expression->nullsafe || $expression->nullsafeChain)
+                && $expression->type !== 'void') {
                 $expression->type = $this->makeNullable($expression->type);
             }
 

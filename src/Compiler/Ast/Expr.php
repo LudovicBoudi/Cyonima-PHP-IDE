@@ -10,4 +10,7 @@ abstract class Expr extends Node
 
     /** Indique une expression écrite entre parenthèses (précédence explicite). */
     public bool $parenthesized = false;
+
+    /** Indique un maillon faisant partie d’une chaîne ?-> (court-circuit). */
+    public bool $nullsafeChain = false;
 }

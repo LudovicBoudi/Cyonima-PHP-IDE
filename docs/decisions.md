@@ -3174,6 +3174,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   restent refusés. Erreurs explicites pour trait non utilisé, cible inconnue,
   méthode inconnue et alias en conflit.
 
+370. **Court-circuit `?->` sur la chaîne** : `Expr::$nullsafeChain` est propagé
+  depuis le premier maillon `?->` aux accès/appels suivants. L’analyse rend le
+  résultat nullable et l’IR traite chaque maillon de la chaîne comme nullsafe
+  (`JumpIfNull` vers un résultat nul), au lieu de lever l’exception d’accès sur
+  `null`. Les accès nullables hors chaîne conservent leur garde runtime.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

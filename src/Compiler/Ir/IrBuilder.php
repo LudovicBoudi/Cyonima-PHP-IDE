@@ -1031,7 +1031,7 @@ final class IrBuilder
 
             $type = (string) $expression->type;
 
-            if ($expression->nullsafe) {
+            if ($expression->nullsafe || $expression->nullsafeChain) {
                 $object = $this->lowerExpr($expression->object, $function);
                 $result = $this->newTemporary($type, $function);
                 $end = $this->newLabel();
@@ -1286,7 +1286,7 @@ final class IrBuilder
                 return $result;
             }
 
-            if ($expression->nullsafe) {
+            if ($expression->nullsafe || $expression->nullsafeChain) {
                 $object = $this->lowerExpr($expression->object, $function);
                 $type = (string) $expression->type;
                 $end = $this->newLabel();

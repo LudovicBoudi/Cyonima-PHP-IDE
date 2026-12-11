@@ -7534,6 +7534,54 @@ try {
     );
 }
 
+$nullsafeChainSource = <<<'PHP'
+<?php
+class Card {
+    public string $name;
+
+    public function __construct(string $name) {
+        $this->name = $name;
+    }
+}
+
+class Wallet {
+    public ?Card $card;
+
+    public function __construct(?Card $card) {
+        $this->card = $card;
+    }
+
+    public function card(): ?Card {
+        return $this->card;
+    }
+}
+
+function cardLabel(?Wallet $wallet): string {
+    $name = $wallet?->card->name;
+
+    if ($name === null) {
+        return "none";
+    }
+
+    return $name . "";
+}
+
+function methodLabel(?Wallet $wallet): string {
+    $name = $wallet?->card()->name;
+
+    if ($name === null) {
+        return "none";
+    }
+
+    return $name . "";
+}
+
+echo cardLabel(new Wallet(new Card("ace"))), " ", cardLabel(null), "\n";
+echo methodLabel(new Wallet(new Card("king"))), " ", methodLabel(null), "\n";
+PHP;
+$nullsafeChainC = $compilePhp('nullsafe-chain', $nullsafeChainSource, 'c');
+T::ok($nullsafeChainC['ok'], 'nullsafe chaîne : compilation C');
+
 if (!$hasGcc) {
     T::skip('gcc absent : exécution des types nullables non testée');
 } else {
@@ -7549,6 +7597,13 @@ if (!$hasGcc) {
         "5 none\n4\n6 none\n",
         shell_exec(escapeshellarg((string) $nullsafeElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : opérateur nullsafe ?->',
+    );
+
+    $nullsafeChainElf = $compilePhp('nullsafe-chain', $nullsafeChainSource, 'elf');
+    T::same(
+        "ace none\nking none\n",
+        shell_exec(escapeshellarg((string) $nullsafeChainElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : chaîne ?->',
     );
 
     $nullableCallableElf = $compilePhp('nullable-callable', <<<'PHP'

@@ -1083,8 +1083,9 @@ function greet(?string $name): string {
   exception `string` est levée et peut être capturée ;
 - `?->` (nullsafe) court-circuite l’accès ou l’appel : si l’objet est `null`,
   l’expression vaut `null` sans lever d’exception et les arguments ne sont pas
-  évalués ; le résultat devient nullable ; une affectation via `?->` est
-  refusée ;
+  évalués ; le court-circuit se propage aux maillons suivants
+  (`$a?->b->c`, `$a?->b()->c`) ; le résultat devient nullable ; une affectation
+  via `?->` est refusée ;
 - les propriétés nullables sont initialisées à `NULL`, comme les variables
   locales et les racines GC.
 
