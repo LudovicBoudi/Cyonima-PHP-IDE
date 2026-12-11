@@ -215,6 +215,7 @@ final class Lexer
             'enum' => TokenType::EnumKeyword,
             'abstract' => TokenType::AbstractKeyword,
             'final' => TokenType::FinalKeyword,
+            'readonly' => TokenType::ReadonlyKeyword,
             'implements' => TokenType::ImplementsKeyword,
             'extends' => TokenType::ExtendsKeyword,
             'parent' => TokenType::ParentKeyword,

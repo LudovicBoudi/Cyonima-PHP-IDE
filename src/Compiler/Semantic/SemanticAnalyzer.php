@@ -91,6 +91,8 @@ final class SemanticAnalyzer
 
     private ?string $currentClass = null;
 
+    private ?string $currentMethod = null;
+
     private bool $currentStatic = false;
 
     /** @var array<string, array{type: string, value: mixed}> */
@@ -180,6 +182,7 @@ final class SemanticAnalyzer
                 );
                 $this->currentClass = $class->name;
                 $this->currentStatic = $method->isStatic;
+                $this->currentMethod = $methodName;
                 $this->analyzeStatements(
                     $declaration->body->statements,
                     $scope,
@@ -188,6 +191,7 @@ final class SemanticAnalyzer
                 );
                 $this->currentClass = null;
                 $this->currentStatic = false;
+                $this->currentMethod = null;
                 $method->variables = $scope->variables;
 
                 $assigned = $method->isStatic ? [] : ['this' => true];
@@ -708,6 +712,7 @@ final class SemanticAnalyzer
             $staticPropertyVisibilities = [];
             $staticPropertyDefaults = [];
             $propertyNames = [];
+            $readonlyProperties = [];
 
             $mergedMembers = $this->mergeTraitMembers(
                 $declaration->traits,
@@ -774,6 +779,12 @@ final class SemanticAnalyzer
                 $propertyNames[$property->name] = true;
 
                 if ($property->isStatic) {
+                    if ($property->isReadonly) {
+                        throw new CompilerException(
+                            "ligne {$property->line} : propriété readonly static interdite \${$property->name}",
+                        );
+                    }
+
                     $staticProperties[$property->name] = $property->type;
                     $staticPropertyVisibilities[$property->name] = $property->visibility;
 
@@ -784,6 +795,16 @@ final class SemanticAnalyzer
                         ];
                     }
                 } else {
+                    if ($property->isReadonly) {
+                        if ($property->hasDefault) {
+                            throw new CompilerException(
+                                "ligne {$property->line} : propriété readonly avec valeur par défaut \${$property->name}",
+                            );
+                        }
+
+                        $readonlyProperties[$property->name] = true;
+                    }
+
                     $properties[$property->name] = $property->type;
                     $propertyVisibilities[$property->name] = $property->visibility;
 
@@ -909,6 +930,7 @@ final class SemanticAnalyzer
                 'properties' => $properties,
                 'propertyVisibilities' => $propertyVisibilities,
                 'propertyDefaults' => $propertyDefaults,
+                'readonlyProperties' => $readonlyProperties,
                 'staticProperties' => $staticProperties,
                 'staticPropertyVisibilities' => $staticPropertyVisibilities,
                 'staticPropertyDefaults' => $staticPropertyDefaults,
@@ -1142,6 +1164,7 @@ final class SemanticAnalyzer
             $propertyOwners = $parent?->propertyOwners ?? [];
             $propertyVisibilities = $parent?->propertyVisibilities ?? [];
             $propertyDefaults = $parent?->propertyDefaults ?? [];
+            $readonlyProperties = $parent?->readonlyProperties ?? [];
             $staticProperties = $parent?->staticProperties ?? [];
             $staticOwners = $parent?->staticPropertyOwners ?? [];
             $staticPropertyVisibilities = $parent?->staticPropertyVisibilities ?? [];
@@ -1163,6 +1186,10 @@ final class SemanticAnalyzer
                 $propertyOwners[$propertyName] = $name;
                 $propertyVisibilities[$propertyName] = $data['propertyVisibilities'][$propertyName]
                     ?? 'public';
+
+                if (isset($data['readonlyProperties'][$propertyName])) {
+                    $readonlyProperties[$propertyName] = true;
+                }
 
                 if (isset($data['propertyDefaults'][$propertyName])) {
                     $default = $data['propertyDefaults'][$propertyName];
@@ -1385,6 +1412,7 @@ final class SemanticAnalyzer
                 $vtableSlots,
                 $interfaceVtables,
                 null,
+                $readonlyProperties,
             );
             unset($resolving[$name]);
             $resolved[$name] = $class;
@@ -1727,6 +1755,32 @@ final class SemanticAnalyzer
         throw new CompilerException(
             "ligne {$line} : {$prefix} {$visibility} inaccessible : "
             . $owner . '::$' . $property,
+        );
+    }
+
+    private function assertReadonlyAssignment(
+        ClassInfo $class,
+        string $property,
+        Expr $object,
+        int $line,
+    ): void {
+        if (!isset($class->readonlyProperties[$property])) {
+            return;
+        }
+
+        $owner = $class->propertyOwners[$property] ?? $class->name;
+        $allowed = $this->currentClass !== null
+            && $this->currentClass === $owner
+            && $this->currentMethod === '__construct'
+            && $object instanceof VariableExpr
+            && $object->name === 'this';
+
+        if ($allowed) {
+            return;
+        }
+
+        throw new CompilerException(
+            "ligne {$line} : propriété readonly {$class->name}::\${$property} modifiable uniquement dans le constructeur",
         );
     }
 
@@ -2972,6 +3026,12 @@ final class SemanticAnalyzer
             }
 
             $this->checkPropertyVisibility($class, $expression->property, $expression->line, false);
+            $this->assertReadonlyAssignment(
+                $class,
+                $expression->property,
+                $expression->object,
+                $expression->line,
+            );
 
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
             $propertyType = $class->properties[$expression->property];
@@ -3513,6 +3573,19 @@ final class SemanticAnalyzer
                     throw new CompilerException(
                         "ligne {$expression->line} : index manquant dans l’affectation",
                     );
+                }
+
+                if ($target instanceof PropertyAccessExpr) {
+                    $lookup = $this->unwrapNullable((string) $target->object->type);
+
+                    if ($this->isObjectType($lookup)) {
+                        $this->assertReadonlyAssignment(
+                            $this->classes[$lookup],
+                            $target->property,
+                            $target->object,
+                            $expression->line,
+                        );
+                    }
                 }
             }
 

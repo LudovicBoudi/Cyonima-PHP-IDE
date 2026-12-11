@@ -15,6 +15,7 @@ final class PropertyDecl extends Node
         public readonly bool $hasDefault = false,
         public readonly mixed $defaultValue = null,
         public readonly ?string $defaultType = null,
+        public readonly bool $isReadonly = false,
     ) {
         parent::__construct($line);
     }

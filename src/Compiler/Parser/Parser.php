@@ -601,6 +601,7 @@ final class Parser
             $memberAbstract = false;
             $memberStatic = false;
             $memberFinal = false;
+            $memberReadonly = false;
             $memberVisibility = 'public';
 
             if ($this->match(TokenType::UseKeyword)) {
@@ -626,6 +627,11 @@ final class Parser
 
                 if ($this->match(TokenType::FinalKeyword)) {
                     $memberFinal = true;
+                    continue;
+                }
+
+                if ($this->match(TokenType::ReadonlyKeyword)) {
+                    $memberReadonly = true;
                     continue;
                 }
 
@@ -657,6 +663,12 @@ final class Parser
                 if ($memberAbstract) {
                     throw new CompilerException(
                         "ligne {$line} : abstract doit précéder une méthode",
+                    );
+                }
+
+                if ($memberReadonly) {
+                    throw new CompilerException(
+                        "ligne {$line} : readonly doit précéder une propriété",
                     );
                 }
 
@@ -695,6 +707,12 @@ final class Parser
                 if ($memberStatic && $memberAbstract) {
                     throw new CompilerException(
                         "ligne {$line} : méthode static abstraite non supportée",
+                    );
+                }
+
+                if ($memberReadonly) {
+                    throw new CompilerException(
+                        "ligne {$line} : readonly doit précéder une propriété",
                     );
                 }
 
@@ -745,6 +763,7 @@ final class Parser
                 $hasDefault,
                 $defaultValue,
                 $defaultType,
+                $memberReadonly,
             );
         }
 
@@ -807,6 +826,7 @@ final class Parser
             $memberStatic = false;
             $memberAbstract = false;
             $memberFinal = false;
+            $memberReadonly = false;
 
             if ($this->match(TokenType::UseKeyword)) {
                 do {
@@ -834,6 +854,11 @@ final class Parser
                     continue;
                 }
 
+                if ($this->match(TokenType::ReadonlyKeyword)) {
+                    $memberReadonly = true;
+                    continue;
+                }
+
                 if ($this->match(
                     TokenType::PublicKeyword,
                     TokenType::PrivateKeyword,
@@ -851,7 +876,7 @@ final class Parser
             }
 
             if ($this->match(TokenType::Case)) {
-                if ($memberStatic || $memberAbstract || $memberFinal) {
+                if ($memberStatic || $memberAbstract || $memberFinal || $memberReadonly) {
                     throw new CompilerException(
                         "ligne {$line} : modificateur interdit sur une case d’enum",
                     );
@@ -888,7 +913,7 @@ final class Parser
             if ($this->check(TokenType::Identifier)
                 && strtolower((string) $this->peek()->literal) === 'const'
                 && $this->peekAt(1)->type === TokenType::Identifier) {
-                if ($memberStatic || $memberAbstract) {
+                if ($memberStatic || $memberAbstract || $memberReadonly) {
                     throw new CompilerException(
                         "ligne {$line} : constante d’enum avec modificateur interdit",
                     );
@@ -926,9 +951,9 @@ final class Parser
             }
 
             if ($this->match(TokenType::Function)) {
-                if ($memberAbstract || $memberFinal) {
+                if ($memberAbstract || $memberFinal || $memberReadonly) {
                     throw new CompilerException(
-                        "ligne {$line} : abstract/final interdits sur une méthode d’enum",
+                        "ligne {$line} : abstract/final/readonly interdits sur une méthode d’enum",
                     );
                 }
 

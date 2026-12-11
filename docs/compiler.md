@@ -131,7 +131,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Ternaire | `$condition ? $a : $b`, forme courte `$condition ?: $b` (condition booléenne) |
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
-| Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
+| Classes | `class`, propriétés typées (dont `readonly`), `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, composition de traits, override par la classe |
 | Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
@@ -167,6 +167,12 @@ L’opérateur ternaire est supporté : `$condition ? $a : $b` et la forme court
 `$condition ?: $b`. La condition doit être un booléen ; les branches doivent
 avoir un type compatible (même type, numérique, ou `null` avec un type
 nullable).
+
+Les propriétés `readonly` sont supportées : initialisation autorisée
+uniquement dans le `__construct` de la classe qui déclare la propriété, refus
+des valeurs par défaut, des propriétés statiques readonly et de toute écriture
+ultérieure (méthode, extérieur, `+=`, `++`). Le contrôle est effectué à la
+compilation.
 
 Les `trait` sont supportés : une classe (ou un trait) importe des membres avec
 `use A, B;`. Propriétés, méthodes et constantes sont fusionnées dans la classe

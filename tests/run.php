@@ -8570,6 +8570,60 @@ foreach ($ternaryErrors as $index => [$label, $source, $needle]) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('34 quater. Compilateur PHP — propriétés readonly');
+
+$readonlySource = <<<'PHP'
+<?php
+class Point {
+    public readonly int $x;
+    public readonly int $y;
+
+    public function __construct(int $x, int $y) {
+        $this->x = $x;
+        $this->y = $y;
+    }
+
+    public function sum(): int {
+        return $this->x + $this->y;
+    }
+}
+
+$point = new Point(3, 4);
+echo $point->x, $point->sum(), "\n";
+PHP;
+$readonlyC = $compilePhp('readonly-properties', $readonlySource, 'c');
+T::ok($readonlyC['ok'], 'readonly : compilation C');
+
+if ($hasGcc) {
+    $readonlyElf = $compilePhp('readonly-properties', $readonlySource, 'elf');
+    T::same(
+        "37\n",
+        shell_exec(escapeshellarg((string) $readonlyElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : propriétés readonly',
+    );
+}
+
+$readonlyErrors = [
+    ['écriture externe', '<?php class P { public readonly int $x; public function __construct(int $x) { $this->x = $x; } } $p = new P(1); $p->x = 2;', 'propriété readonly P::$x modifiable uniquement dans le constructeur'],
+    ['écriture méthode', '<?php class P { public readonly int $x; public function __construct(int $x) { $this->x = $x; } public function reset(): void { $this->x = 0; } }', 'propriété readonly P::$x modifiable uniquement dans le constructeur'],
+    ['statique', '<?php class P { public static readonly int $x; }', 'propriété readonly static interdite'],
+    ['défaut', '<?php class P { public readonly int $x = 1; }', 'propriété readonly avec valeur par défaut'],
+];
+
+foreach ($readonlyErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('readonly-error-' . $index, $source, 'c');
+        T::ok(false, 'readonly : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'readonly : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 
 $namespaceSource = <<<'PHP'

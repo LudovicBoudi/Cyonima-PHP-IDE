@@ -53,6 +53,7 @@ final class ClassInfo
         public readonly array $vtableSlots,
         public readonly array $interfaceVtables,
         public readonly ?int $interfaceId,
+        public readonly array $readonlyProperties = [],
     ) {
     }
 }

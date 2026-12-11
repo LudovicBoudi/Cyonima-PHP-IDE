@@ -3123,6 +3123,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   commun ; la forme courte `?:` réutilise l’opérande de condition. Limite : la
   non-associativité PHP 8 n’est pas encore imposée.
 
+361. **Propriétés readonly** : `PropertyDecl::isReadonly`, jeton `readonly` et
+  `ClassInfo::$readonlyProperties` (héritage inclus). L’analyse refuse les
+  valeurs par défaut, les propriétés statiques readonly, l’écriture hors du
+  `__construct` déclarant, et les mutations `+=`/`++` ciblant une propriété
+  readonly. Le suivi repose sur `currentClass`/`currentMethod`. Le backend ne
+  pose pas de garde runtime : l’immutabilité est garantie par le compilateur.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

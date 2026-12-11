@@ -29,6 +29,7 @@ enum TokenType: string
     case EnumKeyword = 'enum';
     case AbstractKeyword = 'abstract';
     case FinalKeyword = 'final';
+    case ReadonlyKeyword = 'readonly';
     case ImplementsKeyword = 'implements';
     case ExtendsKeyword = 'extends';
     case ParentKeyword = 'parent';
