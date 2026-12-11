@@ -8751,6 +8751,26 @@ echo $ex, "/", $why, "\n";
 
 [$left, $right] = [$right, $left];
 echo $left, "/", $right, "\n";
+
+['missing' => $fallback = 99] = ['x' => 1];
+echo $fallback, "\n";
+
+['x' => $kept = 0] = ['x' => 5];
+echo $kept, "\n";
+
+[$one, $two = 8] = [1];
+echo $two, "\n";
+
+function nullableKey(array<string, ?int> $map): ?int {
+    ['k' => $value] = $map;
+    return $value;
+}
+
+$missingValue = nullableKey([]);
+
+if ($missingValue === null) {
+    echo "null\n";
+}
 PHP;
 $destructureC = $compilePhp('destructure', $destructureSource, 'c');
 T::ok($destructureC['ok'], 'destructuration : compilation C');
@@ -8758,7 +8778,7 @@ T::ok($destructureC['ok'], 'destructuration : compilation C');
 if ($hasGcc) {
     $destructureElf = $compilePhp('destructure', $destructureSource, 'elf');
     T::same(
-        "7\n4\n10/20\n4/3\n",
+        "7\n4\n10/20\n4/3\n99\n5\n8\nnull\n",
         shell_exec(escapeshellarg((string) $destructureElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : destructuration de tableaux',
     );

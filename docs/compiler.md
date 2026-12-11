@@ -130,7 +130,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
 | Ternaire | `$condition ? $a : $b`, forme courte `$condition ?: $b` (condition booléenne) |
 | Affectation | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `.=`, `??=` sur variable, propriété, propriété statique ou index |
-| Destructuration | `[$a, $b] = …`, `[, $b]`, `['clé' => $a] = …` (listes et tables) |
+| Destructuration | `[$a, $b] = …`, `[, $b]`, `['clé' => $a] = …`, valeurs par défaut `[$a = 1]` |
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées (dont `readonly`), `new`, `$this`, méthodes, `__construct` |
@@ -185,10 +185,12 @@ partagent les mêmes opérandes). Une clé ou un index absent est traité comme
 `null` et l’affectation crée l’entrée.
 
 La destructuration est supportée : `[$a, $b] = $liste`, cases vides
-(`[, $b]`), et `['clé' => $a] = $table`. Les listes exigent des positions,
-les tables des clés littérales `int`/`string`. Limites : pas de
-destructuration imbriquée, pas de références, et une clé absente lève
-l’exception d’index.
+(`[, $b]`), `['clé' => $a] = $table`, et valeurs par défaut
+(`['clé' => $a = 10]`, `[$a, $b = 0]`). Les listes exigent des positions,
+les tables des clés littérales `int`/`string`. Une clé absente utilise la
+valeur par défaut, sinon `null` si le type d’élément est nullable, sinon
+l’exception d’index. Limites : pas de destructuration imbriquée ni de
+références.
 
 Les `trait` sont supportés : une classe (ou un trait) importe des membres avec
 `use A, B;`. Propriétés, méthodes et constantes sont fusionnées dans la classe

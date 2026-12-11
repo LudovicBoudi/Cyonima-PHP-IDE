@@ -1677,36 +1677,63 @@ final class IrBuilder
                     continue;
                 }
 
-                $item = $this->newTemporary($element, $function);
-
-                if ($map) {
-                    $key = $this->lowerExpr(
+                $keyOperand = $map
+                    ? $this->lowerExpr(
                         $entry['key'] ?? throw new CompilerException(
                             "ligne {$expression->line} : clé de destructuration absente",
                         ),
                         $function,
-                    );
-                    $function->instructions[] = new MapIndexInstruction(
-                        $value,
-                        $key,
-                        $item,
-                        $element,
-                    );
-                } else {
-                    $function->instructions[] = new IndexInstruction(
-                        $value,
-                        new ConstantOperand('int', $position),
-                        $item,
-                        $element,
-                    );
+                    )
+                    : new ConstantOperand('int', $position);
+
+                if (!$map) {
                     $position++;
                 }
 
-                $this->appendExceptionCheck($function);
-                $function->instructions[] = new AssignInstruction(
-                    new VariableOperand($variable->name, (string) $variable->type),
-                    $item,
+                $target = new VariableOperand($variable->name, (string) $variable->type);
+                $hasDefault = $entry['default'] !== null;
+
+                if (!$hasDefault && !$this->isNullableType($element)) {
+                    $item = $this->newTemporary($element, $function);
+                    $this->emitDestructureRead(
+                        $value,
+                        $keyOperand,
+                        $item,
+                        $element,
+                        $map,
+                        $function,
+                    );
+                    $function->instructions[] = new AssignInstruction($target, $item);
+                    continue;
+                }
+
+                $missing = $this->newLabel();
+                $end = $this->newLabel();
+                $present = $this->newTemporary('bool', $function);
+                $function->instructions[] = new HasIndexInstruction(
+                    $value,
+                    $keyOperand,
+                    $present,
+                    $map,
                 );
+                $function->instructions[] = new JumpIfFalseInstruction($present, $missing);
+                $item = $this->newTemporary($element, $function);
+                $this->emitDestructureRead(
+                    $value,
+                    $keyOperand,
+                    $item,
+                    $element,
+                    $map,
+                    $function,
+                );
+                $function->instructions[] = new AssignInstruction($target, $item);
+                $function->instructions[] = new JumpInstruction($end);
+                $function->instructions[] = new LabelInstruction($missing);
+                $fallback = $hasDefault
+                    ? $this->lowerExpr($entry['default'], $function)
+                    : new ConstantOperand($element, null);
+                $function->instructions[] = new AssignInstruction($target, $fallback);
+                $function->instructions[] = new LabelInstruction($end);
             }
 
             return $value;
@@ -1945,6 +1972,33 @@ final class IrBuilder
         if ($handler !== null) {
             $function->instructions[] = new ExceptionCheckInstruction($handler);
         }
+    }
+
+    private function emitDestructureRead(
+        Operand $value,
+        Operand $key,
+        TemporaryOperand $result,
+        string $type,
+        bool $map,
+        IrFunction $function,
+    ): void {
+        if ($map) {
+            $function->instructions[] = new MapIndexInstruction(
+                $value,
+                $key,
+                $result,
+                $type,
+            );
+        } else {
+            $function->instructions[] = new IndexInstruction(
+                $value,
+                $key,
+                $result,
+                $type,
+            );
+        }
+
+        $this->appendExceptionCheck($function);
     }
 
     private function lowerCoalesceIndexAssign(

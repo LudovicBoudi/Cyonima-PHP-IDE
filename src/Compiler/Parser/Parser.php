@@ -1680,7 +1680,7 @@ final class Parser
         return false;
     }
 
-    /** @return list<array{key: null|Literal, variable: null|VariableExpr}> */
+    /** @return list<array{key: null|Literal, variable: null|VariableExpr, default: null|Expr}> */
     private function parseDestructuringPattern(): array
     {
         $this->consume(TokenType::LeftBracket, 'attendu : [ pour la destructuration');
@@ -1688,11 +1688,11 @@ final class Parser
 
         while (!$this->check(TokenType::RightBracket)) {
             if ($this->match(TokenType::Comma)) {
-                $entries[] = ['key' => null, 'variable' => null];
+                $entries[] = ['key' => null, 'variable' => null, 'default' => null];
                 continue;
             }
 
-            $first = $this->parseExpression();
+            $first = $this->parseCoalesce();
 
             if ($this->match(TokenType::Arrow)) {
                 if (!$first instanceof Literal
@@ -1706,12 +1706,17 @@ final class Parser
                     TokenType::Variable,
                     'attendu : variable après la clé de destructuration',
                 );
+                $target = new VariableExpr((string) $variable->literal, $variable->line);
+                $default = null;
+
+                if ($this->match(TokenType::Assign)) {
+                    $default = $this->parseExpression();
+                }
+
                 $entries[] = [
                     'key' => $first,
-                    'variable' => new VariableExpr(
-                        (string) $variable->literal,
-                        $variable->line,
-                    ),
+                    'variable' => $target,
+                    'default' => $default,
                 ];
             } else {
                 if (!$first instanceof VariableExpr) {
@@ -1720,7 +1725,17 @@ final class Parser
                     );
                 }
 
-                $entries[] = ['key' => null, 'variable' => $first];
+                $default = null;
+
+                if ($this->match(TokenType::Assign)) {
+                    $default = $this->parseExpression();
+                }
+
+                $entries[] = [
+                    'key' => null,
+                    'variable' => $first,
+                    'default' => $default,
+                ];
             }
 
             if (!$this->match(TokenType::Comma)) {

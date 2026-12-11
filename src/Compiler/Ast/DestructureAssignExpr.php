@@ -7,7 +7,7 @@ namespace Cyonima\Compiler\Ast;
 final class DestructureAssignExpr extends Expr
 {
     /**
-     * @param list<array{key: null|Literal, variable: null|VariableExpr}> $entries
+     * @param list<array{key: null|Literal, variable: null|VariableExpr, default: null|Expr}> $entries
      */
     public function __construct(
         public readonly array $entries,

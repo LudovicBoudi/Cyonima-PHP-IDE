@@ -4087,6 +4087,20 @@ final class SemanticAnalyzer
                 }
 
                 $variable->type = (string) $scope->typeOf($variable->name);
+
+                if ($entry['default'] !== null) {
+                    $defaultType = $this->analyzeExpr(
+                        $entry['default'],
+                        $scope,
+                        $functions,
+                    );
+                    $this->requireType(
+                        $defaultType,
+                        $variable->type,
+                        $entry['default']->line,
+                        'valeur par défaut de destructuration',
+                    );
+                }
             }
 
             $expression->type = $valueType;
@@ -5105,6 +5119,10 @@ final class SemanticAnalyzer
             foreach ($expression->entries as $entry) {
                 if ($entry['variable'] !== null) {
                     $assigned[$entry['variable']->name] = true;
+                }
+
+                if ($entry['default'] !== null) {
+                    $this->flowExpr($entry['default'], $assigned);
                 }
             }
 

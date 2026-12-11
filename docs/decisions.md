@@ -3161,6 +3161,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   `TernaryExpr` non parenthésée, alignant le compilateur sur PHP 8 ; les
   chaînes explicites restent acceptées.
 
+368. **Destructuration : défauts et clés absentes** : une cible peut porter
+  `= expression`. L’IR vérifie la présence de la clé/index
+  (`HasIndexInstruction`) ; absent, elle affecte le défaut, ou `null` si
+  l’élément est nullable, sinon l’exception d’index reste levée pour un type
+  non nullable. Présent, la valeur réelle est utilisée même si elle est
+  `null`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
