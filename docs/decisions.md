@@ -3029,6 +3029,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   correspondante. `F8` / `Maj+F8` ouvrent le panneau Problèmes puis naviguent ;
   les deux actions sont aussi dans le menu Affichage et la palette.
 
+349. **Arguments nommés** : le parseur partagé `parseArgumentList()` conserve
+  les noms (`list<null|string>`) à côté des expressions. Les nœuds d’appel
+  exposent `argumentNames` et des arguments mutables. L’analyse sémantique
+  réordonne les valeurs selon `array<string,string> $params` avant le contrôle
+  de types ; noms inconnus, doublons et positionnels après un nommé sont
+  refusés. Les builtins et les closures sans noms de paramètres refusent les
+  arguments nommés. Les valeurs par défaut restant hors périmètre, tous les
+  paramètres doivent être fournis.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

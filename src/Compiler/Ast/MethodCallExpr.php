@@ -7,10 +7,13 @@ namespace Cyonima\Compiler\Ast;
 final class MethodCallExpr extends Expr
 {
     /** @param list<Expr> $arguments */
+    /** @var list<null|string> */
+    public array $argumentNames = [];
+
     public function __construct(
         public readonly Expr $object,
         public readonly string $method,
-        public readonly array $arguments,
+        public array $arguments,
         int $line,
         public readonly bool $nullsafe = false,
     ) {

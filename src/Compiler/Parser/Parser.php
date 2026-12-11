@@ -1568,15 +1568,9 @@ final class Parser
                 );
 
                 if ($this->match(TokenType::LeftParen)) {
-                    $arguments = [];
-
-                    if (!$this->check(TokenType::RightParen)) {
-                        do {
-                            $arguments[] = $this->parseExpression();
-                        } while ($this->match(TokenType::Comma));
-                    }
-
-                    $this->consume(TokenType::RightParen, 'attendu : ) après les arguments');
+                    [$arguments, $argumentNames] = $this->parseArgumentList(
+                        'attendu : ) après les arguments',
+                    );
                     $expression = new MethodCallExpr(
                         $expression,
                         (string) $name->literal,
@@ -1584,6 +1578,7 @@ final class Parser
                         $line,
                         $nullsafeArrow,
                     );
+                    $expression->argumentNames = $argumentNames;
                     continue;
                 }
 
@@ -1605,20 +1600,15 @@ final class Parser
                     );
                 }
 
-                $arguments = [];
-
-                if (!$this->check(TokenType::RightParen)) {
-                    do {
-                        $arguments[] = $this->parseExpression();
-                    } while ($this->match(TokenType::Comma));
-                }
-
-                $this->consume(TokenType::RightParen, 'attendu : ) après les arguments');
+                [$arguments, $argumentNames] = $this->parseArgumentList(
+                    'attendu : ) après les arguments',
+                );
                 $expression = new CallableCallExpr(
                     $expression,
                     $arguments,
                     $line,
                 );
+                $expression->argumentNames = $argumentNames;
                 continue;
             }
 
@@ -1727,17 +1717,13 @@ final class Parser
             [$rawName, $absolute] = $this->parseQualifiedName();
             $className = $this->resolveClassName($rawName, $absolute);
             $this->consume(TokenType::LeftParen, 'attendu : ( après le nom de classe');
-            $arguments = [];
+            [$arguments, $argumentNames] = $this->parseArgumentList(
+                'attendu : ) après les arguments de new',
+            );
+            $expression = new NewExpr($className, $arguments, $token->line);
+            $expression->argumentNames = $argumentNames;
 
-            if (!$this->check(TokenType::RightParen)) {
-                do {
-                    $arguments[] = $this->parseExpression();
-                } while ($this->match(TokenType::Comma));
-            }
-
-            $this->consume(TokenType::RightParen, 'attendu : ) après les arguments de new');
-
-            return new NewExpr($className, $arguments, $token->line);
+            return $expression;
         }
 
         if ($this->match(TokenType::ParentKeyword)) {
@@ -1754,17 +1740,11 @@ final class Parser
             }
 
             $this->consume(TokenType::LeftParen, 'attendu : ( après parent::');
-            $arguments = [];
+            [$arguments, $argumentNames] = $this->parseArgumentList('attendu : ) après parent::');
+            $expression = new ParentCallExpr((string) $method->literal, $arguments, $token->line);
+            $expression->argumentNames = $argumentNames;
 
-            if (!$this->check(TokenType::RightParen)) {
-                do {
-                    $arguments[] = $this->parseExpression();
-                } while ($this->match(TokenType::Comma));
-            }
-
-            $this->consume(TokenType::RightParen, 'attendu : ) après parent::');
-
-            return new ParentCallExpr((string) $method->literal, $arguments, $token->line);
+            return $expression;
         }
 
         if ($this->match(TokenType::StaticKeyword)) {
@@ -1869,17 +1849,13 @@ final class Parser
 
         [$resolvedName, $namespace] = $this->resolveFunctionName($name, $absolute);
         $this->consume(TokenType::LeftParen, 'attendu : ( après le nom de fonction');
-        $arguments = [];
+        [$arguments, $argumentNames] = $this->parseArgumentList(
+            'attendu : ) après les arguments',
+        );
+        $expression = new CallExpr($resolvedName, $arguments, $line, $namespace);
+        $expression->argumentNames = $argumentNames;
 
-        if (!$this->check(TokenType::RightParen)) {
-            do {
-                $arguments[] = $this->parseExpression();
-            } while ($this->match(TokenType::Comma));
-        }
-
-        $this->consume(TokenType::RightParen, 'attendu : ) après les arguments');
-
-        return new CallExpr($resolvedName, $arguments, $line, $namespace);
+        return $expression;
     }
 
     private function parseConstDeclaration(): void
@@ -2168,22 +2144,45 @@ final class Parser
         }
 
         $this->consume(TokenType::LeftParen, 'attendu : ( après ::');
-        $arguments = [];
-
-        if (!$this->check(TokenType::RightParen)) {
-            do {
-                $arguments[] = $this->parseExpression();
-            } while ($this->match(TokenType::Comma));
-        }
-
-        $this->consume(TokenType::RightParen, 'attendu : ) après les arguments');
-
-        return new StaticCallExpr(
+        [$arguments, $argumentNames] = $this->parseArgumentList(
+            'attendu : ) après les arguments',
+        );
+        $expression = new StaticCallExpr(
             $className,
             (string) $member->literal,
             $arguments,
             $line,
         );
+        $expression->argumentNames = $argumentNames;
+
+        return $expression;
+    }
+
+    /** @return array{0: list<Expr>, 1: list<?string>} */
+    private function parseArgumentList(string $closingMessage): array
+    {
+        $arguments = [];
+        $names = [];
+
+        if (!$this->check(TokenType::RightParen)) {
+            do {
+                $name = null;
+                $token = $this->peek();
+
+                if ($this->peekAt(1)->type === TokenType::Colon
+                    && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $token->lexeme) === 1) {
+                    $name = (string) $this->advance()->lexeme;
+                    $this->consume(TokenType::Colon, 'attendu : : après le nom d’argument');
+                }
+
+                $names[] = $name;
+                $arguments[] = $this->parseExpression();
+            } while ($this->match(TokenType::Comma));
+        }
+
+        $this->consume(TokenType::RightParen, $closingMessage);
+
+        return [$arguments, $names];
     }
 
     /** @return list<Expr> */

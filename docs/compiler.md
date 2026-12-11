@@ -138,7 +138,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Statique | `static` propriétés/méthodes, `Classe::méthode()`, `Classe::$propriété`, `self::`, `static::` |
 | Objets | objets en paramètres, retours et propriétés |
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
-| Fonctions | déclaration typée, paramètres (dont `&$x`), retour, appels |
+| Fonctions | déclaration typée, paramètres (dont `&$x`), retour, appels, arguments nommés |
 | Sortie | `echo` multi-arguments |
 | Fonctions natives | `strlen`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
 | Console | `Cyonima\Console\Application`, `Command`, `Input`, `Output` |
@@ -159,6 +159,14 @@ alimenter un `float`, les signatures et les arguments sont contrôlés. Une
 variable utilisée après un `if` sans `else` doit avoir été affectée avant ou
 dans les deux branches. Une fonction non `void` doit retourner sur tous les
 chemins.
+
+Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
+`parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms
+sont résolus vers les paramètres déclarés, un nom inconnu ou en double est
+refusé, et un argument positionnel ne peut pas suivre un argument nommé.
+Comme les valeurs par défaut ne sont pas encore supportées, tous les
+paramètres restent obligatoires. Les fonctions natives et les closures sans
+noms de paramètres refusent les arguments nommés.
 
 `++` et `--` sont supportés en préfixe et postfixe, sur variables, propriétés,
 index de tableau et propriétés statiques. Le postfixe renvoie l’ancienne

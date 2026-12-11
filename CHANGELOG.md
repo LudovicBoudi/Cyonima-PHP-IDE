@@ -4,6 +4,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+- compilateur natif : arguments nommés pour fonctions, méthodes, constructeurs, appels statiques et `parent::`.
+
 ## [0.8.0] — 2026-12-10
 
 Huitième version : performance de l’éditeur, extensions PHP vérifiées dans les

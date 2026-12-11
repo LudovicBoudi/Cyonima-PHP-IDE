@@ -7849,6 +7849,81 @@ if ($hasGcc) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('34 bis. Compilateur PHP — arguments nommés');
+
+$namedSource = <<<'PHP'
+<?php
+class NamedBox {
+    public int $value;
+    public int $extra;
+
+    public function __construct(int $value, int $extra) {
+        $this->value = $value;
+        $this->extra = $extra;
+    }
+
+    public function combine(int $left, int $right): int {
+        return $left * 10 + $right;
+    }
+
+    public static function make(int $a, int $b): int {
+        return $a + $b;
+    }
+}
+
+class ChildBox extends NamedBox {
+    public function __construct() {
+        parent::__construct(extra: 9, value: 6);
+    }
+}
+
+function diff(int $a, int $b): int {
+    return $a - $b;
+}
+
+echo diff(b: 2, a: 10), "\n";
+echo diff(10, b: 2), "\n";
+$box = new NamedBox(extra: 5, value: 1);
+echo $box->value, "\n";
+echo $box->combine(right: 3, left: 4), "\n";
+echo NamedBox::make(b: 2, a: 1), "\n";
+$child = new ChildBox();
+echo $child->combine(left: 1, right: 2), "\n";
+PHP;
+$namedC = $compilePhp('named-arguments', $namedSource, 'c');
+T::ok($namedC['ok'], 'arguments nommés : compilation C');
+
+if ($hasGcc) {
+    $namedElf = $compilePhp('named-arguments', $namedSource, 'elf');
+    T::same(
+        "8\n8\n1\n43\n3\n12\n",
+        shell_exec(escapeshellarg((string) $namedElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : arguments nommés',
+    );
+}
+
+$namedErrors = [
+    ['nom inconnu', '<?php function f(int $a): int { return $a; } echo f(b: 1);', 'argument nommé inconnu'],
+    ['nom en double', '<?php function f(int $a, int $b): int { return $a + $b; } echo f(a: 1, a: 2);', 'argument nommé en double'],
+    ['positionnel après nommé', '<?php function f(int $a, int $b): int { return $a + $b; } echo f(a: 1, 2);', 'argument positionnel après un argument nommé'],
+    ['closure sans noms', '<?php $f = function (int $a): int { return $a; }; echo $f(a: 1);', 'arguments nommés non supportés pour une closure'],
+    ['builtin sans noms', '<?php echo strlen(string: "abc");', 'arguments nommés non supportés pour strlen'],
+];
+
+foreach ($namedErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('named-error-' . $index, $source, 'c');
+        T::ok(false, 'arguments nommés : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'arguments nommés : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 
 $namespaceSource = <<<'PHP'

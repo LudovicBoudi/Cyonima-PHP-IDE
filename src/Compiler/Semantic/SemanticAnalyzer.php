@@ -2186,6 +2186,15 @@ final class SemanticAnalyzer
             }
 
             $signature = $this->callableSignature($callableType);
+
+            foreach ($expression->argumentNames as $name) {
+                if ($name !== null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : arguments nommés non supportés pour une closure",
+                    );
+                }
+            }
+
             $arguments = array_map(
                 fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
                 $expression->arguments,
@@ -2265,6 +2274,14 @@ final class SemanticAnalyzer
                 );
             }
 
+            $this->applyNamedArguments(
+                $expression->arguments,
+                $expression->argumentNames,
+                $method->params,
+                $expression->line,
+                $parentName . '::' . $expression->method,
+            );
+            $expression->argumentNames = [];
             $parameters = array_values($method->params);
             $arguments = array_map(
                 fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
@@ -2342,6 +2359,14 @@ final class SemanticAnalyzer
                 }
             } else {
                 $constructor = $class->methods[$class->constructor];
+                $this->applyNamedArguments(
+                    $expression->arguments,
+                    $expression->argumentNames,
+                    $constructor->params,
+                    $expression->line,
+                    $class->name . '::__construct',
+                );
+                $expression->argumentNames = [];
                 $parameters = array_values($constructor->params);
 
                 if (count($arguments) !== count($parameters)) {
@@ -2517,6 +2542,14 @@ final class SemanticAnalyzer
 
             $this->checkMethodVisibility($class, $expression->method, $expression->line);
 
+            $this->applyNamedArguments(
+                $expression->arguments,
+                $expression->argumentNames,
+                $method->params,
+                $expression->line,
+                $class->name . '::' . $expression->method,
+            );
+            $expression->argumentNames = [];
             $parameters = array_values($method->params);
             $arguments = array_map(
                 fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
@@ -2593,6 +2626,14 @@ final class SemanticAnalyzer
 
             $this->checkMethodVisibility($class, $expression->method, $expression->line);
 
+            $this->applyNamedArguments(
+                $expression->arguments,
+                $expression->argumentNames,
+                $method->params,
+                $expression->line,
+                $objectType . '::' . $expression->method,
+            );
+            $expression->argumentNames = [];
             $parameters = array_values($method->params);
             $arguments = array_map(
                 fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
@@ -3395,6 +3436,14 @@ final class SemanticAnalyzer
     private function analyzeCall(CallExpr $expression, Scope $scope, array $functions): string
     {
         if ($expression->name === 'isset') {
+            foreach ($expression->argumentNames as $name) {
+                if ($name !== null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : arguments nommés non supportés pour isset",
+                    );
+                }
+            }
+
             if (count($expression->arguments) === 0) {
                 throw new CompilerException(
                     "ligne {$expression->line} : isset attend au moins un accès à un tableau",
@@ -3458,6 +3507,14 @@ final class SemanticAnalyzer
         $builtin = $this->builtin($resolvedName);
 
         if ($builtin !== null) {
+            foreach ($expression->argumentNames as $name) {
+                if ($name !== null) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : arguments nommés non supportés pour {$expression->name}",
+                    );
+                }
+            }
+
             $arguments = array_map(
                 fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
                 $expression->arguments,
@@ -3709,6 +3766,14 @@ final class SemanticAnalyzer
         }
 
         $function = $functions[$resolvedName];
+        $this->applyNamedArguments(
+            $expression->arguments,
+            $expression->argumentNames,
+            $function->params,
+            $expression->line,
+            $expression->name,
+        );
+        $expression->argumentNames = [];
         $parameters = array_values($function->params);
 
         if (count($expression->arguments) !== count($parameters)) {
@@ -4633,6 +4698,82 @@ final class SemanticAnalyzer
     private function makeNullable(string $type): string
     {
         return $this->isNullableType($type) ? $type : '?' . $type;
+    }
+
+    /**
+     * Réordonne les arguments nommés selon la déclaration.
+     *
+     * @param list<Expr> $arguments
+     * @param list<null|string> $names
+     * @param array<string, string> $parameters noms => types
+     */
+    private function applyNamedArguments(
+        array &$arguments,
+        array $names,
+        array $parameters,
+        int $line,
+        string $label,
+    ): void {
+        $hasNamed = false;
+
+        foreach ($names as $name) {
+            if ($name !== null) {
+                $hasNamed = true;
+                break;
+            }
+        }
+
+        if (!$hasNamed) {
+            return;
+        }
+
+        $positions = array_flip(array_keys($parameters));
+        $ordered = [];
+        $used = [];
+        $seenNamed = false;
+        $cursor = 0;
+
+        foreach ($arguments as $index => $argument) {
+            $name = $names[$index] ?? null;
+
+            if ($name === null) {
+                if ($seenNamed) {
+                    throw new CompilerException(
+                        "ligne {$line} : argument positionnel après un argument nommé",
+                    );
+                }
+
+                while (isset($used[$cursor])) {
+                    $cursor++;
+                }
+
+                $ordered[$cursor] = $argument;
+                $used[$cursor] = true;
+                $cursor++;
+                continue;
+            }
+
+            $seenNamed = true;
+            $position = $positions[$name] ?? null;
+
+            if ($position === null) {
+                throw new CompilerException(
+                    "ligne {$line} : argument nommé inconnu pour {$label} : {$name}",
+                );
+            }
+
+            if (isset($used[$position])) {
+                throw new CompilerException(
+                    "ligne {$line} : argument nommé en double : {$name}",
+                );
+            }
+
+            $ordered[$position] = $argument;
+            $used[$position] = true;
+        }
+
+        ksort($ordered);
+        $arguments = array_values($ordered);
     }
 
     private function isScalar(string $type): bool
