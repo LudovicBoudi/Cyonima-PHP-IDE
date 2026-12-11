@@ -145,7 +145,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
 | Fonctions | déclaration typée, paramètres (dont `&$x`) avec valeurs par défaut, retour, appels, arguments nommés |
 | Sortie | `echo` multi-arguments |
-| Fonctions natives | `strlen`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
+| Fonctions natives | `strlen`, `str_contains`, `str_starts_with`, `str_ends_with`, `str_repeat`, `explode`, `implode`, `array_keys`, `array_values`, `in_array`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
 | Console | `Cyonima\Console\Application`, `Command`, `Input`, `Output` |
 | Base de données | `Cyonima\Database\Connection`, `Repository`, `Migration`, `Migrator` |
 | ORM léger | `Cyonima\Database\Entity`, `Table`, `BelongsTo`, `HasMany`, `Repository::store()`, transactions |

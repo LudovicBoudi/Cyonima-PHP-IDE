@@ -1884,6 +1884,149 @@ static inline bool cy_str_contains(const char *value, const char *needle)
     return strstr(value, needle) != NULL;
 }
 
+static inline bool cy_str_ends_with(const char *value, const char *suffix)
+{
+    if (value == NULL || suffix == NULL) {
+        return false;
+    }
+
+    size_t length = strlen(value);
+    size_t suffixLength = strlen(suffix);
+
+    if (suffixLength > length) {
+        return false;
+    }
+
+    return strcmp(value + length - suffixLength, suffix) == 0;
+}
+
+static inline const char *cy_str_repeat(const char *value, cy_int times)
+{
+    if (value == NULL || times <= 0 || value[0] == '\0') {
+        return "";
+    }
+
+    size_t length = strlen(value);
+    size_t total = length * (size_t) times;
+    char *result = (char *) cy_alloc_kind(total + 1, CY_ALLOC_STRING);
+
+    for (cy_int index = 0; index < times; index++) {
+        memcpy(result + length * (size_t) index, value, length);
+    }
+
+    result[total] = '\0';
+
+    return result;
+}
+
+static inline CyArray *cy_array_values(CyArray *array)
+{
+    CyArray *result = cy_array_new();
+
+    for (size_t index = 0; index < array->length; index++) {
+        cy_array_push_value(result, array->items[index]);
+    }
+
+    return result;
+}
+
+static inline CyArray *cy_array_keys(CyArray *array)
+{
+    CyArray *result = cy_array_new();
+
+    for (size_t index = 0; index < array->length; index++) {
+        cy_array_push_value(result, cy_value_int((cy_int) index));
+    }
+
+    return result;
+}
+
+static inline CyArray *cy_map_values(CyMap *map)
+{
+    CyArray *result = cy_array_new();
+
+    for (size_t index = 0; index < map->length; index++) {
+        cy_array_push_value(result, map->entries[index].value);
+    }
+
+    return result;
+}
+
+static inline CyArray *cy_map_keys(CyMap *map)
+{
+    CyArray *result = cy_array_new();
+
+    for (size_t index = 0; index < map->length; index++) {
+        cy_array_push_value(result, map->entries[index].key);
+    }
+
+    return result;
+}
+
+static inline bool cy_value_equals_loose(CyValue left, CyValue right)
+{
+    bool leftNumeric = left.type == CY_VALUE_INT || left.type == CY_VALUE_FLOAT;
+    bool rightNumeric = right.type == CY_VALUE_INT || right.type == CY_VALUE_FLOAT;
+
+    if (leftNumeric && rightNumeric) {
+        double leftValue = left.type == CY_VALUE_INT
+            ? (double) left.as.integer
+            : left.as.floating;
+        double rightValue = right.type == CY_VALUE_INT
+            ? (double) right.as.integer
+            : right.as.floating;
+
+        return leftValue == rightValue;
+    }
+
+    if (left.type != right.type) {
+        return false;
+    }
+
+    switch (left.type) {
+        case CY_VALUE_NULL:
+            return true;
+        case CY_VALUE_BOOL:
+            return left.as.boolean == right.as.boolean;
+        case CY_VALUE_INT:
+            return left.as.integer == right.as.integer;
+        case CY_VALUE_FLOAT:
+            return left.as.floating == right.as.floating;
+        case CY_VALUE_STRING:
+            return strcmp(left.as.string, right.as.string) == 0;
+        case CY_VALUE_ARRAY:
+            return left.as.array == right.as.array;
+        case CY_VALUE_MAP:
+            return left.as.map == right.as.map;
+        case CY_VALUE_OBJECT:
+            return left.as.object == right.as.object;
+        default:
+            return false;
+    }
+}
+
+static inline bool cy_array_contains_value(CyArray *array, CyValue needle)
+{
+    for (size_t index = 0; index < array->length; index++) {
+        if (cy_value_equals_loose(array->items[index], needle)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static inline bool cy_map_contains_value(CyMap *map, CyValue needle)
+{
+    for (size_t index = 0; index < map->length; index++) {
+        if (cy_value_equals_loose(map->entries[index].value, needle)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 static inline cy_int cy_strpos(const char *value, const char *needle)
 {
     if (value == NULL || needle == NULL) {

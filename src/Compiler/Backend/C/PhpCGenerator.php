@@ -2048,6 +2048,21 @@ final class PhpCGenerator
                 . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '""') . ')',
             'str_contains' => 'cy_str_contains('
                 . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '""') . ')',
+            'str_ends_with' => 'cy_str_ends_with('
+                . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '""') . ')',
+            'str_repeat' => 'cy_str_repeat('
+                . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '0') . ')',
+            'array_keys' => $this->isMapType((string) ($instruction->arguments[0]->type ?? ''))
+                ? 'cy_map_keys(' . ($arguments[0] ?? 'NULL') . ')'
+                : 'cy_array_keys(' . ($arguments[0] ?? 'NULL') . ')',
+            'array_values' => $this->isMapType((string) ($instruction->arguments[0]->type ?? ''))
+                ? 'cy_map_values(' . ($arguments[0] ?? 'NULL') . ')'
+                : 'cy_array_values(' . ($arguments[0] ?? 'NULL') . ')',
+            'in_array' => $this->isMapType((string) ($instruction->arguments[1]->type ?? ''))
+                ? 'cy_map_contains_value(' . ($arguments[1] ?? 'NULL') . ', '
+                    . $this->inArrayNeedle($instruction->arguments[0]) . ')'
+                : 'cy_array_contains_value(' . ($arguments[1] ?? 'NULL') . ', '
+                    . $this->inArrayNeedle($instruction->arguments[0]) . ')',
             'trim' => 'cy_str_trim(' . ($arguments[0] ?? '""') . ')',
             'is_numeric' => 'cy_is_numeric(' . ($arguments[0] ?? '""') . ')',
             'is_integer' => 'cy_is_integer(' . ($arguments[0] ?? '""') . ')',
@@ -2849,6 +2864,53 @@ final class PhpCGenerator
         }
 
         return $this->isSubclassOf($actual, $expected);
+    }
+
+    private function inArrayNeedle(Operand $operand): string
+    {
+        $value = $this->operand($operand);
+        $type = $this->unwrapNullableType($operand->type);
+
+        if (isset($this->enums[$type])) {
+            $type = 'int';
+        }
+
+        if ($this->isNullableScalarType($operand->type)) {
+            $suffix = match ($type) {
+                'int' => 'int',
+                'float' => 'float',
+                'bool' => 'bool',
+                default => 'object',
+            };
+
+            return '(' . $value . '.has ? cy_value_' . $suffix
+                . '(' . $value . '.value) : cy_value_null())';
+        }
+
+        if ($this->isNullableType($operand->type)) {
+            return '(' . $value . ' == NULL ? cy_value_null() : cy_value_object('
+                . $value . '))';
+        }
+
+        if ($this->isMapType($operand->type)) {
+            return 'cy_value_map(' . $value . ')';
+        }
+
+        if ($this->isListType($operand->type)) {
+            return 'cy_value_array(' . $value . ')';
+        }
+
+        if (isset($this->classes[$type])) {
+            return 'cy_value_object(' . $value . ')';
+        }
+
+        return match ($type) {
+            'int' => 'cy_value_int(' . $value . ')',
+            'float' => 'cy_value_float(' . $value . ')',
+            'bool' => 'cy_value_bool(' . $value . ')',
+            'string' => 'cy_value_string(' . $value . ')',
+            default => 'cy_value_null()',
+        };
     }
 
     private function valueExpression(Operand $value, string $targetType): string

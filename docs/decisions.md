@@ -3191,6 +3191,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   pour compatibilité). L’analyse vérifie la valeur avec `requireType` ; `int`
   vers `float` et `null` vers nullable restent acceptés.
 
+373. **Fonctions natives tableaux/chaînes** : `str_ends_with`, `str_repeat`,
+  `array_keys`, `array_values` et `in_array`. Les retours de `array_keys` /
+  `array_values` sont typés dynamiquement selon la liste ou la table ;
+  `in_array` vérifie la compatibilité aiguille/élément (numérique croisé
+  accepté) et parcourt les valeurs, y compris dans les tables. Égalité
+  d’`in_array` non stricte, numérique croisée.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

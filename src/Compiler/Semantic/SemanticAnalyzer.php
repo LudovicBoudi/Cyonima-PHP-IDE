@@ -4617,6 +4617,10 @@ final class SemanticAnalyzer
                     continue;
                 }
 
+                if ($expected === 'any') {
+                    continue;
+                }
+
                 if ($expected === 'scalar') {
                     $this->requireScalar($arguments[$index], $expression->line, $expression->name);
                     continue;
@@ -4808,6 +4812,18 @@ final class SemanticAnalyzer
                         "ligne {$expression->line} : {$expression->name} attend {$expected}",
                     );
                 }
+            }
+
+            $dynamicReturn = $this->builtinDynamicReturn(
+                $resolvedName,
+                $arguments,
+                $expression->line,
+            );
+
+            if ($dynamicReturn !== null) {
+                $expression->type = $dynamicReturn;
+
+                return $dynamicReturn;
             }
 
             $return = $builtin['return'] === 'same'
@@ -6454,12 +6470,86 @@ final class SemanticAnalyzer
     /**
      * @return null|array{params: list<string>, return: string}
      */
+    private function builtinDynamicReturn(string $name, array $arguments, int $line): ?string
+    {
+        if ($name === 'array_keys') {
+            $type = $arguments[0] ?? null;
+
+            if ($type === null) {
+                return null;
+            }
+
+            if ($this->isMapType($type)) {
+                return 'array<' . $this->mapKeyType($type) . '>';
+            }
+
+            return 'array<int>';
+        }
+
+        if ($name === 'array_values') {
+            $type = $arguments[0] ?? null;
+
+            if ($type === null) {
+                return null;
+            }
+
+            $element = $this->isMapType($type)
+                ? $this->mapValueType($type)
+                : $this->arrayElementType($type);
+
+            if ($element === null) {
+                throw new CompilerException(
+                    "ligne {$line} : type de tableau incomplet pour array_values",
+                );
+            }
+
+            return 'array<' . $element . '>';
+        }
+
+        if ($name === 'in_array') {
+            $needle = $arguments[0] ?? null;
+            $haystack = $arguments[1] ?? null;
+
+            if ($needle === null || $haystack === null || !$this->isArrayType($haystack)) {
+                throw new CompilerException(
+                    "ligne {$line} : in_array attend une valeur et un tableau",
+                );
+            }
+
+            $element = $this->isMapType($haystack)
+                ? $this->mapValueType($haystack)
+                : $this->arrayElementType($haystack);
+
+            if ($element === null) {
+                throw new CompilerException(
+                    "ligne {$line} : type de tableau incomplet pour in_array",
+                );
+            }
+
+            if (!$this->isAssignable($needle, $element)
+                && !($this->isNumeric($needle) && $this->isNumeric($element))) {
+                throw new CompilerException(
+                    "ligne {$line} : in_array attend {$element}, reçu {$needle}",
+                );
+            }
+
+            return 'bool';
+        }
+
+        return null;
+    }
+
     private function builtin(string $name): ?array
     {
         return match ($name) {
             'strlen' => ['params' => ['string'], 'return' => 'int'],
             'str_starts_with' => ['params' => ['string', 'string'], 'return' => 'bool'],
             'str_contains' => ['params' => ['string', 'string'], 'return' => 'bool'],
+            'str_ends_with' => ['params' => ['string', 'string'], 'return' => 'bool'],
+            'str_repeat' => ['params' => ['string', 'int'], 'return' => 'string'],
+            'array_keys' => ['params' => ['array'], 'return' => 'array<int>'],
+            'array_values' => ['params' => ['array'], 'return' => 'array<int>'],
+            'in_array' => ['params' => ['any', 'array'], 'return' => 'bool'],
             'trim' => ['params' => ['string'], 'return' => 'string'],
             'is_numeric' => ['params' => ['string'], 'return' => 'bool'],
             'is_integer' => ['params' => ['string'], 'return' => 'bool'],

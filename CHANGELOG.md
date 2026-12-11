@@ -6,7 +6,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 - compilateur natif : court-circuit `?->` propagé sur toute la chaîne ;
 - compilateur natif : classes `readonly` (toutes propriétés readonly) ;
-- compilateur natif : constantes de classe/interface/enum typées.
+- compilateur natif : constantes de classe/interface/enum typées ;
+- compilateur natif : `str_ends_with`, `str_repeat`, `array_keys`, `array_values`, `in_array`.
 
 ## [0.9.0] — 2026-12-11
 

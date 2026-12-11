@@ -14626,6 +14626,69 @@ if ($hasGcc) {
     );
 }
 
+$nativeArraysSource = <<<'PHP'
+<?php
+$keys = array_keys(['a' => 1, 'b' => 2]);
+
+if (count($keys) === 2 && $keys[0] === 'a' && $keys[1] === 'b') {
+    echo "keys=ok\n";
+}
+
+$listKeys = array_keys([7, 8]);
+
+if (count($listKeys) === 2 && $listKeys[0] === 0 && $listKeys[1] === 1) {
+    echo "list-keys=ok\n";
+}
+
+$values = array_values(['a' => 10, 'b' => 20]);
+
+if (count($values) === 2 && $values[0] === 10 && $values[1] === 20) {
+    echo "values=ok\n";
+}
+
+$listValues = array_values([4, 5]);
+
+if (count($listValues) === 2 && $listValues[1] === 5) {
+    echo "list-values=ok\n";
+}
+
+if (in_array(2, [1, 2, 3]) && !in_array(9, [1, 2, 3])) {
+    echo "in-array=ok\n";
+}
+
+if (in_array(2, ['a' => 1, 'b' => 2])) {
+    echo "in-map=ok\n";
+}
+
+if (in_array(1.0, [1, 2]) && in_array('b', ['a', 'b'])) {
+    echo "in-loose=ok\n";
+}
+
+if (str_ends_with('hello', 'lo') && !str_ends_with('hello', 'he')) {
+    echo "ends=ok\n";
+}
+
+if (str_repeat('ab', 3) === 'ababab') {
+    echo "repeat=ok\n";
+}
+PHP;
+$nativeArraysC = $compilePhp('native-arrays', $nativeArraysSource, 'c');
+$nativeArraysCSource = (string) file_get_contents($nativeArraysC['cPath']);
+T::ok(str_contains($nativeArraysCSource, 'cy_array_keys'), 'tableaux natifs : array_keys');
+T::ok(str_contains($nativeArraysCSource, 'cy_map_values'), 'tableaux natifs : array_values');
+T::ok(str_contains($nativeArraysCSource, 'cy_array_contains_value'), 'tableaux natifs : in_array');
+T::ok(str_contains($nativeArraysCSource, 'cy_str_ends_with'), 'chaînes : str_ends_with');
+T::ok(str_contains($nativeArraysCSource, 'cy_str_repeat'), 'chaînes : str_repeat');
+
+if ($hasGcc) {
+    $nativeArraysElf = $compilePhp('native-arrays', $nativeArraysSource, 'elf');
+    T::same(
+        "keys=ok\nlist-keys=ok\nvalues=ok\nlist-values=ok\nin-array=ok\nin-map=ok\nin-loose=ok\nends=ok\nrepeat=ok\n",
+        shell_exec(escapeshellarg((string) $nativeArraysElf['binaryPath']) . ' 2>&1'),
+        'fonctions natives : tableaux et chaînes',
+    );
+}
+
 $objectArraySource = <<<'PHP'
 <?php
 final class Item
