@@ -44,6 +44,7 @@ use Cyonima\Compiler\Ast\ReturnStmt;
 use Cyonima\Compiler\Ast\Stmt;
 use Cyonima\Compiler\Ast\SwitchStmt;
 use Cyonima\Compiler\Ast\ThrowStmt;
+use Cyonima\Compiler\Ast\TernaryExpr;
 use Cyonima\Compiler\Ast\TryStmt;
 use Cyonima\Compiler\Ast\UnaryExpr;
 use Cyonima\Compiler\Ast\UpdateExpr;
@@ -1650,6 +1651,25 @@ final class IrBuilder
                 $class->interfaceId,
                 $result,
             );
+
+            return $result;
+        }
+
+        if ($expression instanceof TernaryExpr) {
+            $condition = $this->lowerExpr($expression->condition, $function);
+            $result = $this->newTemporary((string) $expression->type, $function);
+            $elseLabel = $this->newLabel();
+            $end = $this->newLabel();
+            $function->instructions[] = new JumpIfFalseInstruction($condition, $elseLabel);
+            $then = $expression->then === null
+                ? $condition
+                : $this->lowerExpr($expression->then, $function);
+            $function->instructions[] = new AssignInstruction($result, $then);
+            $function->instructions[] = new JumpInstruction($end);
+            $function->instructions[] = new LabelInstruction($elseLabel);
+            $otherwise = $this->lowerExpr($expression->otherwise, $function);
+            $function->instructions[] = new AssignInstruction($result, $otherwise);
+            $function->instructions[] = new LabelInstruction($end);
 
             return $result;
         }

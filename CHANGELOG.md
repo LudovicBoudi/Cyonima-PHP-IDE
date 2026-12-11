@@ -14,7 +14,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - compilateur natif : méthodes statiques d’enum et appels `self::` ;
 - compilateur natif : traits utilisés par les enums (méthodes et constantes) ;
 - compilateur natif : constantes d’enum référençant une case (`self::Case`) ;
-- compilateur natif : enums nullables représentés par `CyOptInt`, sans sentinelle `-1`.
+- compilateur natif : enums nullables représentés par `CyOptInt`, sans sentinelle `-1` ;
+- compilateur natif : opérateur ternaire `? :` et forme courte `?:`.
 
 ## [0.8.0] — 2026-12-10
 

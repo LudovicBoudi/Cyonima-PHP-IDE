@@ -57,6 +57,7 @@ use Cyonima\Compiler\Ast\StaticPropertyExpr;
 use Cyonima\Compiler\Ast\Stmt;
 use Cyonima\Compiler\Ast\SwitchCase;
 use Cyonima\Compiler\Ast\SwitchStmt;
+use Cyonima\Compiler\Ast\TernaryExpr;
 use Cyonima\Compiler\Ast\ThrowStmt;
 use Cyonima\Compiler\Ast\TryStmt;
 use Cyonima\Compiler\Ast\UnaryExpr;
@@ -1525,7 +1526,7 @@ final class Parser
 
     private function parseAssignment(): Expr
     {
-        $expression = $this->parseCoalesce();
+        $expression = $this->parseTernary();
         $compound = match ($this->peek()->type) {
             TokenType::PlusAssign => '+',
             TokenType::MinusAssign => '-',
@@ -1598,6 +1599,28 @@ final class Parser
         }
 
         return $expression;
+    }
+
+    private function parseTernary(): Expr
+    {
+        $condition = $this->parseCoalesce();
+
+        if (!$this->match(TokenType::Question)) {
+            return $condition;
+        }
+
+        $operator = $this->previous();
+        $then = null;
+
+        if ($this->match(TokenType::Colon)) {
+            $otherwise = $this->parseAssignment();
+        } else {
+            $then = $this->parseAssignment();
+            $this->consume(TokenType::Colon, 'attendu : : dans une expression ternaire');
+            $otherwise = $this->parseAssignment();
+        }
+
+        return new TernaryExpr($condition, $then, $otherwise, $operator->line);
     }
 
     private function parseCoalesce(): Expr

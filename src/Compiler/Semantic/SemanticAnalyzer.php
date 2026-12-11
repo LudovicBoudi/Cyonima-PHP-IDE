@@ -47,6 +47,7 @@ use Cyonima\Compiler\Ast\StaticPropertyExpr;
 use Cyonima\Compiler\Ast\ReturnStmt;
 use Cyonima\Compiler\Ast\Stmt;
 use Cyonima\Compiler\Ast\SwitchStmt;
+use Cyonima\Compiler\Ast\TernaryExpr;
 use Cyonima\Compiler\Ast\ThrowStmt;
 use Cyonima\Compiler\Ast\TryStmt;
 use Cyonima\Compiler\Ast\UnaryExpr;
@@ -3940,6 +3941,19 @@ final class SemanticAnalyzer
             return 'bool';
         }
 
+        if ($expression instanceof TernaryExpr) {
+            $condition = $this->analyzeExpr($expression->condition, $scope, $functions);
+            $this->requireType($condition, 'bool', $expression->line, 'condition ternaire');
+            $then = $expression->then === null
+                ? $condition
+                : $this->analyzeExpr($expression->then, $scope, $functions);
+            $otherwise = $this->analyzeExpr($expression->otherwise, $scope, $functions);
+            $type = $this->mergeTernaryTypes($then, $otherwise, $expression->line);
+            $expression->type = $type;
+
+            return $type;
+        }
+
         if ($expression instanceof NullCoalesceExpr) {
             $left = $this->analyzeExpr($expression->left, $scope, $functions);
             $right = $this->analyzeExpr($expression->right, $scope, $functions);
@@ -4877,6 +4891,19 @@ final class SemanticAnalyzer
             return $this->flowExpr($expression->value, $assigned);
         }
 
+        if ($expression instanceof TernaryExpr) {
+            $assigned = $this->flowExpr($expression->condition, $assigned);
+            $thenAssigned = $assigned;
+
+            if ($expression->then !== null) {
+                $thenAssigned = $this->flowExpr($expression->then, $thenAssigned);
+            }
+
+            $elseAssigned = $this->flowExpr($expression->otherwise, $assigned);
+
+            return array_intersect_key($thenAssigned, $elseAssigned);
+        }
+
         if ($expression instanceof NullCoalesceExpr) {
             $assigned = $this->flowExpr($expression->left, $assigned);
             $copy = $assigned;
@@ -5405,6 +5432,54 @@ final class SemanticAnalyzer
     private function makeNullable(string $type): string
     {
         return $this->isNullableType($type) ? $type : '?' . $type;
+    }
+
+    private function mergeTernaryTypes(string $then, string $otherwise, int $line): string
+    {
+        if ($then === $otherwise) {
+            return $then;
+        }
+
+        if ($then === 'null') {
+            return $this->makeNullable($otherwise);
+        }
+
+        if ($otherwise === 'null') {
+            return $this->makeNullable($then);
+        }
+
+        if ($this->isNumeric($then) && $this->isNumeric($otherwise)) {
+            return 'float';
+        }
+
+        if ($this->isNullableType($then) && $this->isNullableType($otherwise)) {
+            $thenInner = $this->nullableInnerType($then);
+            $otherwiseInner = $this->nullableInnerType($otherwise);
+
+            if ($thenInner === $otherwiseInner) {
+                return $then;
+            }
+        }
+
+        if ($this->isNullableType($then)) {
+            $inner = $this->nullableInnerType($then);
+
+            if ($this->isAssignable($otherwise, $inner)) {
+                return $then;
+            }
+        }
+
+        if ($this->isNullableType($otherwise)) {
+            $inner = $this->nullableInnerType($otherwise);
+
+            if ($this->isAssignable($then, $inner)) {
+                return $otherwise;
+            }
+        }
+
+        throw new CompilerException(
+            "ligne {$line} : types de branches ternaires incompatibles : {$then} et {$otherwise}",
+        );
     }
 
     /**

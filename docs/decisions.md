@@ -3116,6 +3116,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   passent par `.has`. L’IR déballe un enum nullable (`UnwrapNullableInstruction`)
   avant `->name`, `->value` ou un appel de méthode d’enum.
 
+360. **Opérateur ternaire** : `TernaryExpr` et `parseTernary()` s’insèrent
+  entre `??` et l’affectation. La condition doit être un booléen ; les branches
+  sont fusionnées (même type, numérique, `null` + nullable) via
+  `mergeTernaryTypes()`. L’IR émet `JumpIfFalseInstruction` avec un temporaire
+  commun ; la forme courte `?:` réutilise l’opérande de condition. Limite : la
+  non-associativité PHP 8 n’est pas encore imposée.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

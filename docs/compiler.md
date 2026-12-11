@@ -128,6 +128,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Signatures de tableaux | `array<T>`, `array<int,T>`, `array<string,T>`, `T` scalaire ou classe/interface |
 | Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??`, `++`/`--`, `+= -= *= /= %= .=` |
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
+| Ternaire | `$condition ? $a : $b`, forme courte `$condition ?: $b` (condition booléenne) |
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
@@ -161,6 +162,11 @@ alimenter un `float`, les signatures et les arguments sont contrôlés. Une
 variable utilisée après un `if` sans `else` doit avoir été affectée avant ou
 dans les deux branches. Une fonction non `void` doit retourner sur tous les
 chemins.
+
+L’opérateur ternaire est supporté : `$condition ? $a : $b` et la forme courte
+`$condition ?: $b`. La condition doit être un booléen ; les branches doivent
+avoir un type compatible (même type, numérique, ou `null` avec un type
+nullable).
 
 Les `trait` sont supportés : une classe (ou un trait) importe des membres avec
 `use A, B;`. Propriétés, méthodes et constantes sont fusionnées dans la classe

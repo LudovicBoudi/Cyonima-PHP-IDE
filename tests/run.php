@@ -8507,6 +8507,69 @@ try {
 }
 
 // ---------------------------------------------------------------------------
+T::section('34 ter. Compilateur PHP — opérateur ternaire');
+
+$ternarySource = <<<'PHP'
+<?php
+class Member {
+    public string $name;
+
+    public function __construct(string $name) {
+        $this->name = $name;
+    }
+}
+
+function maxv(int $a, int $b): int {
+    return $a > $b ? $a : $b;
+}
+
+function memberLabel(?Member $member): string {
+    return $member === null ? "none" : $member->name;
+}
+
+echo maxv(3, 7), "\n";
+echo true ? "yes" : "no", "\n";
+echo (true ? (false ? 1 : 2) : 3), "\n";
+echo memberLabel(null), " ", memberLabel(new Member("alice")), "\n";
+
+$flag = false;
+$picked = $flag ?: true;
+
+if ($picked) {
+    echo "short\n";
+}
+PHP;
+$ternaryC = $compilePhp('ternary', $ternarySource, 'c');
+T::ok($ternaryC['ok'], 'ternaire : compilation C');
+
+if ($hasGcc) {
+    $ternaryElf = $compilePhp('ternary', $ternarySource, 'elf');
+    T::same(
+        "7\nyes\n2\nnone alice\nshort\n",
+        shell_exec(escapeshellarg((string) $ternaryElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : opérateur ternaire',
+    );
+}
+
+$ternaryErrors = [
+    ['condition non booléenne', '<?php echo 1 ? 2 : 3;', 'condition ternaire attend bool'],
+    ['branches incompatibles', '<?php echo true ? 1 : "x";', 'types de branches ternaires incompatibles'],
+];
+
+foreach ($ternaryErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('ternary-error-' . $index, $source, 'c');
+        T::ok(false, 'ternaire : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'ternaire : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 
 $namespaceSource = <<<'PHP'
