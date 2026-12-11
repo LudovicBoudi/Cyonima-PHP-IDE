@@ -23,6 +23,7 @@ use Cyonima\Compiler\Ast\CoalesceAssignExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
+use Cyonima\Compiler\Ast\DestructureAssignExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
 use Cyonima\Compiler\Ast\ExpressionStmt;
@@ -1552,6 +1553,15 @@ final class Parser
 
     private function parseAssignment(): Expr
     {
+        if ($this->check(TokenType::LeftBracket) && $this->looksLikeDestructuring()) {
+            $line = $this->peek()->line;
+            $entries = $this->parseDestructuringPattern();
+            $this->consume(TokenType::Assign, 'attendu : = après la destructuration');
+            $value = $this->parseAssignment();
+
+            return new DestructureAssignExpr($entries, $value, $line);
+        }
+
         $expression = $this->parseTernary();
         if ($this->match(TokenType::CoalesceAssign)) {
             $operator = $this->previous();
@@ -1635,6 +1645,91 @@ final class Parser
         }
 
         return $expression;
+    }
+
+    private function looksLikeDestructuring(): bool
+    {
+        $depth = 0;
+        $count = count($this->tokens);
+
+        for ($index = $this->current; $index < $count; $index++) {
+            $type = $this->tokens[$index]->type;
+
+            if ($type === TokenType::LeftBracket) {
+                $depth++;
+                continue;
+            }
+
+            if ($type === TokenType::RightBracket) {
+                $depth--;
+
+                if ($depth === 0) {
+                    return ($this->tokens[$index + 1]->type ?? TokenType::Eof)
+                        === TokenType::Assign;
+                }
+
+                continue;
+            }
+
+            if ($type === TokenType::Semicolon || $type === TokenType::Eof) {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<array{key: null|Literal, variable: null|VariableExpr}> */
+    private function parseDestructuringPattern(): array
+    {
+        $this->consume(TokenType::LeftBracket, 'attendu : [ pour la destructuration');
+        $entries = [];
+
+        while (!$this->check(TokenType::RightBracket)) {
+            if ($this->match(TokenType::Comma)) {
+                $entries[] = ['key' => null, 'variable' => null];
+                continue;
+            }
+
+            $first = $this->parseExpression();
+
+            if ($this->match(TokenType::Arrow)) {
+                if (!$first instanceof Literal
+                    || !in_array($first->literalType, ['int', 'string'], true)) {
+                    throw new CompilerException(
+                        "ligne {$first->line} : clé de destructuration littérale attendue",
+                    );
+                }
+
+                $variable = $this->consume(
+                    TokenType::Variable,
+                    'attendu : variable après la clé de destructuration',
+                );
+                $entries[] = [
+                    'key' => $first,
+                    'variable' => new VariableExpr(
+                        (string) $variable->literal,
+                        $variable->line,
+                    ),
+                ];
+            } else {
+                if (!$first instanceof VariableExpr) {
+                    throw new CompilerException(
+                        "ligne {$first->line} : variable attendue dans la destructuration",
+                    );
+                }
+
+                $entries[] = ['key' => null, 'variable' => $first];
+            }
+
+            if (!$this->match(TokenType::Comma)) {
+                break;
+            }
+        }
+
+        $this->consume(TokenType::RightBracket, 'attendu : ] après la destructuration');
+
+        return $entries;
     }
 
     private function parseTernary(): Expr

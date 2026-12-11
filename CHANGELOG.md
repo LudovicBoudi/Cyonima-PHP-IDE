@@ -19,7 +19,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - compilateur natif : propriétés `readonly` (initialisation dans le constructeur) ;
 - compilateur natif : affectation `??=` sur variables, propriétés et index ;
 - compilateur natif : `??=` évalue la base de la cible une seule fois ;
-- compilateur natif : `??=` traite une clé ou un index absent comme `null`.
+- compilateur natif : `??=` traite une clé ou un index absent comme `null` ;
+- compilateur natif : destructuration `[$a, $b]` et `['clé' => $a]`.
 
 ## [0.8.0] — 2026-12-10
 

@@ -20,6 +20,7 @@ use Cyonima\Compiler\Ast\CoalesceAssignExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
+use Cyonima\Compiler\Ast\DestructureAssignExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
 use Cyonima\Compiler\Ast\ExpressionStmt;
@@ -4015,6 +4016,84 @@ final class SemanticAnalyzer
             return 'bool';
         }
 
+        if ($expression instanceof DestructureAssignExpr) {
+            $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
+
+            if (!$this->isArrayType($valueType)) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : destructuration attend un tableau, reçu {$valueType}",
+                );
+            }
+
+            $map = $this->isMapType($valueType);
+            $element = $map
+                ? $this->mapValueType($valueType)
+                : $this->arrayElementType($valueType);
+
+            if ($element === null) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : type de tableau incomplet pour la destructuration",
+                );
+            }
+
+            $position = 0;
+
+            foreach ($expression->entries as $entry) {
+                $variable = $entry['variable'];
+
+                if ($variable === null) {
+                    if (!$map) {
+                        $position++;
+                    }
+
+                    continue;
+                }
+
+                if ($map) {
+                    $key = $entry['key'];
+
+                    if ($key === null) {
+                        throw new CompilerException(
+                            "ligne {$variable->line} : clé attendue dans la destructuration d’une table",
+                        );
+                    }
+
+                    $this->requireType(
+                        $key->literalType,
+                        (string) $this->mapKeyType($valueType),
+                        $key->line,
+                        'clé de destructuration',
+                    );
+                } else {
+                    if ($entry['key'] !== null) {
+                        throw new CompilerException(
+                            "ligne {$variable->line} : clé interdite dans la destructuration d’une liste",
+                        );
+                    }
+
+                    $position++;
+                }
+
+                if ($scope->has($variable->name)) {
+                    $type = $this->assignType(
+                        (string) $scope->typeOf($variable->name),
+                        $element,
+                        $variable->line,
+                        $variable->name,
+                    );
+                    $scope->define($variable->name, $type);
+                } else {
+                    $scope->define($variable->name, $element);
+                }
+
+                $variable->type = (string) $scope->typeOf($variable->name);
+            }
+
+            $expression->type = $valueType;
+
+            return $valueType;
+        }
+
         if ($expression instanceof CoalesceAssignExpr) {
             $target = $expression->target;
 
@@ -5018,6 +5097,18 @@ final class SemanticAnalyzer
             $assigned = $this->flowExpr($expression->index, $assigned);
 
             return $this->flowExpr($expression->value, $assigned);
+        }
+
+        if ($expression instanceof DestructureAssignExpr) {
+            $assigned = $this->flowExpr($expression->value, $assigned);
+
+            foreach ($expression->entries as $entry) {
+                if ($entry['variable'] !== null) {
+                    $assigned[$entry['variable']->name] = true;
+                }
+            }
+
+            return $assigned;
         }
 
         if ($expression instanceof CoalesceAssignExpr) {

@@ -8729,6 +8729,59 @@ foreach ($coalesceAssignErrors as $index => [$label, $source, $needle]) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('34 sexies. Compilateur PHP — destructuration');
+
+$destructureSource = <<<'PHP'
+<?php
+function pair(): array<int> {
+    return [3, 4];
+}
+
+[$left, $right] = pair();
+echo $left + $right, "\n";
+
+[$first, , $third] = [1, 2, 3];
+echo $first + $third, "\n";
+
+$map = ['x' => 10, 'y' => 20];
+['y' => $why, 'x' => $ex] = $map;
+echo $ex, "/", $why, "\n";
+
+[$left, $right] = [$right, $left];
+echo $left, "/", $right, "\n";
+PHP;
+$destructureC = $compilePhp('destructure', $destructureSource, 'c');
+T::ok($destructureC['ok'], 'destructuration : compilation C');
+
+if ($hasGcc) {
+    $destructureElf = $compilePhp('destructure', $destructureSource, 'elf');
+    T::same(
+        "7\n4\n10/20\n4/3\n",
+        shell_exec(escapeshellarg((string) $destructureElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : destructuration de tableaux',
+    );
+}
+
+$destructureErrors = [
+    ['valeur non tableau', '<?php [$a] = 5;', 'destructuration attend un tableau'],
+    ['clé manquante sur table', '<?php $m = ["x" => 1]; [$a] = $m;', 'clé attendue dans la destructuration d’une table'],
+    ['clé sur liste', '<?php ["x" => $a] = [1];', 'clé interdite dans la destructuration d’une liste'],
+];
+
+foreach ($destructureErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('destructure-error-' . $index, $source, 'c');
+        T::ok(false, 'destructuration : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'destructuration : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 
 $namespaceSource = <<<'PHP'

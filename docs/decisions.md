@@ -3149,6 +3149,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   habituelle. Cartes et listes sont couvertes, l’écriture réutilise les
   opérandes tableau/index déjà évalués.
 
+365. **Destructuration** : `DestructureAssignExpr`, détection par balayage
+  `[` … `]` suivi de `=` (`looksLikeDestructuring`). Le parseur accepte
+  positions, cases vides et clés littérales. L’analyse vérifie le type du
+  tableau (liste ou table), les clés et affecte chaque variable ; l’IR émet
+  `IndexInstruction`/`MapIndexInstruction` par entrée. Limites : pas de
+  destructuration imbriquée ni de références, clé absente = exception.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

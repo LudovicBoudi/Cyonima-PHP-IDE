@@ -19,6 +19,7 @@ use Cyonima\Compiler\Ast\ClassConstantExpr;
 use Cyonima\Compiler\Ast\CloneExpr;
 use Cyonima\Compiler\Ast\CoalesceAssignExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
+use Cyonima\Compiler\Ast\DestructureAssignExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
 use Cyonima\Compiler\Ast\ExpressionStmt;
@@ -1654,6 +1655,61 @@ final class IrBuilder
             );
 
             return $result;
+        }
+
+        if ($expression instanceof DestructureAssignExpr) {
+            $value = $this->lowerExpr($expression->value, $function);
+            $valueType = (string) $expression->value->type;
+            $map = $this->isMapType($valueType);
+            $element = $map
+                ? (string) $this->mapValueType($valueType)
+                : (string) $this->arrayElementType($valueType);
+            $position = 0;
+
+            foreach ($expression->entries as $entry) {
+                $variable = $entry['variable'];
+
+                if ($variable === null) {
+                    if (!$map) {
+                        $position++;
+                    }
+
+                    continue;
+                }
+
+                $item = $this->newTemporary($element, $function);
+
+                if ($map) {
+                    $key = $this->lowerExpr(
+                        $entry['key'] ?? throw new CompilerException(
+                            "ligne {$expression->line} : clé de destructuration absente",
+                        ),
+                        $function,
+                    );
+                    $function->instructions[] = new MapIndexInstruction(
+                        $value,
+                        $key,
+                        $item,
+                        $element,
+                    );
+                } else {
+                    $function->instructions[] = new IndexInstruction(
+                        $value,
+                        new ConstantOperand('int', $position),
+                        $item,
+                        $element,
+                    );
+                    $position++;
+                }
+
+                $this->appendExceptionCheck($function);
+                $function->instructions[] = new AssignInstruction(
+                    new VariableOperand($variable->name, (string) $variable->type),
+                    $item,
+                );
+            }
+
+            return $value;
         }
 
         if ($expression instanceof CoalesceAssignExpr) {
