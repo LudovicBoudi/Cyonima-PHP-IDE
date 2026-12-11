@@ -3109,6 +3109,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   case est refusée. La constante conserve le type enum et s’utilise comme une
   case (`Suit::Fallback->name`, comparaisons, `match`).
 
+359. **Enums nullables dédiés** : `?Enum` n’utilise plus `-1` comme sentinelle.
+  `isNullableScalarType()` reconnaît les enums nullables et les mappe sur
+  `CyOptInt` (`has`/`value`), comme `?int`. `tryFrom` génère directement un
+  `CyOptInt`, les littéraux `null`, comparaisons, sauts et valeurs par défaut
+  passent par `.has`. L’IR déballe un enum nullable (`UnwrapNullableInstruction`)
+  avant `->name`, `->value` ou un appel de méthode d’enum.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

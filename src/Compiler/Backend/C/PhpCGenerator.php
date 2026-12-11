@@ -496,22 +496,24 @@ final class PhpCGenerator
             };
 
             foreach (['from' => false, 'try_from' => true] as $suffix => $try) {
-                $lines[] = 'static cy_int cy_enum_' . $suffix . '_' . $identifier
+                $lines[] = 'static ' . ($try ? 'CyOptInt' : 'cy_int') . ' cy_enum_' . $suffix . '_' . $identifier
                     . '(' . $argumentType . ' value) {';
 
                 foreach ($enum['values'] as $case => $value) {
                     $literal = $backing === 'string'
                         ? $this->cString((string) $value)
                         : (string) (int) $value;
-                    $lines[] = '    if (' . $comparison($literal) . ') return '
-                        . $enum['cases'][$case] . ';';
+                    $matched = $try
+                        ? '(CyOptInt){true, ' . $enum['cases'][$case] . '}'
+                        : (string) $enum['cases'][$case];
+                    $lines[] = '    if (' . $comparison($literal) . ') return ' . $matched . ';';
                 }
 
                 if (!$try) {
                     $lines[] = '    cy_throw_exception("valeur d\'enum inconnue");';
                 }
 
-                $lines[] = '    return -1;';
+                $lines[] = '    return ' . ($try ? '(CyOptInt){false, 0}' : '-1') . ';';
                 $lines[] = '}';
             }
         }
@@ -1895,11 +1897,6 @@ final class PhpCGenerator
                     . $instruction->label . ';';
             }
 
-            if ($this->isNullableEnumType($instruction->value->type)) {
-                return $indent . 'if ((' . $value . ') == -1) goto '
-                    . $instruction->label . ';';
-            }
-
             return $indent . 'if ((' . $value . ') == NULL) goto '
                 . $instruction->label . ';';
         }
@@ -1974,10 +1971,6 @@ final class PhpCGenerator
 
             if ($this->isNullableScalarType($valueType)) {
                 return '(' . $value . '.has ' . $operator . ' false)';
-            }
-
-            if ($this->isNullableEnumType($valueType)) {
-                return '(' . $value . ' ' . $operator . ' -1)';
             }
 
             return '(' . $value . ' ' . $operator . ' NULL)';
@@ -2467,10 +2460,6 @@ final class PhpCGenerator
                 return $this->nullableScalarNone($operand->type);
             }
 
-            if ($this->isNullableEnumType($operand->type)) {
-                return '-1LL';
-            }
-
             if ($this->isListType($operand->type)) {
                 return 'cy_array_new()';
             }
@@ -2570,10 +2559,6 @@ final class PhpCGenerator
     {
         if ($this->isNullableScalarType($type)) {
             return $this->nullableScalarNone($type);
-        }
-
-        if ($this->isNullableEnumType($type)) {
-            return '-1LL';
         }
 
         if ($this->isNullableType($type)) {
@@ -2686,21 +2671,27 @@ final class PhpCGenerator
         return str_starts_with($type, '?');
     }
 
-    private function isNullableEnumType(string $type): bool
-    {
-        return $this->isNullableType($type)
-            && isset($this->enums[$this->unwrapNullableType($type)]);
-    }
-
     private function isNullableScalarType(string $type): bool
     {
-        return $this->isNullableType($type)
-            && in_array($this->unwrapNullableType($type), ['int', 'float', 'bool'], true);
+        if (!$this->isNullableType($type)) {
+            return false;
+        }
+
+        $inner = $this->unwrapNullableType($type);
+
+        return in_array($inner, ['int', 'float', 'bool'], true)
+            || isset($this->enums[$inner]);
     }
 
     private function nullableScalarCType(string $type): string
     {
-        return match ($this->unwrapNullableType($type)) {
+        $inner = $this->unwrapNullableType($type);
+
+        if (isset($this->enums[$inner])) {
+            return 'CyOptInt';
+        }
+
+        return match ($inner) {
             'int' => 'CyOptInt',
             'float' => 'CyOptFloat',
             'bool' => 'CyOptBool',
@@ -2712,7 +2703,13 @@ final class PhpCGenerator
 
     private function nullableScalarWrap(string $type, string $value): string
     {
-        return match ($this->unwrapNullableType($type)) {
+        $inner = $this->unwrapNullableType($type);
+
+        if (isset($this->enums[$inner])) {
+            return '(CyOptInt){true, ' . $value . '}';
+        }
+
+        return match ($inner) {
             'int' => '(CyOptInt){true, ' . $value . '}',
             'float' => '(CyOptFloat){true, ' . $value . '}',
             'bool' => '(CyOptBool){true, ' . $value . '}',
@@ -2724,7 +2721,13 @@ final class PhpCGenerator
 
     private function nullableScalarNone(string $type): string
     {
-        return match ($this->unwrapNullableType($type)) {
+        $inner = $this->unwrapNullableType($type);
+
+        if (isset($this->enums[$inner])) {
+            return '(CyOptInt){false, 0}';
+        }
+
+        return match ($inner) {
             'int' => '(CyOptInt){false, 0}',
             'float' => '(CyOptFloat){false, 0.0}',
             'bool' => '(CyOptBool){false, false}',
@@ -2866,10 +2869,6 @@ final class PhpCGenerator
         $value = $this->operand($operand);
         $sourceRaw = $operand->type;
         $targetRaw = $targetType;
-
-        if ($this->isNullableEnumType($targetRaw) && $sourceRaw === 'null') {
-            return '-1LL';
-        }
 
         if ($this->isNullableScalarType($targetRaw)) {
             $inner = $this->unwrapNullableType($targetRaw);

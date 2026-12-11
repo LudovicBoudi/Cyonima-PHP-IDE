@@ -994,6 +994,15 @@ final class IrBuilder
             if (isset($this->analysis->enums[$enumType])) {
                 $object = $this->lowerExpr($expression->object, $function);
 
+                if ($this->isNullableType((string) $expression->object->type)) {
+                    $unwrapped = $this->newTemporary($enumType, $function);
+                    $function->instructions[] = new UnwrapNullableInstruction(
+                        $object,
+                        $unwrapped,
+                    );
+                    $object = $unwrapped;
+                }
+
                 if ($expression->property === 'name') {
                     $result = $this->newTemporary('string', $function);
                     $function->instructions[] = new EnumNameInstruction(
@@ -1230,7 +1239,18 @@ final class IrBuilder
                     ?? throw new CompilerException(
                         "méthode d’enum absente : {$enumType}::{$expression->method}",
                     );
-                $arguments = [$this->lowerExpr($expression->object, $function)];
+                $object = $this->lowerExpr($expression->object, $function);
+
+                if ($this->isNullableType((string) $expression->object->type)) {
+                    $unwrapped = $this->newTemporary($enumType, $function);
+                    $function->instructions[] = new UnwrapNullableInstruction(
+                        $object,
+                        $unwrapped,
+                    );
+                    $object = $unwrapped;
+                }
+
+                $arguments = [$object];
 
                 foreach ($expression->arguments as $argument) {
                     $arguments[] = $this->lowerExpr($argument, $function);

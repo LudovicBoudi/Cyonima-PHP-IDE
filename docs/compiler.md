@@ -183,8 +183,8 @@ Les enums backed sont aussi supportés : `enum Status: string { case Active =
 `Status::tryFrom($valeur)` qui renvoie `?Status` (`null` si absente). Les
 valeurs doivent toutes être présentes, uniques, et du type du backing.
 
-Limites : pas encore de propriétés d’enum ; le type nullable d’un enum
-utilise `-1` comme sentinelle interne.
+Limites : pas encore de propriétés d’enum. Un enum nullable est représenté par
+`CyOptInt` (`has`/`value`), sans sentinelle numérique.
 
 Les enums acceptent des méthodes d’instance et statiques ainsi que des
 constantes : `public function label(): string { return $this->name; }`,

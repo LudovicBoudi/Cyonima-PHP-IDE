@@ -8170,6 +8170,14 @@ enum Priority: int {
     case High = 10;
 }
 
+function nullableLabel(?Status $status): string {
+    if ($status === null) {
+        return "none";
+    }
+
+    return $status->name . "/" . $status->value;
+}
+
 $status = Status::Active;
 echo $status->name, "=", $status->value, "\n";
 echo Status::from("off")->name, "\n";
@@ -8188,6 +8196,8 @@ if ($found !== null) {
     echo $found->name, "\n";
 }
 
+echo nullableLabel($found), " ", nullableLabel($missing), "\n";
+
 try {
     Status::from("bad");
 } catch (string $error) {
@@ -8200,7 +8210,7 @@ T::ok($backedEnumC['ok'], 'enums backed : compilation C');
 if ($hasGcc) {
     $backedEnumElf = $compilePhp('backed-enums', $backedEnumSource, 'elf');
     T::same(
-        "Active=active\nOff\nactive\n11\nnull\nActive\ncatch\n",
+        "Active=active\nOff\nactive\n11\nnull\nActive\nActive/active none\ncatch\n",
         shell_exec(escapeshellarg((string) $backedEnumElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : enums backed',
     );
