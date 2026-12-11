@@ -238,6 +238,13 @@ final class Parser
 
             if ($this->match(TokenType::AbstractKeyword)) {
                 $abstract = $this->previous();
+
+                if ($this->check(TokenType::ReadonlyKeyword)) {
+                    throw new CompilerException(
+                        "ligne {$abstract->line} : une classe readonly ne peut pas être abstract",
+                    );
+                }
+
                 $this->consume(TokenType::ClassKeyword, 'attendu : class après abstract');
                 $classes[] = $this->parseClassAfterKeyword($abstract, true);
                 continue;
@@ -245,8 +252,17 @@ final class Parser
 
             if ($this->match(TokenType::FinalKeyword)) {
                 $final = $this->previous();
+                $readonly = $this->match(TokenType::ReadonlyKeyword);
                 $this->consume(TokenType::ClassKeyword, 'attendu : class après final');
-                $classes[] = $this->parseClassAfterKeyword($final, false, true);
+                $classes[] = $this->parseClassAfterKeyword($final, false, true, $readonly);
+                continue;
+            }
+
+            if ($this->match(TokenType::ReadonlyKeyword)) {
+                $readonly = $this->previous();
+                $final = $this->match(TokenType::FinalKeyword);
+                $this->consume(TokenType::ClassKeyword, 'attendu : class après readonly');
+                $classes[] = $this->parseClassAfterKeyword($readonly, false, $final, true);
                 continue;
             }
 
@@ -569,6 +585,7 @@ final class Parser
         Token $keyword,
         bool $isAbstract,
         bool $isFinal = false,
+        bool $isReadonly = false,
     ): ClassDecl {
         $name = $this->consume(TokenType::Identifier, 'attendu : nom de classe après class');
         $declarationName = $this->qualifyDeclarationName((string) $name->literal);
@@ -800,6 +817,7 @@ final class Parser
             $isFinal,
             $traits,
             $traitAdaptations,
+            $isReadonly,
         );
     }
 

@@ -54,6 +54,7 @@ final class ClassInfo
         public readonly array $interfaceVtables,
         public readonly ?int $interfaceId,
         public readonly array $readonlyProperties = [],
+        public readonly bool $isReadonly = false,
     ) {
     }
 }

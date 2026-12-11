@@ -3180,6 +3180,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   (`JumpIfNull` vers un résultat nul), au lieu de lever l’exception d’accès sur
   `null`. Les accès nullables hors chaîne conservent leur garde runtime.
 
+371. **Classes readonly** : `ClassDecl::$isReadonly` et `readonly`/`final
+  readonly` au niveau classe. Toutes les propriétés d’instance deviennent
+  readonly (y compris issues de traits), les propriétés statiques et valeurs
+  par défaut sont refusées, et l’héritage exige que parent et enfant soient
+  tous deux readonly ou non. `abstract readonly` est rejeté.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

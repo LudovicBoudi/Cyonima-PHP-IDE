@@ -133,7 +133,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Destructuration | `[$a, $b] = …`, `[, $b]`, `['clé' => $a] = …`, valeurs par défaut `[$a = 1]` |
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
-| Classes | `class`, propriétés typées (dont `readonly`), `new`, `$this`, méthodes, `__construct` |
+| Classes | `class`, `readonly class`, propriétés typées (dont `readonly`), `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, `insteadof`, `as alias`, composition de traits, override par la classe |
 | Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
@@ -176,6 +176,11 @@ uniquement dans le `__construct` de la classe qui déclare la propriété, refus
 des valeurs par défaut, des propriétés statiques readonly et de toute écriture
 ultérieure (méthode, extérieur, `+=`, `++`). Le contrôle est effectué à la
 compilation.
+
+`readonly class` rend toutes les propriétés d’instance readonly, interdit les
+propriétés statiques et les valeurs par défaut, et exige un héritage entre
+classes readonly (ou non readonly) cohérent. `abstract readonly class` est
+refusé.
 
 `??=` affecte une valeur uniquement si la cible est `null` ou absente : variables,
 propriétés, propriétés statiques et index de tableaux. Le type de la valeur

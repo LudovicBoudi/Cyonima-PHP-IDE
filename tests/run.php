@@ -8740,6 +8740,67 @@ foreach ($readonlyErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$readonlyClassSource = <<<'PHP'
+<?php
+readonly class Point {
+    public int $x;
+    public int $y;
+
+    public function __construct(int $x, int $y) {
+        $this->x = $x;
+        $this->y = $y;
+    }
+
+    public function sum(): int {
+        return $this->x + $this->y;
+    }
+}
+
+final readonly class Origin {
+    public int $x;
+
+    public function __construct() {
+        $this->x = 0;
+    }
+}
+
+$point = new Point(2, 3);
+echo $point->sum(), " ", (new Origin())->x, "\n";
+PHP;
+$readonlyClassC = $compilePhp('readonly-class', $readonlyClassSource, 'c');
+T::ok($readonlyClassC['ok'], 'readonly class : compilation C');
+
+if ($hasGcc) {
+    $readonlyClassElf = $compilePhp('readonly-class', $readonlyClassSource, 'elf');
+    T::same(
+        "5 0\n",
+        shell_exec(escapeshellarg((string) $readonlyClassElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : classe readonly',
+    );
+}
+
+$readonlyClassErrors = [
+    ['défaut', '<?php readonly class P { public int $x = 1; }', 'propriété readonly avec valeur par défaut'],
+    ['statique', '<?php readonly class P { public static int $x; }', 'propriété readonly static interdite'],
+    ['écriture méthode', '<?php readonly class P { public int $x; public function __construct() { $this->x = 1; } public function reset(): void { $this->x = 0; } }', 'propriété readonly P::$x modifiable uniquement dans le constructeur'],
+    ['héritage non readonly', '<?php readonly class A { } class B extends A { }', 'readonly incompatible entre B et A'],
+    ['parent non readonly', '<?php class A { } readonly class B extends A { }', 'readonly incompatible entre B et A'],
+    ['abstract', '<?php abstract readonly class A { }', 'classe readonly ne peut pas être abstract'],
+];
+
+foreach ($readonlyClassErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('readonly-class-error-' . $index, $source, 'c');
+        T::ok(false, 'readonly class : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'readonly class : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('34 quinquies. Compilateur PHP — affectation ??=');
 

@@ -785,7 +785,7 @@ final class SemanticAnalyzer
                 $propertyNames[$property->name] = true;
 
                 if ($property->isStatic) {
-                    if ($property->isReadonly) {
+                    if ($property->isReadonly || $declaration->isReadonly) {
                         throw new CompilerException(
                             "ligne {$property->line} : propriété readonly static interdite \${$property->name}",
                         );
@@ -801,7 +801,9 @@ final class SemanticAnalyzer
                         ];
                     }
                 } else {
-                    if ($property->isReadonly) {
+                    $readonlyProperty = $declaration->isReadonly || $property->isReadonly;
+
+                    if ($readonlyProperty) {
                         if ($property->hasDefault) {
                             throw new CompilerException(
                                 "ligne {$property->line} : propriété readonly avec valeur par défaut \${$property->name}",
@@ -933,6 +935,7 @@ final class SemanticAnalyzer
                 'interfaces' => $declaration->interfaces,
                 'isAbstract' => $declaration->isAbstract,
                 'isFinal' => $declaration->isFinal,
+                'isReadonly' => $declaration->isReadonly,
                 'properties' => $properties,
                 'propertyVisibilities' => $propertyVisibilities,
                 'propertyDefaults' => $propertyDefaults,
@@ -1162,6 +1165,12 @@ final class SemanticAnalyzer
                 if ($parent->isFinal) {
                     throw new CompilerException(
                         "ligne {$data['line']} : la classe finale {$parent->name} ne peut pas être étendue par {$name}",
+                    );
+                }
+
+                if ($data['isReadonly'] !== $parent->isReadonly) {
+                    throw new CompilerException(
+                        "ligne {$data['line']} : readonly incompatible entre {$name} et {$parent->name}",
                     );
                 }
             }
@@ -1419,6 +1428,7 @@ final class SemanticAnalyzer
                 $interfaceVtables,
                 null,
                 $readonlyProperties,
+                $data['isReadonly'],
             );
             unset($resolving[$name]);
             $resolved[$name] = $class;
