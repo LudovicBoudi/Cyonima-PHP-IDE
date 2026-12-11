@@ -4,7 +4,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
-- compilateur natif : arguments nommés pour fonctions, méthodes, constructeurs, appels statiques et `parent::`.
+- compilateur natif : arguments nommés pour fonctions, méthodes, constructeurs, appels statiques et `parent::` ;
+- compilateur natif : valeurs par défaut scalaires ou `null` des paramètres.
 
 ## [0.8.0] — 2026-12-10
 

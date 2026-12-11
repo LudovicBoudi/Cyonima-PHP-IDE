@@ -3038,6 +3038,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   arguments nommés. Les valeurs par défaut restant hors périmètre, tous les
   paramètres doivent être fournis.
 
+350. **Valeurs par défaut des paramètres** : `Param` porte `hasDefault`,
+  `defaultValue` et `defaultType`, évalués par `evaluateConstantExpression()`
+  au parsing (scalaires et `null`). `paramMetadata()` valide l’ordre (requis
+  avant optionnel), le type et le `null` nullable, puis remplit
+  `FunctionInfo::$paramDefaults` et `$requiredParams`. Les appels réordonnent
+  les arguments nommés, insèrent des littéraux pour les paramètres omis et
+  conservent les contrôles de type/par référence existants. Les closures
+  refusent les valeurs par défaut.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

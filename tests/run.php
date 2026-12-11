@@ -7923,6 +7923,74 @@ foreach ($namedErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$defaultsSource = <<<'PHP'
+<?php
+class Meter {
+    public int $value;
+
+    public function __construct(int $value = 5, int $step = 2) {
+        $this->value = $value + $step;
+    }
+
+    public function add(int $amount = 1, int $times = 2): int {
+        return $this->value + $amount * $times;
+    }
+
+    public static function sum(int $a, int $b = 10, int $c = 100): int {
+        return $a + $b + $c;
+    }
+}
+
+function greet(string $name, string $suffix = "!"): string {
+    return "hi " . $name . $suffix;
+}
+
+function optional(?string $value = null): string {
+    if ($value === null) {
+        return "none";
+    }
+
+    return "set";
+}
+
+$meter = new Meter();
+echo $meter->value, "\n";
+echo $meter->add(), "\n";
+echo $meter->add(times: 3), "\n";
+echo Meter::sum(1), " ", Meter::sum(1, c: 2), "\n";
+echo greet("a"), " ", greet("a", suffix: "?"), "\n";
+echo optional(), " ", optional(value: "set"), "\n";
+PHP;
+$defaultsC = $compilePhp('default-params', $defaultsSource, 'c');
+T::ok($defaultsC['ok'], 'valeurs par défaut : compilation C');
+
+if ($hasGcc) {
+    $defaultsElf = $compilePhp('default-params', $defaultsSource, 'elf');
+    T::same(
+        "7\n9\n10\n111 13\nhi a! hi a?\nnone set\n",
+        shell_exec(escapeshellarg((string) $defaultsElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : valeurs par défaut des paramètres',
+    );
+}
+
+$defaultErrors = [
+    ['requis après défaut', '<?php function f(int $a = 1, int $b): int { return $a + $b; }', 'paramètre requis après un paramètre avec valeur par défaut'],
+    ['null non nullable', '<?php function f(int $a = null): int { return $a; }', 'valeur par défaut null pour un paramètre non nullable'],
+];
+
+foreach ($defaultErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('default-error-' . $index, $source, 'c');
+        T::ok(false, 'valeurs par défaut : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'valeurs par défaut : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 

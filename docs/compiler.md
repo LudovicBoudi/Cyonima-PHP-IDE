@@ -138,7 +138,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Statique | `static` propriétés/méthodes, `Classe::méthode()`, `Classe::$propriété`, `self::`, `static::` |
 | Objets | objets en paramètres, retours et propriétés |
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
-| Fonctions | déclaration typée, paramètres (dont `&$x`), retour, appels, arguments nommés |
+| Fonctions | déclaration typée, paramètres (dont `&$x`) avec valeurs par défaut, retour, appels, arguments nommés |
 | Sortie | `echo` multi-arguments |
 | Fonctions natives | `strlen`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
 | Console | `Cyonima\Console\Application`, `Command`, `Input`, `Output` |
@@ -163,10 +163,13 @@ chemins.
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms
 sont résolus vers les paramètres déclarés, un nom inconnu ou en double est
-refusé, et un argument positionnel ne peut pas suivre un argument nommé.
-Comme les valeurs par défaut ne sont pas encore supportées, tous les
-paramètres restent obligatoires. Les fonctions natives et les closures sans
-noms de paramètres refusent les arguments nommés.
+refusé, et un argument positionnel ne peut pas suivre un argument nommé. Les
+paramètres peuvent avoir une valeur par défaut scalaire ou `null`
+(`function f(int $a, int $b = 10)`) ; les paramètres requis doivent précéder
+les paramètres optionnels. Un appel peut omettre les paramètres optionnels de
+fin, ou en nommer certains, et les valeurs par défaut sont insérées avant la
+génération. Les fonctions natives et les closures sans noms de paramètres
+refusent les arguments nommés.
 
 `++` et `--` sont supportés en préfixe et postfixe, sur variables, propriétés,
 index de tableau et propriétés statiques. Le postfixe renvoie l’ancienne

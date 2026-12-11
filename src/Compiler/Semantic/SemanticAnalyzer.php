@@ -265,6 +265,13 @@ final class SemanticAnalyzer
                 $function->returnType,
             );
             $info->byRefParams = $byRefParams;
+            $metadata = $this->paramMetadata(
+                $function->params,
+                $function->line,
+                $function->name,
+            );
+            $info->paramDefaults = $metadata['defaults'];
+            $info->requiredParams = $metadata['required'];
             $functions[$function->name] = $info;
         }
 
@@ -340,6 +347,13 @@ final class SemanticAnalyzer
                 $info = new FunctionInfo($method->name, $params, $method->returnType);
                 $info->isAbstract = true;
                 $info->byRefParams = $this->collectMethodByRef($method);
+                $metadata = $this->paramMetadata(
+                    $method->params,
+                    $method->line,
+                    $name . '::' . $method->name,
+                );
+                $info->paramDefaults = $metadata['defaults'];
+                $info->requiredParams = $metadata['required'];
                 $methods[$method->name] = $info;
                 $methodDeclarations[$method->name] = $method;
             }
@@ -515,6 +529,13 @@ final class SemanticAnalyzer
                 $info->isStatic = $method->isStatic;
                 $info->isFinal = $method->isFinal;
                 $info->byRefParams = $this->collectMethodByRef($method);
+                $metadata = $this->paramMetadata(
+                    $method->params,
+                    $method->line,
+                    $name . '::' . $method->name,
+                );
+                $info->paramDefaults = $metadata['defaults'];
+                $info->requiredParams = $metadata['required'];
                 $methods[$method->name] = $info;
                 $methodDeclarations[$method->name] = $method;
             }
@@ -2278,6 +2299,7 @@ final class SemanticAnalyzer
                 $expression->arguments,
                 $expression->argumentNames,
                 $method->params,
+                $method->paramDefaults,
                 $expression->line,
                 $parentName . '::' . $expression->method,
             );
@@ -2346,13 +2368,8 @@ final class SemanticAnalyzer
                 );
             }
 
-            $arguments = array_map(
-                fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
-                $expression->arguments,
-            );
-
             if ($class->constructor === null) {
-                if ($arguments !== []) {
+                if ($expression->arguments !== []) {
                     throw new CompilerException(
                         "ligne {$expression->line} : {$class->name} n’a pas de constructeur",
                     );
@@ -2363,11 +2380,16 @@ final class SemanticAnalyzer
                     $expression->arguments,
                     $expression->argumentNames,
                     $constructor->params,
+                    $constructor->paramDefaults,
                     $expression->line,
                     $class->name . '::__construct',
                 );
                 $expression->argumentNames = [];
                 $parameters = array_values($constructor->params);
+                $arguments = array_map(
+                    fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
+                    $expression->arguments,
+                );
 
                 if (count($arguments) !== count($parameters)) {
                     throw new CompilerException(
@@ -2546,6 +2568,7 @@ final class SemanticAnalyzer
                 $expression->arguments,
                 $expression->argumentNames,
                 $method->params,
+                $method->paramDefaults,
                 $expression->line,
                 $class->name . '::' . $expression->method,
             );
@@ -2630,6 +2653,7 @@ final class SemanticAnalyzer
                 $expression->arguments,
                 $expression->argumentNames,
                 $method->params,
+                $method->paramDefaults,
                 $expression->line,
                 $objectType . '::' . $expression->method,
             );
@@ -3770,6 +3794,7 @@ final class SemanticAnalyzer
             $expression->arguments,
             $expression->argumentNames,
             $function->params,
+            $function->paramDefaults,
             $expression->line,
             $expression->name,
         );
@@ -4701,16 +4726,70 @@ final class SemanticAnalyzer
     }
 
     /**
+     * @param list<\Cyonima\Compiler\Ast\Param> $params
+     * @return array{defaults: array<string, array{type: string, value: mixed}>, required: int}
+     */
+    private function paramMetadata(array $params, int $line, string $label): array
+    {
+        $defaults = [];
+        $required = 0;
+        $optional = false;
+
+        foreach ($params as $param) {
+            if (!$param->hasDefault) {
+                if ($optional) {
+                    throw new CompilerException(
+                        "ligne {$param->line} : paramètre requis après un paramètre avec valeur par défaut ({$label})",
+                    );
+                }
+
+                $required++;
+                continue;
+            }
+
+            $optional = true;
+            $defaultType = (string) $param->defaultType;
+
+            if ($defaultType === 'null') {
+                if (!$this->isNullableType($param->type)) {
+                    throw new CompilerException(
+                        "ligne {$param->line} : valeur par défaut null pour un paramètre non nullable ({$label})",
+                    );
+                }
+            } else {
+                $target = $this->isNullableType($param->type)
+                    ? $this->nullableInnerType($param->type)
+                    : $param->type;
+                $this->requireType(
+                    $defaultType,
+                    $target,
+                    $param->line,
+                    $label . ' (valeur par défaut)',
+                );
+            }
+
+            $defaults[$param->name] = [
+                'type' => $defaultType,
+                'value' => $param->defaultValue,
+            ];
+        }
+
+        return ['defaults' => $defaults, 'required' => $required];
+    }
+
+    /**
      * Réordonne les arguments nommés selon la déclaration.
      *
      * @param list<Expr> $arguments
      * @param list<null|string> $names
      * @param array<string, string> $parameters noms => types
+     * @param array<string, array{type: string, value: mixed}> $defaults
      */
     private function applyNamedArguments(
         array &$arguments,
         array $names,
         array $parameters,
+        array $defaults,
         int $line,
         string $label,
     ): void {
@@ -4724,6 +4803,24 @@ final class SemanticAnalyzer
         }
 
         if (!$hasNamed) {
+            $ordered = array_values($arguments);
+            $index = 0;
+
+            foreach ($parameters as $name => $_type) {
+                if (!isset($ordered[$index]) && isset($defaults[$name])) {
+                    $default = $defaults[$name];
+                    $ordered[$index] = new Literal(
+                        $default['value'],
+                        $default['type'],
+                        $line,
+                    );
+                }
+
+                $index++;
+            }
+
+            $arguments = $ordered;
+
             return;
         }
 
@@ -4770,6 +4867,21 @@ final class SemanticAnalyzer
 
             $ordered[$position] = $argument;
             $used[$position] = true;
+        }
+
+        $index = 0;
+
+        foreach ($parameters as $name => $_type) {
+            if (!isset($ordered[$index]) && isset($defaults[$name])) {
+                $default = $defaults[$name];
+                $ordered[$index] = new Literal(
+                    $default['value'],
+                    $default['type'],
+                    $line,
+                );
+            }
+
+            $index++;
         }
 
         ksort($ordered);

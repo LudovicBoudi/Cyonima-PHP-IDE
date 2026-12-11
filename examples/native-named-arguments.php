@@ -17,12 +17,13 @@ class Rectangle
     }
 }
 
-function scale(int $value, int $factor): int
+function scale(int $value, int $factor = 2): int
 {
     return $value * $factor;
 }
 
 echo scale(factor: 3, value: 4), "\n";
+echo scale(value: 5), "\n";
 
 $rectangle = new Rectangle(height: 5, width: 2);
 echo $rectangle->area(), "\n";

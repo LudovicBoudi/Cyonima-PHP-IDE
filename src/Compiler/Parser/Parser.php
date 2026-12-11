@@ -2215,7 +2215,7 @@ final class Parser
     }
 
     /** @return list<Param> */
-    private function parseParameters(bool $allowByRef = true): array
+    private function parseParameters(bool $allowByRef = true, bool $allowDefaults = true): array
     {
         $params = [];
 
@@ -2234,11 +2234,31 @@ final class Parser
                     TokenType::Variable,
                     'attendu : paramètre $nom après son type',
                 );
+                $hasDefault = false;
+                $defaultType = null;
+                $defaultValue = null;
+
+                if ($this->match(TokenType::Assign)) {
+                    if (!$allowDefaults) {
+                        throw new CompilerException(
+                            'valeur par défaut non supportée dans une closure',
+                        );
+                    }
+
+                    [$defaultType, $defaultValue] = $this->evaluateConstantExpression(
+                        $this->parseExpression(),
+                    );
+                    $hasDefault = true;
+                }
+
                 $params[] = new Param(
                     (string) $variable->literal,
                     $type,
                     $variable->line,
                     $byRef,
+                    $hasDefault,
+                    $defaultValue,
+                    $defaultType,
                 );
             } while ($this->match(TokenType::Comma));
         }
@@ -2255,7 +2275,7 @@ final class Parser
         }
 
         $this->consume(TokenType::LeftParen, 'attendu : ( après function anonyme');
-        $params = $this->parseParameters(false);
+        $params = $this->parseParameters(false, false);
         $this->consume(TokenType::RightParen, 'attendu : ) après les paramètres');
         $use = [];
         $useByRef = [];
@@ -2306,7 +2326,7 @@ final class Parser
     private function parseArrowFunctionAfterKeyword(Token $keyword): ClosureExpr
     {
         $this->consume(TokenType::LeftParen, 'attendu : ( après fn');
-        $params = $this->parseParameters(false);
+        $params = $this->parseParameters(false, false);
         $this->consume(TokenType::RightParen, 'attendu : ) après les paramètres');
         $returnType = null;
 

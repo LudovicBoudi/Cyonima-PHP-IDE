@@ -15,6 +15,11 @@ final class FunctionInfo
     /** @var array<string, true> */
     public array $byRefParams = [];
 
+    /** @var array<string, array{type: string, value: mixed}> */
+    public array $paramDefaults = [];
+
+    public int $requiredParams = 0;
+
     /** @var array<string, string> */
     public array $variables = [];
 
