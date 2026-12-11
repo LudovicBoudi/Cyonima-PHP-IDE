@@ -177,8 +177,10 @@ compilation.
 
 `??=` affecte une valeur uniquement si la cible est `null` : variables,
 propriétés, propriétés statiques et index de tableaux. Le type de la valeur
-doit correspondre au type interne de la cible nullable. Limite : pour un index
-ou une propriété, la base est évaluée deux fois (lecture puis écriture).
+doit correspondre au type interne de la cible nullable. La base d’une
+propriété ou d’un index est évaluée une seule fois (lecture et écriture
+partagent les mêmes opérandes). Limite : une clé d’index absente lève encore
+l’exception d’index avant l’affectation.
 
 Les `trait` sont supportés : une classe (ou un trait) importe des membres avec
 `use A, B;`. Propriétés, méthodes et constantes sont fusionnées dans la classe

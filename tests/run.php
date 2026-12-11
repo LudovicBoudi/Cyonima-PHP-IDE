@@ -8645,6 +8645,19 @@ class Settings {
     }
 }
 
+class Holder {
+    public ?int $value;
+
+    public function __construct(?int $value) {
+        $this->value = $value;
+    }
+}
+
+function makeHolder(int &$calls): Holder {
+    $calls = $calls + 1;
+    return new Holder(null);
+}
+
 $value = maybeValue(false);
 $value ??= 9;
 echo $value, "\n";
@@ -8665,6 +8678,10 @@ echo $other->name, "\n";
 
 Settings::$mode ??= "dev";
 echo Settings::$mode, "\n";
+
+$calls = 0;
+makeHolder($calls)->value ??= 7;
+echo $calls, "\n";
 PHP;
 $coalesceAssignC = $compilePhp('coalesce-assign', $coalesceAssignSource, 'c');
 T::ok($coalesceAssignC['ok'], '??= : compilation C');
@@ -8672,7 +8689,7 @@ T::ok($coalesceAssignC['ok'], '??= : compilation C');
 if ($hasGcc) {
     $coalesceAssignElf = $compilePhp('coalesce-assign', $coalesceAssignSource, 'elf');
     T::same(
-        "9\n9\n5\ndefault\nset\ndev\n",
+        "9\n9\n5\ndefault\nset\ndev\n1\n",
         shell_exec(escapeshellarg((string) $coalesceAssignElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : affectation ??=',
     );

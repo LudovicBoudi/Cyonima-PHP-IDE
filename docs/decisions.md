@@ -3137,6 +3137,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   retourne l’opérande. Pour les cibles propriété/index, la base est réévaluée
   à l’écriture (limite documentée).
 
+363. **Évaluation unique de `??=`** : `lowerCoalesceRead()` mémorise les
+  opérandes de base (objet, tableau/index, propriétaire statique) et
+  `lowerCoalesceWrite()` les réutilise. Un appel de fonction comme base n’est
+  donc plus exécuté deux fois. Limite restante : une clé absente lève
+  l’exception d’index avant l’affectation, contrairement à PHP.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

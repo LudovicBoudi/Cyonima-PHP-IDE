@@ -17,7 +17,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - compilateur natif : enums nullables représentés par `CyOptInt`, sans sentinelle `-1` ;
 - compilateur natif : opérateur ternaire `? :` et forme courte `?:` ;
 - compilateur natif : propriétés `readonly` (initialisation dans le constructeur) ;
-- compilateur natif : affectation `??=` sur variables, propriétés et index.
+- compilateur natif : affectation `??=` sur variables, propriétés et index ;
+- compilateur natif : `??=` évalue la base de la cible une seule fois.
 
 ## [0.8.0] — 2026-12-10
 

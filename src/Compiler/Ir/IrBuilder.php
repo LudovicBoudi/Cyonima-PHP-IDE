@@ -1659,7 +1659,8 @@ final class IrBuilder
         if ($expression instanceof CoalesceAssignExpr) {
             $target = $expression->target;
             $targetType = (string) $target->type;
-            $read = $this->lowerExpr($target, $function);
+            $state = [];
+            $read = $this->lowerCoalesceRead($target, $function, $state);
 
             if (!$this->isNullableType($targetType)) {
                 $result = $this->newTemporary((string) $expression->type, $function);
@@ -1676,7 +1677,7 @@ final class IrBuilder
             $function->instructions[] = new JumpInstruction($end);
             $function->instructions[] = new LabelInstruction($assign);
             $value = $this->lowerExpr($expression->value, $function);
-            $this->assignToTarget($target, $value, $function);
+            $this->lowerCoalesceWrite($target, $value, $state, $function);
             $function->instructions[] = new AssignInstruction($result, $value);
             $function->instructions[] = new LabelInstruction($end);
 
@@ -1886,26 +1887,74 @@ final class IrBuilder
         }
     }
 
-    private function assignToTarget(Expr $target, Operand $value, IrFunction $function): void
+    /**
+     * Lit une cible de ??= en mémorisant les opérandes de base pour l’écriture.
+     *
+     * @param array<string, mixed> $state
+     */
+    private function lowerCoalesceRead(Expr $target, IrFunction $function, array &$state): Operand
     {
-        if ($target instanceof VariableExpr) {
-            $function->instructions[] = new AssignInstruction(
-                new VariableOperand($target->name, (string) $target->type),
-                $value,
-            );
+        $type = (string) $target->type;
 
-            return;
+        if ($target instanceof VariableExpr) {
+            $state = ['kind' => 'variable'];
+
+            return new VariableOperand($target->name, $type);
         }
 
         if ($target instanceof PropertyAccessExpr) {
             $object = $this->lowerExpr($target->object, $function);
-            $function->instructions[] = new PropertySetInstruction(
+            $state = ['kind' => 'property', 'object' => $object];
+            $result = $this->newTemporary($type, $function);
+            $function->instructions[] = new PropertyGetInstruction(
                 $object,
                 $target->property,
-                $value,
+                $result,
             );
 
-            return;
+            if ($this->isNullableType((string) $target->object->type)) {
+                $this->appendExceptionCheck($function);
+            }
+
+            return $result;
+        }
+
+        if ($target instanceof IndexExpr) {
+            $array = $this->lowerExpr($target->array, $function);
+            $index = $this->lowerExpr(
+                $target->index ?? throw new CompilerException(
+                    "ligne {$target->line} : index manquant dans ??=",
+                ),
+                $function,
+            );
+            $map = $this->isMapType((string) $target->array->type);
+            $state = [
+                'kind' => 'index',
+                'array' => $array,
+                'index' => $index,
+                'map' => $map,
+            ];
+            $result = $this->newTemporary($type, $function);
+
+            if ($map) {
+                $function->instructions[] = new MapIndexInstruction(
+                    $array,
+                    $index,
+                    $result,
+                    $type,
+                );
+            } else {
+                $function->instructions[] = new IndexInstruction(
+                    $array,
+                    $index,
+                    $result,
+                    $type,
+                );
+            }
+
+            $this->appendExceptionCheck($function);
+
+            return $result;
         }
 
         if ($target instanceof StaticPropertyExpr) {
@@ -1913,44 +1962,80 @@ final class IrBuilder
                 ?? throw new CompilerException(
                     "ligne {$target->line} : propriétaire statique inconnu",
                 );
-            $class = $this->analysis->classes[$owner]
-                ?? throw new CompilerException(
-                    "classe absente de l’analyse : {$owner}",
-                );
-            $propertyType = $class->staticProperties[$target->property]
-                ?? throw new CompilerException(
-                    "propriété statique absente : {$owner}::\${$target->property}",
-                );
-            $function->instructions[] = new StaticPropertySetInstruction(
+            $state = ['kind' => 'static', 'owner' => $owner];
+            $result = $this->newTemporary($type, $function);
+            $function->instructions[] = new StaticPropertyGetInstruction(
                 $owner,
                 $target->property,
-                $propertyType,
+                $type,
+                $result,
+            );
+
+            return $result;
+        }
+
+        throw new CompilerException(
+            "ligne {$target->line} : cible de ??= non supportée",
+        );
+    }
+
+    /** @param array<string, mixed> $state */
+    private function lowerCoalesceWrite(
+        Expr $target,
+        Operand $value,
+        array $state,
+        IrFunction $function,
+    ): void {
+        $type = (string) $target->type;
+
+        if ($target instanceof PropertyAccessExpr && isset($state['object'])) {
+            $function->instructions[] = new PropertySetInstruction(
+                $state['object'],
+                $target->property,
                 $value,
             );
 
             return;
         }
 
-        if ($target instanceof IndexExpr && $target->index !== null) {
-            $array = $this->lowerExpr($target->array, $function);
-            $index = $this->lowerExpr($target->index, $function);
-            $arrayType = (string) $target->array->type;
-
-            if ($this->isMapType($arrayType)) {
+        if ($target instanceof IndexExpr && isset($state['array'], $state['index'])) {
+            if ($state['map'] === true) {
                 $function->instructions[] = new SetMapIndexInstruction(
-                    $array,
-                    $index,
+                    $state['array'],
+                    $state['index'],
                     $value,
-                    (string) $target->type,
+                    $type,
                 );
             } else {
                 $function->instructions[] = new SetIndexInstruction(
-                    $array,
-                    $index,
+                    $state['array'],
+                    $state['index'],
                     $value,
-                    (string) $target->type,
+                    $type,
                 );
             }
+
+            $this->appendExceptionCheck($function);
+
+            return;
+        }
+
+        if ($target instanceof StaticPropertyExpr && isset($state['owner'])) {
+            $function->instructions[] = new StaticPropertySetInstruction(
+                $state['owner'],
+                $target->property,
+                $type,
+                $value,
+            );
+
+            return;
+        }
+
+        if ($target instanceof VariableExpr) {
+            $function->instructions[] = new AssignInstruction(
+                new VariableOperand($target->name, $type),
+                $value,
+            );
 
             return;
         }
