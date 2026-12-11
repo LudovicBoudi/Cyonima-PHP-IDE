@@ -3088,6 +3088,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   branche lève l’exception existante. Aucune vérification d’exhaustivité
   n’est imposée.
 
+356. **Méthodes statiques d’enum** : le parseur accepte `static` dans un enum.
+  `FunctionInfo::isStatic` sépare l’analyse du corps (sans `$this`,
+  `currentStatic = true`). `Enum::méthode()` et `self::méthode()` passent par
+  `StaticCallExpr` : l’analyse résout le propriétaire enum et l’IR émet un
+  `CallInstruction` vers `Enum__méthode` sans paramètre `this`. `from` et
+  `tryFrom` restent réservés ; une méthode statique appelée via `->` est
+  refusée.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

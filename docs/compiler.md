@@ -183,14 +183,15 @@ Les enums backed sont aussi supportés : `enum Status: string { case Active =
 `Status::tryFrom($valeur)` qui renvoie `?Status` (`null` si absente). Les
 valeurs doivent toutes être présentes, uniques, et du type du backing.
 
-Limites : pas encore de méthodes statiques d’enum, de propriétés, ni de
-constantes d’enum référençant une case ; le type nullable d’un enum utilise
-`-1` comme sentinelle interne.
+Limites : pas encore de propriétés d’enum, ni de constantes d’enum
+référençant une case ; le type nullable d’un enum utilise `-1` comme
+sentinelle interne.
 
-Les enums acceptent des méthodes d’instance et des constantes :
-`public function label(): string { return $this->name; }` avec `$this`,
-`self::Case`, `$this->value`, appels de méthodes et arguments nommés.
-`Suit::Hearts->label()` est compilé en appel direct de fonction C, sans
+Les enums acceptent des méthodes d’instance et statiques ainsi que des
+constantes : `public function label(): string { return $this->name; }`,
+`public static function first(): Suit { return self::Hearts; }`, avec
+`$this`, `self::Case`/`self::méthode()`, `$this->value`, appels de méthodes
+et arguments nommés. Les appels sont compilés en fonctions C directes, sans
 allocation d’objet.
 
 `match` accepte un sujet enum et des conditions `Enum::Case` ; le résultat

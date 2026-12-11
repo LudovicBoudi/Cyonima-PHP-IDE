@@ -910,12 +910,6 @@ final class Parser
             }
 
             if ($this->match(TokenType::Function)) {
-                if ($memberStatic) {
-                    throw new CompilerException(
-                        "ligne {$line} : méthodes statiques d’enum non supportées",
-                    );
-                }
-
                 if ($memberAbstract || $memberFinal) {
                     throw new CompilerException(
                         "ligne {$line} : abstract/final interdits sur une méthode d’enum",
@@ -925,7 +919,7 @@ final class Parser
                 $methods[] = $this->parseMethodAfterFunctionKeyword(
                     $this->previous(),
                     false,
-                    false,
+                    $memberStatic,
                     $doc,
                     $memberVisibility,
                     false,

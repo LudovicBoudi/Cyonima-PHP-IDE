@@ -205,8 +205,8 @@ final class IrBuilder
                     continue;
                 }
 
-                $params = [new IrParam('this', $enumName)];
-                $paramNames = ['this' => true];
+                $params = $method->isStatic ? [] : [new IrParam('this', $enumName)];
+                $paramNames = $method->isStatic ? [] : ['this' => true];
 
                 foreach ($method->params as $param) {
                     $params[] = new IrParam($param->name, $param->type, $param->byRef);
@@ -1120,11 +1120,52 @@ final class IrBuilder
         }
 
         if ($expression instanceof StaticCallExpr) {
-            if (isset($this->analysis->enums[$expression->className])) {
+            $enumOwner = $expression->resolvedClass;
+
+            if ($enumOwner === null && isset($this->analysis->enums[$expression->className])) {
+                $enumOwner = $expression->className;
+            }
+
+            if ($enumOwner !== null && isset($this->analysis->enums[$enumOwner])) {
+                $enum = $this->analysis->enums[$enumOwner];
+                $method = $enum['methods'][$expression->method] ?? null;
+
+                if ($method !== null && $method->isStatic) {
+                    $arguments = array_map(
+                        fn (Expr $argument): Operand => $this->lowerExpr($argument, $function),
+                        $expression->arguments,
+                    );
+                    $parameterTypes = array_values($method->params);
+                    $name = $enumOwner . '__' . $expression->method;
+
+                    if ($method->returnType === 'void') {
+                        $function->instructions[] = new CallInstruction(
+                            $name,
+                            $arguments,
+                            null,
+                            $parameterTypes,
+                        );
+                        $this->appendExceptionCheck($function);
+
+                        return new ConstantOperand('void', null);
+                    }
+
+                    $result = $this->newTemporary($method->returnType, $function);
+                    $function->instructions[] = new CallInstruction(
+                        $name,
+                        $arguments,
+                        $result,
+                        $parameterTypes,
+                    );
+                    $this->appendExceptionCheck($function);
+
+                    return $result;
+                }
+
                 $value = $this->lowerExpr($expression->arguments[0], $function);
                 $result = $this->newTemporary((string) $expression->type, $function);
                 $function->instructions[] = new EnumFromInstruction(
-                    $expression->className,
+                    $enumOwner,
                     $value,
                     $result,
                     $expression->method === 'tryFrom',

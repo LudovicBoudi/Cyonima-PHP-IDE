@@ -221,9 +221,13 @@ final class SemanticAnalyzer
                     true,
                 );
 
-                $scope = new Scope(['this' => $enumDeclaration->name] + $method->params);
+                $scope = new Scope(
+                    $method->isStatic
+                        ? $method->params
+                        : ['this' => $enumDeclaration->name] + $method->params,
+                );
                 $this->currentClass = $enumDeclaration->name;
-                $this->currentStatic = false;
+                $this->currentStatic = $method->isStatic;
                 $this->analyzeStatements(
                     $declaration->body->statements,
                     $scope,
@@ -234,7 +238,7 @@ final class SemanticAnalyzer
                 $this->currentStatic = false;
                 $method->variables = $scope->variables;
 
-                $assigned = ['this' => true];
+                $assigned = $method->isStatic ? [] : ['this' => true];
 
                 foreach ($method->params as $name => $_type) {
                     $assigned[$name] = true;
@@ -369,8 +373,16 @@ final class SemanticAnalyzer
                     );
                 }
 
+                if ($method->isStatic
+                    && in_array($method->name, ['from', 'tryFrom'], true)) {
+                    throw new CompilerException(
+                        "ligne {$method->line} : méthode statique réservée dans l’enum {$name}",
+                    );
+                }
+
                 $params = $this->collectMethodParams($method);
                 $info = new FunctionInfo($method->name, $params, $method->returnType);
+                $info->isStatic = $method->isStatic;
                 $info->byRefParams = $this->collectMethodByRef($method);
                 $metadata = $this->paramMetadata(
                     $method->params,
@@ -2977,14 +2989,82 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof StaticCallExpr) {
+            $enumOwner = null;
+
             if ($this->isEnumType($expression->className)) {
-                $enum = $this->enums[$expression->className];
+                $enumOwner = $expression->className;
+            } elseif (in_array(strtolower($expression->className), ['self', 'static'], true)
+                && $this->currentClass !== null
+                && $this->isEnumType($this->currentClass)) {
+                $enumOwner = $this->currentClass;
+            }
+
+            if ($enumOwner !== null) {
+                $enum = $this->enums[$enumOwner];
+                $label = $enumOwner . '::' . $expression->method;
+                $method = $enum['methods'][$expression->method] ?? null;
+
+                if ($method !== null) {
+                    if (!$method->isStatic) {
+                        throw new CompilerException(
+                            "ligne {$expression->line} : méthode non statique appelée statiquement : {$label}",
+                        );
+                    }
+
+                    $this->applyNamedArguments(
+                        $expression->arguments,
+                        $expression->argumentNames,
+                        $method->params,
+                        $method->paramDefaults,
+                        $expression->line,
+                        $label,
+                    );
+                    $expression->argumentNames = [];
+                    $parameters = array_values($method->params);
+                    $arguments = array_map(
+                        fn (Expr $argument): string => $this->analyzeExpr($argument, $scope, $functions),
+                        $expression->arguments,
+                    );
+
+                    if (count($arguments) !== count($parameters)) {
+                        throw new CompilerException(
+                            "ligne {$expression->line} : {$label} attend "
+                            . count($parameters) . ' argument(s)',
+                        );
+                    }
+
+                    $this->requireReferenceArguments(
+                        $expression->arguments,
+                        $method,
+                        $expression->line,
+                        $label,
+                    );
+
+                    foreach ($expression->arguments as $index => $argument) {
+                        $argumentType = $arguments[$index];
+
+                        if ($this->coerceEmptyArrayType($argument, $parameters[$index])) {
+                            $argumentType = $parameters[$index];
+                        }
+
+                        $this->requireType(
+                            $argumentType,
+                            $parameters[$index],
+                            $expression->line,
+                            $label,
+                        );
+                    }
+
+                    $expression->resolvedClass = $enumOwner;
+                    $expression->type = $method->returnType;
+
+                    return $method->returnType;
+                }
 
                 if ($enum['backing'] === null
                     || !in_array($expression->method, ['from', 'tryFrom'], true)) {
                     throw new CompilerException(
-                        "ligne {$expression->line} : méthode statique d’enum inconnue "
-                        . $expression->className . '::' . $expression->method,
+                        "ligne {$expression->line} : méthode statique d’enum inconnue {$label}",
                     );
                 }
 
@@ -2994,13 +3074,13 @@ final class SemanticAnalyzer
                     ['value' => $enum['backing']],
                     [],
                     $expression->line,
-                    $expression->className . '::' . $expression->method,
+                    $label,
                 );
                 $expression->argumentNames = [];
 
                 if (count($expression->arguments) !== 1) {
                     throw new CompilerException(
-                        "ligne {$expression->line} : {$expression->className}::{$expression->method} attend 1 argument",
+                        "ligne {$expression->line} : {$label} attend 1 argument",
                     );
                 }
 
@@ -3013,11 +3093,12 @@ final class SemanticAnalyzer
                     $argumentType,
                     $enum['backing'],
                     $expression->line,
-                    $expression->className . '::' . $expression->method,
+                    $label,
                 );
+                $expression->resolvedClass = $enumOwner;
                 $expression->type = $expression->method === 'tryFrom'
-                    ? '?' . $expression->className
-                    : $expression->className;
+                    ? '?' . $enumOwner
+                    : $enumOwner;
 
                 return $expression->type;
             }
@@ -3117,6 +3198,13 @@ final class SemanticAnalyzer
                 }
 
                 $method = $enum['methods'][$expression->method];
+
+                if ($method->isStatic) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : méthode statique appelée via -> : {$lookupType}::{$expression->method}",
+                    );
+                }
+
                 $this->applyNamedArguments(
                     $expression->arguments,
                     $expression->argumentNames,

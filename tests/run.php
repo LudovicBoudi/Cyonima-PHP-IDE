@@ -8277,7 +8277,6 @@ if ($hasGcc) {
 }
 
 $enumMethodErrors = [
-    ['statique', '<?php enum E { case A; public static function x(): int { return 1; } }', 'méthodes statiques d’enum non supportées'],
     ['propriété', '<?php enum E { case A; public int $x; }', 'attendu : case, const ou méthode dans un enum'],
     ['méthode inconnue', '<?php enum E { case A; } echo E::A->missing();', 'méthode d’enum inconnue'],
     ['constante privée', '<?php enum E { case A; private const X = 1; } echo E::X;', 'constante d’enum inaccessible'],
@@ -8350,6 +8349,69 @@ if ($hasGcc) {
         shell_exec(escapeshellarg((string) $enumMatchElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : match sur enum',
     );
+}
+
+$enumStaticSource = <<<'PHP'
+<?php
+enum Suit: string {
+    case Hearts = "hearts";
+    case Spades = "spades";
+
+    public static function first(): Suit {
+        return self::Hearts;
+    }
+
+    public static function fromName(string $name): Suit {
+        if ($name === "spades") {
+            return self::Spades;
+        }
+
+        return self::Hearts;
+    }
+
+    public static function label(): string {
+        return self::Hearts->name;
+    }
+
+    public function instanceLabel(): string {
+        return $this->name;
+    }
+}
+
+echo Suit::first()->name, "\n";
+echo Suit::fromName(name: "spades")->name, "\n";
+echo Suit::label(), "\n";
+echo Suit::first()->instanceLabel(), "\n";
+PHP;
+$enumStaticC = $compilePhp('enum-static', $enumStaticSource, 'c');
+T::ok($enumStaticC['ok'], 'méthodes statiques d’enum : compilation C');
+
+if ($hasGcc) {
+    $enumStaticElf = $compilePhp('enum-static', $enumStaticSource, 'elf');
+    T::same(
+        "Hearts\nSpades\nHearts\nHearts\n",
+        shell_exec(escapeshellarg((string) $enumStaticElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : méthodes statiques d’enum',
+    );
+}
+
+$enumStaticErrors = [
+    ['statique via instance', '<?php enum E { case A; public static function x(): int { return 1; } } echo E::A->x();', 'méthode statique appelée via ->'],
+    ['nom réservé', '<?php enum E: string { case A = "a"; public static function from(string $v): E { return E::A; } }', 'méthode statique réservée dans l’enum'],
+    ['this statique', '<?php enum E { case A; public static function x(): string { return $this->name; } }', '$this n’est pas disponible dans une méthode statique'],
+];
+
+foreach ($enumStaticErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('enum-static-error-' . $index, $source, 'c');
+        T::ok(false, 'méthodes statiques d’enum : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'méthodes statiques d’enum : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
 }
 
 try {
