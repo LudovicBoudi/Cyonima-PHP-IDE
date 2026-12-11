@@ -26,6 +26,7 @@ enum TokenType: string
     case ClassKeyword = 'class';
     case InterfaceKeyword = 'interface';
     case TraitKeyword = 'trait';
+    case EnumKeyword = 'enum';
     case AbstractKeyword = 'abstract';
     case FinalKeyword = 'final';
     case ImplementsKeyword = 'implements';

@@ -945,6 +945,20 @@ final class IrBuilder
         }
 
         if ($expression instanceof PropertyAccessExpr) {
+            $enumType = $this->unwrapNullableType((string) $expression->object->type);
+
+            if (isset($this->analysis->enums[$enumType]) && $expression->property === 'name') {
+                $object = $this->lowerExpr($expression->object, $function);
+                $result = $this->newTemporary('string', $function);
+                $function->instructions[] = new EnumNameInstruction(
+                    $enumType,
+                    $object,
+                    $result,
+                );
+
+                return $result;
+            }
+
             $type = (string) $expression->type;
 
             if ($expression->nullsafe) {

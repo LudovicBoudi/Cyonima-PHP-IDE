@@ -3055,6 +3055,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   C ; l’instanciation d’un trait est refusée. Le parseur réutilise le corps de
   classe pour les traits.
 
+352. **Enums unitaires** : `EnumDecl`/`EnumCaseDecl` collectent les cases ;
+  `collectEnums()` attribue un ordinal et expose les métadonnées dans
+  `Analysis::$enums`. `Enum::Case` est résolu comme constante typée enum,
+  `->name` passe par `EnumNameInstruction`, et le backend génère une fonction
+  `cy_enum_name_<Enum>` par enum. Le type C d’un enum est `cy_int` ; `===` et
+  `!==` comparent les ordinaux. Backed enums, méthodes et `match` restent hors
+  périmètre.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

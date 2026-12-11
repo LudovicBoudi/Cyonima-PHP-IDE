@@ -78,12 +78,15 @@ final class SemanticAnalyzer
      * Hiérarchie brute des types déclarés, utilisée pendant la résolution pour
      * vérifier la covariance avant que tous les ClassInfo soient construits.
      *
-     * @var array<string, array{kind: 'class'|'interface', parent: ?string, interfaces: list<string>}>
+     * @var array<string, array{kind: 'class'|'interface'|'trait'|'enum', parent: ?string, interfaces: list<string>}>
      */
     private array $rawTypes = [];
 
     /** @var array<string, true> */
     private array $traitNames = [];
+
+    /** @var array<string, array{cases: array<string, int>, order: list<string>, line: int}> */
+    private array $enums = [];
 
     private ?string $currentClass = null;
 
@@ -103,6 +106,7 @@ final class SemanticAnalyzer
     public function analyze(Program $program): Analysis
     {
         $this->constants = $this->collectConstants($program);
+        $this->enums = $this->collectEnums($program);
         $functions = $this->collectFunctions($program);
 
         foreach ($this->nativeFunctions as $name => $info) {
@@ -199,7 +203,58 @@ final class SemanticAnalyzer
         $this->analyzeStatements($program->statements, $mainScope, 'int', $functions);
         $this->flowStatements($program->statements, []);
 
-        return new Analysis($functions, $classes, $mainScope->variables, $this->constants);
+        return new Analysis($functions, $classes, $mainScope->variables, $this->constants, $this->enums);
+    }
+
+    /**
+     * @return array<string, array{cases: array<string, int>, order: list<string>, line: int}>
+     */
+    private function collectEnums(Program $program): array
+    {
+        $reserved = ['array', 'int', 'float', 'bool', 'string', 'void', 'this', 'callable', 'parent', 'self', 'static'];
+        $enums = [];
+
+        foreach ($program->enums as $declaration) {
+            $name = $declaration->name;
+
+            if (in_array(strtolower($name), $reserved, true)) {
+                throw new CompilerException(
+                    "ligne {$declaration->line} : nom d’enum réservé : {$name}",
+                );
+            }
+
+            if (isset($enums[$name])) {
+                throw new CompilerException(
+                    "ligne {$declaration->line} : type déjà défini : {$name}",
+                );
+            }
+
+            if ($declaration->backingType !== null) {
+                throw new CompilerException(
+                    "ligne {$declaration->line} : enum backed non supporté : {$name}",
+                );
+            }
+
+            $cases = [];
+
+            foreach ($declaration->cases as $case) {
+                if (isset($cases[$case->name])) {
+                    throw new CompilerException(
+                        "ligne {$case->line} : case d’enum dupliquée {$name}::{$case->name}",
+                    );
+                }
+
+                $cases[$case->name] = count($cases);
+            }
+
+            $enums[$name] = [
+                'cases' => $cases,
+                'order' => array_keys($cases),
+                'line' => $declaration->line,
+            ];
+        }
+
+        return $enums;
     }
 
     /**
@@ -306,6 +361,15 @@ final class SemanticAnalyzer
         $rawInterfaces = [];
         $this->rawTypes = [];
         $this->traitNames = [];
+
+        foreach ($this->enums as $enumName => $_enum) {
+            $this->rawTypes[$enumName] = [
+                'kind' => 'enum',
+                'parent' => null,
+                'interfaces' => [],
+            ];
+        }
+
         $reserved = ['array', 'int', 'float', 'bool', 'string', 'void', 'this', 'callable', 'parent', 'self', 'static'];
         $traitDecls = [];
 
@@ -318,12 +382,11 @@ final class SemanticAnalyzer
                 );
             }
 
-            if (isset($traitDecls[$name])) {
+            if (isset($traitDecls[$name]) || isset($this->enums[$name])) {
                 throw new CompilerException(
                     "ligne {$trait->line} : type déjà défini : {$name}",
                 );
             }
-
             $traitDecls[$name] = $trait;
             $this->traitNames[$name] = true;
             $this->rawTypes[$name] = [
@@ -354,7 +417,7 @@ final class SemanticAnalyzer
                 );
             }
 
-            if (isset($rawClasses[$name]) || isset($rawInterfaces[$name]) || isset($traitDecls[$name])) {
+            if (isset($rawClasses[$name]) || isset($rawInterfaces[$name]) || isset($traitDecls[$name]) || isset($this->enums[$name])) {
                 throw new CompilerException(
                     "ligne {$declaration->line} : type déjà défini : {$name}",
                 );
@@ -432,7 +495,7 @@ final class SemanticAnalyzer
                 );
             }
 
-            if (isset($rawClasses[$name]) || isset($rawInterfaces[$name]) || isset($traitDecls[$name])) {
+            if (isset($rawClasses[$name]) || isset($rawInterfaces[$name]) || isset($traitDecls[$name]) || isset($this->enums[$name])) {
                 throw new CompilerException(
                     "ligne {$declaration->line} : type déjà défini : {$name}",
                 );
@@ -1689,7 +1752,8 @@ final class SemanticAnalyzer
             }
 
             if (in_array($element, ['int', 'float', 'bool', 'string'], true)
-                || isset($this->classes[$element])) {
+                || isset($this->classes[$element])
+                || $this->isEnumType($element)) {
                 return;
             }
 
@@ -1697,7 +1761,8 @@ final class SemanticAnalyzer
                 $inner = $this->nullableInnerType($element);
 
                 if (in_array($inner, ['int', 'float', 'bool', 'string'], true)
-                    || isset($this->classes[$inner])) {
+                    || isset($this->classes[$inner])
+                    || $this->isEnumType($inner)) {
                     return;
                 }
 
@@ -1725,7 +1790,7 @@ final class SemanticAnalyzer
             return;
         }
 
-        if (isset($this->classes[$type])) {
+        if (isset($this->classes[$type]) || $this->isEnumType($type)) {
             return;
         }
 
@@ -2115,6 +2180,23 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof ClassConstantExpr) {
+            if ($this->isEnumType($expression->className)) {
+                $enum = $this->enums[$expression->className];
+
+                if (!isset($enum['cases'][$expression->name])) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : case d’enum inconnue "
+                        . $expression->className . '::' . $expression->name,
+                    );
+                }
+
+                $expression->constantType = $expression->className;
+                $expression->constantValue = $enum['cases'][$expression->name];
+                $expression->type = $expression->className;
+
+                return $expression->type;
+            }
+
             if (strtolower($expression->className) === 'parent') {
                 if ($this->currentClass === null) {
                     throw new CompilerException(
@@ -2503,6 +2585,12 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof NewExpr) {
+            if ($this->isEnumType($expression->className)) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : instanciation d’un enum interdite : {$expression->className}",
+                );
+            }
+
             if (isset($this->traitNames[$expression->className])) {
                 throw new CompilerException(
                     "ligne {$expression->line} : instanciation d’un trait interdite : {$expression->className}",
@@ -2590,6 +2678,18 @@ final class SemanticAnalyzer
         if ($expression instanceof PropertyAccessExpr) {
             $objectType = $this->analyzeExpr($expression->object, $scope, $functions);
             $lookupType = $this->unwrapNullable($objectType);
+
+            if ($this->isEnumType($lookupType)) {
+                if ($expression->property !== 'name') {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : propriété d’enum inconnue : {$lookupType}::\${$expression->property}",
+                    );
+                }
+
+                $expression->type = 'string';
+
+                return 'string';
+            }
 
             if (!$this->isObjectType($lookupType)) {
                 throw new CompilerException(
@@ -5057,6 +5157,11 @@ final class SemanticAnalyzer
     private function isObjectType(string $type): bool
     {
         return isset($this->classes[$type]);
+    }
+
+    private function isEnumType(string $type): bool
+    {
+        return isset($this->enums[$type]);
     }
 
     private function isCountableType(string $type): bool

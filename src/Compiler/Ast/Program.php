@@ -13,6 +13,7 @@ final class Program extends Node
      * @param list<Stmt> $statements
      * @param array<string, array{type: string, value: mixed}> $constants
      * @param list<TraitDecl> $traits
+     * @param list<EnumDecl> $enums
      */
     public function __construct(
         public readonly array $functions,
@@ -22,6 +23,7 @@ final class Program extends Node
         int $line = 1,
         public readonly array $constants = [],
         public readonly array $traits = [],
+        public readonly array $enums = [],
     ) {
         parent::__construct($line);
     }

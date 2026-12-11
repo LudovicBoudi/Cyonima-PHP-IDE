@@ -50,6 +50,8 @@ use Cyonima\Compiler\Ast\PropertyDecl;
 use Cyonima\Compiler\Ast\ReturnStmt;
 use Cyonima\Compiler\Ast\StaticCallExpr;
 use Cyonima\Compiler\Ast\StaticPropertyAssignExpr;
+use Cyonima\Compiler\Ast\EnumCaseDecl;
+use Cyonima\Compiler\Ast\EnumDecl;
 use Cyonima\Compiler\Ast\TraitDecl;
 use Cyonima\Compiler\Ast\StaticPropertyExpr;
 use Cyonima\Compiler\Ast\Stmt;
@@ -106,11 +108,12 @@ final class Parser
         $classes = [];
         $interfaces = [];
         $traits = [];
+        $enums = [];
         $statements = [];
 
-        $this->parseTopLevel($functions, $classes, $interfaces, $statements, false, $traits);
+        $this->parseTopLevel($functions, $classes, $interfaces, $statements, false, $traits, $enums);
 
-        return new Program($functions, $classes, $interfaces, $statements, 1, $this->constants, $traits);
+        return new Program($functions, $classes, $interfaces, $statements, 1, $this->constants, $traits, $enums);
     }
 
     /**
@@ -119,6 +122,7 @@ final class Parser
      * @param list<InterfaceDecl> $interfaces
      * @param list<Stmt> $statements
      * @param list<TraitDecl> $traits
+     * @param list<EnumDecl> $enums
      */
     private function parseTopLevel(
         array &$functions,
@@ -127,6 +131,7 @@ final class Parser
         array &$statements,
         bool $braced,
         array &$traits = [],
+        array &$enums = [],
     ): void {
         $declarationsStarted = false;
 
@@ -176,6 +181,7 @@ final class Parser
                         $statements,
                         true,
                         $traits,
+                        $enums,
                     );
 
                     if (!$this->match(TokenType::RightBrace)) {
@@ -252,6 +258,11 @@ final class Parser
 
             if ($this->match(TokenType::TraitKeyword)) {
                 $traits[] = $this->parseTraitAfterKeyword($this->previous());
+                continue;
+            }
+
+            if ($this->match(TokenType::EnumKeyword)) {
+                $enums[] = $this->parseEnumAfterKeyword($this->previous());
                 continue;
             }
 
@@ -766,6 +777,57 @@ final class Parser
             $keyword->line,
             $class->traits,
         );
+    }
+
+    private function parseEnumAfterKeyword(Token $keyword): EnumDecl
+    {
+        $name = $this->consume(TokenType::Identifier, 'attendu : nom d’enum après enum');
+        $declarationName = $this->qualifyDeclarationName((string) $name->literal);
+        $backingType = null;
+
+        if ($this->match(TokenType::Colon)) {
+            $backingType = $this->parseType();
+        }
+
+        $this->consume(TokenType::LeftBrace, 'attendu : { après le nom d’enum');
+        $cases = [];
+
+        while (!$this->check(TokenType::RightBrace) && !$this->check(TokenType::Eof)) {
+            if ($this->check(TokenType::Function)
+                || $this->check(TokenType::PublicKeyword)
+                || $this->check(TokenType::PrivateKeyword)
+                || $this->check(TokenType::ProtectedKeyword)
+                || $this->check(TokenType::StaticKeyword)
+                || $this->check(TokenType::AbstractKeyword)
+                || $this->check(TokenType::FinalKeyword)) {
+                throw new CompilerException(
+                    "ligne {$this->peek()->line} : méthodes d’enum non supportées",
+                );
+            }
+
+            if (!$this->match(TokenType::Case)) {
+                throw new CompilerException(
+                    "ligne {$this->peek()->line} : attendu : case dans un enum",
+                );
+            }
+
+            $case = $this->previous();
+            $caseName = $this->consume(
+                TokenType::Identifier,
+                'attendu : nom de case après case',
+            );
+
+            if ($this->match(TokenType::Assign)) {
+                $this->evaluateConstantExpression($this->parseExpression());
+            }
+
+            $this->consume(TokenType::Semicolon, 'attendu : ; après la case d’enum');
+            $cases[] = new EnumCaseDecl((string) $caseName->literal, $case->line);
+        }
+
+        $this->consume(TokenType::RightBrace, 'attendu : } après l’enum');
+
+        return new EnumDecl($declarationName, $cases, $keyword->line, $backingType);
     }
 
     private function parseInterfaceAfterKeyword(Token $keyword): InterfaceDecl

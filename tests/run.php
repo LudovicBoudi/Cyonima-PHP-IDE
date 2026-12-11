@@ -8085,6 +8085,79 @@ foreach ($traitErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+$enumSource = <<<'PHP'
+<?php
+enum Suit {
+    case Hearts;
+    case Spades;
+    case Clubs;
+}
+
+class Card {
+    public Suit $suit;
+    public string $label;
+
+    public function __construct(Suit $suit, string $label) {
+        $this->suit = $suit;
+        $this->label = $label;
+    }
+}
+
+function describe(Suit $suit): string {
+    if ($suit === Suit::Spades) {
+        return "spade:" . $suit->name;
+    }
+
+    return "other:" . $suit->name;
+}
+
+$hearts = Suit::Hearts;
+$card = new Card($hearts, "ace");
+echo describe($hearts), "\n";
+echo describe(Suit::Spades), "\n";
+echo $card->suit->name, "\n";
+
+if ($hearts === Suit::Hearts) {
+    echo "same\n";
+}
+
+if ($hearts !== Suit::Clubs) {
+    echo "different\n";
+}
+PHP;
+$enumC = $compilePhp('enums', $enumSource, 'c');
+T::ok($enumC['ok'], 'enums : compilation C');
+
+if ($hasGcc) {
+    $enumElf = $compilePhp('enums', $enumSource, 'elf');
+    T::same(
+        "other:Hearts\nspade:Spades\nHearts\nsame\ndifferent\n",
+        shell_exec(escapeshellarg((string) $enumElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : enums unitaires',
+    );
+}
+
+$enumErrors = [
+    ['backed', '<?php enum Status: string { case Active = "a"; }', 'enum backed non supporté'],
+    ['méthode', '<?php enum Suit { case Hearts; public function x(): int { return 1; } }', 'méthodes d’enum non supportées'],
+    ['case inconnue', '<?php enum Suit { case Hearts; } echo Suit::Spades->name;', 'case d’enum inconnue'],
+    ['instanciation', '<?php enum Suit { case Hearts; } $x = new Suit();', 'instanciation d’un enum interdite'],
+    ['case dupliquée', '<?php enum Suit { case Hearts; case Hearts; }', 'case d’enum dupliquée'],
+];
+
+foreach ($enumErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('enum-error-' . $index, $source, 'c');
+        T::ok(false, 'enums : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'enums : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 

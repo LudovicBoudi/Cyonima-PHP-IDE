@@ -23,6 +23,7 @@ use Cyonima\Compiler\Ir\CloneInstruction;
 use Cyonima\Compiler\Ir\ConstantOperand;
 use Cyonima\Compiler\Ir\EchoInstruction;
 use Cyonima\Compiler\Ir\ExceptionCheckInstruction;
+use Cyonima\Compiler\Ir\EnumNameInstruction;
 use Cyonima\Compiler\Ir\ExceptionMatchInstruction;
 use Cyonima\Compiler\Ir\GcInstruction;
 use Cyonima\Compiler\Ir\HasIndexInstruction;
@@ -224,6 +225,9 @@ final class PhpCGenerator
     /** @var array<string, int> */
     private array $classIds = [];
 
+    /** @var array<string, array{cases: array<string, int>, order: list<string>, line: int}> */
+    private array $enums = [];
+
     /** @var null|array<string, string> */
     private ?array $closureCaptures = null;
 
@@ -279,8 +283,10 @@ final class PhpCGenerator
         ?bool $ui = null,
         array $classes = [],
         array $nativeModules = [],
+        array $enums = [],
     ): string {
         $this->classes = $classes;
+        $this->enums = $enums;
         $this->nativeModules = $nativeModules;
         $names = array_keys($classes);
         sort($names, SORT_STRING);
@@ -324,6 +330,12 @@ final class PhpCGenerator
 
         $sections[] = $this->objectHeaderCode();
         $sections[] = $this->classIdentityCode();
+        $enumCode = $this->enumCode();
+
+        if ($enumCode !== '') {
+            $sections[] = $enumCode;
+        }
+
         $forward = [];
 
         foreach ($this->classes as $class) {
@@ -429,6 +441,31 @@ final class PhpCGenerator
             . "    void *cy_ifaces[" . $slots . "];\n"
             . "    int cy_class_id;\n"
             . "} CyObjectHeader;";
+    }
+
+    private function enumCode(): string
+    {
+        if ($this->enums === []) {
+            return '';
+        }
+
+        $lines = ['static const char *cy_enum_no_name(void) { return ""; }'];
+
+        foreach ($this->enums as $name => $enum) {
+            $function = 'cy_enum_name_' . $this->identifier($name);
+            $lines[] = 'static const char *' . $function . '(cy_int value) {';
+            $lines[] = '    switch (value) {';
+
+            foreach ($enum['cases'] as $case => $ordinal) {
+                $lines[] = '        case ' . $ordinal . ': return ' . $this->cString($case) . ';';
+            }
+
+            $lines[] = '        default: return "";';
+            $lines[] = '    }';
+            $lines[] = '}';
+        }
+
+        return implode("\n", $lines);
     }
 
     private function classIdentityCode(): string
@@ -1585,6 +1622,18 @@ final class PhpCGenerator
             return $indent . implode("\n" . $indent, $lines);
         }
 
+        if ($instruction instanceof EnumNameInstruction) {
+            if (!isset($this->enums[$instruction->enumType])) {
+                throw new CompilerException(
+                    'enum absent du backend : ' . $instruction->enumType,
+                );
+            }
+
+            return $indent . $this->operand($instruction->result)
+                . ' = cy_enum_name_' . $this->identifier($instruction->enumType)
+                . '(' . $this->operand($instruction->value) . ');';
+        }
+
         if ($instruction instanceof PropertyGetInstruction) {
             $object = $this->objectExpression($instruction->object);
             $access = $object . '->' . $this->property($instruction->property);
@@ -2355,6 +2404,10 @@ final class PhpCGenerator
             return 'NULL';
         }
 
+        if (isset($this->enums[$operand->type])) {
+            return (string) (int) $operand->value . 'LL';
+        }
+
         return match ($operand->type) {
             'int' => (string) (int) $operand->value . 'LL',
             'float' => $this->floatLiteral((float) $operand->value),
@@ -2403,6 +2456,10 @@ final class PhpCGenerator
 
         $type = $this->unwrapNullableType($type);
 
+        if (isset($this->enums[$type])) {
+            return 'cy_int';
+        }
+
         if ($this->isCallableType($type)) {
             return 'CyClosure *';
         }
@@ -2447,6 +2504,10 @@ final class PhpCGenerator
 
         if (isset($this->classes[$type])) {
             return 'NULL';
+        }
+
+        if (isset($this->enums[$type])) {
+            return '0LL';
         }
 
         if ($this->isMapType($type)) {

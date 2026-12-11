@@ -132,6 +132,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, composition de traits, override par la classe |
+| Enums | `enum`, cases unitaires, `Enum::Case`, `->name`, types d’enum |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
 | Interfaces | `interface`, `implements`, `extends` multiple, dispatch via table d’interfaces |
 | Abstrait | `abstract class`, `abstract function`, classes non instanciables |
@@ -170,6 +171,14 @@ l’instanciation d’un trait produisent une erreur explicite.
 Limites : pas d’adaptation `insteadof`/`as`, pas de traits déclarés dans un
 autre fichier du projet, et une constante de trait ne peut pas référencer une
 constante de la classe consommatrice.
+
+Les enums unitaires sont supportés : `enum Suit { case Hearts; }`, accès
+`Suit::Hearts`, propriété `->name`, types de paramètre/retour/propriété et
+comparaisons `===`/`!==`. Les valeurs sont compilées en entiers ordinaux et
+les noms sont résolus par une fonction C générée par enum.
+
+Limites : pas encore de backed enums (`: string`/`: int`, `->value`, `from`,
+`tryFrom`), ni de méthodes, constantes ou `match` sur un enum.
 
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms

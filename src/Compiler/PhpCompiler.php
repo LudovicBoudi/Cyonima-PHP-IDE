@@ -147,6 +147,7 @@ final class PhpCompiler
             $entryProgram->line,
             array_merge($constants, $entryProgram->constants),
             $entryProgram->traits,
+            $entryProgram->enums,
         );
 
         $templatePaths = $this->templateFiles();
@@ -293,6 +294,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 array_merge($templateProgram->traits, $program->traits),
+                array_merge($templateProgram->enums, $program->enums),
             );
         }
 
@@ -350,6 +352,7 @@ final class PhpCompiler
             $program->line,
             $program->constants,
             $program->traits,
+            $program->enums,
         );
 
         if ($usesDatabase) {
@@ -364,6 +367,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -379,6 +383,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
 
             $decimal = (new Parser(
@@ -392,6 +397,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
 
             $dates = (new Parser(
@@ -405,6 +411,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -420,6 +427,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
 
             $opsUnix = (new Parser(
@@ -433,6 +441,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
 
             $opsWindows = (new Parser(
@@ -446,6 +455,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -463,6 +473,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -478,6 +489,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -493,6 +505,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -508,6 +521,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -523,6 +537,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -538,6 +553,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -553,6 +569,7 @@ final class PhpCompiler
                 $program->line,
                 $program->constants,
                 $program->traits,
+                $program->enums,
             );
         }
 
@@ -574,7 +591,7 @@ final class PhpCompiler
         $ir = (new IrBuilder($analysis))->build($program);
         $generator = new PhpCGenerator();
         $ui = $generator->usesUi($ir);
-        $cSource = $generator->generate($ir, $ui, $analysis->classes, $modules);
+        $cSource = $generator->generate($ir, $ui, $analysis->classes, $modules, $analysis->enums);
 
         $project = rtrim($this->projectRoot, '/');
         $nativeDir = $project . '/dist/native';
