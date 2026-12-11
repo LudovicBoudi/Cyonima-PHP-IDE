@@ -89,6 +89,7 @@ enum TokenType: string
     case Pipe = 'pipe';
     case Question = 'question';
     case Coalesce = 'coalesce';
+    case CoalesceAssign = 'coalesce-assign';
     case Backslash = 'backslash';
     case Equal = 'equal';
     case NotEqual = 'not-equal';

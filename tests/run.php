@@ -8624,6 +8624,80 @@ foreach ($readonlyErrors as $index => [$label, $source, $needle]) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('34 quinquies. Compilateur PHP — affectation ??=');
+
+$coalesceAssignSource = <<<'PHP'
+<?php
+function maybeValue(bool $present): ?int {
+    if ($present) {
+        return 5;
+    }
+
+    return null;
+}
+
+class Settings {
+    public ?string $name;
+    public static ?string $mode = null;
+
+    public function __construct(?string $name) {
+        $this->name = $name;
+    }
+}
+
+$value = maybeValue(false);
+$value ??= 9;
+echo $value, "\n";
+$value ??= 3;
+echo $value, "\n";
+
+$present = maybeValue(true);
+$present ??= 7;
+echo $present, "\n";
+
+$settings = new Settings(null);
+$settings->name ??= "default";
+echo $settings->name, "\n";
+
+$other = new Settings("set");
+$other->name ??= "other";
+echo $other->name, "\n";
+
+Settings::$mode ??= "dev";
+echo Settings::$mode, "\n";
+PHP;
+$coalesceAssignC = $compilePhp('coalesce-assign', $coalesceAssignSource, 'c');
+T::ok($coalesceAssignC['ok'], '??= : compilation C');
+
+if ($hasGcc) {
+    $coalesceAssignElf = $compilePhp('coalesce-assign', $coalesceAssignSource, 'elf');
+    T::same(
+        "9\n9\n5\ndefault\nset\ndev\n",
+        shell_exec(escapeshellarg((string) $coalesceAssignElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : affectation ??=',
+    );
+}
+
+$coalesceAssignErrors = [
+    ['type incompatible', '<?php $value = 1; $value ??= "x";', '??= attend int'],
+    ['readonly', '<?php class P { public readonly ?int $x; public function __construct() { $this->x = null; } public function reset(): void { $this->x ??= 1; } }', 'propriété readonly P::$x modifiable uniquement dans le constructeur'],
+    ['variable inconnue', '<?php $missing ??= 1;', 'variable non définie'],
+];
+
+foreach ($coalesceAssignErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('coalesce-assign-error-' . $index, $source, 'c');
+        T::ok(false, '??= : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            '??= : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
 T::section('35. Namespaces, imports et compilation multi-fichiers');
 
 $namespaceSource = <<<'PHP'

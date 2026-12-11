@@ -3130,6 +3130,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   readonly. Le suivi repose sur `currentClass`/`currentMethod`. Le backend ne
   pose pas de garde runtime : l’immutabilité est garantie par le compilateur.
 
+362. **Affectation `??=`** : jeton `??=` (trois caractères), `CoalesceAssignExpr`,
+  cibles variable/propriété/propriété statique/index. L’analyse vérifie la
+  cible, le readonly et le type de la valeur (type interne si nullable). L’IR
+  lit la cible, saute l’affectation si non nulle, sinon écrit la valeur et
+  retourne l’opérande. Pour les cibles propriété/index, la base est réévaluée
+  à l’écriture (limite documentée).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

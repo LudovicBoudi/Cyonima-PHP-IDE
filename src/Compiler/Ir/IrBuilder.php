@@ -17,6 +17,7 @@ use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
 use Cyonima\Compiler\Ast\CloneExpr;
+use Cyonima\Compiler\Ast\CoalesceAssignExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\EchoStmt;
 use Cyonima\Compiler\Ast\Expr;
@@ -1655,6 +1656,33 @@ final class IrBuilder
             return $result;
         }
 
+        if ($expression instanceof CoalesceAssignExpr) {
+            $target = $expression->target;
+            $targetType = (string) $target->type;
+            $read = $this->lowerExpr($target, $function);
+
+            if (!$this->isNullableType($targetType)) {
+                $result = $this->newTemporary((string) $expression->type, $function);
+                $function->instructions[] = new AssignInstruction($result, $read);
+
+                return $result;
+            }
+
+            $result = $this->newTemporary((string) $expression->type, $function);
+            $assign = $this->newLabel();
+            $end = $this->newLabel();
+            $function->instructions[] = new JumpIfNullInstruction($read, $assign);
+            $function->instructions[] = new UnwrapNullableInstruction($read, $result);
+            $function->instructions[] = new JumpInstruction($end);
+            $function->instructions[] = new LabelInstruction($assign);
+            $value = $this->lowerExpr($expression->value, $function);
+            $this->assignToTarget($target, $value, $function);
+            $function->instructions[] = new AssignInstruction($result, $value);
+            $function->instructions[] = new LabelInstruction($end);
+
+            return $result;
+        }
+
         if ($expression instanceof TernaryExpr) {
             $condition = $this->lowerExpr($expression->condition, $function);
             $result = $this->newTemporary((string) $expression->type, $function);
@@ -1856,6 +1884,80 @@ final class IrBuilder
         if ($handler !== null) {
             $function->instructions[] = new ExceptionCheckInstruction($handler);
         }
+    }
+
+    private function assignToTarget(Expr $target, Operand $value, IrFunction $function): void
+    {
+        if ($target instanceof VariableExpr) {
+            $function->instructions[] = new AssignInstruction(
+                new VariableOperand($target->name, (string) $target->type),
+                $value,
+            );
+
+            return;
+        }
+
+        if ($target instanceof PropertyAccessExpr) {
+            $object = $this->lowerExpr($target->object, $function);
+            $function->instructions[] = new PropertySetInstruction(
+                $object,
+                $target->property,
+                $value,
+            );
+
+            return;
+        }
+
+        if ($target instanceof StaticPropertyExpr) {
+            $owner = $target->ownerClass
+                ?? throw new CompilerException(
+                    "ligne {$target->line} : propriétaire statique inconnu",
+                );
+            $class = $this->analysis->classes[$owner]
+                ?? throw new CompilerException(
+                    "classe absente de l’analyse : {$owner}",
+                );
+            $propertyType = $class->staticProperties[$target->property]
+                ?? throw new CompilerException(
+                    "propriété statique absente : {$owner}::\${$target->property}",
+                );
+            $function->instructions[] = new StaticPropertySetInstruction(
+                $owner,
+                $target->property,
+                $propertyType,
+                $value,
+            );
+
+            return;
+        }
+
+        if ($target instanceof IndexExpr && $target->index !== null) {
+            $array = $this->lowerExpr($target->array, $function);
+            $index = $this->lowerExpr($target->index, $function);
+            $arrayType = (string) $target->array->type;
+
+            if ($this->isMapType($arrayType)) {
+                $function->instructions[] = new SetMapIndexInstruction(
+                    $array,
+                    $index,
+                    $value,
+                    (string) $target->type,
+                );
+            } else {
+                $function->instructions[] = new SetIndexInstruction(
+                    $array,
+                    $index,
+                    $value,
+                    (string) $target->type,
+                );
+            }
+
+            return;
+        }
+
+        throw new CompilerException(
+            "ligne {$target->line} : cible de ??= non supportée",
+        );
     }
 
     private function lowerLValueRead(Expr $target, IrFunction $function): Operand

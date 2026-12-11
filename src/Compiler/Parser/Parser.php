@@ -19,6 +19,7 @@ use Cyonima\Compiler\Ast\ClassDecl;
 use Cyonima\Compiler\Ast\ClassConstantDecl;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
 use Cyonima\Compiler\Ast\CloneExpr;
+use Cyonima\Compiler\Ast\CoalesceAssignExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
@@ -1552,6 +1553,16 @@ final class Parser
     private function parseAssignment(): Expr
     {
         $expression = $this->parseTernary();
+        if ($this->match(TokenType::CoalesceAssign)) {
+            $operator = $this->previous();
+
+            return new CoalesceAssignExpr(
+                $expression,
+                $this->parseAssignment(),
+                $operator->line,
+            );
+        }
+
         $compound = match ($this->peek()->type) {
             TokenType::PlusAssign => '+',
             TokenType::MinusAssign => '-',

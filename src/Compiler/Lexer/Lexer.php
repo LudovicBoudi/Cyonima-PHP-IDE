@@ -499,6 +499,7 @@ final class Lexer
             '===' => TokenType::Identical,
             '!==' => TokenType::NotIdentical,
             '?->' => TokenType::NullsafeArrow,
+            '??=' => TokenType::CoalesceAssign,
             default => null,
         };
 

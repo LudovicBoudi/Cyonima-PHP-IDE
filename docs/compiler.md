@@ -129,6 +129,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??`, `++`/`--`, `+= -= *= /= %= .=` |
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
 | Ternaire | `$condition ? $a : $b`, forme courte `$condition ?: $b` (condition booléenne) |
+| Affectation | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `.=`, `??=` sur variable, propriété, propriété statique ou index |
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées (dont `readonly`), `new`, `$this`, méthodes, `__construct` |
@@ -173,6 +174,11 @@ uniquement dans le `__construct` de la classe qui déclare la propriété, refus
 des valeurs par défaut, des propriétés statiques readonly et de toute écriture
 ultérieure (méthode, extérieur, `+=`, `++`). Le contrôle est effectué à la
 compilation.
+
+`??=` affecte une valeur uniquement si la cible est `null` : variables,
+propriétés, propriétés statiques et index de tableaux. Le type de la valeur
+doit correspondre au type interne de la cible nullable. Limite : pour un index
+ou une propriété, la base est évaluée deux fois (lecture puis écriture).
 
 Les `trait` sont supportés : une classe (ou un trait) importe des membres avec
 `use A, B;`. Propriétés, méthodes et constantes sont fusionnées dans la classe

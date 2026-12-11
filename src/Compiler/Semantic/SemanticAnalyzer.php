@@ -16,6 +16,7 @@ use Cyonima\Compiler\Ast\CallExpr;
 use Cyonima\Compiler\Ast\ClassDecl;
 use Cyonima\Compiler\Ast\ClassConstantExpr;
 use Cyonima\Compiler\Ast\CloneExpr;
+use Cyonima\Compiler\Ast\CoalesceAssignExpr;
 use Cyonima\Compiler\Ast\CompoundAssignExpr;
 use Cyonima\Compiler\Ast\ClosureExpr;
 use Cyonima\Compiler\Ast\ConstantExpr;
@@ -4014,6 +4015,61 @@ final class SemanticAnalyzer
             return 'bool';
         }
 
+        if ($expression instanceof CoalesceAssignExpr) {
+            $target = $expression->target;
+
+            if (!$target instanceof VariableExpr
+                && !$target instanceof PropertyAccessExpr
+                && !$target instanceof StaticPropertyExpr
+                && !$target instanceof IndexExpr) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : cible de ??= non supportée",
+                );
+            }
+
+            if ($target instanceof VariableExpr && $target->name === 'this') {
+                throw new CompilerException(
+                    "ligne {$expression->line} : affectation à \$this interdite",
+                );
+            }
+
+            if ($target instanceof PropertyAccessExpr && $target->nullsafe) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : affectation via ?-> non supportée",
+                );
+            }
+
+            if ($target instanceof IndexExpr && $target->index === null) {
+                throw new CompilerException(
+                    "ligne {$expression->line} : index manquant dans ??=",
+                );
+            }
+
+            $targetType = $this->analyzeExpr($target, $scope, $functions);
+
+            if ($target instanceof PropertyAccessExpr) {
+                $lookup = $this->unwrapNullable((string) $target->object->type);
+
+                if ($this->isObjectType($lookup)) {
+                    $this->assertReadonlyAssignment(
+                        $this->classes[$lookup],
+                        $target->property,
+                        $target->object,
+                        $expression->line,
+                    );
+                }
+            }
+
+            $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
+            $result = $this->isNullableType($targetType)
+                ? $this->unwrapNullable($targetType)
+                : $targetType;
+            $this->requireType($valueType, $result, $expression->line, '??=');
+            $expression->type = $result;
+
+            return $result;
+        }
+
         if ($expression instanceof TernaryExpr) {
             $condition = $this->analyzeExpr($expression->condition, $scope, $functions);
             $this->requireType($condition, 'bool', $expression->line, 'condition ternaire');
@@ -4962,6 +5018,14 @@ final class SemanticAnalyzer
             $assigned = $this->flowExpr($expression->index, $assigned);
 
             return $this->flowExpr($expression->value, $assigned);
+        }
+
+        if ($expression instanceof CoalesceAssignExpr) {
+            $assigned = $this->flowExpr($expression->target, $assigned);
+            $copy = $assigned;
+            $this->flowExpr($expression->value, $copy);
+
+            return $assigned;
         }
 
         if ($expression instanceof TernaryExpr) {
