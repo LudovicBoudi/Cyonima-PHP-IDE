@@ -877,6 +877,10 @@ final class Parser
                     $valueType,
                     $value,
                 );
+                $this->classConstantValues[(string) $caseName->literal] = [
+                    'type' => $declarationName,
+                    'value' => count($cases) - 1,
+                ];
                 continue;
             }
 

@@ -3103,6 +3103,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   de trait est refusée. Les traits sont résolus avant la collecte des classes,
   via une table temporaire `nom => TraitDecl`.
 
+358. **Constantes d’enum référençant une case** : lors du parsing, chaque case
+  est enregistrée dans `classConstantValues` (`type` = enum, `value` = ordinal),
+  ce qui permet `const Fallback = self::Hearts;`. Une constante homonyme d’une
+  case est refusée. La constante conserve le type enum et s’utilise comme une
+  case (`Suit::Fallback->name`, comparaisons, `match`).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

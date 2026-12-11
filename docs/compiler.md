@@ -183,9 +183,8 @@ Les enums backed sont aussi supportés : `enum Status: string { case Active =
 `Status::tryFrom($valeur)` qui renvoie `?Status` (`null` si absente). Les
 valeurs doivent toutes être présentes, uniques, et du type du backing.
 
-Limites : pas encore de propriétés d’enum, ni de constantes d’enum
-référençant une case ; le type nullable d’un enum utilise `-1` comme
-sentinelle interne.
+Limites : pas encore de propriétés d’enum ; le type nullable d’un enum
+utilise `-1` comme sentinelle interne.
 
 Les enums acceptent des méthodes d’instance et statiques ainsi que des
 constantes : `public function label(): string { return $this->name; }`,
@@ -201,6 +200,10 @@ lève l’exception habituelle « match sans valeur correspondante ».
 Les enums peuvent importer des traits (`use Labels;`) : méthodes d’instance
 ou statiques et constantes sont fusionnées ; une propriété de trait est
 refusée, la classe d’enum gardant la priorité sur un membre homonyme.
+
+Une constante d’enum peut référencer une case ou une constante précédente :
+`const Fallback = self::Hearts;`. La constante prend alors le type enum et
+peut être utilisée comme une case (`Suit::Fallback->name`).
 
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms

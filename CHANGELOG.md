@@ -12,7 +12,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 - compilateur natif : méthodes d’instance et constantes d’enum ;
 - compilateur natif : `match` avec sujet et résultats de type enum ;
 - compilateur natif : méthodes statiques d’enum et appels `self::` ;
-- compilateur natif : traits utilisés par les enums (méthodes et constantes).
+- compilateur natif : traits utilisés par les enums (méthodes et constantes) ;
+- compilateur natif : constantes d’enum référençant une case (`self::Case`).
 
 ## [0.8.0] — 2026-12-10
 

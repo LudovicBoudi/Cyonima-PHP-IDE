@@ -369,6 +369,12 @@ final class SemanticAnalyzer
                     );
                 }
 
+                if (isset($cases[$constant->name])) {
+                    throw new CompilerException(
+                        "ligne {$constant->line} : constante d’enum en conflit avec une case {$name}::{$constant->name}",
+                    );
+                }
+
                 $ownConstants[$constant->name] = $constant;
             }
 

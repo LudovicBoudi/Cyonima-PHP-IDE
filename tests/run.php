@@ -8161,6 +8161,8 @@ $backedEnumSource = <<<'PHP'
 enum Status: string {
     case Active = "active";
     case Off = "off";
+
+    const Fallback = self::Active;
 }
 
 enum Priority: int {
@@ -8171,6 +8173,7 @@ enum Priority: int {
 $status = Status::Active;
 echo $status->name, "=", $status->value, "\n";
 echo Status::from("off")->name, "\n";
+echo Status::Fallback->value, "\n";
 echo Priority::High->value + 1, "\n";
 
 $missing = Status::tryFrom("missing");
@@ -8197,7 +8200,7 @@ T::ok($backedEnumC['ok'], 'enums backed : compilation C');
 if ($hasGcc) {
     $backedEnumElf = $compilePhp('backed-enums', $backedEnumSource, 'elf');
     T::same(
-        "Active=active\nOff\n11\nnull\nActive\ncatch\n",
+        "Active=active\nOff\nactive\n11\nnull\nActive\ncatch\n",
         shell_exec(escapeshellarg((string) $backedEnumElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : enums backed',
     );
@@ -8230,7 +8233,7 @@ enum Suit: string {
     case Hearts = "hearts";
     case Spades = "spades";
 
-    const Fallback = "hearts";
+    const Fallback = self::Hearts;
 
     public function label(): string {
         return $this->name . ":" . $this->value;
@@ -8247,6 +8250,10 @@ enum Suit: string {
     public function same(Suit $other): bool {
         return $this === $other;
     }
+
+    public function isFallback(): bool {
+        return $this === self::Fallback;
+    }
 }
 
 $hearts = Suit::Hearts;
@@ -8258,11 +8265,15 @@ if ($hearts->isRed()) {
     echo "red\n";
 }
 
+if ($hearts->isFallback()) {
+    echo "fallback\n";
+}
+
 if (!$hearts->same(Suit::Spades)) {
     echo "different\n";
 }
 
-echo Suit::Fallback, "\n";
+echo Suit::Fallback->name, "\n";
 PHP;
 $enumMethodC = $compilePhp('enum-methods', $enumMethodSource, 'c');
 T::ok($enumMethodC['ok'], 'méthodes d’enum : compilation C');
@@ -8270,7 +8281,7 @@ T::ok($enumMethodC['ok'], 'méthodes d’enum : compilation C');
 if ($hasGcc) {
     $enumMethodElf = $compilePhp('enum-methods', $enumMethodSource, 'elf');
     T::same(
-        "Hearts:hearts\n>Spades\nSpades:spades\nred\ndifferent\nhearts\n",
+        "Hearts:hearts\n>Spades\nSpades:spades\nred\nfallback\ndifferent\nHearts\n",
         shell_exec(escapeshellarg((string) $enumMethodElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : méthodes et constantes d’enum',
     );
@@ -8280,6 +8291,7 @@ $enumMethodErrors = [
     ['propriété', '<?php enum E { case A; public int $x; }', 'attendu : case, const ou méthode dans un enum'],
     ['méthode inconnue', '<?php enum E { case A; } echo E::A->missing();', 'méthode d’enum inconnue'],
     ['constante privée', '<?php enum E { case A; private const X = 1; } echo E::X;', 'constante d’enum inaccessible'],
+    ['constante conflit case', '<?php enum E { case A; const A = 1; }', 'constante d’enum en conflit avec une case'],
 ];
 
 foreach ($enumMethodErrors as $index => [$label, $source, $needle]) {
