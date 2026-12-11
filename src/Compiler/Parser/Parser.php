@@ -816,13 +816,22 @@ final class Parser
                 TokenType::Identifier,
                 'attendu : nom de case après case',
             );
+            $valueType = null;
+            $value = null;
 
             if ($this->match(TokenType::Assign)) {
-                $this->evaluateConstantExpression($this->parseExpression());
+                [$valueType, $value] = $this->evaluateConstantExpression(
+                    $this->parseExpression(),
+                );
             }
 
             $this->consume(TokenType::Semicolon, 'attendu : ; après la case d’enum');
-            $cases[] = new EnumCaseDecl((string) $caseName->literal, $case->line);
+            $cases[] = new EnumCaseDecl(
+                (string) $caseName->literal,
+                $case->line,
+                $valueType,
+                $value,
+            );
         }
 
         $this->consume(TokenType::RightBrace, 'attendu : } après l’enum');

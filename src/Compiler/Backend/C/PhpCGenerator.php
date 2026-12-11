@@ -24,6 +24,8 @@ use Cyonima\Compiler\Ir\ConstantOperand;
 use Cyonima\Compiler\Ir\EchoInstruction;
 use Cyonima\Compiler\Ir\ExceptionCheckInstruction;
 use Cyonima\Compiler\Ir\EnumNameInstruction;
+use Cyonima\Compiler\Ir\EnumValueInstruction;
+use Cyonima\Compiler\Ir\EnumFromInstruction;
 use Cyonima\Compiler\Ir\ExceptionMatchInstruction;
 use Cyonima\Compiler\Ir\GcInstruction;
 use Cyonima\Compiler\Ir\HasIndexInstruction;
@@ -463,6 +465,55 @@ final class PhpCGenerator
             $lines[] = '        default: return "";';
             $lines[] = '    }';
             $lines[] = '}';
+
+            $backing = $enum['backing'] ?? null;
+
+            if ($backing === null) {
+                continue;
+            }
+
+            $identifier = $this->identifier($name);
+            $returnType = $backing === 'string' ? 'const char *' : 'cy_int';
+            $default = $backing === 'string' ? '""' : '0';
+            $lines[] = 'static ' . $returnType . ' cy_enum_value_' . $identifier . '(cy_int value) {';
+            $lines[] = '    switch (value) {';
+
+            foreach ($enum['values'] as $case => $value) {
+                $literal = $backing === 'string'
+                    ? $this->cString((string) $value)
+                    : (string) (int) $value;
+                $lines[] = '        case ' . $enum['cases'][$case] . ': return ' . $literal . ';';
+            }
+
+            $lines[] = '        default: return ' . $default . ';';
+            $lines[] = '    }';
+            $lines[] = '}';
+            $argumentType = $backing === 'string' ? 'const char *' : 'cy_int';
+            $comparison = static function (string $value) use ($backing): string {
+                return $backing === 'string'
+                    ? 'strcmp(value, ' . $value . ') == 0'
+                    : 'value == ' . $value;
+            };
+
+            foreach (['from' => false, 'try_from' => true] as $suffix => $try) {
+                $lines[] = 'static cy_int cy_enum_' . $suffix . '_' . $identifier
+                    . '(' . $argumentType . ' value) {';
+
+                foreach ($enum['values'] as $case => $value) {
+                    $literal = $backing === 'string'
+                        ? $this->cString((string) $value)
+                        : (string) (int) $value;
+                    $lines[] = '    if (' . $comparison($literal) . ') return '
+                        . $enum['cases'][$case] . ';';
+                }
+
+                if (!$try) {
+                    $lines[] = '    cy_throw_exception("valeur d\'enum inconnue");';
+                }
+
+                $lines[] = '    return -1;';
+                $lines[] = '}';
+            }
         }
 
         return implode("\n", $lines);
@@ -1634,6 +1685,20 @@ final class PhpCGenerator
                 . '(' . $this->operand($instruction->value) . ');';
         }
 
+        if ($instruction instanceof EnumValueInstruction) {
+            return $indent . $this->operand($instruction->result)
+                . ' = cy_enum_value_' . $this->identifier($instruction->enumType)
+                . '(' . $this->operand($instruction->value) . ');';
+        }
+
+        if ($instruction instanceof EnumFromInstruction) {
+            $function = $instruction->tryFrom ? 'try_from' : 'from';
+
+            return $indent . $this->operand($instruction->result)
+                . ' = cy_enum_' . $function . '_' . $this->identifier($instruction->enumType)
+                . '(' . $this->operand($instruction->value) . ');';
+        }
+
         if ($instruction instanceof PropertyGetInstruction) {
             $object = $this->objectExpression($instruction->object);
             $access = $object . '->' . $this->property($instruction->property);
@@ -1830,6 +1895,11 @@ final class PhpCGenerator
                     . $instruction->label . ';';
             }
 
+            if ($this->isNullableEnumType($instruction->value->type)) {
+                return $indent . 'if ((' . $value . ') == -1) goto '
+                    . $instruction->label . ';';
+            }
+
             return $indent . 'if ((' . $value . ') == NULL) goto '
                 . $instruction->label . ';';
         }
@@ -1904,6 +1974,10 @@ final class PhpCGenerator
 
             if ($this->isNullableScalarType($valueType)) {
                 return '(' . $value . '.has ' . $operator . ' false)';
+            }
+
+            if ($this->isNullableEnumType($valueType)) {
+                return '(' . $value . ' ' . $operator . ' -1)';
             }
 
             return '(' . $value . ' ' . $operator . ' NULL)';
@@ -2393,6 +2467,10 @@ final class PhpCGenerator
                 return $this->nullableScalarNone($operand->type);
             }
 
+            if ($this->isNullableEnumType($operand->type)) {
+                return '-1LL';
+            }
+
             if ($this->isListType($operand->type)) {
                 return 'cy_array_new()';
             }
@@ -2492,6 +2570,10 @@ final class PhpCGenerator
     {
         if ($this->isNullableScalarType($type)) {
             return $this->nullableScalarNone($type);
+        }
+
+        if ($this->isNullableEnumType($type)) {
+            return '-1LL';
         }
 
         if ($this->isNullableType($type)) {
@@ -2602,6 +2684,12 @@ final class PhpCGenerator
     private function isNullableType(string $type): bool
     {
         return str_starts_with($type, '?');
+    }
+
+    private function isNullableEnumType(string $type): bool
+    {
+        return $this->isNullableType($type)
+            && isset($this->enums[$this->unwrapNullableType($type)]);
     }
 
     private function isNullableScalarType(string $type): bool
@@ -2778,6 +2866,10 @@ final class PhpCGenerator
         $value = $this->operand($operand);
         $sourceRaw = $operand->type;
         $targetRaw = $targetType;
+
+        if ($this->isNullableEnumType($targetRaw) && $sourceRaw === 'null') {
+            return '-1LL';
+        }
 
         if ($this->isNullableScalarType($targetRaw)) {
             $inner = $this->unwrapNullableType($targetRaw);

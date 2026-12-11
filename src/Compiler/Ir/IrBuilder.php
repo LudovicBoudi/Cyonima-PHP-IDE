@@ -947,16 +947,30 @@ final class IrBuilder
         if ($expression instanceof PropertyAccessExpr) {
             $enumType = $this->unwrapNullableType((string) $expression->object->type);
 
-            if (isset($this->analysis->enums[$enumType]) && $expression->property === 'name') {
+            if (isset($this->analysis->enums[$enumType])) {
                 $object = $this->lowerExpr($expression->object, $function);
-                $result = $this->newTemporary('string', $function);
-                $function->instructions[] = new EnumNameInstruction(
-                    $enumType,
-                    $object,
-                    $result,
-                );
 
-                return $result;
+                if ($expression->property === 'name') {
+                    $result = $this->newTemporary('string', $function);
+                    $function->instructions[] = new EnumNameInstruction(
+                        $enumType,
+                        $object,
+                        $result,
+                    );
+
+                    return $result;
+                }
+
+                if ($expression->property === 'value') {
+                    $result = $this->newTemporary((string) $expression->type, $function);
+                    $function->instructions[] = new EnumValueInstruction(
+                        $enumType,
+                        $object,
+                        $result,
+                    );
+
+                    return $result;
+                }
             }
 
             $type = (string) $expression->type;
@@ -1062,6 +1076,23 @@ final class IrBuilder
         }
 
         if ($expression instanceof StaticCallExpr) {
+            if (isset($this->analysis->enums[$expression->className])) {
+                $value = $this->lowerExpr($expression->arguments[0], $function);
+                $result = $this->newTemporary((string) $expression->type, $function);
+                $function->instructions[] = new EnumFromInstruction(
+                    $expression->className,
+                    $value,
+                    $result,
+                    $expression->method === 'tryFrom',
+                );
+
+                if ($expression->method !== 'tryFrom') {
+                    $this->appendExceptionCheck($function);
+                }
+
+                return $result;
+            }
+
             $owner = $expression->resolvedClass
                 ?? throw new CompilerException(
                     "ligne {$expression->line} : cible statique inconnue",

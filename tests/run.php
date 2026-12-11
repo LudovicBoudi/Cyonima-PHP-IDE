@@ -8138,7 +8138,6 @@ if ($hasGcc) {
 }
 
 $enumErrors = [
-    ['backed', '<?php enum Status: string { case Active = "a"; }', 'enum backed non supporté'],
     ['méthode', '<?php enum Suit { case Hearts; public function x(): int { return 1; } }', 'méthodes d’enum non supportées'],
     ['case inconnue', '<?php enum Suit { case Hearts; } echo Suit::Spades->name;', 'case d’enum inconnue'],
     ['instanciation', '<?php enum Suit { case Hearts; } $x = new Suit();', 'instanciation d’un enum interdite'],
@@ -8153,6 +8152,74 @@ foreach ($enumErrors as $index => [$label, $source, $needle]) {
         T::ok(
             str_contains($exception->getMessage(), $needle),
             'enums : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+$backedEnumSource = <<<'PHP'
+<?php
+enum Status: string {
+    case Active = "active";
+    case Off = "off";
+}
+
+enum Priority: int {
+    case Low = 1;
+    case High = 10;
+}
+
+$status = Status::Active;
+echo $status->name, "=", $status->value, "\n";
+echo Status::from("off")->name, "\n";
+echo Priority::High->value + 1, "\n";
+
+$missing = Status::tryFrom("missing");
+
+if ($missing === null) {
+    echo "null\n";
+}
+
+$found = Status::tryFrom("active");
+
+if ($found !== null) {
+    echo $found->name, "\n";
+}
+
+try {
+    Status::from("bad");
+} catch (string $error) {
+    echo "catch\n";
+}
+PHP;
+$backedEnumC = $compilePhp('backed-enums', $backedEnumSource, 'c');
+T::ok($backedEnumC['ok'], 'enums backed : compilation C');
+
+if ($hasGcc) {
+    $backedEnumElf = $compilePhp('backed-enums', $backedEnumSource, 'elf');
+    T::same(
+        "Active=active\nOff\n11\nnull\nActive\ncatch\n",
+        shell_exec(escapeshellarg((string) $backedEnumElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : enums backed',
+    );
+}
+
+$backedEnumErrors = [
+    ['backing invalide', '<?php enum E: bool { case A = true; }', 'type de backing d’enum non supporté'],
+    ['valeur manquante', '<?php enum E: string { case A; }', 'case sans valeur dans un enum backed'],
+    ['type de valeur', '<?php enum E: int { case A = "x"; }', 'valeur string pour un backing int'],
+    ['valeur dupliquée', '<?php enum E: int { case A = 1; case B = 1; }', 'valeur dupliquée dans l’enum'],
+    ['valeur sur unitaire', '<?php enum E { case A = 1; }', 'valeur interdite dans un enum non backed'],
+];
+
+foreach ($backedEnumErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('backed-enum-error-' . $index, $source, 'c');
+        T::ok(false, 'enums backed : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'enums backed : erreur ' . $label,
             $exception->getMessage(),
         );
     }

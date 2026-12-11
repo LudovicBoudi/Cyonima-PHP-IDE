@@ -229,19 +229,54 @@ final class SemanticAnalyzer
                 );
             }
 
-            if ($declaration->backingType !== null) {
+            if ($declaration->backingType !== null
+                && !in_array($declaration->backingType, ['int', 'string'], true)) {
                 throw new CompilerException(
-                    "ligne {$declaration->line} : enum backed non supporté : {$name}",
+                    "ligne {$declaration->line} : type de backing d’enum non supporté : {$declaration->backingType}",
                 );
             }
 
+            $backing = $declaration->backingType;
             $cases = [];
+            $values = [];
+            $seenValues = [];
 
             foreach ($declaration->cases as $case) {
                 if (isset($cases[$case->name])) {
                     throw new CompilerException(
                         "ligne {$case->line} : case d’enum dupliquée {$name}::{$case->name}",
                     );
+                }
+
+                if ($backing === null) {
+                    if ($case->valueType !== null) {
+                        throw new CompilerException(
+                            "ligne {$case->line} : valeur interdite dans un enum non backed {$name}::{$case->name}",
+                        );
+                    }
+                } else {
+                    if ($case->valueType === null) {
+                        throw new CompilerException(
+                            "ligne {$case->line} : case sans valeur dans un enum backed {$name}::{$case->name}",
+                        );
+                    }
+
+                    if ($case->valueType !== $backing) {
+                        throw new CompilerException(
+                            "ligne {$case->line} : valeur {$case->valueType} pour un backing {$backing} dans {$name}::{$case->name}",
+                        );
+                    }
+
+                    $key = $backing . ':' . (string) $case->value;
+
+                    if (isset($seenValues[$key])) {
+                        throw new CompilerException(
+                            "ligne {$case->line} : valeur dupliquée dans l’enum {$name} : {$case->value}",
+                        );
+                    }
+
+                    $seenValues[$key] = true;
+                    $values[$case->name] = $case->value;
                 }
 
                 $cases[$case->name] = count($cases);
@@ -251,6 +286,8 @@ final class SemanticAnalyzer
                 'cases' => $cases,
                 'order' => array_keys($cases),
                 'line' => $declaration->line,
+                'backing' => $backing,
+                'values' => $values,
             ];
         }
 
@@ -2680,15 +2717,23 @@ final class SemanticAnalyzer
             $lookupType = $this->unwrapNullable($objectType);
 
             if ($this->isEnumType($lookupType)) {
-                if ($expression->property !== 'name') {
-                    throw new CompilerException(
-                        "ligne {$expression->line} : propriété d’enum inconnue : {$lookupType}::\${$expression->property}",
-                    );
+                if ($expression->property === 'name') {
+                    $expression->type = 'string';
+
+                    return 'string';
                 }
 
-                $expression->type = 'string';
+                $enum = $this->enums[$lookupType];
 
-                return 'string';
+                if ($expression->property === 'value' && $enum['backing'] !== null) {
+                    $expression->type = $enum['backing'];
+
+                    return $enum['backing'];
+                }
+
+                throw new CompilerException(
+                    "ligne {$expression->line} : propriété d’enum inconnue : {$lookupType}::\${$expression->property}",
+                );
             }
 
             if (!$this->isObjectType($lookupType)) {
@@ -2801,6 +2846,51 @@ final class SemanticAnalyzer
         }
 
         if ($expression instanceof StaticCallExpr) {
+            if ($this->isEnumType($expression->className)) {
+                $enum = $this->enums[$expression->className];
+
+                if ($enum['backing'] === null
+                    || !in_array($expression->method, ['from', 'tryFrom'], true)) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : méthode statique d’enum inconnue "
+                        . $expression->className . '::' . $expression->method,
+                    );
+                }
+
+                $this->applyNamedArguments(
+                    $expression->arguments,
+                    $expression->argumentNames,
+                    ['value' => $enum['backing']],
+                    [],
+                    $expression->line,
+                    $expression->className . '::' . $expression->method,
+                );
+                $expression->argumentNames = [];
+
+                if (count($expression->arguments) !== 1) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : {$expression->className}::{$expression->method} attend 1 argument",
+                    );
+                }
+
+                $argumentType = $this->analyzeExpr(
+                    $expression->arguments[0],
+                    $scope,
+                    $functions,
+                );
+                $this->requireType(
+                    $argumentType,
+                    $enum['backing'],
+                    $expression->line,
+                    $expression->className . '::' . $expression->method,
+                );
+                $expression->type = $expression->method === 'tryFrom'
+                    ? '?' . $expression->className
+                    : $expression->className;
+
+                return $expression->type;
+            }
+
             $class = $this->resolveStaticClass($expression->className, $expression->line);
 
             if (!isset($class->methods[$expression->method])) {

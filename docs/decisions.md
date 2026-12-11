@@ -3063,6 +3063,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `!==` comparent les ordinaux. Backed enums, méthodes et `match` restent hors
   périmètre.
 
+353. **Enums backed** : `EnumCaseDecl` conserve le type et la valeur de case.
+  `collectEnums()` valide le backing (`int`/`string`), l’unicité des valeurs et
+  leur type. `->value` utilise `EnumValueInstruction`, `from`/`tryFrom`
+  utilisent `EnumFromInstruction` ; le backend génère
+  `cy_enum_value_<Enum>`, `cy_enum_from_<Enum>` et
+  `cy_enum_try_from_<Enum>`. Un enum nullable est représenté par `cy_int` avec
+  `-1` comme sentinelle de `null` (comparaisons, sauts et valeurs par défaut
+  adaptés).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

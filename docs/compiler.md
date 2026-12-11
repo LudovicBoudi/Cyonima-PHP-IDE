@@ -132,7 +132,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, propriétés typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, composition de traits, override par la classe |
-| Enums | `enum`, cases unitaires, `Enum::Case`, `->name`, types d’enum |
+| Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
 | Interfaces | `interface`, `implements`, `extends` multiple, dispatch via table d’interfaces |
 | Abstrait | `abstract class`, `abstract function`, classes non instanciables |
@@ -177,8 +177,14 @@ Les enums unitaires sont supportés : `enum Suit { case Hearts; }`, accès
 comparaisons `===`/`!==`. Les valeurs sont compilées en entiers ordinaux et
 les noms sont résolus par une fonction C générée par enum.
 
-Limites : pas encore de backed enums (`: string`/`: int`, `->value`, `from`,
-`tryFrom`), ni de méthodes, constantes ou `match` sur un enum.
+Les enums backed sont aussi supportés : `enum Status: string { case Active =
+"active"; }` et `enum Priority: int { case Low = 1; }`, avec `->value`,
+`Status::from($valeur)` (lève une exception si absente) et
+`Status::tryFrom($valeur)` qui renvoie `?Status` (`null` si absente). Les
+valeurs doivent toutes être présentes, uniques, et du type du backing.
+
+Limites : pas encore de méthodes, constantes ni `match` sur un enum ; le type
+nullable d’un enum utilise `-1` comme sentinelle interne.
 
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms
