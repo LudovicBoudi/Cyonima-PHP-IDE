@@ -1657,6 +1657,10 @@ final class IrBuilder
         }
 
         if ($expression instanceof CoalesceAssignExpr) {
+            if ($expression->target instanceof IndexExpr) {
+                return $this->lowerCoalesceIndexAssign($expression, $function);
+            }
+
             $target = $expression->target;
             $targetType = (string) $target->type;
             $state = [];
@@ -1885,6 +1889,87 @@ final class IrBuilder
         if ($handler !== null) {
             $function->instructions[] = new ExceptionCheckInstruction($handler);
         }
+    }
+
+    private function lowerCoalesceIndexAssign(
+        CoalesceAssignExpr $expression,
+        IrFunction $function,
+    ): Operand {
+        $target = $expression->target;
+
+        if (!$target instanceof IndexExpr || $target->index === null) {
+            throw new CompilerException(
+                "ligne {$expression->line} : index manquant dans ??=",
+            );
+        }
+
+        $array = $this->lowerExpr($target->array, $function);
+        $index = $this->lowerExpr($target->index, $function);
+        $map = $this->isMapType((string) $target->array->type);
+        $type = (string) $target->type;
+        $result = $this->newTemporary((string) $expression->type, $function);
+        $assign = $this->newLabel();
+        $end = $this->newLabel();
+        $present = $this->newTemporary('bool', $function);
+        $function->instructions[] = new HasIndexInstruction(
+            $array,
+            $index,
+            $present,
+            $map,
+        );
+        $function->instructions[] = new JumpIfFalseInstruction($present, $assign);
+        $read = $this->newTemporary($type, $function);
+
+        if ($map) {
+            $function->instructions[] = new MapIndexInstruction(
+                $array,
+                $index,
+                $read,
+                $type,
+            );
+        } else {
+            $function->instructions[] = new IndexInstruction(
+                $array,
+                $index,
+                $read,
+                $type,
+            );
+        }
+
+        $this->appendExceptionCheck($function);
+
+        if ($this->isNullableType($type)) {
+            $function->instructions[] = new JumpIfNullInstruction($read, $assign);
+            $function->instructions[] = new UnwrapNullableInstruction($read, $result);
+        } else {
+            $function->instructions[] = new AssignInstruction($result, $read);
+        }
+
+        $function->instructions[] = new JumpInstruction($end);
+        $function->instructions[] = new LabelInstruction($assign);
+        $value = $this->lowerExpr($expression->value, $function);
+
+        if ($map) {
+            $function->instructions[] = new SetMapIndexInstruction(
+                $array,
+                $index,
+                $value,
+                $type,
+            );
+        } else {
+            $function->instructions[] = new SetIndexInstruction(
+                $array,
+                $index,
+                $value,
+                $type,
+            );
+        }
+
+        $this->appendExceptionCheck($function);
+        $function->instructions[] = new AssignInstruction($result, $value);
+        $function->instructions[] = new LabelInstruction($end);
+
+        return $result;
     }
 
     /**

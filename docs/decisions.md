@@ -3143,6 +3143,12 @@ Trois écarts assumés par rapport au miroir strict du C :
   donc plus exécuté deux fois. Limite restante : une clé absente lève
   l’exception d’index avant l’affectation, contrairement à PHP.
 
+364. **`??=` sur clé absente** : pour une cible index, l’IR utilise
+  `HasIndexInstruction` puis saute directement à l’affectation quand la clé
+  n’existe pas ; sinon il lit la valeur et applique la logique nullable
+  habituelle. Cartes et listes sont couvertes, l’écriture réutilise les
+  opérandes tableau/index déjà évalués.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

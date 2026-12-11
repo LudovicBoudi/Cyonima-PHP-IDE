@@ -175,12 +175,12 @@ des valeurs par défaut, des propriétés statiques readonly et de toute écritu
 ultérieure (méthode, extérieur, `+=`, `++`). Le contrôle est effectué à la
 compilation.
 
-`??=` affecte une valeur uniquement si la cible est `null` : variables,
+`??=` affecte une valeur uniquement si la cible est `null` ou absente : variables,
 propriétés, propriétés statiques et index de tableaux. Le type de la valeur
 doit correspondre au type interne de la cible nullable. La base d’une
 propriété ou d’un index est évaluée une seule fois (lecture et écriture
-partagent les mêmes opérandes). Limite : une clé d’index absente lève encore
-l’exception d’index avant l’affectation.
+partagent les mêmes opérandes). Une clé ou un index absent est traité comme
+`null` et l’affectation crée l’entrée.
 
 Les `trait` sont supportés : une classe (ou un trait) importe des membres avec
 `use A, B;`. Propriétés, méthodes et constantes sont fusionnées dans la classe

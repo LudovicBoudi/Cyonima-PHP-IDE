@@ -8658,6 +8658,17 @@ function makeHolder(int &$calls): Holder {
     return new Holder(null);
 }
 
+function fillMap(array<string, ?string> $map): string {
+    $map['missing'] ??= "value";
+    $map['fixed'] ??= "changed";
+    return $map['missing'] . "/" . $map['fixed'];
+}
+
+function fillList(array<int, ?int> $list): int {
+    $value = $list[0] ??= 7;
+    return $value;
+}
+
 $value = maybeValue(false);
 $value ??= 9;
 echo $value, "\n";
@@ -8682,6 +8693,9 @@ echo Settings::$mode, "\n";
 $calls = 0;
 makeHolder($calls)->value ??= 7;
 echo $calls, "\n";
+
+echo fillMap(['fixed' => 'kept']), "\n";
+echo fillList([]), "\n";
 PHP;
 $coalesceAssignC = $compilePhp('coalesce-assign', $coalesceAssignSource, 'c');
 T::ok($coalesceAssignC['ok'], '??= : compilation C');
@@ -8689,7 +8703,7 @@ T::ok($coalesceAssignC['ok'], '??= : compilation C');
 if ($hasGcc) {
     $coalesceAssignElf = $compilePhp('coalesce-assign', $coalesceAssignSource, 'elf');
     T::same(
-        "9\n9\n5\ndefault\nset\ndev\n1\n",
+        "9\n9\n5\ndefault\nset\ndev\n1\nvalue/kept\n7\n",
         shell_exec(escapeshellarg((string) $coalesceAssignElf['binaryPath']) . ' 2>&1'),
         'compilateur PHP : affectation ??=',
     );
