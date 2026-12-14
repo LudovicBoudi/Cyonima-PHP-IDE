@@ -3256,6 +3256,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   `int|float`, ou union typée (`T|null` si fallback `null`). Les types
   incompatibles (tableau, callable, enum, etc.) sont refusés explicitement.
 
+380. **Tableaux d’union** : les éléments de liste et valeurs de table peuvent
+  être des unions ; `arrayElementSuffix` renvoie `value` et le backend utilise
+  les helpers `CyValue` (`cy_array_*_value`, `cy_map_*_value_<clé>`, plus
+  `cy_map_value_value`). Les littéraux hétérogènes fusionnent via
+  `mergeElementType` + `unionType` ; les éléments array/callable/enum restent
+  refusés. La détection d’union ignore les `|` imbriqués dans `array<…>` et
+  les signatures `callable(...)`.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

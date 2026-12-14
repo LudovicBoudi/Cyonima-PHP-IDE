@@ -2625,7 +2625,32 @@ final class IrBuilder
 
     private function isUnionType(string $type): bool
     {
-        return str_contains($type, '|') && !$this->isCallableType($type);
+        if ($this->isCallableType($type)) {
+            return false;
+        }
+
+        $depth = 0;
+        $length = strlen($type);
+
+        for ($index = 0; $index < $length; $index++) {
+            $char = $type[$index];
+
+            if ($char === '<' || $char === '(') {
+                $depth++;
+                continue;
+            }
+
+            if ($char === '>' || $char === ')') {
+                $depth--;
+                continue;
+            }
+
+            if ($char === '|' && $depth === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function variableType(IrFunction $function, string $name): ?string

@@ -1159,6 +1159,16 @@ static inline CyValue cy_map_get_value_int(CyMap *map, cy_int key)
 
     return map->entries[index].value;
 }
+static inline CyValue cy_map_value_value(CyMap *map, cy_int index)
+{
+    if (index < 0 || (size_t) index >= map->length) {
+        cy_throw_exception("index hors limites du tableau associatif");
+        return cy_value_null();
+    }
+
+    return map->entries[index].value;
+}
+
 
 static inline bool cy_map_has_int(CyMap *map, cy_int key)
 {

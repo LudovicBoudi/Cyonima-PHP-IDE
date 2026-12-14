@@ -1229,9 +1229,9 @@ T::same(1, count($compatManifest['modules']), 'compatibilité : modules');
 T::same(12, count($compatManifest['libraries']), 'compatibilité : bibliothèques');
 T::same(false, $compatManifest['boundary']['mixed'], 'compatibilité : mixed refusé');
 T::same(
-    false,
+    true,
     $compatManifest['boundary']['heterogeneousArrays'],
-    'compatibilité : tableaux hétérogènes refusés',
+    'compatibilité : tableaux hétérogènes fusionnés en union',
 );
 
 $compatResults = Compatibility::evaluate(
@@ -3358,7 +3358,7 @@ C);
 }
 
 $arrayErrors = [
-    ['tableau hétérogène', '<?php $a = [1, "x"];', 'tableau hétérogène'],
+    ['tableau hétérogène', '<?php $a = [1, [2]];', 'tableau hétérogène'],
     ['tableau mixte', '<?php $a = [1, "x" => 2];', 'tableau mélangeant index et clés associatives'],
     ['foreach non-tableau', '<?php $x = 1; foreach ($x as $v) {}', 'foreach attend un tableau'],
     ['foreach sans type', '<?php $a = []; foreach ($a as $v) {}', 'type de tableau inconnu'],
@@ -7356,7 +7356,7 @@ PHP, 'elf');
 $objectCollectionErrors = [
     ['élément inconnu', '<?php /** @return array<Missing> */ function f(): array { return []; }', 'type d’élément de tableau non supporté'],
     ['élément callable', '<?php /** @return array<callable> */ function f(): array { return []; }', 'type d’élément de tableau non supporté'],
-    ['tableau hétérogène', '<?php class A {} class B {} $items = [new A(), new B()];', 'tableau hétérogène'],
+    ['tableau hétérogène', '<?php class A {} $items = [new A(), [1]];', 'tableau hétérogène'],
     ['retour incompatible', '<?php class User {} /** @return array<User> */ function f(): array { return [1]; }', 'return attend array<User>, reçu array<int>'],
     ['tableau imbriqué', '<?php /** @return array<array<int>> */ function f(): array { return []; }', 'type de tableau incomplet'],
     ['ajout incompatible', '<?php class User {} class Other {} /** @param array<User> $items */ function add(array $items): void { $items[] = new Other(); }', 'attend User, reçu Other'],
@@ -9612,6 +9612,104 @@ foreach ($objectDefaultsErrors as $index => [$label, $source, $needle]) {
             $exception->getMessage(),
         );
     }
+}
+
+T::section('34 quinquies quater. Compilateur PHP — tableaux d’union');
+
+$unionArraysSource = <<<'PHP'
+<?php
+/**
+ * @param array<int|string|null> $items
+ */
+function show(array $items): string {
+    $out = "";
+
+    foreach ($items as $item) {
+        if (is_null($item)) {
+            $out = $out . "n";
+        } elseif (is_int($item)) {
+            $out = $out . "i" . $item;
+        } else {
+            $out = $out . "s" . $item;
+        }
+    }
+
+    return $out;
+}
+
+/**
+ * @return array<int|string>
+ */
+function data(): array {
+    return [1, "a", 2];
+}
+
+/**
+ * @param array<string,int|string> $values
+ */
+function showMap(array $values): string {
+    $out = "";
+
+    foreach ($values as $key => $value) {
+        if (is_int($value)) {
+            $out = $out . $key . "=i" . $value . ";";
+        } else {
+            $out = $out . $key . "=s" . $value . ";";
+        }
+    }
+
+    return $out;
+}
+
+class UnionBag {
+    /** @var array<int|string> */
+    public array $items = [];
+
+    public function add(int|string $value): void {
+        $this->items[] = $value;
+    }
+
+    public function text(): string {
+        return show($this->items);
+    }
+}
+
+$values = data();
+echo show($values), "\n";
+echo show([3, "b"]), "\n";
+echo showMap(["a" => 1, "b" => "x"]), "\n";
+
+$bag = new UnionBag();
+$bag->add(7);
+$bag->add("z");
+echo $bag->text(), "\n";
+
+$first = $values[0] ?? "none";
+
+if (is_int($first)) {
+    echo "first:", $first, "\n";
+}
+
+if (in_array("a", $values)) {
+    echo "contains\n";
+}
+
+$nullable = [1, null, "a", 2, null];
+echo show($nullable), "\n";
+PHP;
+$unionArraysC = $compilePhp('union-arrays', $unionArraysSource, 'c');
+$unionArraysCSource = (string) file_get_contents($unionArraysC['cPath']);
+T::ok(str_contains($unionArraysCSource, 'cy_array_push_value'), 'tableaux union : push CyValue généré');
+T::ok(str_contains($unionArraysCSource, 'cy_map_set_value_string'), 'tableaux union : table CyValue générée');
+T::ok(str_contains($unionArraysCSource, 'cy_map_value_value'), 'tableaux union : foreach CyValue généré');
+
+if ($hasGcc) {
+    $unionArraysElf = $compilePhp('union-arrays', $unionArraysSource, 'elf');
+    T::same(
+        "i1sai2\ni3sb\na=i1;b=sx;\ni7sz\nfirst:1\ncontains\ni1nsai2n\n",
+        shell_exec(escapeshellarg((string) $unionArraysElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : tableaux d’union',
+    );
 }
 
 T::section('34 quinquies bis. Compilateur PHP — ?? sur clé absente');

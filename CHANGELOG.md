@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-14
+
+Dix-huitième version : tableaux d’union dans le compilateur natif.
+
+- compilateur natif : `array<int|string>`, `array<string,A|B|null>`, éléments `object` et nullable ;
+- compilateur natif : fusion automatique des littéraux hétérogènes compatibles en union ;
+- compilateur natif : lecture, écriture, `foreach`, `in_array`, `??` et rétrécissement sur éléments d’union ;
+- compatibilité : frontière mise à jour, tableaux hétérogènes compatibles supportés.
+
 ## [0.17.0] — 2026-12-14
 
 Dix-septième version : coalescence sûre sur clé ou index absent.

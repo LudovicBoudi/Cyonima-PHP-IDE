@@ -10,9 +10,9 @@ vérifie que la compilation échoue explicitement.
 ## Frontière du profil
 
 - type `mixed` : non supporté
-- tableaux hétérogènes : non supportés
+- tableaux hétérogènes : supportés
 
-Le profil compilé refuse mixed et les tableaux hétérogènes. Les bibliothèques qui en dépendent (ArrayObject, PDO, Doctrine, Twig, PhpSpreadsheet) restent exécutées par l’interpréteur PHP.
+Le profil compilé refuse mixed. Les tableaux hétérogènes sont fusionnés en union typée lorsque les éléments sont scalaires, objets, classes/interfaces ou null ; les éléments array, callable ou enum restent refusés. Les bibliothèques dépendant de mixed (ArrayObject, PDO, Doctrine, Twig, PhpSpreadsheet) restent exécutées par l’interpréteur PHP.
 
 Bilan : compilé : 1 · partiel : 3 · interprété : 1 · absent : 1.
 

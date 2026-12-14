@@ -1520,8 +1520,10 @@ final class PhpCGenerator
             $keyKind = $this->mapKeyType((string) $instruction->result->type);
 
             foreach ($instruction->entries as [$key, $value]) {
-                $lines[] = 'cy_map_set_' . $keyKind . '_'
-                    . $this->arrayElementSuffix($instruction->valueType)
+                $suffix = $this->arrayElementSuffix($instruction->valueType);
+                $lines[] = ($suffix === 'value'
+                        ? 'cy_map_set_value_' . $keyKind
+                        : 'cy_map_set_' . $keyKind . '_' . $suffix)
                     . '(' . $this->operand($instruction->result) . ', '
                     . $this->operand($key) . ', '
                     . $this->castOperand($value, $instruction->valueType) . ');';
@@ -2992,7 +2994,32 @@ final class PhpCGenerator
 
     private function isUnionType(string $type): bool
     {
-        return str_contains($type, '|') && !$this->isCallableType($type);
+        if ($this->isCallableType($type)) {
+            return false;
+        }
+
+        $depth = 0;
+        $length = strlen($type);
+
+        for ($index = 0; $index < $length; $index++) {
+            $char = $type[$index];
+
+            if ($char === '<' || $char === '(') {
+                $depth++;
+                continue;
+            }
+
+            if ($char === '>' || $char === ')') {
+                $depth--;
+                continue;
+            }
+
+            if ($char === '|' && $depth === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<string> */
@@ -3237,6 +3264,10 @@ final class PhpCGenerator
 
     private function arrayElementSuffix(string $type): string
     {
+        if ($this->isUnionType($type)) {
+            return 'value';
+        }
+
         if ($this->isNullableScalarType($type)) {
             return 'opt_' . $this->unwrapNullableType($type);
         }

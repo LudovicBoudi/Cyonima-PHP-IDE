@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.18.0" date="2026-12-14">
+      <description>
+        <p>Tableaux d’union : array&lt;int|string&gt;, valeurs object/nullable, fusion des littéraux hétérogènes et foreach typé.</p>
+      </description>
+    </release>
     <release version="0.17.0" date="2026-12-14">
       <description>
         <p>Coalescence sûre sur clé absente : tableau[clé] ?? défaut, fallback typé et fusion en union.</p>

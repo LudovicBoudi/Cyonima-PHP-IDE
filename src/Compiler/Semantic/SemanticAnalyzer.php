@@ -2299,7 +2299,13 @@ final class SemanticAnalyzer
                 );
             }
 
-            if (in_array($element, ['int', 'float', 'bool', 'string'], true)
+            if ($this->isUnionType($element)) {
+                $this->validateDeclaredType($element, $line, $context, false);
+
+                return;
+            }
+
+            if (in_array($element, ['int', 'float', 'bool', 'string', 'object'], true)
                 || isset($this->classes[$element])
                 || $this->isEnumType($element)) {
                 return;
@@ -5977,6 +5983,23 @@ final class SemanticAnalyzer
 
     private function mergeElementType(?string $current, string $type, int $line): string
     {
+        if ($current !== null
+            && ($this->isUnionType($current) || $this->isUnionType($type))) {
+            try {
+                return $this->unionType(
+                    array_merge(
+                        $this->effectiveTypeMembers($current),
+                        $this->effectiveTypeMembers($type),
+                    ),
+                    $line,
+                );
+            } catch (CompilerException) {
+                throw new CompilerException(
+                    "ligne {$line} : tableau hétérogène : {$current} et {$type}",
+                );
+            }
+        }
+
         if ($type === 'null') {
             if ($current === null) {
                 return 'null';
@@ -6024,9 +6047,19 @@ final class SemanticAnalyzer
             }
         }
 
-        throw new CompilerException(
-            "ligne {$line} : tableau hétérogène : {$current} et {$type}",
-        );
+        try {
+            return $this->unionType(
+                array_merge(
+                    $this->effectiveTypeMembers($current),
+                    $this->effectiveTypeMembers($type),
+                ),
+                $line,
+            );
+        } catch (CompilerException) {
+            throw new CompilerException(
+                "ligne {$line} : tableau hétérogène : {$current} et {$type}",
+            );
+        }
     }
 
     private function isListType(string $type): bool
@@ -6332,7 +6365,32 @@ final class SemanticAnalyzer
 
     private function isUnionType(string $type): bool
     {
-        return str_contains($type, '|') && !$this->isCallableType($type);
+        if ($this->isCallableType($type)) {
+            return false;
+        }
+
+        $depth = 0;
+        $length = strlen($type);
+
+        for ($index = 0; $index < $length; $index++) {
+            $char = $type[$index];
+
+            if ($char === '<' || $char === '(') {
+                $depth++;
+                continue;
+            }
+
+            if ($char === '>' || $char === ')') {
+                $depth--;
+                continue;
+            }
+
+            if ($char === '|' && $depth === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<string> */

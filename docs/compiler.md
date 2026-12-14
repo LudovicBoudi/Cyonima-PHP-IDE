@@ -125,7 +125,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Chaînes | concaténation `.`, interpolation `"Bonjour $nom"`, `"{$nom}"` et expressions `"{$matrix[0][1]}"` |
 | Tableaux indexés | homogènes scalaires ou objets, `[...]`, `array(...)`, `$a[i]`, `$a[]`, `count` |
 | Tableaux associatifs | `['clé' => valeur]`, `$a['clé']`, `foreach` clé/valeur, `count` |
-| Signatures de tableaux | `array<T>`, `array<int,T>`, `array<string,T>`, `T` scalaire ou classe/interface |
+| Signatures de tableaux | `array<T>`, `array<int,T>`, `array<string,T>`, `T` scalaire, union, `object` ou classe/interface |
 | Types union | `int|string`, `string|Stringable`, `object|string`, `A|B|null`, rétrécissement `is_int`, `is_string`, `is_float`, `is_bool`, `is_object`, `is_null`, `instanceof`, `=== null` |
 | Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??`, `++`/`--`, `+= -= *= /= %= .=` |
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
@@ -313,6 +313,14 @@ Les valeurs par défaut de paramètres et de propriétés peuvent être un table
 vide `[]` : le type de collection déclaré (`array<int>`, `array<string,T>`)
 guide la création d’une liste ou d’une table vide. Les autres valeurs de
 tableau restent refusées comme valeurs par défaut.
+
+Les éléments de liste et les valeurs de table peuvent être des unions :
+`array<int|string>`, `array<string,A|B|null>`. Les littéraux hétérogènes
+compatibles sont fusionnés automatiquement (`[1, "x"]` devient
+`array<int|string>`), tandis que les éléments `array`, `callable` ou `enum`
+hétérogènes restent refusés. Les valeurs sont stockées en `CyValue` ; lecture,
+écriture, `foreach`, `in_array`, `??` et rétrécissement fonctionnent comme pour
+une valeur union. Les clés de table restent `int` ou `string`.
 
 Les classes concrètes peuvent implémenter `Iterator` et `IteratorAggregate`
 (interfaces `Traversable` incluses). `foreach` sur un `Iterator` appelle
@@ -1006,7 +1014,7 @@ Les deux formats ont aussi été validés avec une application GTK4 native.
 Les constructions suivantes sont refusées avec un message et un numéro de
 ligne :
 
-- type `mixed` et tableaux hétérogènes ;
+- type `mixed` ; éléments de tableau `array`, `callable` ou `enum` hétérogènes ;
 - `ArrayObject` et `ArrayAccess` (mixed dynamique requis) ; les bibliothèques
   qui en dépendent (PDO générique, Doctrine, Twig, PhpSpreadsheet) restent
   exécutées par l’interpréteur PHP, pas par le profil compilé ;
