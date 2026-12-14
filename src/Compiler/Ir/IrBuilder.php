@@ -1909,6 +1909,11 @@ final class IrBuilder
         }
 
         if ($expression instanceof NullCoalesceExpr) {
+            if ($expression->left instanceof IndexExpr
+                && $expression->left->index !== null) {
+                return $this->lowerIndexCoalesce($expression, $function);
+            }
+
             $resultType = (string) $expression->type;
 
             if ($expression->left->type === 'null') {
@@ -2205,6 +2210,80 @@ final class IrBuilder
      *
      * @param array<string, mixed> $state
      */
+    private function lowerIndexCoalesce(
+        NullCoalesceExpr $expression,
+        IrFunction $function,
+    ): Operand {
+        $left = $expression->left;
+
+        if (!$left instanceof IndexExpr || $left->index === null) {
+            throw new CompilerException(
+                "ligne {$expression->line} : ?? attend un index",
+            );
+        }
+
+        $collection = $this->lowerExpr($left->array, $function);
+        $key = $this->lowerExpr($left->index, $function);
+        $map = $this->isMapType((string) $left->array->type);
+        $presentType = (string) $left->type;
+        $resultType = (string) $expression->type;
+        $has = $this->newTemporary('bool', $function);
+        $function->instructions[] = new HasIndexInstruction(
+            $collection,
+            $key,
+            $has,
+            $map,
+        );
+        $result = $this->newTemporary($resultType, $function);
+        $fallback = $this->newLabel();
+        $end = $this->newLabel();
+        $function->instructions[] = new JumpIfFalseInstruction($has, $fallback);
+        $present = $this->newTemporary($presentType, $function);
+
+        if ($map) {
+            $function->instructions[] = new MapIndexInstruction(
+                $collection,
+                $key,
+                $present,
+                $presentType,
+            );
+        } else {
+            $function->instructions[] = new IndexInstruction(
+                $collection,
+                $key,
+                $present,
+                $presentType,
+            );
+        }
+
+        $nullablePresent = $this->isNullableType($presentType)
+            || ($this->isUnionType($presentType)
+                && in_array('null', explode('|', $presentType), true));
+
+        if ($nullablePresent) {
+            $function->instructions[] = new JumpIfNullInstruction($present, $fallback);
+        }
+
+        $value = $present;
+
+        if ($this->isNullableType($presentType)) {
+            $value = $this->newTemporary(
+                $this->unwrapNullableType($presentType),
+                $function,
+            );
+            $function->instructions[] = new UnwrapNullableInstruction($present, $value);
+        }
+
+        $function->instructions[] = new AssignInstruction($result, $value);
+        $function->instructions[] = new JumpInstruction($end);
+        $function->instructions[] = new LabelInstruction($fallback);
+        $right = $this->lowerExpr($expression->right, $function);
+        $function->instructions[] = new AssignInstruction($result, $right);
+        $function->instructions[] = new LabelInstruction($end);
+
+        return $result;
+    }
+
     private function lowerCoalesceRead(Expr $target, IrFunction $function, array &$state): Operand
     {
         $type = (string) $target->type;

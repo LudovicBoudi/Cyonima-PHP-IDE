@@ -133,6 +133,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Affectation | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `.=`, `??=` sur variable, propriété, propriété statique ou index |
 | Destructuration | `[$a, $b] = …`, `[, $b]`, `['clé' => $a] = …`, valeurs par défaut `[$a = 1]` |
 | Vérification | `isset($a[$clé], …)` |
+| Coalescence | `$a ?? $b`, `$tableau[$clé] ?? $défaut` (clé ou index absent sans exception) |
 | Itération | `foreach` sur `Iterator` et `IteratorAggregate` (classe concrète), `Traversable` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, `readonly class`, propriétés typées (dont `readonly`) et défaut `[]`, promotion de constructeur, constantes typées, `new`, `$this`, méthodes, `__construct` |
@@ -200,6 +201,13 @@ méthodes d’enum : le corps doit se terminer par `throw` sur tous les chemins,
 Les constantes de classe, d’interface et d’enum peuvent déclarer un type :
 `const int MAX = 10;`, `const ?string NAME = null;`. La valeur est contrôlée
 contre le type déclaré (`int` vers `float` accepté).
+
+`??` accepte un index de liste ou une clé de table : si la clé ou l’index est
+absent, le fallback est évalué sans lever d’exception. Le type du résultat est
+le type de l’élément quand il est présent, fusionné avec le type du fallback
+(`float` pour `int|float`, union typée sinon, `T|null` si le fallback est
+`null`). Une valeur d’élément `null` déclenche aussi le fallback, comme
+`isset()`.
 
 `??=` affecte une valeur uniquement si la cible est `null` ou absente : variables,
 propriétés, propriétés statiques et index de tableaux. Le type de la valeur

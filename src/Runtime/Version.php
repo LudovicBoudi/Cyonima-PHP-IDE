@@ -13,7 +13,7 @@ namespace Cyonima\Runtime;
  */
 final class Version
 {
-    public const FALLBACK = '0.16.0';
+    public const FALLBACK = '0.17.0';
 
     private static ?string $cached = null;
 

@@ -4615,6 +4615,17 @@ final class SemanticAnalyzer
             $left = $this->analyzeExpr($expression->left, $scope, $functions);
             $right = $this->analyzeExpr($expression->right, $scope, $functions);
 
+            if ($expression->left instanceof IndexExpr
+                && $expression->left->index !== null) {
+                $expression->type = $this->coalesceIndexType(
+                    $left,
+                    $right,
+                    $expression->line,
+                );
+
+                return $expression->type;
+            }
+
             if ($left === 'null') {
                 $expression->type = $right;
 
@@ -6827,6 +6838,93 @@ final class SemanticAnalyzer
         }
 
         return $this->isSubclassOf($actual, $expected);
+    }
+
+    private function coalesceIndexType(string $present, string $fallback, int $line): string
+    {
+        if ($this->isNullableType($present)) {
+            $present = $this->nullableInnerType($present);
+        } elseif ($this->isUnionType($present)
+            && in_array('null', $this->unionMembers($present), true)) {
+            $present = $this->unionRemaining($present, ['null']);
+        }
+
+        if ($present === $fallback) {
+            return $present;
+        }
+
+        if ($fallback === 'null') {
+            return $this->unionType([$present, 'null'], $line);
+        }
+
+        if ($this->isAssignable($fallback, $present)) {
+            return $present;
+        }
+
+        if ($this->isAssignable($present, $fallback)) {
+            return $fallback;
+        }
+
+        if ($this->isNumeric($present) && $this->isNumeric($fallback)) {
+            return 'float';
+        }
+
+        return $this->unionType(
+            array_merge(
+                $this->effectiveTypeMembers($present),
+                $this->effectiveTypeMembers($fallback),
+            ),
+            $line,
+        );
+    }
+
+    /**
+     * @param list<string> $members
+     */
+    private function unionType(array $members, int $line): string
+    {
+        $unique = [];
+
+        foreach ($members as $member) {
+            if ($member === 'null') {
+                if (!in_array('null', $unique, true)) {
+                    $unique[] = 'null';
+                }
+
+                continue;
+            }
+
+            if (str_starts_with($member, '?')
+                || $this->isUnionType($member)
+                || in_array(
+                    $member,
+                    ['void', 'never', 'mixed', 'array', 'callable', 'this', 'self', 'parent', 'static'],
+                    true,
+                )) {
+                throw new CompilerException(
+                    "ligne {$line} : type incompatible pour ?? : {$member}",
+                );
+            }
+
+            if (!in_array($member, ['int', 'float', 'bool', 'string', 'object'], true)
+                && !isset($this->classes[$member])) {
+                throw new CompilerException(
+                    "ligne {$line} : type incompatible pour ?? : {$member}",
+                );
+            }
+
+            if (!in_array($member, $unique, true)) {
+                $unique[] = $member;
+            }
+        }
+
+        if (count($unique) === 1) {
+            return $unique[0];
+        }
+
+        sort($unique, SORT_STRING);
+
+        return implode('|', $unique);
     }
 
     /**

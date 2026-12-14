@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-14
+
+Dix-septième version : coalescence sûre sur clé ou index absent.
+
+- compilateur natif : `$tableau[$clé] ?? $défaut` sans exception si la clé ou l’index est absent ;
+- compilateur natif : fallback aussi déclenché par une valeur `null` ;
+- compilateur natif : fusion typée du résultat (même type, assignabilité, `float`, union, `T|null`) ;
+- compatibilité : la sonde PSR-3 exerce un contexte vide et une clé absente.
+
 ## [0.16.0] — 2026-12-14
 
 Seizième version : défauts de collections vides et type `object`.

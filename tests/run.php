@@ -9614,6 +9614,67 @@ foreach ($objectDefaultsErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+T::section('34 quinquies bis. Compilateur PHP — ?? sur clé absente');
+
+$coalesceIndexSource = <<<'PHP'
+<?php
+$map = ["a" => 1, "b" => 2];
+echo $map["a"] ?? 0, " ", $map["z"] ?? 9, "\n";
+
+$list = [3, 4];
+echo $list[1] ?? 0, " ", $list[5] ?? 7, "\n";
+
+$numbers = [1 => "un"];
+echo $numbers[2] ?? "deux", "\n";
+
+$empty = [];
+$empty["x"] = 5;
+echo $empty["x"] ?? 0, " ", $empty["y"] ?? 8, "\n";
+
+$value = $map["a"] ?? "none";
+
+if (is_int($value)) {
+    echo "int:", $value, "\n";
+}
+
+$chain = $map["z"] ?? $map["y"] ?? 5;
+echo $chain, "\n";
+
+function fallback(?string $value): string {
+    return $value ?? "fallback";
+}
+
+echo fallback(null), " ", fallback("ok"), "\n";
+PHP;
+$coalesceIndexC = $compilePhp('coalesce-index', $coalesceIndexSource, 'c');
+$coalesceIndexCSource = (string) file_get_contents($coalesceIndexC['cPath']);
+T::ok(str_contains($coalesceIndexCSource, 'cy_map_has_'), '?? index : présence de clé générée');
+T::ok(str_contains($coalesceIndexCSource, 'cy_array_has_int'), '?? index : présence d’index générée');
+
+if ($hasGcc) {
+    $coalesceIndexElf = $compilePhp('coalesce-index', $coalesceIndexSource, 'elf');
+    T::same(
+        "1 9\n4 7\ndeux\n5 8\nint:1\n5\nfallback ok\n",
+        shell_exec(escapeshellarg((string) $coalesceIndexElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : ?? sur clé ou index absent',
+    );
+}
+
+try {
+    $compilePhp(
+        'coalesce-index-error',
+        '<?php $map = ["a" => 1]; $x = $map["z"] ?? [2];',
+        'c',
+    );
+    T::ok(false, '?? index : erreur type incompatible');
+} catch (Cyonima\Compiler\CompilerException $exception) {
+    T::ok(
+        str_contains($exception->getMessage(), 'type incompatible pour ??'),
+        '?? index : erreur type incompatible',
+        $exception->getMessage(),
+    );
+}
+
 T::section('34 quinquies. Compilateur PHP — affectation ??=');
 
 $coalesceAssignSource = <<<'PHP'

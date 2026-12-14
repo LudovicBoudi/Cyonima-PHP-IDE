@@ -2088,6 +2088,11 @@ final class PhpCGenerator
         if ($instruction instanceof JumpIfNullInstruction) {
             $value = $this->operand($instruction->value);
 
+            if ($this->isUnionType($instruction->value->type)) {
+                return $indent . 'if ((' . $value . ').type == CY_VALUE_NULL) goto '
+                    . $instruction->label . ';';
+            }
+
             if ($this->isNullableScalarType($instruction->value->type)) {
                 return $indent . 'if (!(' . $value . ').has) goto '
                     . $instruction->label . ';';

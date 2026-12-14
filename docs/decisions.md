@@ -3248,6 +3248,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   avec rétrécissement vers la classe testée. Les annotations de docblock
   préservent désormais les valeurs par défaut des paramètres.
 
+379. **Coalescence sur index absent** : `NullCoalesceExpr` dont la gauche est
+  un `IndexExpr` teste la présence avec `HasIndexInstruction` avant lecture,
+  puis applique le fallback si la clé/index est absent ou si la valeur est
+  `null` (`JumpIfNullInstruction`, union incluse). Le type résultat fusionne
+  l’élément non nul et le fallback : égalité, assignabilité, `float` pour
+  `int|float`, ou union typée (`T|null` si fallback `null`). Les types
+  incompatibles (tableau, callable, enum, etc.) sont refusés explicitement.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

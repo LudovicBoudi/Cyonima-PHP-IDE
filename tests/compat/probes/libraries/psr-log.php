@@ -172,6 +172,7 @@ namespace {
     $logger = new ArrayLogger();
     $logger->info('hello', ['id' => 'a']);
     $logger->log(3, new LogMessage('objet'), ['id' => 'b']);
+    $logger->info('sans', []);
 
     foreach ($logger->lines() as $line) {
         echo $line, "\n";

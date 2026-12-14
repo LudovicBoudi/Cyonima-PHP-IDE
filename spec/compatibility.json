@@ -72,7 +72,7 @@
             "name": "psr/log",
             "status": "partial",
             "probe": "tests/compat/probes/libraries/psr-log.php",
-            "expect": "info:hello:a\n3:objet:b\n",
+            "expect": "info:hello:a\n3:objet:b\ninfo:sans:?\n",
             "requires": ["json", "spl"],
             "note": "Interface PSR-3 adaptée compilée (union string|Stringable, contexte annoté, défaut []) ; l’interface réelle reste bloquée par log($level) sans type et les annotations mixed[]."
         },
