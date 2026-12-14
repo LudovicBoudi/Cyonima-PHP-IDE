@@ -126,6 +126,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Tableaux indexés | homogènes scalaires ou objets, `[...]`, `array(...)`, `$a[i]`, `$a[]`, `count` |
 | Tableaux associatifs | `['clé' => valeur]`, `$a['clé']`, `foreach` clé/valeur, `count` |
 | Signatures de tableaux | `array<T>`, `array<int,T>`, `array<string,T>`, `T` scalaire ou classe/interface |
+| Types union | `int|string`, `string|Stringable`, `A|B|null`, rétrécissement `is_int`, `is_string`, `is_float`, `is_bool`, `is_null`, `instanceof`, `=== null` |
 | Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??`, `++`/`--`, `+= -= *= /= %= .=` |
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
 | Ternaire | `$condition ? $a : $b`, forme courte `$condition ?: $b` (condition booléenne) |
@@ -146,7 +147,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
 | Fonctions | déclaration typée, paramètres (dont `&$x`) avec valeurs par défaut et virgule finale, retour dont `never`, appels, arguments nommés |
 | Sortie | `echo` multi-arguments |
-| Fonctions natives | `strlen`, `str_contains`, `str_starts_with`, `str_ends_with`, `str_repeat`, `explode`, `implode`, `array_keys`, `array_values`, `in_array`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
+| Fonctions natives | `strlen`, `str_contains`, `str_starts_with`, `str_ends_with`, `str_repeat`, `explode`, `implode`, `array_keys`, `array_values`, `in_array`, `is_int`, `is_string`, `is_float`, `is_bool`, `is_object`, `is_null`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
 | Console | `Cyonima\Console\Application`, `Command`, `Input`, `Output` |
 | Base de données | `Cyonima\Database\Connection`, `Repository`, `Migration`, `Migrator` |
 | ORM léger | `Cyonima\Database\Entity`, `Table`, `BelongsTo`, `HasMany`, `Repository::store()`, transactions |
@@ -275,6 +276,24 @@ Limites du boxage : la conversion d’un tableau complet
 `$items[] = Enum::Case` reste supporté), `instanceof` est refusé sur un enum
 nullable, et les comparaisons `===`/`!==` d’une valeur boxée restent soumises
 aux limites générales des objets.
+
+Les types union sont supportés pour les paramètres, retours, propriétés et
+promotions de constructeur : `int|string`, `string|Stringable`, `A|B|null`.
+Chaque membre peut être un scalaire (`int`, `float`, `bool`, `string`), une
+classe ou une interface, ou `null`. La valeur est transportée dans un `CyValue`
+taggé et enregistré auprès du GC. Une valeur membre est convertie
+automatiquement vers l’union ; lire l’union exige un rétrécissement de type
+dans un `if` : `is_int($x)`, `is_string($x)`, `is_float($x)`, `is_bool($x)`,
+`is_null($x)`, `$x instanceof Classe`, `$x === null`/`$x !== null`, combinés
+avec `!`, `&&` et `||`. Les branches `else` et les retours anticipés
+(`if (...) { return; }`) rétrécissent aussi le reste du bloc. `is_object($x)`
+est disponible comme test booléen. La covariance union vers union et
+`?T` vers `T|null` sont acceptées.
+
+Limites des unions : pas de membre `array`, `callable`, `mixed`, `void`,
+`enum` ou `?T` ; pas de tableau d’union ; pas de propriété statique union ;
+pas d’affichage direct (`echo`) ni d’opérateur avant rétrécissement ; le
+rétrécissement n’est appliqué que dans les conditions `if`.
 
 Les classes concrètes peuvent implémenter `Iterator` et `IteratorAggregate`
 (interfaces `Traversable` incluses). `foreach` sur un `Iterator` appelle
@@ -968,7 +987,7 @@ Les deux formats ont aussi été validés avec une application GTK4 native.
 Les constructions suivantes sont refusées avec un message et un numéro de
 ligne :
 
-- type `mixed`, unions de types et tableaux hétérogènes ;
+- type `mixed` et tableaux hétérogènes ;
 - `ArrayObject` et `ArrayAccess` (mixed dynamique requis) ; les bibliothèques
   qui en dépendent (PDO générique, Doctrine, Twig, PhpSpreadsheet) restent
   exécutées par l’interpréteur PHP, pas par le profil compilé ;

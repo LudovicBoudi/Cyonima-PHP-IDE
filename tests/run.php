@@ -9292,6 +9292,218 @@ foreach ($iteratorErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+T::section('34 quater quinquies. Compilateur PHP — types union');
+
+$unionSource = <<<'PHP'
+<?php
+class Tag implements Stringable {
+    public function __construct(private string $label) {
+    }
+
+    public function label(): string {
+        return $this->label;
+    }
+
+    public function __toString(): string {
+        return $this->label;
+    }
+}
+
+interface Named {
+    public function name(): string;
+}
+
+class User implements Named {
+    public function __construct(private string $name) {
+    }
+
+    public function name(): string {
+        return $this->name;
+    }
+}
+
+class Team implements Named {
+    public function name(): string {
+        return "team";
+    }
+}
+
+function describe(string|Stringable $value): string {
+    if (is_string($value)) {
+        return "str:" . $value;
+    }
+
+    return "obj:" . $value;
+}
+
+function show(int|string $value): string {
+    if (is_int($value)) {
+        return "int:" . $value;
+    }
+
+    return "str:" . $value;
+}
+
+function nullable(int|string|null $value): string {
+    if (is_null($value)) {
+        return "null";
+    }
+
+    if (is_int($value)) {
+        return "int:" . $value;
+    }
+
+    return "str:" . $value;
+}
+
+function pick(bool $flag): int|string {
+    if ($flag) {
+        return 5;
+    }
+
+    return "cinq";
+}
+
+function who(User|Team $value): string {
+    if ($value instanceof User) {
+        return "user:" . $value->name();
+    }
+
+    return "team:" . $value->name();
+}
+
+function isObjectValue(User|string $value): string {
+    if (is_object($value)) {
+        return "object";
+    }
+
+    return "string";
+}
+
+function positive(int|string $value): string {
+    if (is_int($value) && $value > 0) {
+        return "pos:" . $value;
+    }
+
+    if (is_string($value) && strlen($value) > 1) {
+        return "long:" . $value;
+    }
+
+    return "other";
+}
+
+function option(int|string $value = 2): string {
+    if (is_int($value)) {
+        return "i" . $value;
+    }
+
+    return "s" . $value;
+}
+
+class UnionSlot {
+    public function __construct(public int|string|null $value = null) {
+    }
+
+    public function set(int|string $value): void {
+        $this->value = $value;
+    }
+
+    public function show(): string {
+        $value = $this->value;
+
+        if ($value === null) {
+            return "empty";
+        }
+
+        if (is_int($value)) {
+            return "int:" . $value;
+        }
+
+        return "str:" . $value;
+    }
+}
+
+class UnionDefaults {
+    public int|string $value = 5;
+}
+
+echo describe("a"), "\n";
+echo describe(new Tag("t")), "\n";
+echo show(4), " ", show("x"), "\n";
+echo nullable(null), " ", nullable(7), " ", nullable("z"), "\n";
+
+$first = pick(true);
+$second = pick(false);
+
+if (is_int($first)) {
+    echo "picked-int:", $first, "\n";
+}
+
+if (is_string($second)) {
+    echo "picked-str:", $second, "\n";
+}
+
+echo who(new User("alice")), " ", who(new Team()), "\n";
+echo isObjectValue("a"), " ", isObjectValue(new User("b")), "\n";
+
+$slot = new UnionSlot();
+echo $slot->show(), " ";
+$slot->set(8);
+echo $slot->show(), " ";
+$slot->set("q");
+echo $slot->show(), "\n";
+
+$defaults = new UnionDefaults();
+$defaultValue = $defaults->value;
+
+if (is_int($defaultValue)) {
+    echo "default-int:", $defaultValue, "\n";
+}
+
+echo option(), " ", option("a"), "\n";
+echo positive(4), " ", positive("abc"), " ", positive("a"), "\n";
+PHP;
+$unionC = $compilePhp('union-types', $unionSource, 'c');
+$unionCSource = (string) file_get_contents($unionC['cPath']);
+T::ok(str_contains($unionCSource, 'fn_describe(CyValue)'), 'union : paramètre CyValue généré');
+T::ok(str_contains($unionCSource, '.type == CY_VALUE_INT'), 'union : contrôle de tag généré');
+T::ok(str_contains($unionCSource, 'cy_value_null()'), 'union : null représenté en CyValue');
+
+if ($hasGcc) {
+    $unionElf = $compilePhp('union-types', $unionSource, 'elf');
+    T::same(
+        "str:a\nobj:t\nint:4 str:x\nnull int:7 str:z\npicked-int:5\npicked-str:cinq\nuser:alice team:team\nstring object\nempty int:8 str:q\ndefault-int:5\ni2 sa\npos:4 long:abc other\n",
+        shell_exec(escapeshellarg((string) $unionElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : types union et rétrécissement',
+    );
+}
+
+$unionErrors = [
+    ['array', '<?php function f(int|array $x): void {}', 'membre d’union non supporté'],
+    ['mixed', '<?php function f(string|mixed $x): void {}', 'membre d’union non supporté'],
+    ['enum', '<?php enum E { case A; } function f(E|string $x): void {}', 'enum dans une union non supporté'],
+    ['nullable', '<?php function f(?int|string $x): void {}', 'membre d’union non supporté'],
+    ['void', '<?php function f(int|void $x): void {}', 'membre d’union non supporté'],
+    ['arithmétique', '<?php function f(int|string $x): int { return $x + 1; }', '+ attend des opérandes numériques'],
+    ['retour non rétréci', '<?php function f(int|string $x): int { return $x; }', 'return attend int, reçu int|string'],
+    ['affectation non rétrécie', '<?php function f(int $x): void {} function g(int|string $v): void { f($v); }', 'f attend int, reçu int|string'],
+    ['statique', '<?php class C { public static int|string $x; }', 'propriété statique union non supportée'],
+    ['echo', '<?php function f(): int|string { return 1; } echo f();', 'echo ne peut pas afficher une valeur de type int|string'],
+];
+
+foreach ($unionErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('union-error-' . $index, $source, 'c');
+        T::ok(false, 'union : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'union : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 T::section('34 quinquies. Compilateur PHP — affectation ??=');
 
 $coalesceAssignSource = <<<'PHP'

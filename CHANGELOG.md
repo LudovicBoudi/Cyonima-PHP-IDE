@@ -4,6 +4,10 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+- compilateur natif : types union (`int|string`, `string|Stringable`, `A|B|null`) avec `CyValue` taggé ;
+- compilateur natif : rétrécissement de type par `is_int`/`is_string`/`is_float`/`is_bool`/`is_null`/`instanceof`/`=== null` ;
+- compilateur natif : `is_int`, `is_string`, `is_float`, `is_bool`, `is_object` et `is_null` natifs.
+
 ## [0.13.0] — 2026-12-14
 
 Treizième version : itération SPL typée dans le compilateur natif.

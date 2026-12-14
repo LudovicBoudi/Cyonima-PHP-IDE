@@ -1543,7 +1543,11 @@ final class IrBuilder
         }
 
         if ($expression instanceof VariableExpr) {
-            return new VariableOperand($expression->name, (string) $expression->type);
+            return $this->variableReadOperand(
+                $expression->name,
+                (string) $expression->type,
+                $function,
+            );
         }
 
         if ($expression instanceof UpdateExpr) {
@@ -2341,8 +2345,9 @@ final class IrBuilder
         }
 
         if ($target instanceof VariableExpr) {
+            $storage = $this->variableType($function, $target->name) ?? $type;
             $function->instructions[] = new AssignInstruction(
-                new VariableOperand($target->name, $type),
+                new VariableOperand($target->name, $storage),
                 $value,
             );
 
@@ -2359,7 +2364,7 @@ final class IrBuilder
         $type = (string) $target->type;
 
         if ($target instanceof VariableExpr) {
-            return new VariableOperand($target->name, $type);
+            return $this->variableReadOperand($target->name, $type, $function);
         }
 
         if ($target instanceof PropertyAccessExpr) {
@@ -2499,6 +2504,51 @@ final class IrBuilder
         );
     }
 
+    private function variableReadOperand(
+        string $name,
+        string $type,
+        IrFunction $function,
+    ): Operand {
+        $storage = $this->variableType($function, $name);
+
+        if ($storage !== null
+            && $this->isNullableType($storage)
+            && $type === $this->unwrapNullableType($storage)) {
+            $result = $this->newTemporary($type, $function);
+            $function->instructions[] = new UnwrapNullableInstruction(
+                new VariableOperand($name, $storage),
+                $result,
+            );
+
+            return $result;
+        }
+
+        if ($storage !== null
+            && $this->isUnionType($storage)
+            && $type !== $storage
+            && !$this->isUnionType($type)) {
+            if ($type === 'null') {
+                return new ConstantOperand('null', null);
+            }
+
+            $result = $this->newTemporary($type, $function);
+            $function->instructions[] = new UnionGetInstruction(
+                new VariableOperand($name, $storage),
+                $type,
+                $result,
+            );
+
+            return $result;
+        }
+
+        return new VariableOperand($name, $type);
+    }
+
+    private function isUnionType(string $type): bool
+    {
+        return str_contains($type, '|') && !$this->isCallableType($type);
+    }
+
     private function variableType(IrFunction $function, string $name): ?string
     {
         foreach ($function->params as $param) {
@@ -2512,7 +2562,7 @@ final class IrBuilder
 
     private function defaultOperand(string $type): ?Operand
     {
-        if ($this->isNullableType($type)) {
+        if ($this->isNullableType($type) || $this->isUnionType($type)) {
             return new ConstantOperand($type, null);
         }
 

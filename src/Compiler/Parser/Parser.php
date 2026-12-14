@@ -1699,10 +1699,10 @@ final class Parser
         while ($this->match(TokenType::Catch)) {
             $catch = $this->previous();
             $this->consume(TokenType::LeftParen, 'attendu : ( après catch');
-            $types = [$this->parseType()];
+            $types = [$this->parseAtomicType()];
 
             while ($this->match(TokenType::Pipe)) {
-                $types[] = $this->parseType();
+                $types[] = $this->parseAtomicType();
             }
 
             $variable = $this->consume(
@@ -3078,6 +3078,35 @@ final class Parser
 
     private function parseType(): string
     {
+        $members = [$this->parseAtomicType()];
+
+        while ($this->match(TokenType::Pipe)) {
+            $members[] = $this->parseAtomicType();
+        }
+
+        if (count($members) === 1) {
+            return $members[0];
+        }
+
+        $unique = [];
+
+        foreach ($members as $member) {
+            if (!in_array($member, $unique, true)) {
+                $unique[] = $member;
+            }
+        }
+
+        if (count($unique) === 1) {
+            return $unique[0];
+        }
+
+        sort($unique, SORT_STRING);
+
+        return implode('|', $unique);
+    }
+
+    private function parseAtomicType(): string
+    {
         $token = $this->peek();
 
         if ($this->match(TokenType::Question)) {
@@ -3173,6 +3202,7 @@ final class Parser
             TokenType::BoolType => 'bool',
             TokenType::StringType => 'string',
             TokenType::VoidType => 'void',
+            TokenType::Null => 'null',
             default => null,
         };
 

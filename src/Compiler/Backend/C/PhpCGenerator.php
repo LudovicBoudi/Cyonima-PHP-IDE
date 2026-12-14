@@ -65,6 +65,7 @@ use Cyonima\Compiler\Ir\ThrowInstruction;
 use Cyonima\Compiler\Ir\ThrowObjectInstruction;
 use Cyonima\Compiler\Ir\UnaryInstruction;
 use Cyonima\Compiler\Ir\UncaughtExceptionInstruction;
+use Cyonima\Compiler\Ir\UnionGetInstruction;
 use Cyonima\Compiler\Ir\UnwrapNullableInstruction;
 use Cyonima\Compiler\Ir\VariableOperand;
 
@@ -1332,6 +1333,10 @@ final class PhpCGenerator
 
     private function rootKind(string $type): ?string
     {
+        if ($this->isUnionType($type)) {
+            return 'CY_ROOT_VALUE';
+        }
+
         $type = $this->unwrapNullableType($type);
 
         if ($type === 'string') {
@@ -2088,6 +2093,14 @@ final class PhpCGenerator
             return $indent . $target . ' = ' . $value . ';';
         }
 
+        if ($instruction instanceof UnionGetInstruction) {
+            $value = $this->operand($instruction->value);
+            $target = $this->operand($instruction->result);
+
+            return $indent . $target . ' = '
+                . $this->unionExtractExpression($value, $instruction->memberType) . ';';
+        }
+
         if ($instruction instanceof HasIndexInstruction) {
             $call = $instruction->map
                 ? 'cy_map_has_' . $this->mapKeyType((string) $instruction->collection->type)
@@ -2102,18 +2115,25 @@ final class PhpCGenerator
         if ($instruction instanceof InstanceofInstruction) {
             $value = $this->operand($instruction->value);
             $nullable = $this->isNullableType($instruction->value->type);
+            $union = $this->isUnionType($instruction->value->type);
+            $object = $union
+                ? '(CyObjectHeader *) (' . $value . ').as.object'
+                : '(CyObjectHeader *) ' . $value;
 
             if ($instruction->interface) {
                 $id = $instruction->interfaceId
                     ?? throw new CompilerException(
                         'interface instanceof sans identifiant : ' . $instruction->className,
                     );
-                $test = '((CyObjectHeader *) ' . $value . ')->cy_ifaces['
-                    . $id . '] != NULL';
+                $test = '((' . $object . ')->cy_ifaces['
+                    . $id . '] != NULL)';
             } else {
-                $test = 'cy_class_is_a(((CyObjectHeader *) ' . $value
-                    . ')->cy_class_id, CY_CLASS_'
+                $test = 'cy_class_is_a((' . $object . ')->cy_class_id, CY_CLASS_'
                     . $this->identifier($instruction->className) . ')';
+            }
+
+            if ($union) {
+                $test = '(' . $value . ').type == CY_VALUE_OBJECT && ' . $test;
             }
 
             if ($nullable) {
@@ -2144,6 +2164,10 @@ final class PhpCGenerator
                 : $instruction->left->type;
             $equal = $instruction->operator === '==' || $instruction->operator === '===';
             $operator = $equal ? '==' : '!=';
+
+            if ($this->isUnionType($valueType)) {
+                return '(' . $value . '.type ' . $operator . ' CY_VALUE_NULL)';
+            }
 
             if ($this->isNullableScalarType($valueType)) {
                 return '(' . $value . '.has ' . $operator . ' false)';
@@ -2242,6 +2266,30 @@ final class PhpCGenerator
             'trim' => 'cy_str_trim(' . ($arguments[0] ?? '""') . ')',
             'is_numeric' => 'cy_is_numeric(' . ($arguments[0] ?? '""') . ')',
             'is_integer' => 'cy_is_integer(' . ($arguments[0] ?? '""') . ')',
+            'is_int' => $this->typeCheckExpression(
+                $instruction->arguments[0],
+                'int',
+            ),
+            'is_string' => $this->typeCheckExpression(
+                $instruction->arguments[0],
+                'string',
+            ),
+            'is_float' => $this->typeCheckExpression(
+                $instruction->arguments[0],
+                'float',
+            ),
+            'is_bool' => $this->typeCheckExpression(
+                $instruction->arguments[0],
+                'bool',
+            ),
+            'is_object' => $this->typeCheckExpression(
+                $instruction->arguments[0],
+                'object',
+            ),
+            'is_null' => $this->typeCheckExpression(
+                $instruction->arguments[0],
+                'null',
+            ),
             'substr' => 'cy_substr('
                 . ($arguments[0] ?? '""') . ', ' . ($arguments[1] ?? '0') . ')',
             'substr_len' => 'cy_substr_len('
@@ -2537,6 +2585,16 @@ final class PhpCGenerator
 
     private function echoExpression(Operand $operand): string
     {
+        if ($this->isUnionType($operand->type)) {
+            if ($operand->value === null) {
+                return 'cy_value_null()';
+            }
+
+            throw new CompilerException(
+                'constante d’union non supportée : ' . $operand->type,
+            );
+        }
+
         if ($operand->type === 'null'
             || $operand->type === 'void'
             || $operand->type === 'never') {
@@ -2649,6 +2707,10 @@ final class PhpCGenerator
     private function constant(ConstantOperand $operand): string
     {
         if ($operand->value === null) {
+            if ($this->isUnionType($operand->type)) {
+                return 'cy_value_null()';
+            }
+
             if ($this->isNullableScalarType($operand->type)) {
                 return $this->nullableScalarNone($operand->type);
             }
@@ -2711,6 +2773,10 @@ final class PhpCGenerator
 
     private function cType(string $type): string
     {
+        if ($this->isUnionType($type)) {
+            return 'CyValue';
+        }
+
         if ($this->isNullableScalarType($type)) {
             return $this->nullableScalarCType($type);
         }
@@ -2752,6 +2818,10 @@ final class PhpCGenerator
 
     private function defaultValue(string $type): string
     {
+        if ($this->isUnionType($type)) {
+            return 'cy_value_null()';
+        }
+
         if ($this->isNullableScalarType($type)) {
             return $this->nullableScalarNone($type);
         }
@@ -2796,6 +2866,10 @@ final class PhpCGenerator
         mixed $value,
     ): string {
         if ($valueType === 'null') {
+            if ($this->isUnionType($propertyType)) {
+                return 'cy_value_null()';
+            }
+
             return $this->isNullableScalarType($propertyType)
                 ? $this->nullableScalarNone($propertyType)
                 : 'NULL';
@@ -2810,6 +2884,10 @@ final class PhpCGenerator
                 'valeur par défaut de type inconnu : ' . $valueType,
             ),
         };
+
+        if ($this->isUnionType($propertyType)) {
+            return $this->unionValueExpression($literal, $valueType, $propertyType);
+        }
 
         if ($this->isNullableScalarType($propertyType)) {
             $inner = $this->unwrapNullableType($propertyType);
@@ -2865,6 +2943,166 @@ final class PhpCGenerator
     private function isNullableType(string $type): bool
     {
         return str_starts_with($type, '?');
+    }
+
+    private function isUnionType(string $type): bool
+    {
+        return str_contains($type, '|') && !$this->isCallableType($type);
+    }
+
+    /** @return list<string> */
+    private function unionMembers(string $type): array
+    {
+        return $this->isUnionType($type) ? explode('|', $type) : [$type];
+    }
+
+    private function unionContains(string $type, string $member): bool
+    {
+        return in_array($member, $this->unionMembers($type), true);
+    }
+
+    private function unionValueExpression(
+        string $value,
+        string $sourceRaw,
+        string $targetRaw,
+    ): string {
+        if ($sourceRaw === $targetRaw || $this->isUnionType($sourceRaw)) {
+            return $value;
+        }
+
+        if ($sourceRaw === 'null') {
+            return 'cy_value_null()';
+        }
+
+        if ($this->isNullableType($sourceRaw)) {
+            $inner = $this->unwrapNullableType($sourceRaw);
+
+            if (isset($this->enums[$inner])) {
+                throw new CompilerException('enum nullable dans une union non supporté');
+            }
+
+            if (in_array($inner, ['int', 'float', 'bool'], true)) {
+                return '(' . $value . '.has ? cy_value_' . $inner
+                    . '(' . $value . '.value) : cy_value_null())';
+            }
+
+            if ($inner === 'string') {
+                return '(' . $value . ' == NULL ? cy_value_null() : cy_value_string('
+                    . $value . '))';
+            }
+
+            if (isset($this->classes[$inner]) || $this->isCallableType($inner)) {
+                return '(' . $value . ' == NULL ? cy_value_null() : cy_value_object('
+                    . $value . '))';
+            }
+
+            throw new CompilerException(
+                'valeur nullable non convertible en union : ' . $sourceRaw,
+            );
+        }
+
+        if (isset($this->enums[$sourceRaw])) {
+            throw new CompilerException('enum dans une union non supporté');
+        }
+
+        if (isset($this->classes[$sourceRaw]) || $this->isCallableType($sourceRaw)) {
+            return 'cy_value_object((void *) ' . $value . ')';
+        }
+
+        return match ($sourceRaw) {
+            'int' => 'cy_value_int(' . $value . ')',
+            'float' => 'cy_value_float(' . $value . ')',
+            'bool' => 'cy_value_bool(' . $value . ')',
+            'string' => 'cy_value_string(' . $value . ')',
+            default => throw new CompilerException(
+                'valeur non convertible en union : ' . $sourceRaw . ' vers ' . $targetRaw,
+            ),
+        };
+    }
+
+    private function unionExtractExpression(
+        string $value,
+        string $targetRaw,
+    ): string {
+        if ($targetRaw === 'null') {
+            return 'NULL';
+        }
+
+        if (isset($this->classes[$targetRaw])) {
+            $cast = $this->classes[$targetRaw]->isInterface
+                ? 'CyObjectHeader *'
+                : $this->classType($targetRaw) . ' *';
+
+            return '(' . $cast . ') (' . $value . ').as.object';
+        }
+
+        return match ($targetRaw) {
+            'int' => '(' . $value . ').as.integer',
+            'float' => '(' . $value . ').as.floating',
+            'bool' => '(' . $value . ').as.boolean',
+            'string' => '(' . $value . ').as.string',
+            default => throw new CompilerException(
+                'membre d’union non extrait : ' . $targetRaw,
+            ),
+        };
+    }
+
+    private function typeCheckExpression(Operand $operand, string $member): string
+    {
+        $source = $operand->type;
+        $value = $this->operand($operand);
+
+        if ($this->isUnionType($source)) {
+            return match ($member) {
+                'int' => '(' . $value . '.type == CY_VALUE_INT)',
+                'float' => '(' . $value . '.type == CY_VALUE_FLOAT)',
+                'bool' => '(' . $value . '.type == CY_VALUE_BOOL)',
+                'string' => '(' . $value . '.type == CY_VALUE_STRING)',
+                'object' => '(' . $value . '.type == CY_VALUE_OBJECT)',
+                'null' => '(' . $value . '.type == CY_VALUE_NULL)',
+                default => 'false',
+            };
+        }
+
+        if ($member === 'null') {
+            if ($source === 'null') {
+                return 'true';
+            }
+
+            if ($this->isNullableType($source)) {
+                $inner = $this->unwrapNullableType($source);
+
+                return in_array($inner, ['int', 'float', 'bool'], true)
+                    ? '(!' . $value . '.has)'
+                    : '(' . $value . ' == NULL)';
+            }
+
+            return 'false';
+        }
+
+        if ($member === 'object') {
+            $sourceType = $this->unwrapNullableType($source);
+
+            if (isset($this->classes[$sourceType]) || $this->isCallableType($sourceType)) {
+                return $this->isNullableType($source)
+                    ? '(' . $value . ' != NULL)'
+                    : 'true';
+            }
+
+            return 'false';
+        }
+
+        if ($this->unwrapNullableType($source) !== $member) {
+            return 'false';
+        }
+
+        if (!$this->isNullableType($source)) {
+            return 'true';
+        }
+
+        return in_array($member, ['int', 'float', 'bool'], true)
+            ? '(' . $value . '.has)'
+            : '(' . $value . ' != NULL)';
     }
 
     private function isNullableScalarType(string $type): bool
@@ -3112,6 +3350,14 @@ final class PhpCGenerator
         $value = $this->operand($operand);
         $sourceRaw = $operand->type;
         $targetRaw = $targetType;
+
+        if ($this->isUnionType($targetRaw)) {
+            return $this->unionValueExpression($value, $sourceRaw, $targetRaw);
+        }
+
+        if ($this->isUnionType($sourceRaw)) {
+            return $this->unionExtractExpression($value, $targetRaw);
+        }
 
         if ($this->isNullableScalarType($targetRaw)) {
             $inner = $this->unwrapNullableType($targetRaw);

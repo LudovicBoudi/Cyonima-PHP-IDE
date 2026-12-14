@@ -363,7 +363,8 @@ typedef enum {
     CY_ROOT_STRING = 0,
     CY_ROOT_ARRAY = 1,
     CY_ROOT_MAP = 2,
-    CY_ROOT_OBJECT = 3
+    CY_ROOT_OBJECT = 3,
+    CY_ROOT_VALUE = 4
 } CyRootType;
 
 typedef struct {
@@ -492,6 +493,22 @@ static inline void cy_gc_collect(void)
 
     for (CyRootFrame *frame = cy_root_frames; frame != NULL; frame = frame->previous) {
         for (size_t i = 0; i < frame->count; i++) {
+            if (frame->roots[i].type == CY_ROOT_VALUE) {
+                CyValue *value = (CyValue *) frame->roots[i].address;
+
+                if (value->type == CY_VALUE_STRING) {
+                    cy_mark_pointer((void *) value->as.string);
+                } else if (value->type == CY_VALUE_ARRAY) {
+                    cy_mark_pointer(value->as.array);
+                } else if (value->type == CY_VALUE_MAP) {
+                    cy_mark_pointer(value->as.map);
+                } else if (value->type == CY_VALUE_OBJECT) {
+                    cy_mark_pointer(value->as.object);
+                }
+
+                continue;
+            }
+
             void *value = NULL;
             memcpy(&value, frame->roots[i].address, sizeof(void *));
             cy_mark_pointer(value);

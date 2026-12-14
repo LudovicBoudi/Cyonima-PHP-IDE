@@ -833,6 +833,12 @@ final class SemanticAnalyzer
                 $propertyNames[$property->name] = true;
 
                 if ($property->isStatic) {
+                    if ($this->isUnionType($property->type)) {
+                        throw new CompilerException(
+                            "ligne {$property->line} : propriété statique union non supportée \${$property->name}",
+                        );
+                    }
+
                     if ($property->isReadonly || $declaration->isReadonly) {
                         throw new CompilerException(
                             "ligne {$property->line} : propriété readonly static interdite \${$property->name}",
@@ -2190,6 +2196,52 @@ final class SemanticAnalyzer
             return;
         }
 
+        if ($this->isUnionType($type)) {
+            $members = $this->unionMembers($type);
+
+            if (count($members) < 2) {
+                throw new CompilerException(
+                    "ligne {$line} : union incomplète pour {$context} : {$type}",
+                );
+            }
+
+            foreach ($members as $member) {
+                if ($member === 'null') {
+                    continue;
+                }
+
+                if (str_starts_with($member, '?')
+                    || $this->isUnionType($member)
+                    || in_array(
+                        $member,
+                        ['void', 'never', 'mixed', 'array', 'callable', 'this', 'self', 'parent', 'static'],
+                        true,
+                    )) {
+                    throw new CompilerException(
+                        "ligne {$line} : membre d’union non supporté pour {$context} : {$member}",
+                    );
+                }
+
+                if ($this->isEnumType($member)) {
+                    throw new CompilerException(
+                        "ligne {$line} : enum dans une union non supporté pour {$context} : {$member}",
+                    );
+                }
+
+                if (in_array($member, ['int', 'float', 'bool', 'string'], true)
+                    || isset($this->classes[$member])
+                    || isset($this->rawTypes[$member])) {
+                    continue;
+                }
+
+                throw new CompilerException(
+                    "ligne {$line} : type inconnu dans l’union pour {$context} : {$member}",
+                );
+            }
+
+            return;
+        }
+
         if ($this->isNullableType($type)) {
             $inner = $this->nullableInnerType($type);
 
@@ -2386,12 +2438,35 @@ final class SemanticAnalyzer
         }
 
         if ($statement instanceof IfStmt) {
-            $condition = $this->analyzeExpr($statement->condition, $scope, $functions);
+            $condition = $this->analyzeCondition(
+                $statement->condition,
+                $scope,
+                $functions,
+            );
             $this->requireType($condition, 'bool', $statement->line, 'condition if');
-            $this->analyzeStatement($statement->then, $scope, $returnType, $functions);
+            $thenScope = $scope->copy();
+            $elseScope = $scope->copy();
+            $this->applyConditionNarrowing(
+                $statement->condition,
+                $thenScope,
+                $elseScope,
+            );
+            $this->analyzeStatement($statement->then, $thenScope, $returnType, $functions);
+            $scope->adoptDeclarations($thenScope);
+            $thenReturns = $this->terminates($statement->then);
 
             if ($statement->else !== null) {
-                $this->analyzeStatement($statement->else, $scope, $returnType, $functions);
+                $this->analyzeStatement($statement->else, $elseScope, $returnType, $functions);
+                $scope->adoptDeclarations($elseScope);
+                $elseReturns = $this->terminates($statement->else);
+
+                if ($thenReturns && !$elseReturns) {
+                    $scope->adoptNarrowing($elseScope);
+                } elseif ($elseReturns && !$thenReturns) {
+                    $scope->adoptNarrowing($thenScope);
+                }
+            } elseif ($thenReturns) {
+                $scope->adoptNarrowing($elseScope);
             }
 
             return;
@@ -3998,7 +4073,24 @@ final class SemanticAnalyzer
                     $valueType = $existing;
                 }
 
-                $result = $this->assignType($existing, $valueType, $expression->line, $expression->name);
+                try {
+                    $result = $this->assignType(
+                        $existing,
+                        $valueType,
+                        $expression->line,
+                        $expression->name,
+                    );
+                } catch (CompilerException $exception) {
+                    $declared = $scope->declaredTypeOf($expression->name);
+
+                    if ($declared === null
+                        || $declared === $existing
+                        || !$this->isAssignable($valueType, $declared)) {
+                        throw $exception;
+                    }
+
+                    $result = $declared;
+                }
 
                 if ($result !== $existing) {
                     $scope->define($expression->name, $result);
@@ -4319,7 +4411,7 @@ final class SemanticAnalyzer
                 return 'bool';
             }
 
-            if (!$this->isObjectType($lookup)) {
+            if (!$this->isObjectType($lookup) && !$this->isUnionType($lookup)) {
                 throw new CompilerException(
                     "ligne {$expression->line} : instanceof attend un objet, reçu {$valueType}",
                 );
@@ -6024,6 +6116,229 @@ final class SemanticAnalyzer
         return str_starts_with($type, '?');
     }
 
+    private function analyzeCondition(
+        Expr $condition,
+        Scope $scope,
+        array $functions,
+    ): string {
+        if ($condition instanceof BinaryExpr
+            && $condition->operator === '&&') {
+            $left = $this->analyzeCondition($condition->left, $scope, $functions);
+            $this->requireType($left, 'bool', $condition->line, 'condition &&');
+            $thenScope = $scope->copy();
+            $elseScope = $scope->copy();
+            $this->applyConditionNarrowing($condition->left, $thenScope, $elseScope);
+            $right = $this->analyzeCondition($condition->right, $thenScope, $functions);
+            $this->requireType($right, 'bool', $condition->line, 'condition &&');
+            $condition->type = 'bool';
+
+            return 'bool';
+        }
+
+        if ($condition instanceof BinaryExpr
+            && $condition->operator === '||') {
+            $left = $this->analyzeCondition($condition->left, $scope, $functions);
+            $this->requireType($left, 'bool', $condition->line, 'condition ||');
+            $right = $this->analyzeCondition($condition->right, $scope, $functions);
+            $this->requireType($right, 'bool', $condition->line, 'condition ||');
+            $condition->type = 'bool';
+
+            return 'bool';
+        }
+
+        if ($condition instanceof UnaryExpr && $condition->operator === '!') {
+            $inner = $this->analyzeCondition($condition->operand, $scope, $functions);
+            $this->requireType($inner, 'bool', $condition->line, 'condition !');
+            $condition->type = 'bool';
+
+            return 'bool';
+        }
+
+        return $this->analyzeExpr($condition, $scope, $functions);
+    }
+
+    private function terminates(Stmt $statement): bool
+    {
+        if ($statement instanceof ReturnStmt || $statement instanceof ThrowStmt) {
+            return true;
+        }
+
+        if ($statement instanceof Block) {
+            foreach ($statement->statements as $inner) {
+                if ($this->terminates($inner)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if ($statement instanceof IfStmt) {
+            return $statement->else !== null
+                && $this->terminates($statement->then)
+                && $this->terminates($statement->else);
+        }
+
+        return false;
+    }
+
+    private function applyConditionNarrowing(
+        Expr $condition,
+        Scope $thenScope,
+        Scope $elseScope,
+    ): void {
+        if ($condition instanceof UnaryExpr && $condition->operator === '!') {
+            $this->applyConditionNarrowing($condition->operand, $elseScope, $thenScope);
+
+            return;
+        }
+
+        if ($condition instanceof BinaryExpr
+            && ($condition->operator === '&&' || $condition->operator === '||')) {
+            $thenTarget = $condition->operator === '&&' ? $thenScope : $thenScope->copy();
+            $elseTarget = $condition->operator === '||' ? $elseScope : $elseScope->copy();
+            $this->applyConditionNarrowing($condition->left, $thenTarget, $elseTarget);
+            $this->applyConditionNarrowing($condition->right, $thenTarget, $elseTarget);
+
+            return;
+        }
+
+        if ($condition instanceof BinaryExpr
+            && in_array($condition->operator, ['===', '!=='], true)) {
+            $variable = null;
+            $againstNull = false;
+
+            if ($condition->left instanceof VariableExpr
+                && $condition->right->type === 'null') {
+                $variable = $condition->left;
+                $againstNull = true;
+            } elseif ($condition->right instanceof VariableExpr
+                && $condition->left->type === 'null') {
+                $variable = $condition->right;
+                $againstNull = true;
+            }
+
+            if ($againstNull && $variable !== null) {
+                $equals = $condition->operator === '===';
+
+                if ($equals) {
+                    $this->narrowVariable($thenScope, $elseScope, $variable->name, 'null');
+                } else {
+                    $this->narrowVariable($elseScope, $thenScope, $variable->name, 'null');
+                }
+            }
+
+            return;
+        }
+
+        if ($condition instanceof CallExpr
+            && count($condition->arguments) === 1
+            && $condition->arguments[0] instanceof VariableExpr) {
+            $name = strtolower($condition->name);
+            $members = [
+                'is_int' => 'int',
+                'is_string' => 'string',
+                'is_float' => 'float',
+                'is_bool' => 'bool',
+                'is_null' => 'null',
+            ];
+
+            if (isset($members[$name])) {
+                $this->narrowVariable(
+                    $thenScope,
+                    $elseScope,
+                    $condition->arguments[0]->name,
+                    $members[$name],
+                );
+            }
+
+            return;
+        }
+
+        if ($condition instanceof InstanceofExpr
+            && $condition->value instanceof VariableExpr
+            && $condition->resolvedClass !== null) {
+            $this->narrowVariable(
+                $thenScope,
+                $elseScope,
+                $condition->value->name,
+                $condition->resolvedClass,
+            );
+        }
+    }
+
+    private function narrowVariable(
+        Scope $thenScope,
+        Scope $elseScope,
+        string $name,
+        string $member,
+    ): void {
+        $current = $thenScope->typeOf($name);
+
+        if ($current === null
+            || (!$this->isUnionType($current) && !$this->isNullableType($current))) {
+            return;
+        }
+
+        $members = $this->effectiveTypeMembers($current);
+        if (!in_array($member, $members, true)) {
+            return;
+        }
+
+        $thenScope->define($name, $member);
+        $remaining = $this->unionRemaining($current, [$member]);
+        if ($remaining !== '') {
+            $elseScope->define($name, $remaining);
+        }
+    }
+
+    private function isUnionType(string $type): bool
+    {
+        return str_contains($type, '|') && !$this->isCallableType($type);
+    }
+
+    /** @return list<string> */
+    private function unionMembers(string $type): array
+    {
+        return $this->isUnionType($type) ? explode('|', $type) : [$type];
+    }
+
+    /**
+     * Membres effectifs : une union ou un nullable `?T` est déplié en
+     * `T` + `null` pour les contrôles d’affectabilité.
+     *
+     * @return list<string>
+     */
+    private function effectiveTypeMembers(string $type): array
+    {
+        if ($this->isUnionType($type)) {
+            return $this->unionMembers($type);
+        }
+
+        if ($this->isNullableType($type)) {
+            return [$this->nullableInnerType($type), 'null'];
+        }
+
+        return [$type];
+    }
+
+    private function unionRemaining(string $type, array $removed): string
+    {
+        $remaining = [];
+
+        foreach ($this->effectiveTypeMembers($type) as $member) {
+            if (!in_array($member, $removed, true)) {
+                $remaining[] = $member;
+            }
+        }
+
+        if (count($remaining) === 1) {
+            return $remaining[0];
+        }
+
+        return implode('|', $remaining);
+    }
+
     private function nullableInnerType(string $type): string
     {
         return $this->isNullableType($type) ? substr($type, 1) : $type;
@@ -6113,7 +6428,10 @@ final class SemanticAnalyzer
             $defaultType = (string) $param->defaultType;
 
             if ($defaultType === 'null') {
-                if (!$this->isNullableType($param->type)) {
+                $nullableUnion = $this->isUnionType($param->type)
+                    && in_array('null', $this->unionMembers($param->type), true);
+
+                if (!$this->isNullableType($param->type) && !$nullableUnion) {
                     throw new CompilerException(
                         "ligne {$param->line} : valeur par défaut null pour un paramètre non nullable ({$label})",
                     );
@@ -6350,6 +6668,36 @@ final class SemanticAnalyzer
             return true;
         }
 
+        if ($this->isUnionType($actual) || $this->isUnionType($expected)) {
+            $expectedMembers = $this->effectiveTypeMembers($expected);
+
+            foreach ($this->effectiveTypeMembers($actual) as $member) {
+                $assignable = false;
+
+                foreach ($expectedMembers as $target) {
+                    if ($member === 'null') {
+                        if ($target === 'null') {
+                            $assignable = true;
+                            break;
+                        }
+
+                        continue;
+                    }
+
+                    if ($target !== 'null' && $this->memberAssignable($member, $target)) {
+                        $assignable = true;
+                        break;
+                    }
+                }
+
+                if (!$assignable) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         if ($actual === 'null') {
             return $this->isNullableType($expected);
         }
@@ -6418,6 +6766,23 @@ final class SemanticAnalyzer
             return isset($this->enums[$actual])
                 && $this->classes[$expected]->isInterface
                 && $this->implementsInterface($actual, $expected);
+        }
+
+        if ($this->classes[$expected]->isInterface) {
+            return $this->implementsInterface($actual, $expected);
+        }
+
+        return $this->isSubclassOf($actual, $expected);
+    }
+
+    private function memberAssignable(string $actual, string $expected): bool
+    {
+        if ($actual === $expected || ($expected === 'float' && $actual === 'int')) {
+            return true;
+        }
+
+        if (!isset($this->classes[$actual]) || !isset($this->classes[$expected])) {
+            return false;
         }
 
         if ($this->classes[$expected]->isInterface) {
@@ -6799,6 +7164,12 @@ final class SemanticAnalyzer
             'trim' => ['params' => ['string'], 'return' => 'string'],
             'is_numeric' => ['params' => ['string'], 'return' => 'bool'],
             'is_integer' => ['params' => ['string'], 'return' => 'bool'],
+            'is_int' => ['params' => ['any'], 'return' => 'bool'],
+            'is_string' => ['params' => ['any'], 'return' => 'bool'],
+            'is_float' => ['params' => ['any'], 'return' => 'bool'],
+            'is_bool' => ['params' => ['any'], 'return' => 'bool'],
+            'is_object' => ['params' => ['any'], 'return' => 'bool'],
+            'is_null' => ['params' => ['any'], 'return' => 'bool'],
             'substr' => ['params' => ['string', 'int'], 'return' => 'string'],
             'substr_len' => ['params' => ['string', 'int', 'int'], 'return' => 'string'],
             'explode' => ['params' => ['string', 'string'], 'return' => 'array<string>'],

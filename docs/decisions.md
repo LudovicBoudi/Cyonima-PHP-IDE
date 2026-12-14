@@ -3227,6 +3227,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   interface et `ArrayAccess`/`ArrayObject` restent refusées explicitement
   (mixed dynamique ou type d’élément perdu).
 
+377. **Types union** : les unions sont stockées en `CyValue` (tag + valeur,
+  racine GC `CY_ROOT_VALUE`) et limitées aux scalaires, classes, interfaces
+  et `null`. Les membres sont convertis à l’entrée (`cy_value_*`) et extraits
+  par `UnionGetInstruction` après rétrécissement. `Scope` sépare désormais le
+  type de stockage (`variables`) du type de flux (`narrowed`) : le
+  rétrécissement ne modifie pas la déclaration C, et les affectations
+  rouvrent le type de stockage si nécessaire. Rétrécissement pris en charge
+  dans les `if` (`is_*`, `instanceof`, comparaison à `null`, `!`, `&&`, `||`,
+  retours anticipés). Les tableaux d’union, les membres `array`/`callable`/
+  `mixed`/`void`/`enum`/`?T`, les propriétés statiques union et `echo` direct
+  sont refusés explicitement.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
