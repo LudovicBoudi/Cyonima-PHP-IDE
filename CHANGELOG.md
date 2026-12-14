@@ -4,7 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
-- compilateur natif : `foreach` sur `Iterator` et `IteratorAggregate` avec types concrets (`current`/`key` covariants).
+## [0.13.0] — 2026-12-14
+
+Treizième version : itération SPL typée dans le compilateur natif.
+
+- compilateur natif : interfaces `Traversable`, `Iterator` et `IteratorAggregate` ;
+- compilateur natif : `foreach` sur une classe concrète `Iterator` avec `rewind`/`valid`/`current`/`key`/`next` ;
+- compilateur natif : `IteratorAggregate::getIterator()` retournant une classe concrète ;
+- compilateur natif : `current()`/`key()` covariants avec les retours `mixed` de SPL ;
+- compilateur natif : sonde de compatibilité SPL étendue à l’itération.
 
 ## [0.12.0] — 2026-12-14
 
