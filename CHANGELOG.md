@@ -4,6 +4,14 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-14
+
+Quinzième version : mesure de compatibilité PSR-3 et PSR-11.
+
+- compatibilité : les bibliothèques peuvent avoir une sonde exécutée par `cyonima-compat` ;
+- compatibilité : `psr/log` et `psr/container` passent en partiel avec des interfaces adaptées compilées ;
+- documentation : blocages réels identifiés (`log($level)` non typé, `mixed[]`, valeurs par défaut `[]`, `get()` sans type de retour).
+
 ## [0.14.0] — 2026-12-14
 
 Quatorzième version : types union et rétrécissement de type dans le

@@ -129,7 +129,7 @@ final class Compatibility
     /**
      * @param mixed $items
      *
-     * @return list<array{name: string, status: string, requires: list<string>, note: string}>
+     * @return list<array<string, mixed>>
      */
     private static function libraries(mixed $items): array
     {
@@ -158,7 +158,18 @@ final class Compatibility
 
             $libraries[] = [
                 'name' => $name,
+                'kind' => 'library',
+                'priority' => (string) ($item['priority'] ?? 'P2'),
                 'status' => $status,
+                'probe' => isset($item['probe']) ? (string) $item['probe'] : null,
+                'expect' => isset($item['expect']) ? (string) $item['expect'] : null,
+                'errorContains' => isset($item['error_contains'])
+                    ? (string) $item['error_contains']
+                    : null,
+                'requiresExtension' => isset($item['requires_extension'])
+                    ? (string) $item['requires_extension']
+                    : null,
+                'modules' => self::strings($item['modules'] ?? []),
                 'requires' => self::strings($item['requires'] ?? []),
                 'note' => (string) ($item['note'] ?? ''),
             ];
@@ -201,8 +212,12 @@ final class Compatibility
     {
         $results = [];
 
-        foreach (['extensions', 'modules'] as $section) {
+        foreach (['extensions', 'modules', 'libraries'] as $section) {
             foreach ($manifest[$section] as $entry) {
+                if ($entry['probe'] === null) {
+                    continue;
+                }
+
                 $results[$entry['kind'] . ':' . $entry['name']] = $runner($entry);
             }
         }
@@ -265,15 +280,21 @@ final class Compatibility
 
         $lines[] = '## Bibliothèques';
         $lines[] = '';
-        $lines[] = '| Bibliothèque | Statut | Dépend de | Notes |';
-        $lines[] = '|---|---|---|---|';
+        $lines[] = '| Bibliothèque | Statut | Dépend de | Sonde | Notes |';
+        $lines[] = '|---|---|---|---|---|';
 
         foreach ($manifest['libraries'] as $library) {
             $requires = $library['requires'] === []
                 ? '—'
                 : '`' . implode('`, `', $library['requires']) . '`';
-            $lines[] = '| `' . $library['name'] . '` | ' . self::label($library['status'])
-                . ' | ' . $requires . ' | ' . self::escape($library['note']) . ' |';
+            $result = $results[$library['kind'] . ':' . $library['name']] ?? null;
+            $status = $result['status'] ?? $library['status'];
+            $probe = $library['probe'] === null
+                ? '—'
+                : '`' . basename((string) $library['probe']) . '`';
+            $lines[] = '| `' . $library['name'] . '` | ' . self::label($status)
+                . ' | ' . $requires . ' | ' . $probe
+                . ' | ' . self::escape($library['note']) . ' |';
         }
 
         $lines[] = '';

@@ -70,15 +70,19 @@
     "libraries": [
         {
             "name": "psr/log",
-            "status": "untested",
+            "status": "partial",
+            "probe": "tests/compat/probes/libraries/psr-log.php",
+            "expect": "info:hello:a\n3:objet:b\n",
             "requires": ["json", "spl"],
-            "note": "Interfaces PSR-3 ; première cible après SPL."
+            "note": "Interface PSR-3 adaptée compilée (union string|Stringable, contexte annoté) ; l’interface réelle reste bloquée par log($level) sans type, mixed[] et les valeurs par défaut []."
         },
         {
             "name": "psr/container",
-            "status": "untested",
+            "status": "partial",
+            "probe": "tests/compat/probes/libraries/psr-container.php",
+            "expect": "pdo\nmailer\n",
             "requires": ["spl"],
-            "note": "Interfaces PSR-11."
+            "note": "Conteneur PSR-11 adapté compilé ; l’interface réelle reste bloquée par get() sans type de retour et le type object/mixed."
         },
         {
             "name": "monolog/monolog",

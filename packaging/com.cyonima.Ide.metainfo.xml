@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.15.0" date="2026-12-14">
+      <description>
+        <p>Mesure de compatibilité PSR-3 et PSR-11 : sondes de bibliothèques, interfaces adaptées et blocages documentés.</p>
+      </description>
+    </release>
     <release version="0.14.0" date="2026-12-14">
       <description>
         <p>Types union et rétrécissement de type dans le compilateur natif : int|string, string|Stringable, A|B|null, tests is_* et instanceof.</p>

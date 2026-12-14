@@ -1242,11 +1242,12 @@ $compatResults = Compatibility::evaluate(
             'mbstring', 'spl', 'pdo' => ['status' => 'interpreted'],
             'zip' => ['status' => 'absent'],
             'sqlite' => ['status' => 'compiled'],
+            'psr/log', 'psr/container' => ['status' => 'partial'],
             default => ['status' => 'untested'],
         };
     },
 );
-T::same(6, count($compatResults), 'compatibilité : résultats');
+T::same(8, count($compatResults), 'compatibilité : résultats');
 $compatReport = Compatibility::render($compatManifest, $compatResults);
 T::ok(
     str_contains($compatReport, '`mbstring` | P0 | interprété'),
@@ -1261,6 +1262,11 @@ T::ok(str_contains($compatReport, 'Bilan : compilé : 1'), 'compatibilité : bil
 T::ok(
     str_contains($compatReport, '`twig/twig` | non testé'),
     'compatibilité : bibliothèques',
+);
+T::ok(
+    str_contains($compatReport, '`psr/log` | partiel')
+        && str_contains($compatReport, '`psr/container` | partiel'),
+    'compatibilité : sondes PSR',
 );
 T::same('absent', Compatibility::label('absent'), 'compatibilité : libellé');
 T::same('inconnu', Compatibility::label('inconnu'), 'compatibilité : libellé inconnu');

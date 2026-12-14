@@ -103,8 +103,12 @@ if (!$check) {
 
 $failed = 0;
 
-foreach (['extensions', 'modules'] as $section) {
+foreach (['extensions', 'modules', 'libraries'] as $section) {
     foreach ($manifest[$section] as $entry) {
+        if ($entry['probe'] === null) {
+            continue;
+        }
+
         $result = $results[$entry['kind'] . ':' . $entry['name']] ?? ['status' => 'untested'];
         $status = $result['status'];
         $expected = $entry['status'];
