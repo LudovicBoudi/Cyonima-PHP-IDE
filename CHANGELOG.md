@@ -4,6 +4,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+- compilateur natif : `foreach` sur `Iterator` et `IteratorAggregate` avec types concrets (`current`/`key` covariants).
+
 ## [0.12.0] — 2026-12-14
 
 Douzième version : les enums peuvent implémenter des interfaces, avec boxage

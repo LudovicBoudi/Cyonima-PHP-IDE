@@ -3216,6 +3216,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   méthode d’enum. `instanceof` non nullable est résolu à la compilation. Les
   conversions de tableaux complets enum vers interface restent refusées.
 
+376. **Itérateurs SPL** : interfaces intégrées `Traversable`, `Iterator`
+  (`current`/`key` en `mixed`, `next`/`rewind` en `void`, `valid` en `bool`)
+  et `IteratorAggregate` (`getIterator(): Traversable`). La validation accepte
+  un retour concret pour `current`/`key` (covariance sur `mixed`) et
+  `validateOverride` ignore la covariance quand le parent retourne `mixed`.
+  `foreach` sur une classe concrète appelle directement `rewind`, `valid`,
+  `current`, `key`, `next` via la vtable ; `IteratorAggregate` appelle
+  `getIterator` et exige une classe concrète `Iterator`. Les valeurs typées
+  interface et `ArrayAccess`/`ArrayObject` restent refusées explicitement
+  (mixed dynamique ou type d’élément perdu).
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

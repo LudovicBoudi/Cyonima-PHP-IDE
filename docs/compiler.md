@@ -132,6 +132,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Affectation | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `.=`, `??=` sur variable, propriété, propriété statique ou index |
 | Destructuration | `[$a, $b] = …`, `[, $b]`, `['clé' => $a] = …`, valeurs par défaut `[$a = 1]` |
 | Vérification | `isset($a[$clé], …)` |
+| Itération | `foreach` sur `Iterator` et `IteratorAggregate` (classe concrète), `Traversable` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, `readonly class`, propriétés typées (dont `readonly`), promotion de constructeur, constantes typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, `insteadof`, `as alias`, composition de traits, override par la classe |
@@ -274,6 +275,19 @@ Limites du boxage : la conversion d’un tableau complet
 `$items[] = Enum::Case` reste supporté), `instanceof` est refusé sur un enum
 nullable, et les comparaisons `===`/`!==` d’une valeur boxée restent soumises
 aux limites générales des objets.
+
+Les classes concrètes peuvent implémenter `Iterator` et `IteratorAggregate`
+(interfaces `Traversable` incluses). `foreach` sur un `Iterator` appelle
+`rewind`, `valid`, `current`, `key` et `next` ; `current()` et `key()` peuvent
+déclarer un type concret (`int`, `string`, objet) grâce à la covariance sur le
+`mixed` des interfaces SPL. Pour `IteratorAggregate`, `getIterator()` doit
+retourner une classe concrète implémentant `Iterator`. Les valeurs `current()`
+et `key()` alimentent les variables de `foreach` avec leurs types réels.
+
+Limites : `foreach` sur une valeur typée `Iterator`/`IteratorAggregate` (et non
+une classe concrète) est refusé, car le type des éléments serait perdu ; de
+même pour un `getIterator()` qui retourne une interface. `ArrayAccess` et
+`ArrayObject` restent hors profil à cause des paramètres `mixed`.
 
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms
@@ -955,9 +969,9 @@ Les constructions suivantes sont refusées avec un message et un numéro de
 ligne :
 
 - type `mixed`, unions de types et tableaux hétérogènes ;
-- `ArrayObject`, `ArrayAccess`, `Iterator`/`Traversable` et les bibliothèques
-  qui en dépendent (PDO générique, Doctrine, Twig, PhpSpreadsheet) : elles
-  restent exécutées par l’interpréteur PHP, pas par le profil compilé ;
+- `ArrayObject` et `ArrayAccess` (mixed dynamique requis) ; les bibliothèques
+  qui en dépendent (PDO générique, Doctrine, Twig, PhpSpreadsheet) restent
+  exécutées par l’interpréteur PHP, pas par le profil compilé ;
 - héritage multiple de classes (la visibilité des propriétés et des méthodes
   est contrôlée) ;
 - méthodes statiques abstraites ou d’interface ;

@@ -8,6 +8,8 @@ final class ForeachStmt extends Stmt
 {
     public ?string $keyType = null;
     public ?string $valueType = null;
+    public ?string $iteratorClass = null;
+    public ?string $aggregateClass = null;
 
     public function __construct(
         public readonly Expr $iterable,

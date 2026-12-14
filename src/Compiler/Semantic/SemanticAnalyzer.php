@@ -585,6 +585,17 @@ final class SemanticAnalyzer
             new InterfaceDecl('Stringable', [], [
                 new MethodDecl('__toString', [], 'string', null, true, false, $line),
             ], [], $line),
+            new InterfaceDecl('Traversable', [], [], [], $line),
+            new InterfaceDecl('Iterator', ['Traversable'], [
+                new MethodDecl('current', [], 'mixed', null, true, false, $line),
+                new MethodDecl('key', [], 'mixed', null, true, false, $line),
+                new MethodDecl('next', [], 'void', null, true, false, $line),
+                new MethodDecl('rewind', [], 'void', null, true, false, $line),
+                new MethodDecl('valid', [], 'bool', null, true, false, $line),
+            ], [], $line),
+            new InterfaceDecl('IteratorAggregate', ['Traversable'], [
+                new MethodDecl('getIterator', [], 'Traversable', null, true, false, $line),
+            ], [], $line),
         ];
     }
 
@@ -1179,6 +1190,12 @@ final class SemanticAnalyzer
                         );
                     }
 
+                    if (in_array($interfaceName, ['ArrayAccess', 'ArrayObject', 'ArrayIterator'], true)) {
+                        throw new CompilerException(
+                            "ligne {$line} : {$interfaceName} non supporté par le compilateur natif (mixed dynamique requis)",
+                        );
+                    }
+
                     throw new CompilerException(
                         "ligne {$line} : interface inconnue pour l’enum {$name} : {$interfaceName}",
                     );
@@ -1368,6 +1385,12 @@ final class SemanticAnalyzer
                     if (isset($rawClasses[$interfaceName])) {
                         throw new CompilerException(
                             "ligne {$data['line']} : une classe ne peut pas implémenter une classe : {$interfaceName}",
+                        );
+                    }
+
+                    if (in_array($interfaceName, ['ArrayAccess', 'ArrayObject', 'ArrayIterator'], true)) {
+                        throw new CompilerException(
+                            "ligne {$data['line']} : {$interfaceName} non supporté par le compilateur natif (mixed dynamique requis)",
                         );
                     }
 
@@ -1592,6 +1615,12 @@ final class SemanticAnalyzer
         }
 
         foreach ($rawInterfaces as $name => $data) {
+            $builtinIterator = in_array(
+                $name,
+                ['Iterator', 'IteratorAggregate', 'Traversable'],
+                true,
+            );
+
             foreach ($data['declarations'] as $methodName => $method) {
                 foreach ($method->params as $param) {
                     $this->validateDeclaredType(
@@ -1607,6 +1636,7 @@ final class SemanticAnalyzer
                     $method->line,
                     "retour de {$name}::{$methodName}",
                     true,
+                    $builtinIterator,
                 );
             }
         }
@@ -2040,7 +2070,8 @@ final class SemanticAnalyzer
         $parentParams = array_values($parent->params);
         $childParams = array_values($child->params);
 
-        if (!$this->returnTypeIsCovariant($child->returnType, $parent->returnType)
+        if (($parent->returnType !== 'mixed'
+                && !$this->returnTypeIsCovariant($child->returnType, $parent->returnType))
             || $parentParams !== $childParams
             || $this->paramByRefSignature($parent) !== $this->paramByRefSignature($child)) {
             throw new CompilerException(
@@ -2153,7 +2184,12 @@ final class SemanticAnalyzer
         int $line,
         string $context,
         bool $allowVoid,
+        bool $allowMixed = false,
     ): void {
+        if ($allowMixed && $type === 'mixed') {
+            return;
+        }
+
         if ($this->isNullableType($type)) {
             $inner = $this->nullableInnerType($type);
 
@@ -2403,21 +2439,70 @@ final class SemanticAnalyzer
         if ($statement instanceof ForeachStmt) {
             $iterableType = $this->analyzeExpr($statement->iterable, $scope, $functions);
 
-            if (!$this->isArrayType($iterableType)) {
-                throw new CompilerException(
-                    "ligne {$statement->line} : foreach attend un tableau, reçu {$iterableType}",
-                );
-            }
-
-            if ($this->isMapType($iterableType)) {
-                $keyType = $this->mapKeyType($iterableType) ?? 'string';
-                $elementType = $this->mapValueType($iterableType);
-            } elseif ($this->isListType($iterableType)) {
-                $keyType = 'int';
-                $elementType = $this->arrayElementType($iterableType);
+            if ($this->isArrayType($iterableType)) {
+                if ($this->isMapType($iterableType)) {
+                    $keyType = $this->mapKeyType($iterableType) ?? 'string';
+                    $elementType = $this->mapValueType($iterableType);
+                } elseif ($this->isListType($iterableType)) {
+                    $keyType = 'int';
+                    $elementType = $this->arrayElementType($iterableType);
+                } else {
+                    $keyType = null;
+                    $elementType = null;
+                }
             } else {
-                $keyType = null;
-                $elementType = null;
+                $lookup = $this->unwrapNullable($iterableType);
+
+                if ($this->isNullableType($iterableType)
+                    || !isset($this->classes[$lookup])
+                    || $this->classes[$lookup]->isInterface) {
+                    throw new CompilerException(
+                        "ligne {$statement->line} : foreach attend un tableau ou une classe d’itérateur concrète, reçu {$iterableType}",
+                    );
+                }
+
+                $iteratorClass = $lookup;
+
+                if ($this->implementsInterface($lookup, 'IteratorAggregate')) {
+                    $getter = $this->classes[$lookup]->methods['getIterator'] ?? null;
+
+                    if ($getter === null) {
+                        throw new CompilerException(
+                            "ligne {$statement->line} : getIterator absent pour {$lookup}",
+                        );
+                    }
+
+                    $iteratorClass = $this->unwrapNullable($getter->returnType);
+
+                    if ($this->isNullableType($getter->returnType)
+                        || !isset($this->classes[$iteratorClass])
+                        || $this->classes[$iteratorClass]->isInterface
+                        || !$this->implementsInterface($iteratorClass, 'Iterator')) {
+                        throw new CompilerException(
+                            "ligne {$statement->line} : getIterator de {$lookup} doit retourner une classe concrète implémentant Iterator",
+                        );
+                    }
+
+                    $statement->aggregateClass = $lookup;
+                } elseif (!$this->implementsInterface($lookup, 'Iterator')) {
+                    throw new CompilerException(
+                        "ligne {$statement->line} : foreach attend un tableau ou une classe implémentant Iterator, reçu {$iterableType}",
+                    );
+                }
+
+                $iterator = $this->classes[$iteratorClass];
+                $keyType = $iterator->methods['key']->returnType ?? null;
+                $elementType = $iterator->methods['current']->returnType ?? null;
+
+                if ($keyType === null || $elementType === null
+                    || in_array($keyType, ['void', 'never'], true)
+                    || in_array($elementType, ['void', 'never'], true)) {
+                    throw new CompilerException(
+                        "ligne {$statement->line} : current() et key() doivent retourner une valeur",
+                    );
+                }
+
+                $statement->iteratorClass = $iteratorClass;
             }
 
             if ($elementType === null || $keyType === null) {

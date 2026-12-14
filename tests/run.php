@@ -9136,6 +9136,162 @@ foreach ($neverErrors as $index => [$label, $source, $needle]) {
 }
 
 // ---------------------------------------------------------------------------
+T::section('34 quinquies ter. Compilateur PHP — itérateurs SPL');
+
+$iteratorSource = <<<'PHP'
+<?php
+class IntList implements Iterator {
+    /** @var array<int> */
+    private array $items;
+
+    private int $position = 0;
+
+    /**
+     * @param array<int> $items
+     */
+    public function __construct(array $items) {
+        $this->items = $items;
+    }
+
+    public function current(): int {
+        return $this->items[$this->position];
+    }
+
+    public function key(): int {
+        return $this->position;
+    }
+
+    public function next(): void {
+        $this->position = $this->position + 1;
+    }
+
+    public function rewind(): void {
+        $this->position = 0;
+    }
+
+    public function valid(): bool {
+        return $this->position < count($this->items);
+    }
+}
+
+class StringIterator implements Iterator {
+    /** @var array<string> */
+    private array $items;
+
+    private int $position = 0;
+
+    /**
+     * @param array<string> $items
+     */
+    public function __construct(array $items) {
+        $this->items = $items;
+    }
+
+    public function current(): string {
+        return $this->items[$this->position];
+    }
+
+    public function key(): int {
+        return $this->position;
+    }
+
+    public function next(): void {
+        $this->position = $this->position + 1;
+    }
+
+    public function rewind(): void {
+        $this->position = 0;
+    }
+
+    public function valid(): bool {
+        return $this->position < count($this->items);
+    }
+}
+
+class Collection implements IteratorAggregate {
+    /** @var array<string> */
+    private array $items;
+
+    /**
+     * @param array<string> $items
+     */
+    public function __construct(array $items) {
+        $this->items = $items;
+    }
+
+    public function getIterator(): StringIterator {
+        return new StringIterator($this->items);
+    }
+}
+
+$list = new IntList([3, 4, 5]);
+$total = 0;
+
+foreach ($list as $key => $value) {
+    echo $key, ":", $value, " ";
+    $total = $total + $value;
+}
+
+echo "total=", $total, "\n";
+
+foreach (new Collection(["a", "b"]) as $text) {
+    echo $text;
+}
+
+echo "\n";
+
+foreach ($list as $number) {
+    if ($number === 3) {
+        continue;
+    }
+
+    if ($number === 5) {
+        break;
+    }
+
+    echo $number;
+}
+
+echo "\n";
+PHP;
+$iteratorC = $compilePhp('iterator-spl', $iteratorSource, 'c');
+$iteratorCSource = (string) file_get_contents($iteratorC['cPath']);
+T::ok(str_contains($iteratorCSource, 'fn_IntList__rewind'), 'itérateurs : rewind généré');
+T::ok(str_contains($iteratorCSource, 'fn_Collection__getIterator'), 'itérateurs : getIterator généré');
+T::ok(str_contains($iteratorCSource, 'fn_IntList__next'), 'itérateurs : next généré');
+
+if ($hasGcc) {
+    $iteratorElf = $compilePhp('iterator-spl', $iteratorSource, 'elf');
+    T::same(
+        "0:3 1:4 2:5 total=12\nab\n4\n",
+        shell_exec(escapeshellarg((string) $iteratorElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : itérateurs SPL',
+    );
+}
+
+$iteratorErrors = [
+    ['objet simple', '<?php class A {} foreach (new A() as $x) {}', 'foreach attend un tableau ou une classe implémentant Iterator'],
+    ['interface iterator', '<?php function f(Iterator $it): void { foreach ($it as $x) {} }', 'foreach attend un tableau ou une classe d’itérateur concrète'],
+    ['getIterator interface', '<?php class IntIt implements Iterator { public function current(): int { return 0; } public function key(): int { return 0; } public function next(): void {} public function rewind(): void {} public function valid(): bool { return false; } } class C implements IteratorAggregate { public function getIterator(): Iterator { return new IntIt(); } } foreach (new C() as $x) {}', 'getIterator de C doit retourner une classe concrète implémentant Iterator'],
+    ['current void', '<?php class C implements Iterator { public function current(): void {} public function key(): int { return 0; } public function next(): void {} public function rewind(): void {} public function valid(): bool { return false; } } foreach (new C() as $x) {}', 'current() et key() doivent retourner une valeur'],
+    ['valid int', '<?php class C implements Iterator { public function current(): int { return 0; } public function key(): int { return 0; } public function next(): void {} public function rewind(): void {} public function valid(): int { return 0; } }', 'signature incompatible pour la surcharge de C::valid'],
+    ['méthode manquante', '<?php class C implements Iterator { public function current(): int { return 0; } }', 'C doit implémenter Iterator::key'],
+    ['ArrayAccess', '<?php class C implements ArrayAccess {}', 'ArrayAccess non supporté par le compilateur natif'],
+];
+
+foreach ($iteratorErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('iterator-error-' . $index, $source, 'c');
+        T::ok(false, 'itérateurs : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'itérateurs : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 T::section('34 quinquies. Compilateur PHP — affectation ??=');
 
 $coalesceAssignSource = <<<'PHP'

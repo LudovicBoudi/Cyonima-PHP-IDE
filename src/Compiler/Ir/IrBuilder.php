@@ -401,6 +401,101 @@ final class IrBuilder
         }
 
         if ($statement instanceof ForeachStmt) {
+            if ($statement->iteratorClass !== null) {
+                $iteratorClass = $statement->iteratorClass;
+                $iterator = $this->lowerExpr($statement->iterable, $function);
+
+                if ($statement->aggregateClass !== null) {
+                    $aggregate = $iterator;
+                    $iterator = $this->newTemporary($iteratorClass, $function);
+                    $function->instructions[] = new MethodCallInstruction(
+                        $statement->aggregateClass,
+                        'getIterator',
+                        $aggregate,
+                        [],
+                        $iterator,
+                    );
+                    $this->appendExceptionCheck($function);
+                }
+
+                $function->instructions[] = new MethodCallInstruction(
+                    $iteratorClass,
+                    'rewind',
+                    $iterator,
+                    [],
+                    null,
+                );
+                $this->appendExceptionCheck($function);
+
+                $start = $this->newLabel();
+                $end = $this->newLabel();
+                $function->instructions[] = new LabelInstruction($start);
+                $valid = $this->newTemporary('bool', $function);
+                $function->instructions[] = new MethodCallInstruction(
+                    $iteratorClass,
+                    'valid',
+                    $iterator,
+                    [],
+                    $valid,
+                );
+                $this->appendExceptionCheck($function);
+                $function->instructions[] = new JumpIfFalseInstruction($valid, $end);
+
+                $valueType = (string) $statement->valueType;
+                $value = $this->newTemporary($valueType, $function);
+                $function->instructions[] = new MethodCallInstruction(
+                    $iteratorClass,
+                    'current',
+                    $iterator,
+                    [],
+                    $value,
+                );
+                $this->appendExceptionCheck($function);
+
+                if ($statement->keyName !== null) {
+                    $keyType = (string) ($statement->keyType ?? 'int');
+                    $key = $this->newTemporary($keyType, $function);
+                    $function->instructions[] = new MethodCallInstruction(
+                        $iteratorClass,
+                        'key',
+                        $iterator,
+                        [],
+                        $key,
+                    );
+                    $this->appendExceptionCheck($function);
+                    $function->instructions[] = new AssignInstruction(
+                        new VariableOperand($statement->keyName, $keyType),
+                        $key,
+                    );
+                }
+
+                $function->instructions[] = new AssignInstruction(
+                    new VariableOperand($statement->valueName, $valueType),
+                    $value,
+                );
+
+                $this->breakLabels[] = $end;
+                $continue = $this->newLabel();
+                $this->continueLabels[] = $continue;
+                $this->lowerStatement($statement->body, $function);
+                array_pop($this->continueLabels);
+                array_pop($this->breakLabels);
+                $function->instructions[] = new LabelInstruction($continue);
+                $function->instructions[] = new MethodCallInstruction(
+                    $iteratorClass,
+                    'next',
+                    $iterator,
+                    [],
+                    null,
+                );
+                $this->appendExceptionCheck($function);
+                $function->instructions[] = new GcInstruction();
+                $function->instructions[] = new JumpInstruction($start);
+                $function->instructions[] = new LabelInstruction($end);
+
+                return;
+            }
+
             $array = $this->lowerExpr($statement->iterable, $function);
             $length = $this->newTemporary('int', $function);
             $function->instructions[] = new CallInstruction('count', [$array], $length);
