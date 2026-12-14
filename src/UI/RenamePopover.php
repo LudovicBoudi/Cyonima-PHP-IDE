@@ -7,31 +7,42 @@ namespace Cyonima\UI;
 use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Gtk\Raw\Popover as RawPopover;
 
-/** Petit popover de saisie pour renommer un symbole. */
+/** Petit popover de saisie pour renommer un symbole ou nommer un fichier. */
 final class RenamePopover
 {
     private RawPopover $popover;
 
     private Entry $entry;
 
+    private ?Label $heading;
+
     /** @var \Closure(string): void */
     private \Closure $onConfirm;
 
-    public function __construct(Widget $anchor, callable $onConfirm)
-    {
+    public function __construct(
+        Widget $anchor,
+        callable $onConfirm,
+        string $placeholder = 'Nouveau nom…',
+        string $confirmLabel = 'Renommer',
+        string $heading = '',
+    ) {
         $this->onConfirm = $onConfirm(...);
 
-        $this->entry = (new Entry('Nouveau nom…'))->sizeRequest(260, -1);
+        $this->entry = (new Entry($placeholder))->sizeRequest(260, -1);
         $this->entry->onActivate(fn () => $this->confirm());
 
-        $confirm = (new Button('Renommer'))
+        $confirm = (new Button($confirmLabel))
             ->cssClass('suggested-action')
             ->onClicked(fn () => $this->confirm());
 
-        $content = (new Box(Orientation::VERTICAL, 6))->append(
-            $this->entry,
-            $confirm,
-        );
+        $content = new Box(Orientation::VERTICAL, 6);
+        $this->heading = $heading === '' ? null : (new Label($heading))->wrap();
+
+        if ($this->heading !== null) {
+            $content->append($this->heading);
+        }
+
+        $content->append($this->entry, $confirm);
 
         $this->popover = RawPopover::new();
         $this->popover->setHasArrow(true);
@@ -55,6 +66,11 @@ final class RenamePopover
     public function value(): string
     {
         return trim($this->entry->text());
+    }
+
+    public function heading(string $text): void
+    {
+        $this->heading?->text($text);
     }
 
     private function confirm(): void

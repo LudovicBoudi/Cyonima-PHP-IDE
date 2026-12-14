@@ -32,6 +32,7 @@ use Cyonima\Runtime\StickyHeaders;
 use Cyonima\Runtime\RunConfiguration;
 use Cyonima\Runtime\ProjectBuilder;
 use Cyonima\Runtime\ProjectFactory;
+use Cyonima\Runtime\ProjectFiles;
 use Cyonima\Runtime\ProjectTrust;
 use Cyonima\Runtime\RecentFiles;
 use Cyonima\Runtime\ScrollSync;
@@ -48,6 +49,7 @@ use Cyonima\UI\CodeEditor;
 use Cyonima\UI\CommandPalette;
 use Cyonima\UI\CompletionPopup;
 use Cyonima\UI\ConflictPanel;
+use Cyonima\UI\ConfirmPopover;
 use Cyonima\UI\DebugPanel;
 use Cyonima\UI\DiffPanel;
 use Cyonima\App\DesignerWindow;
@@ -867,6 +869,23 @@ $terminal
     });
 
 // --- Ouverture / modification / sauvegarde --------------------------------
+$languageForPath = function (string $path): string {
+    $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+    return match ($extension) {
+        'php' => 'php',
+        'md' => 'markdown',
+        'json' => 'json',
+        'css' => 'css',
+        'svg', 'xml' => 'xml',
+        'js' => 'js',
+        'html' => 'html',
+        'sh' => 'sh',
+        'txt' => 'text',
+        default => 'php',
+    };
+};
+
 $openFile = function (string $path, int $line = 0, bool $reload = false) use (
     $editor,
     $window,
@@ -878,6 +897,7 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
     &$loading,
     &$activateDocument,
     $recentFiles,
+    $languageForPath,
 ): void {
     $popup->hide();
 
@@ -890,19 +910,7 @@ $openFile = function (string $path, int $line = 0, bool $reload = false) use (
     $recentFiles->add($path);
 
     if (!isset($documents[$path])) {
-        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $language = match ($extension) {
-            'php' => 'php',
-            'md' => 'markdown',
-            'json' => 'json',
-            'css' => 'css',
-            'svg', 'xml' => 'xml',
-            'js' => 'js',
-            'html' => 'html',
-            'sh' => 'sh',
-            'txt' => 'text',
-            default => 'php',
-        };
+        $language = ($languageForPath)($path);
 
         $content = (string) file_get_contents($path);
         $buffer = $editor->newBuffer($language);
@@ -3212,6 +3220,8 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     &$commandPalette,
     &$problemsNext,
     &$problemsPrevious,
+    &$newFileAction,
+    &$newFolderAction,
 ): bool {
     Loop::after(0, $updateCursor);
 
@@ -3243,6 +3253,18 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
             $shift ? $saveAs() : $save();
             return true;
         }
+        if ($keyval === 0x6e) { // Ctrl+N / Ctrl+Shift+N
+            if ($shift) {
+                if ($newFolderAction !== null) {
+                    ($newFolderAction)();
+                }
+            } elseif ($newFileAction !== null) {
+                ($newFileAction)();
+            }
+
+            return true;
+        }
+
         if ($keyval === 0x6f && !$shift) { // Ctrl+O
             $openFileDialog();
             return true;
@@ -3663,7 +3685,10 @@ $panelHeader = (new Box(Orientation::HORIZONTAL, 4))
     ->cssClass('panel-header-bar')
     ->append($panelTitle, $refreshButton);
 
-$explorerPage = (new ScrolledWindow($browser))->expand();
+$explorerTools = (new Box(Orientation::HORIZONTAL, 2))->cssClass('explorer-toolbar');
+$explorerPage = (new Box(Orientation::VERTICAL, 0))
+    ->append($explorerTools, (new ScrolledWindow($browser))->expand())
+    ->expand();
 $outlinePage = (new ScrolledWindow($outlinePanel))->expand()->visible(false);
 $searchPage = (new ScrolledWindow($searchPanel))->expand()->visible(false);
 $gitPage = (new ScrolledWindow($gitPanel))->expand()->visible(false);
@@ -4192,8 +4217,231 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
     $window->toast('Xdebug en attente sur 127.0.0.1:' . $debugPort);
 });
 
+// --- Opérations de fichiers ------------------------------------------------
+$newFilePopover = new RenamePopover(
+    $browser,
+    function (string $name) use (
+        $browser,
+        $openFile,
+        $symbolSearch,
+        $searchPanel,
+        $window,
+    ): void {
+        $contents = str_ends_with(strtolower($name), '.php') ? "<?php\n\n" : '';
+        $result = ProjectFiles::createFile($browser->directory(), $name, $contents);
+
+        if (!$result['ok']) {
+            $window->toast('Création impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+            return;
+        }
+
+        $path = (string) $result['path'];
+        $symbolSearch->invalidate($path);
+        $searchPanel->refresh();
+        $browser->refresh();
+        $openFile($path);
+        $window->toast('Fichier créé : ' . basename($path));
+    },
+    'Nom du fichier…',
+    'Créer',
+    'Nouveau fichier',
+);
+$newFolderPopover = new RenamePopover(
+    $browser,
+    function (string $name) use ($browser, $window): void {
+        $result = ProjectFiles::createDirectory($browser->directory(), $name);
+
+        if (!$result['ok']) {
+            $window->toast('Création impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+            return;
+        }
+
+        $browser->refresh();
+        $window->toast('Dossier créé : ' . basename((string) $result['path']));
+    },
+    'Nom du dossier…',
+    'Créer',
+    'Nouveau dossier',
+);
+
+$renameFilePopover = new RenamePopover(
+    $editor,
+    function (string $newName) use (
+        $window,
+        $browser,
+        $editor,
+        $secondaryLabel,
+        $languageForPath,
+        $symbolSearch,
+        $searchPanel,
+        $recentFiles,
+        $editorSession,
+        $updateBreadcrumbs,
+        &$currentFile,
+        &$secondaryFile,
+        &$documents,
+        &$documentOrder,
+        &$dirty,
+        &$lsp,
+        &$lspReady,
+        &$lspDocuments,
+        &$lspVersions,
+        &$renderTabs,
+    ): void {
+        $old = $currentFile;
+
+        if ($old === null || !isset($documents[$old])) {
+            $window->toast('Aucun fichier ouvert à renommer');
+            return;
+        }
+
+        if (($documents[$old]['dirty'] ?? false) === true) {
+            $window->toast('Enregistrez le fichier avant de le renommer', 6000);
+            return;
+        }
+
+        $result = ProjectFiles::rename($old, $newName);
+
+        if (!$result['ok']) {
+            $window->toast('Renommage impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+            return;
+        }
+
+        $new = (string) $result['path'];
+
+        if ($new === $old) {
+            return;
+        }
+
+        $language = ($languageForPath)($new);
+        $document = $documents[$old];
+        $document['path'] = $new;
+        $document['language'] = $language;
+        $documents[$new] = $document;
+        unset($documents[$old]);
+
+        foreach ($documentOrder as $index => $path) {
+            if ($path === $old) {
+                $documentOrder[$index] = $new;
+            }
+        }
+
+        if ($currentFile === $old) {
+            $currentFile = $new;
+            $editor->language($language);
+            $dirty = false;
+            $window->subtitle(basename($new));
+        }
+
+        if ($secondaryFile === $old) {
+            $secondaryFile = $new;
+            $secondaryLabel->text('Vue secondaire : ' . basename($new));
+        }
+
+        if ($lsp !== null && $lspReady) {
+            if (isset($lspDocuments[$old])) {
+                $lsp->didClose('file://' . $old);
+                unset($lspDocuments[$old], $lspVersions[$old]);
+            }
+
+            $lsp->didOpen('file://' . $new, $language, (string) $document['content']);
+            $lspDocuments[$new] = true;
+            $lspVersions[$new] = 1;
+        }
+
+        if ($editorSession !== null) {
+            $editorSession->removeRecovery($old);
+        }
+
+        $recentFiles->remove($old);
+        $recentFiles->add($new);
+        $symbolSearch->invalidate($old);
+        $symbolSearch->invalidate($new);
+        $searchPanel->refresh();
+        $browser->refresh();
+        ($renderTabs)();
+
+        if ($updateBreadcrumbs !== null) {
+            ($updateBreadcrumbs)();
+        }
+
+        $window->toast('Fichier renommé : ' . basename($new));
+    },
+    'Nom du fichier…',
+    'Renommer',
+    'Renommer le fichier',
+);
+
+$deleteFilePopover = new ConfirmPopover(
+    $editor,
+    function () use (
+        $window,
+        $browser,
+        $symbolSearch,
+        $searchPanel,
+        $recentFiles,
+        $closeDocument,
+        &$currentFile,
+        &$documents,
+    ): void {
+        $path = $currentFile;
+
+        if ($path === null || !isset($documents[$path])) {
+            $window->toast('Aucun fichier ouvert à supprimer');
+            return;
+        }
+
+        if (($documents[$path]['dirty'] ?? false) === true) {
+            $window->toast('Enregistrez ou annulez les modifications avant de supprimer', 6000);
+            return;
+        }
+
+        $result = ProjectFiles::deleteFile($path);
+
+        if (!$result['ok']) {
+            $window->toast('Suppression impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+            return;
+        }
+
+        $recentFiles->remove($path);
+        $symbolSearch->invalidate($path);
+        $searchPanel->refresh();
+        $browser->refresh();
+        ($closeDocument)($path);
+        $window->toast('Fichier supprimé : ' . basename($path));
+    },
+);
+
+$newFileAction = fn () => $newFilePopover->open();
+$newFolderAction = fn () => $newFolderPopover->open();
+$renameFileAction = function () use ($currentFile, $renameFilePopover, $window): void {
+    if ($currentFile === null) {
+        $window->toast('Aucun fichier ouvert à renommer');
+        return;
+    }
+
+    $renameFilePopover->open(basename($currentFile));
+};
+$deleteFileAction = function () use ($currentFile, $deleteFilePopover, $window): void {
+    if ($currentFile === null) {
+        $window->toast('Aucun fichier ouvert à supprimer');
+        return;
+    }
+
+    $deleteFilePopover->open('Supprimer ' . basename($currentFile) . ' du disque ?');
+};
+
+$explorerTools->append(
+    (new IconButton('document-new-symbolic', 'Nouveau fichier'))->onClicked($newFileAction),
+    (new IconButton('folder-new-symbolic', 'Nouveau dossier'))->onClicked($newFolderAction),
+);
+
 $commandPalette = new CommandPalette($window, [
     ['label' => 'Fichier : Ouvrir un fichier…', 'detail' => 'Ctrl+O', 'action' => $openFileDialog],
+    ['label' => 'Fichier : nouveau fichier…', 'action' => $newFileAction],
+    ['label' => 'Fichier : nouveau dossier…', 'action' => $newFolderAction],
+    ['label' => 'Fichier : renommer le fichier courant…', 'action' => $renameFileAction],
+    ['label' => 'Fichier : supprimer le fichier courant…', 'action' => $deleteFileAction],
     ['label' => 'Fichier : fichiers récents…', 'action' => $showRecentFiles],
     ['label' => 'Fichier : effacer les fichiers récents', 'action' => $clearRecentFiles],
     ['label' => 'Fichier : Enregistrer', 'detail' => 'Ctrl+S', 'action' => $save],
@@ -4297,12 +4545,17 @@ $commandPalette = new CommandPalette($window, [
 
 $menuBar = (new MenuBar())
     ->addMenu('Fichier', [
+        ['label' => 'Nouveau fichier…', 'shortcut' => 'Ctrl+N', 'action' => $newFileAction],
+        ['label' => 'Nouveau dossier…', 'shortcut' => 'Ctrl+Shift+N', 'action' => $newFolderAction],
+        ['separator' => true],
         ['label' => 'Ouvrir un fichier…', 'shortcut' => 'Ctrl+O', 'action' => $openFileDialog],
         ['label' => 'Fichiers récents…', 'action' => $showRecentFiles],
         ['label' => 'Effacer les fichiers récents', 'action' => $clearRecentFiles],
         ['separator' => true],
         ['label' => 'Enregistrer', 'shortcut' => 'Ctrl+S', 'action' => $save],
         ['label' => 'Enregistrer sous…', 'shortcut' => 'Ctrl+Shift+S', 'action' => $saveAs],
+        ['label' => 'Renommer le fichier…', 'action' => $renameFileAction],
+        ['label' => 'Supprimer le fichier…', 'action' => $deleteFileAction],
         ['label' => 'Fermer l\'onglet', 'shortcut' => 'Ctrl+W', 'action' => $closeTab],
         ['label' => 'Onglet suivant', 'shortcut' => 'Ctrl+Tab', 'action' => fn () => $nextTab(1)],
         ['label' => 'Onglet précédent', 'shortcut' => 'Ctrl+Shift+Tab', 'action' => fn () => $nextTab(-1)],
@@ -4419,7 +4672,7 @@ $menuBar = (new MenuBar())
     ])
     ->addMenu('Aide', [
         ['label' => 'Raccourcis clavier', 'action' => fn () => $window->toast(
-            'Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+I Documentation · Ctrl+Shift+O Symboles du document · Ctrl+Shift+Espace Signature · Ctrl+Shift+P Commandes · Ctrl+. Code actions · Ctrl+Alt+L Formater la sélection · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
+            'Ctrl+N Nouveau fichier · Ctrl+Shift+N Nouveau dossier · Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+I Documentation · Ctrl+Shift+O Symboles du document · Ctrl+Shift+Espace Signature · Ctrl+Shift+P Commandes · Ctrl+. Code actions · Ctrl+Alt+L Formater la sélection · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
             8000,
         )],
         ['label' => 'À propos de Cyonima IDE', 'action' => fn () => $window->toast(

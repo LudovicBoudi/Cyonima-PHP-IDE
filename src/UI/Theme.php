@@ -195,6 +195,25 @@ headerbar .window-controls button {
     border-right: 1px solid #3f3f46;
 }
 
+.explorer-toolbar {
+    padding: 4px 6px;
+    border-bottom: 1px solid #3f3f46;
+    min-height: 28px;
+}
+
+.explorer-toolbar button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 3px;
+    color: #cccccc;
+    -gtk-icon-size: 14px;
+}
+
+.explorer-toolbar button:hover {
+    background-color: #3e3e42;
+}
+
 .panel-header-bar {
     background-color: #252526;
     border-bottom: 1px solid #3f3f46;

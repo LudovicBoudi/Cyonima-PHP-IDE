@@ -58,6 +58,22 @@ initiale 270 px, largeur minimale 180 px). `resize_start_child=false` : quand on
 redimensionne la fenêtre, c'est l'éditeur qui grandit, pas l'explorateur. Le
 séparateur se glisse à la souris.
 
+## Opérations de fichiers
+
+Le panneau **EXPLORER** possède deux boutons de création (fichier et dossier)
+au-dessus de l'arborescence. `Ctrl+N` crée un fichier dans le dossier courant,
+`Ctrl+Shift+N` un dossier ; le nom est saisi dans un popover et validé par
+`ProjectFiles` (pas de séparateur, noms réservés et caractères de contrôle
+refusés). Un fichier `.php` créé est amorcé avec `<?php`. Les entrées existantes
+sont refusées pour éviter tout écrasement.
+
+La palette et le menu **Fichier** proposent aussi **Renommer le fichier** et
+**Supprimer le fichier** pour l'onglet courant. Ces actions exigent un fichier
+enregistré et sans modification ; le renommage reste dans le même dossier. La
+suppression demande une confirmation destructive. Après une opération, l'IDE
+met à jour l'onglet, le buffer, la vue secondaire, LSP (`didClose`/`didOpen`),
+les fichiers récents, les index de recherche/symboles et l'explorateur.
+
 ## Git
 
 Le bouton Git de la barre d'activité ouvre le panneau `GIT`. `GitRepository`

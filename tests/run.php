@@ -46,6 +46,7 @@ use Cyonima\Runtime\Diagnostics;
 use Cyonima\Runtime\DropTarget;
 use Cyonima\Runtime\EditorSession;
 use Cyonima\Runtime\Preferences;
+use Cyonima\Runtime\ProjectFiles;
 use Cyonima\Runtime\ProjectTrust;
 use Cyonima\Runtime\RecentFiles;
 use Cyonima\Runtime\RunConfiguration;
@@ -1270,6 +1271,61 @@ T::ok(
 );
 T::same('absent', Compatibility::label('absent'), 'compatibilité : libellé');
 T::same('inconnu', Compatibility::label('inconnu'), 'compatibilité : libellé inconnu');
+
+
+// ---------------------------------------------------------------------------
+T::section('12d. Opérations de fichiers');
+
+$filesRoot = sys_get_temp_dir() . '/cyonima-files-' . getmypid();
+$removeTree($filesRoot);
+mkdir($filesRoot, 0775, true);
+
+T::same(null, ProjectFiles::validateName('src.php'), 'fichiers : nom valide');
+T::same('Le nom est vide', ProjectFiles::validateName('  '), 'fichiers : nom vide refusé');
+T::same('Nom réservé : ..', ProjectFiles::validateName('..'), 'fichiers : nom réservé refusé');
+T::ok(
+    str_contains((string) ProjectFiles::validateName('a/b.php'), 'séparateur'),
+    'fichiers : séparateur refusé',
+);
+
+$createdDir = ProjectFiles::createDirectory($filesRoot, 'module');
+T::ok($createdDir['ok'] && is_dir($filesRoot . '/module'), 'fichiers : dossier créé');
+$createdFile = ProjectFiles::createFile($filesRoot, 'main.php', '<?php\n');
+T::ok(
+    $createdFile['ok'] && file_get_contents($filesRoot . '/main.php') === '<?php\n',
+    'fichiers : fichier créé',
+);
+T::same(
+    'Le fichier existe déjà',
+    ProjectFiles::createFile($filesRoot, 'main.php')['error'] ?? null,
+    'fichiers : doublon refusé',
+);
+
+$renamed = ProjectFiles::rename($filesRoot . '/main.php', 'app.php');
+T::ok(
+    $renamed['ok']
+        && !file_exists($filesRoot . '/main.php')
+        && is_file($filesRoot . '/app.php'),
+    'fichiers : renommage',
+);
+ProjectFiles::createFile($filesRoot, 'other.php');
+T::same(
+    'La destination existe déjà',
+    ProjectFiles::rename($filesRoot . '/app.php', 'other.php')['error'] ?? null,
+    'fichiers : destination occupée',
+);
+T::ok(ProjectFiles::deleteFile($filesRoot . '/other.php')['ok'], 'fichiers : suppression');
+T::ok(
+    !is_file($filesRoot . '/other.php'),
+    'fichiers : fichier supprimé',
+);
+T::same(
+    'Dossier introuvable',
+    ProjectFiles::createFile($filesRoot . '/absent', 'x.php')['error'] ?? null,
+    'fichiers : dossier absent',
+);
+
+$removeTree($filesRoot);
 
 
 // ---------------------------------------------------------------------------

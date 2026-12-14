@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-14
+
+Dix-neuvième version : opérations de fichiers dans l’IDE.
+
+- IDE : création de fichiers et dossiers depuis l’explorateur (`Ctrl+N`, `Ctrl+Shift+N`) ;
+- IDE : renommage et suppression du fichier courant, avec confirmation ;
+- IDE : mise à jour des onglets, de la vue secondaire, du LSP, des fichiers récents et des index ;
+- IDE : helpers `ProjectFiles` et popovers de saisie/confirmation.
+
 ## [0.18.0] — 2026-12-14
 
 Dix-huitième version : tableaux d’union dans le compilateur natif.
