@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.14.0" date="2026-12-14">
+      <description>
+        <p>Types union et rétrécissement de type dans le compilateur natif : int|string, string|Stringable, A|B|null, tests is_* et instanceof.</p>
+      </description>
+    </release>
     <release version="0.13.0" date="2026-12-14">
       <description>
         <p>Itération SPL typée : Iterator, IteratorAggregate et Traversable avec foreach natif et types concrets.</p>

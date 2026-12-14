@@ -4,9 +4,16 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
-- compilateur natif : types union (`int|string`, `string|Stringable`, `A|B|null`) avec `CyValue` taggé ;
-- compilateur natif : rétrécissement de type par `is_int`/`is_string`/`is_float`/`is_bool`/`is_null`/`instanceof`/`=== null` ;
-- compilateur natif : `is_int`, `is_string`, `is_float`, `is_bool`, `is_object` et `is_null` natifs.
+## [0.14.0] — 2026-12-14
+
+Quatorzième version : types union et rétrécissement de type dans le
+compilateur natif.
+
+- compilateur natif : `int|string`, `string|Stringable`, `A|B|null` en `CyValue` taggé ;
+- compilateur natif : rétrécissement par `is_int`, `is_string`, `is_float`, `is_bool`, `is_null`, `instanceof` et comparaison à `null` ;
+- compilateur natif : combinaisons `!`, `&&`, `||` et retours anticipés ;
+- compilateur natif : unions en paramètres, retours, propriétés et promotion de constructeur ;
+- compilateur natif : `is_int`, `is_string`, `is_float`, `is_bool`, `is_object`, `is_null` natifs.
 
 ## [0.13.0] — 2026-12-14
 

@@ -34,6 +34,7 @@ Deux axes, un même socle :
 | M16 — Release 0.11.0 | ✅ compilateur natif : promotion de propriétés dans le constructeur et type de retour `never` |
 | M17 — Release 0.12.0 | ✅ compilateur natif : enums implémentant des interfaces, boxage, dispatch vtable et `instanceof` |
 | M18 — Release 0.13.0 | ✅ compilateur natif : itération SPL typée (`Iterator`, `IteratorAggregate`, `Traversable`) |
+| M19 — Release 0.14.0 | ✅ compilateur natif : types union et rétrécissement (`is_*`, `instanceof`, `null`) |
 
 Prérequis : PHP 8.3+ avec l'extension FFI, GTK4 (runtime), un serveur X/Wayland.
 
@@ -1390,8 +1391,8 @@ sont détaillés dans [`docs/compiler.md`](docs/compiler.md).
 ## Packaging
 
 ```bash
-packaging/build-portable.sh      # dist/cyonima-0.13.0-linux-x86_64.tar.gz
-./dist/cyonima-0.13.0/bin/cyonima --auto
+packaging/build-portable.sh      # dist/cyonima-0.14.0-linux-x86_64.tar.gz
+./dist/cyonima-0.14.0/bin/cyonima --auto
 packaging/test-portable.sh       # vérifie le bundle de bout en bout
 php packaging/check.php          # manifeste, desktop, icône, lanceurs
 packaging/test-flatpak.sh        # vérifie le Flatpak installé
@@ -1474,8 +1475,8 @@ L’application générée contient :
 L’utilisateur final n’a donc besoin ni de PHP ni de GTK. Pour le bundle :
 
 ```bash
-tar -xzf mon-app-0.13.0-linux-x86_64.tar.gz
-./mon-app-0.13.0/AppRun
+tar -xzf mon-app-0.14.0-linux-x86_64.tar.gz
+./mon-app-0.14.0/AppRun
 ```
 
 Prérequis AppImage en environnement source : `packaging/appimage/build-php.sh`.
@@ -1522,9 +1523,9 @@ checklist de revue et permissions à justifier.
 Le workflow de build publie trois artefacts :
 
 ```text
-cyonima-0.13.0-linux-x86_64.tar.gz
-Cyonima-0.13.0-x86_64.AppImage
-Cyonima-0.13.0-x86_64.flatpak
+cyonima-0.14.0-linux-x86_64.tar.gz
+Cyonima-0.14.0-x86_64.AppImage
+Cyonima-0.14.0-x86_64.flatpak
 ```
 
 Lors d’un tag `v*`, ces fichiers et `SHA256SUMS` sont attachés automatiquement
