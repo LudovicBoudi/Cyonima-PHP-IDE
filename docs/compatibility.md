@@ -36,8 +36,8 @@ Bilan : compilé : 1 · partiel : 3 · interprété : 1 · absent : 1.
 
 | Bibliothèque | Statut | Dépend de | Sonde | Notes |
 |---|---|---|---|---|
-| `psr/log` | partiel | `json`, `spl` | `psr-log.php` | Interface PSR-3 adaptée compilée (union string\|Stringable, contexte annoté) ; l’interface réelle reste bloquée par log($level) sans type, mixed[] et les valeurs par défaut []. |
-| `psr/container` | partiel | `spl` | `psr-container.php` | Conteneur PSR-11 adapté compilé ; l’interface réelle reste bloquée par get() sans type de retour et le type object/mixed. |
+| `psr/log` | partiel | `json`, `spl` | `psr-log.php` | Interface PSR-3 adaptée compilée (union string\|Stringable, contexte annoté, défaut []) ; l’interface réelle reste bloquée par log($level) sans type et les annotations mixed[]. |
+| `psr/container` | partiel | `spl` | `psr-container.php` | Conteneur PSR-11 adapté compilé (retour string\|object) ; l’interface réelle reste bloquée par get() sans type de retour et le mixed implicite. |
 | `monolog/monolog` | non testé | `json`, `spl` | — | Journalisation ; dépend surtout de SPL. |
 | `symfony/yaml` | non testé | `ctype`, `spl` | — | Configuration YAML pure PHP. |
 | `ramsey/uuid` | non testé | `core` | — | Identifiants ; dépend de random_bytes. |

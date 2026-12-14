@@ -9510,6 +9510,110 @@ foreach ($unionErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+T::section('34 quater sexies. Compilateur PHP — défauts tableau et type object');
+
+$objectDefaultsSource = <<<'PHP'
+<?php
+/**
+ * @param array<string,string> $values
+ */
+function show(array $values = []): string {
+    if (isset($values["a"])) {
+        return count($values) . ":" . $values["a"];
+    }
+
+    return count($values) . ":none";
+}
+
+class Defaults {
+    /** @var array<int> */
+    public array $items = [];
+
+    /** @var array<string,string> */
+    public static array $map = [];
+
+    public function add(int $value): void {
+        $this->items[] = $value;
+    }
+}
+
+class User {
+    public function __construct(public string $name) {
+    }
+}
+
+function nameOf(object $value): string {
+    if ($value instanceof User) {
+        return $value->name;
+    }
+
+    return "?";
+}
+
+function mixedValue(int $kind): string|object {
+    if ($kind === 1) {
+        return new User("alice");
+    }
+
+    return "texte";
+}
+
+function describeValue(string|object $value): string {
+    if (is_string($value)) {
+        return "str:" . $value;
+    }
+
+    if ($value instanceof User) {
+        return "user:" . $value->name;
+    }
+
+    return "other";
+}
+
+$defaults = new Defaults();
+$defaults->add(4);
+echo show(), " ", show(["a" => "x"]), " ", count($defaults->items), " ", count(Defaults::$map), "\n";
+echo nameOf(new User("bob")), " ", nameOf(new Defaults()), "\n";
+
+$value = mixedValue(1);
+
+if ($value instanceof User) {
+    echo $value->name, "\n";
+}
+
+echo describeValue("a"), " ", describeValue(new User("c")), "\n";
+PHP;
+$objectDefaultsC = $compilePhp('object-defaults', $objectDefaultsSource, 'c');
+T::ok($objectDefaultsC['ok'], 'defauts tableau et object : compilation C');
+
+if ($hasGcc) {
+    $objectDefaultsElf = $compilePhp('object-defaults', $objectDefaultsSource, 'elf');
+    T::same(
+        "0:none 1:x 1 0\nbob ?\nalice\nstr:a user:c\n",
+        shell_exec(escapeshellarg((string) $objectDefaultsElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : défauts tableau et type object',
+    );
+}
+
+$objectDefaultsErrors = [
+    ['défaut incompatible', '<?php function f(int $x = []): void {}', 'valeur par défaut'],
+    ['objet attendu', '<?php function f(object $x): void {} f("a");', 'f attend object, reçu string'],
+    ['retour objet incompatible', '<?php function f(): int { return new RuntimeException("x"); }', 'return attend int'],
+];
+
+foreach ($objectDefaultsErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('object-defaults-error-' . $index, $source, 'c');
+        T::ok(false, 'defauts tableau et object : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'defauts tableau et object : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 T::section('34 quinquies. Compilateur PHP — affectation ??=');
 
 $coalesceAssignSource = <<<'PHP'

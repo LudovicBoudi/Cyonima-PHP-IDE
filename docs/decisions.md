@@ -3239,6 +3239,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   `mixed`/`void`/`enum`/`?T`, les propriétés statiques union et `echo` direct
   sont refusés explicitement.
 
+378. **Défauts `[]` et type `object`** : le parser accepte un tableau vide
+  comme expression constante (`['array', []]`) et `object` comme type. Les
+  défauts de paramètres vides prennent le type de collection déclaré ; les
+  propriétés et propriétés statiques vides sont initialisées en liste ou
+  table selon l’annotation. `object` est représenté par `CyObjectHeader *`,
+  accepte toute classe/interface/callable, et sert de cible à `instanceof`
+  avec rétrécissement vers la classe testée. Les annotations de docblock
+  préservent désormais les valeurs par défaut des paramètres.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

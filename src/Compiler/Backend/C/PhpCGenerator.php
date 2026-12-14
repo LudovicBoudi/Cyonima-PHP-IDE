@@ -599,6 +599,13 @@ final class PhpCGenerator
         $hasReference = false;
 
         foreach ($class->properties as $name => $propertyType) {
+            if ($this->isUnionType($propertyType)) {
+                $lines[] = '    cy_mark_value(&self->'
+                    . $this->property($name) . ');';
+                $hasReference = true;
+                continue;
+            }
+
             if ($this->isGcReference($propertyType)) {
                 $lines[] = '    cy_mark_pointer((void *) self->'
                     . $this->property($name) . ');';
@@ -637,7 +644,10 @@ final class PhpCGenerator
                 }
 
                 $default = $class->staticPropertyDefaults[$name] ?? null;
-                $value = $default === null
+                $emptyCollection = $default !== null
+                    && $default['value'] === []
+                    && ($this->isListType($type) || $this->isMapType($type));
+                $value = $default === null || $emptyCollection
                     ? $this->staticDefaultValue($type)
                     : $this->propertyDefaultValue($type, $default['type'], $default['value']);
 
@@ -841,6 +851,7 @@ final class PhpCGenerator
         $type = $this->unwrapNullableType($type);
 
         return $type === 'string'
+            || $type === 'object'
             || $this->isListType($type)
             || $this->isMapType($type)
             || isset($this->classes[$type])
@@ -1338,6 +1349,10 @@ final class PhpCGenerator
         }
 
         $type = $this->unwrapNullableType($type);
+
+        if ($type === 'object') {
+            return 'CY_ROOT_OBJECT';
+        }
 
         if ($type === 'string') {
             return 'CY_ROOT_STRING';
@@ -2706,6 +2721,16 @@ final class PhpCGenerator
 
     private function constant(ConstantOperand $operand): string
     {
+        if (is_array($operand->value) && $operand->value === []) {
+            if ($this->isMapType($operand->type)) {
+                return 'cy_map_new()';
+            }
+
+            if ($this->isListType($operand->type) || $operand->type === 'array') {
+                return 'cy_array_new()';
+            }
+        }
+
         if ($operand->value === null) {
             if ($this->isUnionType($operand->type)) {
                 return 'cy_value_null()';
@@ -2777,6 +2802,10 @@ final class PhpCGenerator
             return 'CyValue';
         }
 
+        if ($type === 'object') {
+            return 'CyObjectHeader *';
+        }
+
         if ($this->isNullableScalarType($type)) {
             return $this->nullableScalarCType($type);
         }
@@ -2810,6 +2839,7 @@ final class PhpCGenerator
             'float' => 'cy_float',
             'bool' => 'bool',
             'string' => 'const char *',
+            'object' => 'CyObjectHeader *',
             'void' => 'void',
             'never' => 'void',
             default => throw new CompilerException('type C inconnu : ' . $type),
@@ -2818,8 +2848,8 @@ final class PhpCGenerator
 
     private function defaultValue(string $type): string
     {
-        if ($this->isUnionType($type)) {
-            return 'cy_value_null()';
+        if ($this->isUnionType($type) || $type === 'object') {
+            return $this->isUnionType($type) ? 'cy_value_null()' : 'NULL';
         }
 
         if ($this->isNullableScalarType($type)) {
@@ -2865,6 +2895,16 @@ final class PhpCGenerator
         string $valueType,
         mixed $value,
     ): string {
+        if ($valueType === 'array' && $value === []) {
+            if ($this->isMapType($propertyType)) {
+                return 'cy_map_new()';
+            }
+
+            if ($this->isListType($propertyType) || $propertyType === 'array') {
+                return 'cy_array_new()';
+            }
+        }
+
         if ($valueType === 'null') {
             if ($this->isUnionType($propertyType)) {
                 return 'cy_value_null()';
@@ -2991,7 +3031,9 @@ final class PhpCGenerator
                     . $value . '))';
             }
 
-            if (isset($this->classes[$inner]) || $this->isCallableType($inner)) {
+            if (isset($this->classes[$inner])
+                || $inner === 'object'
+                || $this->isCallableType($inner)) {
                 return '(' . $value . ' == NULL ? cy_value_null() : cy_value_object('
                     . $value . '))';
             }
@@ -3005,7 +3047,9 @@ final class PhpCGenerator
             throw new CompilerException('enum dans une union non supporté');
         }
 
-        if (isset($this->classes[$sourceRaw]) || $this->isCallableType($sourceRaw)) {
+        if (isset($this->classes[$sourceRaw])
+            || $sourceRaw === 'object'
+            || $this->isCallableType($sourceRaw)) {
             return 'cy_value_object((void *) ' . $value . ')';
         }
 
@@ -3026,6 +3070,10 @@ final class PhpCGenerator
     ): string {
         if ($targetRaw === 'null') {
             return 'NULL';
+        }
+
+        if ($targetRaw === 'object') {
+            return '(CyObjectHeader *) (' . $value . ').as.object';
         }
 
         if (isset($this->classes[$targetRaw])) {
@@ -3082,6 +3130,12 @@ final class PhpCGenerator
 
         if ($member === 'object') {
             $sourceType = $this->unwrapNullableType($source);
+
+            if ($sourceType === 'object') {
+                return $this->isNullableType($source)
+                    ? '(' . $value . ' != NULL)'
+                    : 'true';
+            }
 
             if (isset($this->classes[$sourceType]) || $this->isCallableType($sourceType)) {
                 return $this->isNullableType($source)
@@ -3357,6 +3411,34 @@ final class PhpCGenerator
 
         if ($this->isUnionType($sourceRaw)) {
             return $this->unionExtractExpression($value, $targetRaw);
+        }
+
+        if ($this->unwrapNullableType($targetRaw) === 'object') {
+            if ($sourceRaw === 'object' || $sourceRaw === '?object') {
+                return $value;
+            }
+
+            $sourceType = $this->unwrapNullableType($sourceRaw);
+
+            if (isset($this->classes[$sourceType]) || $this->isCallableType($sourceType)) {
+                if ($this->isNullableType($sourceRaw)) {
+                    return '(' . $value . ' == NULL ? NULL : (CyObjectHeader *) ' . $value . ')';
+                }
+
+                return '(CyObjectHeader *) ' . $value;
+            }
+
+            return $value;
+        }
+
+        if ($this->unwrapNullableType($targetRaw) !== 'object') {
+            $targetType = $this->unwrapNullableType($targetRaw);
+            $sourceType = $this->unwrapNullableType($sourceRaw);
+
+            if ($sourceType === 'object'
+                && (isset($this->classes[$targetType]) || $this->isCallableType($targetType))) {
+                return '(' . $this->cType($targetType) . ') ' . $value;
+            }
         }
 
         if ($this->isNullableScalarType($targetRaw)) {

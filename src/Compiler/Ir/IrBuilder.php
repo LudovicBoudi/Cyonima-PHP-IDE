@@ -2566,7 +2566,9 @@ final class IrBuilder
             return new ConstantOperand($type, null);
         }
 
-        if (isset($this->analysis->classes[$type]) || $this->isCallableType($type)) {
+        if (isset($this->analysis->classes[$type])
+            || $this->isCallableType($type)
+            || $type === 'object') {
             return new ConstantOperand($type, null);
         }
 

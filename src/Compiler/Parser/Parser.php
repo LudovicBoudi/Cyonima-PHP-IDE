@@ -2539,6 +2539,10 @@ final class Parser
     /** @return array{0: string, 1: mixed} */
     private function evaluateConstantExpression(Expr $expression): array
     {
+        if ($expression instanceof ArrayExpr && $expression->elements === []) {
+            return ['array', []];
+        }
+
         if ($expression instanceof Literal) {
             if ($expression->literalType === 'null') {
                 return ['null', null];
@@ -3193,6 +3197,10 @@ final class Parser
                 return 'never';
             }
 
+            if (strtolower($name) === 'object') {
+                return 'object';
+            }
+
             return $this->resolveClassName($name, false);
         }
 
@@ -3335,7 +3343,17 @@ final class Parser
 
             $result[] = $type === $param->type
                 ? $param
-                : new Param($param->name, $type, $param->line, $param->byRef);
+                : new Param(
+                    $param->name,
+                    $type,
+                    $param->line,
+                    $param->byRef,
+                    $param->hasDefault,
+                    $param->defaultValue,
+                    $param->defaultType,
+                    $param->visibility,
+                    $param->isReadonly,
+                );
         }
 
         return $result;

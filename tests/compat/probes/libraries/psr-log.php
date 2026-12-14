@@ -6,47 +6,47 @@ namespace Psr\Log {
         /**
          * @param array<string,string> $context
          */
-        public function emergency(string|\Stringable $message, array $context): void;
+        public function emergency(string|\Stringable $message, array $context = []): void;
 
         /**
          * @param array<string,string> $context
          */
-        public function alert(string|\Stringable $message, array $context): void;
+        public function alert(string|\Stringable $message, array $context = []): void;
 
         /**
          * @param array<string,string> $context
          */
-        public function critical(string|\Stringable $message, array $context): void;
+        public function critical(string|\Stringable $message, array $context = []): void;
 
         /**
          * @param array<string,string> $context
          */
-        public function error(string|\Stringable $message, array $context): void;
+        public function error(string|\Stringable $message, array $context = []): void;
 
         /**
          * @param array<string,string> $context
          */
-        public function warning(string|\Stringable $message, array $context): void;
+        public function warning(string|\Stringable $message, array $context = []): void;
 
         /**
          * @param array<string,string> $context
          */
-        public function notice(string|\Stringable $message, array $context): void;
+        public function notice(string|\Stringable $message, array $context = []): void;
 
         /**
          * @param array<string,string> $context
          */
-        public function info(string|\Stringable $message, array $context): void;
+        public function info(string|\Stringable $message, array $context = []): void;
 
         /**
          * @param array<string,string> $context
          */
-        public function debug(string|\Stringable $message, array $context): void;
+        public function debug(string|\Stringable $message, array $context = []): void;
 
         /**
          * @param array<string,string> $context
          */
-        public function log(string|int $level, string|\Stringable $message, array $context): void;
+        public function log(string|int $level, string|\Stringable $message, array $context = []): void;
     }
 }
 
@@ -66,17 +66,12 @@ namespace {
     final class ArrayLogger implements Psr\Log\LoggerInterface
     {
         /** @var array<string> */
-        private array $lines;
-
-        public function __construct()
-        {
-            $this->lines = [];
-        }
+        private array $lines = [];
 
         /**
          * @param array<string,string> $context
          */
-        public function emergency(string|\Stringable $message, array $context): void
+        public function emergency(string|\Stringable $message, array $context = []): void
         {
             $this->add('emergency', $message, $context);
         }
@@ -84,7 +79,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        public function alert(string|\Stringable $message, array $context): void
+        public function alert(string|\Stringable $message, array $context = []): void
         {
             $this->add('alert', $message, $context);
         }
@@ -92,7 +87,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        public function critical(string|\Stringable $message, array $context): void
+        public function critical(string|\Stringable $message, array $context = []): void
         {
             $this->add('critical', $message, $context);
         }
@@ -100,7 +95,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        public function error(string|\Stringable $message, array $context): void
+        public function error(string|\Stringable $message, array $context = []): void
         {
             $this->add('error', $message, $context);
         }
@@ -108,7 +103,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        public function warning(string|\Stringable $message, array $context): void
+        public function warning(string|\Stringable $message, array $context = []): void
         {
             $this->add('warning', $message, $context);
         }
@@ -116,7 +111,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        public function notice(string|\Stringable $message, array $context): void
+        public function notice(string|\Stringable $message, array $context = []): void
         {
             $this->add('notice', $message, $context);
         }
@@ -124,7 +119,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        public function info(string|\Stringable $message, array $context): void
+        public function info(string|\Stringable $message, array $context = []): void
         {
             $this->add('info', $message, $context);
         }
@@ -132,7 +127,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        public function debug(string|\Stringable $message, array $context): void
+        public function debug(string|\Stringable $message, array $context = []): void
         {
             $this->add('debug', $message, $context);
         }
@@ -140,7 +135,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        public function log(string|int $level, string|\Stringable $message, array $context): void
+        public function log(string|int $level, string|\Stringable $message, array $context = []): void
         {
             if (is_int($level)) {
                 $this->add(strval($level), $message, $context);
@@ -154,7 +149,7 @@ namespace {
         /**
          * @param array<string,string> $context
          */
-        private function add(string $level, string|\Stringable $message, array $context): void
+        private function add(string $level, string|\Stringable $message, array $context = []): void
         {
             $id = $context['id'] ?? '?';
 

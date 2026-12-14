@@ -126,7 +126,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Tableaux indexés | homogènes scalaires ou objets, `[...]`, `array(...)`, `$a[i]`, `$a[]`, `count` |
 | Tableaux associatifs | `['clé' => valeur]`, `$a['clé']`, `foreach` clé/valeur, `count` |
 | Signatures de tableaux | `array<T>`, `array<int,T>`, `array<string,T>`, `T` scalaire ou classe/interface |
-| Types union | `int|string`, `string|Stringable`, `A|B|null`, rétrécissement `is_int`, `is_string`, `is_float`, `is_bool`, `is_null`, `instanceof`, `=== null` |
+| Types union | `int|string`, `string|Stringable`, `object|string`, `A|B|null`, rétrécissement `is_int`, `is_string`, `is_float`, `is_bool`, `is_object`, `is_null`, `instanceof`, `=== null` |
 | Opérateurs | `+ - * / % .`, comparaisons, `===`, `!==`, `&&`, `\|\|`, `!`, `??`, `++`/`--`, `+= -= *= /= %= .=` |
 | Contrôle | `if`, `elseif`, `else`, `while`, `for`, `foreach`, `switch` (fall-through, `break`), `match`, `break`/`continue` dans les boucles |
 | Ternaire | `$condition ? $a : $b`, forme courte `$condition ?: $b` (condition booléenne) |
@@ -135,7 +135,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Vérification | `isset($a[$clé], …)` |
 | Itération | `foreach` sur `Iterator` et `IteratorAggregate` (classe concrète), `Traversable` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
-| Classes | `class`, `readonly class`, propriétés typées (dont `readonly`), promotion de constructeur, constantes typées, `new`, `$this`, méthodes, `__construct` |
+| Classes | `class`, `readonly class`, propriétés typées (dont `readonly`) et défaut `[]`, promotion de constructeur, constantes typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, `insteadof`, `as alias`, composition de traits, override par la classe |
 | Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `implements` d’interfaces, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
@@ -145,7 +145,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Statique | `static` propriétés/méthodes, `Classe::méthode()`, `Classe::$propriété`, `self::`, `static::` |
 | Objets | objets en paramètres, retours et propriétés |
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
-| Fonctions | déclaration typée, paramètres (dont `&$x`) avec valeurs par défaut et virgule finale, retour dont `never`, appels, arguments nommés |
+| Fonctions | déclaration typée, paramètres (dont `&$x`) avec valeurs par défaut scalaires, `null` ou `[]`, virgule finale, retour dont `never`, appels, arguments nommés |
 | Sortie | `echo` multi-arguments |
 | Fonctions natives | `strlen`, `str_contains`, `str_starts_with`, `str_ends_with`, `str_repeat`, `explode`, `implode`, `array_keys`, `array_values`, `in_array`, `is_int`, `is_string`, `is_float`, `is_bool`, `is_object`, `is_null`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
 | Console | `Cyonima\Console\Application`, `Command`, `Input`, `Output` |
@@ -278,9 +278,9 @@ nullable, et les comparaisons `===`/`!==` d’une valeur boxée restent soumises
 aux limites générales des objets.
 
 Les types union sont supportés pour les paramètres, retours, propriétés et
-promotions de constructeur : `int|string`, `string|Stringable`, `A|B|null`.
-Chaque membre peut être un scalaire (`int`, `float`, `bool`, `string`), une
-classe ou une interface, ou `null`. La valeur est transportée dans un `CyValue`
+promotions de constructeur : `int|string`, `string|Stringable`,
+`object|string`, `A|B|null`. Chaque membre peut être un scalaire (`int`,
+`float`, `bool`, `string`), `object`, une classe ou une interface, ou `null`. La valeur est transportée dans un `CyValue`
 taggé et enregistré auprès du GC. Une valeur membre est convertie
 automatiquement vers l’union ; lire l’union exige un rétrécissement de type
 dans un `if` : `is_int($x)`, `is_string($x)`, `is_float($x)`, `is_bool($x)`,
@@ -294,6 +294,17 @@ Limites des unions : pas de membre `array`, `callable`, `mixed`, `void`,
 `enum` ou `?T` ; pas de tableau d’union ; pas de propriété statique union ;
 pas d’affichage direct (`echo`) ni d’opérateur avant rétrécissement ; le
 rétrécissement n’est appliqué que dans les conditions `if`.
+
+Le type `object` désigne n’importe quelle instance de classe ou interface. Il
+peut être utilisé en paramètre, retour, propriété ou membre d’union ; les
+opérations autorisées sont `instanceof` et le passage vers une classe après
+rétrécissement. Il ne peut pas être instancié ni utilisé directement pour
+appeler une méthode.
+
+Les valeurs par défaut de paramètres et de propriétés peuvent être un tableau
+vide `[]` : le type de collection déclaré (`array<int>`, `array<string,T>`)
+guide la création d’une liste ou d’une table vide. Les autres valeurs de
+tableau restent refusées comme valeurs par défaut.
 
 Les classes concrètes peuvent implémenter `Iterator` et `IteratorAggregate`
 (interfaces `Traversable` incluses). `foreach` sur un `Iterator` appelle

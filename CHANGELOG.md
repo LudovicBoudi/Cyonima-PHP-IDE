@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-14
+
+Seizième version : défauts de collections vides et type `object`.
+
+- compilateur natif : valeur par défaut `[]` pour paramètres et propriétés (liste ou table selon l’annotation) ;
+- compilateur natif : type `object` en paramètre, retour, propriété, union et `instanceof` ;
+- compilateur natif : préservation des valeurs par défaut lors de l’application des annotations de docblock ;
+- compatibilité : sondes PSR-3/PSR-11 mises à jour (défaut `[]` et retour `string|object`).
+
 ## [0.15.0] — 2026-12-14
 
 Quinzième version : mesure de compatibilité PSR-3 et PSR-11.

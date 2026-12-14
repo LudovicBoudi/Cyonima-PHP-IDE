@@ -74,7 +74,7 @@
             "probe": "tests/compat/probes/libraries/psr-log.php",
             "expect": "info:hello:a\n3:objet:b\n",
             "requires": ["json", "spl"],
-            "note": "Interface PSR-3 adaptée compilée (union string|Stringable, contexte annoté) ; l’interface réelle reste bloquée par log($level) sans type, mixed[] et les valeurs par défaut []."
+            "note": "Interface PSR-3 adaptée compilée (union string|Stringable, contexte annoté, défaut []) ; l’interface réelle reste bloquée par log($level) sans type et les annotations mixed[]."
         },
         {
             "name": "psr/container",
@@ -82,7 +82,7 @@
             "probe": "tests/compat/probes/libraries/psr-container.php",
             "expect": "pdo\nmailer\n",
             "requires": ["spl"],
-            "note": "Conteneur PSR-11 adapté compilé ; l’interface réelle reste bloquée par get() sans type de retour et le type object/mixed."
+            "note": "Conteneur PSR-11 adapté compilé (retour string|object) ; l’interface réelle reste bloquée par get() sans type de retour et le mixed implicite."
         },
         {
             "name": "monolog/monolog",

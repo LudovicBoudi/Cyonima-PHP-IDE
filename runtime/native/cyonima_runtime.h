@@ -461,6 +461,19 @@ static inline void cy_mark_pointer(void *pointer)
     }
 }
 
+static inline void cy_mark_value(CyValue *value)
+{
+    if (value->type == CY_VALUE_STRING) {
+        cy_mark_pointer((void *) value->as.string);
+    } else if (value->type == CY_VALUE_ARRAY) {
+        cy_mark_pointer(value->as.array);
+    } else if (value->type == CY_VALUE_MAP) {
+        cy_mark_pointer(value->as.map);
+    } else if (value->type == CY_VALUE_OBJECT) {
+        cy_mark_pointer(value->as.object);
+    }
+}
+
 static void cy_cell_mark_string(void *cell)
 {
     cy_mark_pointer((void *) *(const char **) cell);
@@ -494,17 +507,7 @@ static inline void cy_gc_collect(void)
     for (CyRootFrame *frame = cy_root_frames; frame != NULL; frame = frame->previous) {
         for (size_t i = 0; i < frame->count; i++) {
             if (frame->roots[i].type == CY_ROOT_VALUE) {
-                CyValue *value = (CyValue *) frame->roots[i].address;
-
-                if (value->type == CY_VALUE_STRING) {
-                    cy_mark_pointer((void *) value->as.string);
-                } else if (value->type == CY_VALUE_ARRAY) {
-                    cy_mark_pointer(value->as.array);
-                } else if (value->type == CY_VALUE_MAP) {
-                    cy_mark_pointer(value->as.map);
-                } else if (value->type == CY_VALUE_OBJECT) {
-                    cy_mark_pointer(value->as.object);
-                }
+                cy_mark_value((CyValue *) frame->roots[i].address);
 
                 continue;
             }

@@ -12,7 +12,7 @@ namespace App {
 namespace Psr\Container {
     interface ContainerInterface
     {
-        public function get(string $id): string|\App\Service;
+        public function get(string $id): string|object;
 
         public function has(string $id): bool;
     }
@@ -29,7 +29,7 @@ namespace {
             $this->values = ['db' => 'pdo'];
         }
 
-        public function get(string $id): string|App\Service
+        public function get(string $id): string|object
         {
             if (!isset($this->values[$id])) {
                 return new App\Service($id);

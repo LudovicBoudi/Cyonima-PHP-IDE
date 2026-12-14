@@ -1341,7 +1341,7 @@ final class SemanticAnalyzer
                 if (isset($data['propertyDefaults'][$propertyName])) {
                     $default = $data['propertyDefaults'][$propertyName];
 
-                    if (!$this->isAssignable($default['type'], $propertyType)) {
+                    if (!$this->defaultMatchesType($default, $propertyType)) {
                         throw new CompilerException(
                             "ligne {$data['line']} : valeur par défaut de \${$propertyName} de type "
                             . $default['type'] . ' incompatible avec ' . $propertyType,
@@ -1367,7 +1367,7 @@ final class SemanticAnalyzer
                 if (isset($data['staticPropertyDefaults'][$propertyName])) {
                     $default = $data['staticPropertyDefaults'][$propertyName];
 
-                    if (!$this->isAssignable($default['type'], $propertyType)) {
+                    if (!$this->defaultMatchesType($default, $propertyType)) {
                         throw new CompilerException(
                             "ligne {$data['line']} : valeur par défaut de \${$propertyName} de type "
                             . $default['type'] . ' incompatible avec ' . $propertyType,
@@ -2228,7 +2228,7 @@ final class SemanticAnalyzer
                     );
                 }
 
-                if (in_array($member, ['int', 'float', 'bool', 'string'], true)
+                if (in_array($member, ['int', 'float', 'bool', 'string', 'object'], true)
                     || isset($this->classes[$member])
                     || isset($this->rawTypes[$member])) {
                     continue;
@@ -2268,7 +2268,7 @@ final class SemanticAnalyzer
             return;
         }
 
-        if (in_array($type, ['int', 'float', 'bool', 'string'], true)) {
+        if (in_array($type, ['int', 'float', 'bool', 'string', 'object'], true)) {
             return;
         }
 
@@ -6240,6 +6240,7 @@ final class SemanticAnalyzer
                 'is_string' => 'string',
                 'is_float' => 'float',
                 'is_bool' => 'bool',
+                'is_object' => 'object',
                 'is_null' => 'null',
             ];
 
@@ -6258,12 +6259,38 @@ final class SemanticAnalyzer
         if ($condition instanceof InstanceofExpr
             && $condition->value instanceof VariableExpr
             && $condition->resolvedClass !== null) {
-            $this->narrowVariable(
-                $thenScope,
-                $elseScope,
-                $condition->value->name,
-                $condition->resolvedClass,
-            );
+            $name = $condition->value->name;
+            $target = $condition->resolvedClass;
+            $current = $thenScope->typeOf($name);
+
+            if ($current === 'object') {
+                $thenScope->defineNarrowed($name, $target);
+                return;
+            }
+
+            if ($current !== null
+                && ($this->isUnionType($current) || $this->isNullableType($current))) {
+                $members = $this->effectiveTypeMembers($current);
+
+                if (in_array($target, $members, true)) {
+                    $this->narrowVariable($thenScope, $elseScope, $name, $target);
+
+                    return;
+                }
+
+                if (in_array('object', $members, true)) {
+                    $thenScope->defineNarrowed($name, $target);
+                    $remaining = $this->unionRemaining($current, ['object']);
+
+                    if ($remaining !== '') {
+                        $elseScope->defineNarrowed($name, $remaining);
+                    }
+
+                    return;
+                }
+            }
+
+            $this->narrowVariable($thenScope, $elseScope, $name, $target);
         }
     }
 
@@ -6440,12 +6467,17 @@ final class SemanticAnalyzer
                 $target = $this->isNullableType($param->type)
                     ? $this->nullableInnerType($param->type)
                     : $param->type;
-                $this->requireType(
-                    $defaultType,
-                    $target,
-                    $param->line,
-                    $label . ' (valeur par défaut)',
-                );
+
+                if (!($defaultType === 'array'
+                    && $param->defaultValue === []
+                    && $this->isArrayType($target))) {
+                    $this->requireType(
+                        $defaultType,
+                        $target,
+                        $param->line,
+                        $label . ' (valeur par défaut)',
+                    );
+                }
             }
 
             $defaults[$param->name] = [
@@ -6489,9 +6521,17 @@ final class SemanticAnalyzer
             foreach ($parameters as $name => $_type) {
                 if (!isset($ordered[$index]) && isset($defaults[$name])) {
                     $default = $defaults[$name];
+                    $defaultType = $default['type'];
+
+                    if ($defaultType === 'array'
+                        && $default['value'] === []
+                        && $this->isArrayType($parameters[$name])) {
+                        $defaultType = $parameters[$name];
+                    }
+
                     $ordered[$index] = new Literal(
                         $default['value'],
-                        $default['type'],
+                        $defaultType,
                         $line,
                     );
                 }
@@ -6554,9 +6594,17 @@ final class SemanticAnalyzer
         foreach ($parameters as $name => $_type) {
             if (!isset($ordered[$index]) && isset($defaults[$name])) {
                 $default = $defaults[$name];
+                $defaultType = $default['type'];
+
+                if ($defaultType === 'array'
+                    && $default['value'] === []
+                    && $this->isArrayType($parameters[$name])) {
+                    $defaultType = $parameters[$name];
+                }
+
                 $ordered[$index] = new Literal(
                     $default['value'],
-                    $default['type'],
+                    $defaultType,
                     $line,
                 );
             }
@@ -6575,7 +6623,7 @@ final class SemanticAnalyzer
 
     private function isObjectType(string $type): bool
     {
-        return isset($this->classes[$type]);
+        return $type === 'object' || isset($this->classes[$type]);
     }
 
     private function isEnumType(string $type): bool
@@ -6758,6 +6806,12 @@ final class SemanticAnalyzer
             return $this->isAssignable($actualElement, $expectedElement);
         }
 
+        if ($expected === 'object') {
+            return $actual === 'object'
+                || isset($this->classes[$actual])
+                || $this->isCallableType($actual);
+        }
+
         if (!isset($this->classes[$expected])) {
             return false;
         }
@@ -6775,13 +6829,31 @@ final class SemanticAnalyzer
         return $this->isSubclassOf($actual, $expected);
     }
 
+    /**
+     * @param array{type: string, value: mixed} $default
+     */
+    private function defaultMatchesType(array $default, string $type): bool
+    {
+        if ($default['type'] === 'array'
+            && $default['value'] === []
+            && $this->isArrayType($type)) {
+            return true;
+        }
+
+        return $this->isAssignable($default['type'], $type);
+    }
+
     private function memberAssignable(string $actual, string $expected): bool
     {
         if ($actual === $expected || ($expected === 'float' && $actual === 'int')) {
             return true;
         }
 
-        if (!isset($this->classes[$actual]) || !isset($this->classes[$expected])) {
+        if ($expected === 'object') {
+            return isset($this->classes[$actual]) || $this->isCallableType($actual);
+        }
+
+        if ($actual === 'object' || !isset($this->classes[$actual]) || !isset($this->classes[$expected])) {
             return false;
         }
 
