@@ -4,6 +4,9 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+- compilateur natif : promotion de propriétés dans le constructeur (`public readonly`, visibilité, virgule finale) ;
+- compilateur natif : type de retour `never` (toutes les branches par `throw`).
+
 ## [0.10.0] — 2026-12-11
 
 Dixième version : consolidation du compilateur natif — classes readonly,

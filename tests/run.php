@@ -8860,6 +8860,145 @@ foreach ($typedConstantsErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+T::section('34 quater ter. Compilateur PHP — promotion de constructeur et never');
+
+$promotionSource = <<<'PHP'
+<?php
+class Point {
+    public function __construct(
+        public readonly int $x,
+        private int $y = 5,
+        protected string $label = "p",
+    ) {
+    }
+
+    public function sum(): int
+    {
+        return $this->x + $this->y;
+    }
+
+    public function label(): string
+    {
+        return $this->label;
+    }
+}
+
+class Counter {
+    public function __construct(public int $value)
+    {
+    }
+
+    public function inc(): void
+    {
+        $this->value = $this->value + 1;
+    }
+}
+
+readonly class ReadonlyBox {
+    public function __construct(public int $value)
+    {
+    }
+}
+
+$point = new Point(2);
+echo $point->sum(), " ", $point->label(), "\n";
+
+$counter = new Counter(1);
+$counter->inc();
+echo $counter->value, " ", (new ReadonlyBox(4))->value, "\n";
+PHP;
+$promotionC = $compilePhp('constructor-promotion', $promotionSource, 'c');
+T::ok($promotionC['ok'], 'promotion de constructeur : compilation C');
+
+if ($hasGcc) {
+    $promotionElf = $compilePhp('constructor-promotion', $promotionSource, 'elf');
+    T::same(
+        "7 p\n2 4\n",
+        shell_exec(escapeshellarg((string) $promotionElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : promotion de propriété',
+    );
+}
+
+$neverSource = <<<'PHP'
+<?php
+function fail(string $message): never
+{
+    throw new RuntimeException($message);
+}
+
+class Guard {
+    public static function stop(string $message): never
+    {
+        throw new RuntimeException($message);
+    }
+}
+
+try {
+    fail("boom");
+} catch (RuntimeException $exception) {
+    echo $exception->getMessage(), "\n";
+}
+
+try {
+    Guard::stop("stop");
+} catch (RuntimeException $exception) {
+    echo $exception->getMessage(), "\n";
+}
+PHP;
+$neverC = $compilePhp('never-return', $neverSource, 'c');
+$neverCSource = (string) file_get_contents($neverC['cPath']);
+T::ok(str_contains($neverCSource, 'static void fn_fail('), 'never : retour C void');
+
+if ($hasGcc) {
+    $neverElf = $compilePhp('never-return', $neverSource, 'elf');
+    T::same(
+        "boom\nstop\n",
+        shell_exec(escapeshellarg((string) $neverElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : type de retour never',
+    );
+}
+
+$promotionErrors = [
+    ['hors constructeur', '<?php class A { public function run(public int $x): void {} }', 'promotion de propriété réservée à __construct'],
+    ['dupliquée', '<?php class A { public int $x; public function __construct(public int $x) {} }', 'propriété promue dupliquée A::$x'],
+    ['constructeur abstrait', '<?php abstract class A { abstract public function __construct(public int $x); }', 'promotion de propriété interdite dans un constructeur abstrait'],
+];
+
+foreach ($promotionErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('promotion-error-' . $index, $source, 'c');
+        T::ok(false, 'promotion de constructeur : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'promotion de constructeur : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
+$neverErrors = [
+    ['return', '<?php function f(): never { return; }', 'une fonction never ne peut pas retourner'],
+    ['return valeur', '<?php function f(): never { return 1; }', 'une fonction never ne peut pas retourner'],
+    ['sans throw', '<?php function f(): never { echo "x"; }', 'de type never doit se terminer par throw'],
+    ['nullable', '<?php function f(): ?never { throw new RuntimeException("x"); }', 'type nullable invalide'],
+    ['paramètre', '<?php function f(never $x): void {}', 'le type never est réservé aux retours'],
+    ['propriété', '<?php class A { public never $x; }', 'le type never est réservé aux retours'],
+];
+
+foreach ($neverErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('never-error-' . $index, $source, 'c');
+        T::ok(false, 'never : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'never : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 T::section('34 quinquies. Compilateur PHP — affectation ??=');
 

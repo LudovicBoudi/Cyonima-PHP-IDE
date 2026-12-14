@@ -811,6 +811,12 @@ final class Parser
         $this->classConstantValues = $savedClassConstants;
         $this->currentClassName = $savedClassName;
 
+        $properties = $this->materializePromotedProperties(
+            $methods,
+            $properties,
+            $declarationName,
+        );
+
         return new ClassDecl(
             $declarationName,
             $parentName,
@@ -825,6 +831,56 @@ final class Parser
             $traitAdaptations,
             $isReadonly,
         );
+    }
+
+    /**
+     * @param list<MethodDecl> $methods
+     * @param list<PropertyDecl> $properties
+     * @return list<PropertyDecl>
+     */
+    private function materializePromotedProperties(
+        array $methods,
+        array $properties,
+        string $className,
+    ): array {
+        $names = [];
+
+        foreach ($properties as $property) {
+            $names[$property->name] = true;
+        }
+
+        foreach ($methods as $method) {
+            if ($method->name !== '__construct') {
+                continue;
+            }
+
+            foreach ($method->params as $param) {
+                if (!$param->isPromoted()) {
+                    continue;
+                }
+
+                if (isset($names[$param->name])) {
+                    throw new CompilerException(
+                        "ligne {$param->line} : propriété promue dupliquée {$className}::\${$param->name}",
+                    );
+                }
+
+                $names[$param->name] = true;
+                $properties[] = new PropertyDecl(
+                    $param->type,
+                    $param->name,
+                    false,
+                    $param->line,
+                    (string) $param->visibility,
+                    false,
+                    null,
+                    null,
+                    $param->isReadonly,
+                );
+            }
+        }
+
+        return $properties;
     }
 
     /**
@@ -1281,8 +1337,27 @@ final class Parser
         }
 
         $this->consume(TokenType::LeftParen, 'attendu : ( après le nom de méthode');
-        $params = $this->parseParameters();
+        $params = $this->parseParameters(true, true, true);
         $this->consume(TokenType::RightParen, 'attendu : ) après les paramètres');
+
+        foreach ($params as $param) {
+            if (!$param->isPromoted()) {
+                continue;
+            }
+
+            if ($name->literal !== '__construct') {
+                throw new CompilerException(
+                    "ligne {$param->line} : promotion de propriété réservée à __construct",
+                );
+            }
+
+            if ($isAbstract) {
+                throw new CompilerException(
+                    "ligne {$param->line} : promotion de propriété interdite dans un constructeur abstrait",
+                );
+            }
+        }
+
         $returnType = 'void';
 
         if ($this->match(TokenType::Colon)) {
@@ -2780,12 +2855,46 @@ final class Parser
     }
 
     /** @return list<Param> */
-    private function parseParameters(bool $allowByRef = true, bool $allowDefaults = true): array
-    {
+    private function parseParameters(
+        bool $allowByRef = true,
+        bool $allowDefaults = true,
+        bool $allowPromotion = false,
+    ): array {
         $params = [];
 
         if (!$this->check(TokenType::RightParen)) {
             do {
+                $visibility = null;
+                $promotedReadonly = false;
+
+                if ($allowPromotion) {
+                    while (true) {
+                        if ($this->match(TokenType::ReadonlyKeyword)) {
+                            $promotedReadonly = true;
+                            continue;
+                        }
+
+                        if ($this->match(
+                            TokenType::PublicKeyword,
+                            TokenType::PrivateKeyword,
+                            TokenType::ProtectedKeyword,
+                        )) {
+                            $visibility = match ($this->previous()->type) {
+                                TokenType::PrivateKeyword => 'private',
+                                TokenType::ProtectedKeyword => 'protected',
+                                default => 'public',
+                            };
+                            continue;
+                        }
+
+                        break;
+                    }
+
+                    if ($promotedReadonly && $visibility === null) {
+                        $visibility = 'public';
+                    }
+                }
+
                 $type = $this->parseType();
                 $byRef = $this->match(TokenType::Ampersand);
 
@@ -2824,8 +2933,11 @@ final class Parser
                     $hasDefault,
                     $defaultValue,
                     $defaultType,
+                    $visibility,
+                    $promotedReadonly,
                 );
-            } while ($this->match(TokenType::Comma));
+            } while ($this->match(TokenType::Comma)
+                && !$this->check(TokenType::RightParen));
         }
 
         return $params;
@@ -2962,7 +3074,9 @@ final class Parser
             $question = $this->previous();
             $inner = $this->parseType();
 
-            if ($inner === 'void' || str_starts_with($inner, '?')) {
+            if ($inner === 'void'
+                || $inner === 'never'
+                || str_starts_with($inner, '?')) {
                 throw new CompilerException(
                     "ligne {$question->line} : type nullable invalide : ?{$inner}",
                 );
@@ -3034,6 +3148,10 @@ final class Parser
                 }
 
                 return 'array';
+            }
+
+            if (strtolower($name) === 'never') {
+                return 'never';
             }
 
             return $this->resolveClassName($name, false);

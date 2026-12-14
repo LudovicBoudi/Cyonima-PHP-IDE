@@ -133,7 +133,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Destructuration | `[$a, $b] = …`, `[, $b]`, `['clé' => $a] = …`, valeurs par défaut `[$a = 1]` |
 | Vérification | `isset($a[$clé], …)` |
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
-| Classes | `class`, `readonly class`, propriétés typées (dont `readonly`), constantes typées, `new`, `$this`, méthodes, `__construct` |
+| Classes | `class`, `readonly class`, propriétés typées (dont `readonly`), promotion de constructeur, constantes typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, `insteadof`, `as alias`, composition de traits, override par la classe |
 | Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
@@ -143,7 +143,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Statique | `static` propriétés/méthodes, `Classe::méthode()`, `Classe::$propriété`, `self::`, `static::` |
 | Objets | objets en paramètres, retours et propriétés |
 | Closures | `function (...) use (...)` / `use (&$x)` et `fn (...) => ...`, appels `$fn(...)` |
-| Fonctions | déclaration typée, paramètres (dont `&$x`) avec valeurs par défaut, retour, appels, arguments nommés |
+| Fonctions | déclaration typée, paramètres (dont `&$x`) avec valeurs par défaut et virgule finale, retour dont `never`, appels, arguments nommés |
 | Sortie | `echo` multi-arguments |
 | Fonctions natives | `strlen`, `str_contains`, `str_starts_with`, `str_ends_with`, `str_repeat`, `explode`, `implode`, `array_keys`, `array_values`, `in_array`, `intval`, `floatval`, `strval`, `abs`, `count`, JSON typé, CLI/chaînes, `mbstring` UTF-8 partiel |
 | Console | `Cyonima\Console\Application`, `Command`, `Input`, `Output` |
@@ -181,6 +181,19 @@ compilation.
 propriétés statiques et les valeurs par défaut, et exige un héritage entre
 classes readonly (ou non readonly) cohérent. `abstract readonly class` est
 refusé.
+
+La promotion de propriétés dans le constructeur est supportée :
+`__construct(public readonly int $x, private string $label = "x")`. La
+visibilité et `readonly` sont acceptés, la valeur par défaut reste celle du
+paramètre et la propriété est affectée avant le corps du constructeur. Une
+promotion hors `__construct`, dans un constructeur abstrait ou avec un nom de
+propriété déjà déclaré produit une erreur. Les paramètres acceptent une
+virgule finale.
+
+Le type de retour `never` est supporté pour les fonctions, méthodes et
+méthodes d’enum : le corps doit se terminer par `throw` sur tous les chemins,
+`return` est interdit et le type est généré en `void` C. `never` ne peut pas
+être utilisé pour un paramètre, une propriété ou un type nullable.
 
 Les constantes de classe, d’interface et d’enum peuvent déclarer un type :
 `const int MAX = 10;`, `const ?string NAME = null;`. La valeur est contrôlée

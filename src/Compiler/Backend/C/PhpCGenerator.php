@@ -2361,7 +2361,9 @@ final class PhpCGenerator
 
     private function echoExpression(Operand $operand): string
     {
-        if ($operand->type === 'null' || $operand->type === 'void') {
+        if ($operand->type === 'null'
+            || $operand->type === 'void'
+            || $operand->type === 'never') {
             return '(void) 0';
         }
 
@@ -2496,6 +2498,7 @@ final class PhpCGenerator
             'bool' => ((bool) $operand->value) ? 'true' : 'false',
             'string' => $this->cString((string) $operand->value),
             'void' => 'NULL',
+            'never' => 'NULL',
             default => throw new CompilerException('constante IR non supportée : ' . $operand->type),
         };
     }
@@ -2566,6 +2569,7 @@ final class PhpCGenerator
             'bool' => 'bool',
             'string' => 'const char *',
             'void' => 'void',
+            'never' => 'void',
             default => throw new CompilerException('type C inconnu : ' . $type),
         };
     }
@@ -2605,6 +2609,7 @@ final class PhpCGenerator
             'float' => '0.0',
             'bool' => 'false',
             'string' => '""',
+            'never' => 'NULL',
             default => throw new CompilerException('type sans valeur par défaut : ' . $type),
         };
     }

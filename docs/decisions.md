@@ -3198,6 +3198,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   accepté) et parcourt les valeurs, y compris dans les tables. Égalité
   d’`in_array` non stricte, numérique croisée.
 
+374. **Promotion de constructeur et `never`** : `Param::$visibility` et
+  `Param::$isReadonly` portent la promotion. Le parser matérialise les
+  propriétés promues dans la classe ou le trait déclarant le constructeur
+  (donc fusionnées par les traits), l’IR émet l’affectation `$this->x = $x`
+  avant le corps, et les valeurs par défaut restent des paramètres. `never`
+  est un type de retour généré en `void`, avec `return` interdit et contrôle
+  de terminaison par `throw`. Les virgules finales de paramètres sont
+  acceptées.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

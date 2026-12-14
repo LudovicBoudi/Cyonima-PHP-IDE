@@ -159,7 +159,13 @@ final class SemanticAnalyzer
             $assigned = array_fill_keys(array_keys($info->params), true);
             [, $returns] = $this->flowStatements($function->body->statements, $assigned);
 
-            if ($info->returnType !== 'void' && !$returns) {
+            if ($info->returnType === 'never') {
+                if (!$returns) {
+                    throw new CompilerException(
+                        "ligne {$function->line} : la fonction {$function->name} de type never doit se terminer par throw",
+                    );
+                }
+            } elseif ($info->returnType !== 'void' && !$returns) {
                 throw new CompilerException(
                     "ligne {$function->line} : la fonction {$function->name} ne retourne pas sur tous les chemins",
                 );
@@ -204,7 +210,13 @@ final class SemanticAnalyzer
 
                 [, $returns] = $this->flowStatements($declaration->body->statements, $assigned);
 
-                if ($method->returnType !== 'void' && !$returns) {
+                if ($method->returnType === 'never') {
+                    if (!$returns) {
+                        throw new CompilerException(
+                            "ligne {$declaration->line} : la méthode {$class->name}::{$method->name} de type never doit se terminer par throw",
+                        );
+                    }
+                } elseif ($method->returnType !== 'void' && !$returns) {
                     throw new CompilerException(
                         "ligne {$declaration->line} : la méthode {$class->name}::{$method->name} ne retourne pas sur tous les chemins",
                     );
@@ -262,7 +274,13 @@ final class SemanticAnalyzer
                     $assigned,
                 );
 
-                if ($method->returnType !== 'void' && !$returns) {
+                if ($method->returnType === 'never') {
+                    if (!$returns) {
+                        throw new CompilerException(
+                            "ligne {$declaration->line} : la méthode {$enumDeclaration->name}::{$methodName} de type never doit se terminer par throw",
+                        );
+                    }
+                } elseif ($method->returnType !== 'void' && !$returns) {
                     throw new CompilerException(
                         "ligne {$declaration->line} : la méthode {$enumDeclaration->name}::{$methodName} ne retourne pas sur tous les chemins",
                     );
@@ -2102,8 +2120,14 @@ final class SemanticAnalyzer
             return;
         }
 
-        if ($allowVoid && $type === 'void') {
+        if ($allowVoid && ($type === 'void' || $type === 'never')) {
             return;
+        }
+
+        if ($type === 'never') {
+            throw new CompilerException(
+                "ligne {$line} : le type never est réservé aux retours de fonction pour {$context}",
+            );
         }
 
         if ($type === 'array') {
@@ -2229,6 +2253,12 @@ final class SemanticAnalyzer
         }
 
         if ($statement instanceof ReturnStmt) {
+            if ($returnType === 'never') {
+                throw new CompilerException(
+                    "ligne {$statement->line} : une fonction never ne peut pas retourner",
+                );
+            }
+
             if ($returnType === 'void') {
                 if ($statement->value !== null) {
                     throw new CompilerException(
@@ -3557,7 +3587,8 @@ final class SemanticAnalyzer
             $expression->type = $method->returnType;
 
             if (($expression->nullsafe || $expression->nullsafeChain)
-                && $expression->type !== 'void') {
+                && $expression->type !== 'void'
+                && $expression->type !== 'never') {
                 $expression->type = $this->makeNullable($expression->type);
             }
 

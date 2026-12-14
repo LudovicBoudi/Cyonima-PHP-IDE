@@ -179,6 +179,21 @@ final class IrBuilder
                 $this->continueLabels = [];
                 $this->exceptionLabels = [$exceptionLabel];
                 $this->currentClass = $classDeclaration->name;
+
+                if ($method->name === '__construct') {
+                    foreach ($method->params as $param) {
+                        if (!$param->isPromoted()) {
+                            continue;
+                        }
+
+                        $ir->instructions[] = new PropertySetInstruction(
+                            new VariableOperand('this', $classDeclaration->name),
+                            $param->name,
+                            new VariableOperand($param->name, $param->type),
+                        );
+                    }
+                }
+
                 $this->lowerStatements($method->body->statements, $ir);
                 $this->assertByRefNotCaptured($ir);
                 $this->currentClass = null;
@@ -943,7 +958,7 @@ final class IrBuilder
             );
             $parameterTypes = array_values($methodInfo->params);
 
-            if ($methodInfo->returnType === 'void') {
+            if ($methodInfo->returnType === 'void' || $methodInfo->returnType === 'never') {
                 $function->instructions[] = new ParentCallInstruction(
                     $target,
                     $expression->method,
@@ -1150,7 +1165,7 @@ final class IrBuilder
                     $parameterTypes = array_values($method->params);
                     $name = $enumOwner . '__' . $expression->method;
 
-                    if ($method->returnType === 'void') {
+                    if ($method->returnType === 'void' || $method->returnType === 'never') {
                         $function->instructions[] = new CallInstruction(
                             $name,
                             $arguments,
@@ -1204,7 +1219,7 @@ final class IrBuilder
             );
             $parameterTypes = array_values($methodInfo->params);
 
-            if ($methodInfo->returnType === 'void') {
+            if ($methodInfo->returnType === 'void' || $methodInfo->returnType === 'never') {
                 $function->instructions[] = new StaticCallInstruction(
                     $owner,
                     $expression->method,
@@ -1262,7 +1277,7 @@ final class IrBuilder
                 $parameterTypes = [$enumType, ...array_values($method->params)];
                 $name = $enumType . '__' . $expression->method;
 
-                if ($method->returnType === 'void') {
+                if ($method->returnType === 'void' || $method->returnType === 'never') {
                     $function->instructions[] = new CallInstruction(
                         $name,
                         $arguments,
@@ -1292,7 +1307,7 @@ final class IrBuilder
                 $end = $this->newLabel();
                 $result = null;
 
-                if ($type === 'void') {
+                if ($type === 'void' || $type === 'never') {
                     $function->instructions[] = new JumpIfNullInstruction($object, $end);
                 } else {
                     $result = $this->newTemporary($type, $function);
@@ -1309,7 +1324,7 @@ final class IrBuilder
                 );
                 $className = $this->unwrapNullableType((string) $expression->object->type);
 
-                if ($type === 'void') {
+                if ($type === 'void' || $type === 'never') {
                     $function->instructions[] = new MethodCallInstruction(
                         $className,
                         $expression->method,
@@ -1343,7 +1358,7 @@ final class IrBuilder
             );
             $className = $this->unwrapNullableType((string) $expression->object->type);
 
-            if ($expression->type === 'void') {
+            if ($expression->type === 'void' || $expression->type === 'never') {
                 $function->instructions[] = new MethodCallInstruction(
                     $className,
                     $expression->method,
@@ -1925,7 +1940,7 @@ final class IrBuilder
                 }
             }
 
-            if ($expression->type === 'void') {
+            if ($expression->type === 'void' || $expression->type === 'never') {
                 $function->instructions[] = new CallInstruction(
                     $callName,
                     $arguments,
@@ -2415,7 +2430,7 @@ final class IrBuilder
         }
 
         return match ($type) {
-            'void' => null,
+            'void', 'never' => null,
             'int' => new ConstantOperand('int', 0),
             'float' => new ConstantOperand('float', 0.0),
             'bool' => new ConstantOperand('bool', false),
