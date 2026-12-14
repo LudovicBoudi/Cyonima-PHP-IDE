@@ -4,7 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
-- compilateur natif : enums implémentant des interfaces, avec boxage, dispatch d’interface et `instanceof` résolu à la compilation.
+## [0.12.0] — 2026-12-14
+
+Douzième version : les enums peuvent implémenter des interfaces, avec boxage
+automatique, dispatch via vtable et `instanceof` résolu à la compilation.
+
+- compilateur natif : `enum X implements I` avec contrôle des signatures ;
+- compilateur natif : boxage des enums vers les interfaces (paramètres, retours, propriétés, éléments de tableau) ;
+- compilateur natif : dispatch des méthodes d’interface, `Countable`/`Stringable` et conversions nullables ;
+- compilateur natif : `instanceof` sur un enum résolu à la compilation.
 
 ## [0.11.0] — 2026-12-14
 

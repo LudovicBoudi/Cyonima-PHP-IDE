@@ -969,7 +969,6 @@ ligne :
   invocation immédiate `(function () {})()` ;
 - `eval`, réflexion, autoload ;
 - retours par référence et `foreach ($a as &$v)` ;
-- `catch (A|B $e)` ;
 - `break` dans un `try`/`catch` avec `finally` ;
 - générateurs, fibres.
 

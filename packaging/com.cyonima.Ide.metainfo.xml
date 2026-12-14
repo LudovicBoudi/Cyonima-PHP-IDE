@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.12.0" date="2026-12-14">
+      <description>
+        <p>Les enums implémentent des interfaces : boxage automatique, dispatch via vtable et instanceof résolu à la compilation.</p>
+      </description>
+    </release>
     <release version="0.11.0" date="2026-12-14">
       <description>
         <p>Ergonomie du compilateur natif : promotion de propriétés dans le constructeur et type de retour never.</p>
