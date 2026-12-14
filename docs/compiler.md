@@ -135,7 +135,7 @@ Le binaire produit est autonome : il ne dépend ni de PHP, ni de GTK.
 | Exceptions | hiérarchie `Exception`, `catch` multiple, `finally`, propagation |
 | Classes | `class`, `readonly class`, propriétés typées (dont `readonly`), promotion de constructeur, constantes typées, `new`, `$this`, méthodes, `__construct` |
 | Traits | `trait`, `use A, B;`, `insteadof`, `as alias`, composition de traits, override par la classe |
-| Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `match` |
+| Enums | `enum`, cases unitaires ou backed, `->name`, `->value`, `from`, `tryFrom`, méthodes, constantes, traits, `implements` d’interfaces, `match` |
 | Héritage | `class X extends Y`, propriétés/méthodes héritées, override, dispatch dynamique, retours covariants |
 | Interfaces | `interface`, `implements`, `extends` multiple, dispatch via table d’interfaces |
 | Abstrait | `abstract class`, `abstract function`, classes non instanciables |
@@ -257,6 +257,23 @@ refusée, la classe d’enum gardant la priorité sur un membre homonyme.
 Une constante d’enum peut référencer une case ou une constante précédente :
 `const Fallback = self::Hearts;`. La constante prend alors le type enum et
 peut être utilisée comme une case (`Suit::Fallback->name`).
+
+Les enums peuvent implémenter des interfaces : `enum Suit implements
+HasLabel, Countable`. Les signatures sont contrôlées comme pour une classe,
+les interfaces parentes sont incluses et un retour covariant est refusé pour
+les interfaces d’enum. Une valeur d’enum passée à un paramètre, un retour, une
+propriété ou un élément de tableau typé par une interface est **boxée** dans
+une enveloppe objet portant les vtables des interfaces ; l’appel de méthode
+passe ensuite par le dispatch d’interface habituel. Les conversions
+nullable (`?Enum` vers `?Interface`) et les arguments `Countable`/`Stringable`
+fonctionnent. `instanceof` sur un enum non nullable est résolu à la
+compilation vers `true` ou `false`.
+
+Limites du boxage : la conversion d’un tableau complet
+`array<Enum>` vers `array<Interface>` est refusée (l’ajout élément par élément
+`$items[] = Enum::Case` reste supporté), `instanceof` est refusé sur un enum
+nullable, et les comparaisons `===`/`!==` d’une valeur boxée restent soumises
+aux limites générales des objets.
 
 Les appels de fonctions, méthodes, constructeurs, méthodes statiques et
 `parent::` acceptent les arguments nommés (`f(factor: 3, value: 4)`). Les noms

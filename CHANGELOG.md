@@ -4,6 +4,8 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+- compilateur natif : enums implémentant des interfaces, avec boxage, dispatch d’interface et `instanceof` résolu à la compilation.
+
 ## [0.11.0] — 2026-12-14
 
 Onzième version : ergonomie du compilateur natif — promotion de propriétés

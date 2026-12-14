@@ -8860,6 +8860,142 @@ foreach ($typedConstantsErrors as $index => [$label, $source, $needle]) {
     }
 }
 
+T::section('34 quater quater. Compilateur PHP — enums et interfaces');
+
+$enumInterfacesSource = <<<'PHP'
+<?php
+interface Base {
+    public function id(): int;
+}
+
+interface Named extends Base {
+    public function label(): string;
+}
+
+interface Adder {
+    public function add(int $value): int;
+}
+
+interface Provider {
+    public function next(): Suit;
+}
+
+enum Suit implements Named, Adder, Countable, Provider {
+    case Hearts;
+    case Spades;
+
+    public function id(): int {
+        return $this === self::Hearts ? 1 : 2;
+    }
+
+    public function label(): string {
+        return $this === self::Hearts ? "coeur" : "pique";
+    }
+
+    public function add(int $value): int {
+        return $this->id() + $value;
+    }
+
+    public function count(): int {
+        return 7;
+    }
+
+    public function next(): Suit {
+        return $this === self::Hearts ? self::Spades : self::Hearts;
+    }
+}
+
+enum Plain {
+    case A;
+}
+
+class Holder {
+    public function __construct(public Named $item) {
+    }
+}
+
+function describe(Named $item): string {
+    return $item->label() . ":" . $item->id();
+}
+
+function addOne(Adder $item): int {
+    return $item->add(10);
+}
+
+function countIt(Countable $item): int {
+    return count($item);
+}
+
+function current(): Named {
+    return Suit::Spades;
+}
+
+function nextLabel(Provider $provider): string {
+    return $provider->next()->label();
+}
+
+function maybe(?Named $item): string {
+    return $item === null ? "aucun" : $item->label();
+}
+
+echo describe(Suit::Spades), "\n";
+echo addOne(Suit::Hearts), "\n";
+echo countIt(Suit::Spades), "\n";
+echo current()->label(), "\n";
+
+$holder = new Holder(Suit::Hearts);
+echo $holder->item->label(), "\n";
+echo maybe(Suit::Hearts), " ", maybe(null), "\n";
+echo nextLabel(Suit::Hearts), "\n";
+
+if ($holder->item instanceof Named && $holder->item instanceof Base) {
+    echo "boxed\n";
+}
+
+if (!(Plain::A instanceof Named)) {
+    echo "static-ok\n";
+}
+PHP;
+$enumInterfacesC = $compilePhp('enum-interfaces', $enumInterfacesSource, 'c');
+$enumInterfacesCSource = (string) file_get_contents($enumInterfacesC['cPath']);
+T::ok(str_contains($enumInterfacesCSource, 'cy_enum_box_Suit'), 'enum interfaces : boxage généré');
+T::ok(str_contains($enumInterfacesCSource, 'cy_enum_adapter_Suit_Named_label'), 'enum interfaces : adaptateur généré');
+T::ok(str_contains($enumInterfacesCSource, 'cy_enum_iface_Suit_Countable'), 'enum interfaces : vtable générée');
+
+if ($hasGcc) {
+    $enumInterfacesElf = $compilePhp('enum-interfaces', $enumInterfacesSource, 'elf');
+    T::same(
+        "pique:2\n11\n7\npique\ncoeur\ncoeur aucun\npique\nboxed\nstatic-ok\n",
+        shell_exec(escapeshellarg((string) $enumInterfacesElf['binaryPath']) . ' 2>&1'),
+        'compilateur PHP : enums implémentant des interfaces',
+    );
+}
+
+$enumInterfaceErrors = [
+    ['méthode manquante', '<?php interface I { public function f(): void; } enum E implements I { case A; }', 'l’enum E doit implémenter I::f'],
+    ['classe', '<?php class C {} enum E implements C { case A; }', 'un enum ne peut pas implémenter une classe : C'],
+    ['interface inconnue', '<?php enum E implements Missing { case A; }', 'interface inconnue pour l’enum E : Missing'],
+    ['retour covariant', '<?php interface I { public function f(): I; } enum E implements I { case A; public function f(): E { return $this; } }', 'retour covariant non supporté pour l’interface d’enum E::f'],
+    ['signature', '<?php interface I { public function f(int $x): void; } enum E implements I { case A; public function f(string $x): void {} }', 'signature incompatible pour la surcharge de E::f'],
+    ['instanceof classe', '<?php class C {} enum E { case A; } $x = E::A; if ($x instanceof C) {}', 'instanceof sur un enum attend une interface'],
+    ['instanceof enum', '<?php enum E { case A; } $x = E::A; if ($x instanceof E) {}', 'instanceof sur un enum attend une interface'],
+    ['instanceof nullable', '<?php interface I {} enum E implements I { case A; } function f(?E $x): void { if ($x instanceof I) {} }', 'instanceof sur un enum nullable non supporté'],
+    ['tableau', '<?php interface I { public function f(): void; } enum E implements I { case A; public function f(): void {} } /** @param array<I> $items */ function g(array $items): void {} $a = [E::A]; g($a);', 'attend array<I>, reçu array<E>'],
+];
+
+foreach ($enumInterfaceErrors as $index => [$label, $source, $needle]) {
+    try {
+        $compilePhp('enum-interface-error-' . $index, $source, 'c');
+        T::ok(false, 'enum interfaces : erreur ' . $label);
+    } catch (Cyonima\Compiler\CompilerException $exception) {
+        T::ok(
+            str_contains($exception->getMessage(), $needle),
+            'enum interfaces : erreur ' . $label,
+            $exception->getMessage(),
+        );
+    }
+}
+
 T::section('34 quater ter. Compilateur PHP — promotion de constructeur et never');
 
 $promotionSource = <<<'PHP'

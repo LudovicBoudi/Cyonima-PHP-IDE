@@ -1651,6 +1651,10 @@ final class IrBuilder
         }
 
         if ($expression instanceof InstanceofExpr) {
+            if ($expression->constantResult !== null) {
+                return new ConstantOperand('bool', $expression->constantResult);
+            }
+
             $target = $expression->resolvedClass
                 ?? throw new CompilerException(
                     "ligne {$expression->line} : classe instanceof non résolue",

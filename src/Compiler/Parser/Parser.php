@@ -986,6 +986,15 @@ final class Parser
             $backingType = $this->parseType();
         }
 
+        $interfaces = [];
+
+        if ($this->match(TokenType::ImplementsKeyword)) {
+            do {
+                [$interface, $absolute] = $this->parseQualifiedName();
+                $interfaces[] = $this->resolveClassName($interface, $absolute);
+            } while ($this->match(TokenType::Comma));
+        }
+
         $this->consume(TokenType::LeftBrace, 'attendu : { après le nom d’enum');
         $cases = [];
         $methods = [];
@@ -1184,6 +1193,7 @@ final class Parser
             $constants,
             $traits,
             $traitAdaptations,
+            $interfaces,
         );
     }
 

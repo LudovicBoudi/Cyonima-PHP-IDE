@@ -353,6 +353,12 @@ final class PhpCGenerator
             $sections[] = $this->classCode($class);
         }
 
+        $enumBoxCode = $this->enumBoxStructsCode();
+
+        if ($enumBoxCode !== '') {
+            $sections[] = $enumBoxCode;
+        }
+
         $staticCode = $this->staticPropertiesCode();
 
         if ($staticCode !== '') {
@@ -389,6 +395,12 @@ final class PhpCGenerator
             if ($interfaceCode !== '') {
                 $sections[] = $interfaceCode;
             }
+        }
+
+        $enumInterfaceCode = $this->enumInterfaceCode();
+
+        if ($enumInterfaceCode !== '') {
+            $sections[] = $enumInterfaceCode;
         }
 
         if ($program->functions !== [] || $program->methods !== []
@@ -837,6 +849,170 @@ final class PhpCGenerator
     private function isCallableType(string $type): bool
     {
         return CallableType::is($type);
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function enumsWithInterfaces(): array
+    {
+        $enums = [];
+
+        foreach ($this->enums as $name => $enum) {
+            if (($enum['interfaces'] ?? []) !== []) {
+                $enums[$name] = $enum;
+            }
+        }
+
+        return $enums;
+    }
+
+    private function enumBoxStructsCode(): string
+    {
+        $lines = [];
+
+        foreach ($this->enumsWithInterfaces() as $name => $_enum) {
+            $lines[] = 'typedef struct {';
+            $lines[] = '    CyObjectHeader header;';
+            $lines[] = '    cy_int value;';
+            $lines[] = '} CyEnumBox_' . $this->identifier($name) . ';';
+            $lines[] = '';
+        }
+
+        return $lines === [] ? '' : rtrim(implode("\n", $lines));
+    }
+
+    private function enumImplementsInterface(string $enum, string $interface): bool
+    {
+        return isset($this->enums[$enum])
+            && isset($this->classes[$interface])
+            && $this->classes[$interface]->isInterface
+            && in_array($interface, $this->enums[$enum]['interfaces'] ?? [], true);
+    }
+
+    private function enumAdapterCode(
+        string $enumName,
+        string $interfaceName,
+        string $methodName,
+    ): string {
+        $interface = $this->classes[$interfaceName]
+            ?? throw new CompilerException('interface absente pour l’enum : ' . $interfaceName);
+        $method = $interface->methods[$methodName]
+            ?? throw new CompilerException(
+                'méthode d’interface absente : ' . $interfaceName . '::' . $methodName,
+            );
+        $box = '((CyEnumBox_' . $this->identifier($enumName) . ' *) cy_enum)->value';
+        $params = ['void *cy_enum'];
+        $arguments = [$box];
+
+        foreach ($method->params as $paramName => $paramType) {
+            $byRef = isset($method->byRefParams[$paramName]);
+            $variable = 'p_' . $this->identifier($paramName);
+            $params[] = $this->cType($paramType)
+                . ($byRef ? ' *' : '')
+                . ' ' . $variable;
+            $arguments[] = $variable;
+        }
+
+        $returnType = $this->cType($method->returnType);
+        $call = $this->methodFunctionName($enumName, $methodName)
+            . '(' . implode(', ', $arguments) . ')';
+        $lines = [
+            'static ' . $returnType . ' cy_enum_adapter_'
+                . $this->identifier($enumName) . '_'
+                . $this->identifier($interfaceName) . '_'
+                . $this->identifier($methodName)
+                . '(' . implode(', ', $params) . ')',
+            '{',
+        ];
+
+        if ($returnType === 'void') {
+            $lines[] = '    ' . $call . ';';
+        } else {
+            $lines[] = '    return ' . $call . ';';
+        }
+
+        $lines[] = '}';
+
+        return implode("\n", $lines);
+    }
+
+    private function enumInterfaceCode(): string
+    {
+        $lines = [];
+
+        foreach ($this->enumsWithInterfaces() as $enumName => $enum) {
+            $adapters = [];
+
+            foreach ($enum['interfaces'] as $interfaceName) {
+                $interface = $this->classes[$interfaceName]
+                    ?? throw new CompilerException(
+                        'interface absente pour l’enum : ' . $interfaceName,
+                    );
+
+                if (!$interface->isInterface) {
+                    throw new CompilerException(
+                        'un enum ne peut implémenter une classe : ' . $interfaceName,
+                    );
+                }
+
+                $entries = [];
+
+                foreach ($interface->vtable as $slot => [$owner, $methodName]) {
+                    $adapter = 'cy_enum_adapter_' . $this->identifier($enumName)
+                        . '_' . $this->identifier($interfaceName)
+                        . '_' . $this->identifier($methodName);
+                    $entries[$slot] = $adapter;
+                    $lines[] = $this->enumAdapterCode(
+                        $enumName,
+                        $interfaceName,
+                        $methodName,
+                    );
+                    $lines[] = '';
+                }
+
+                $count = count($interface->vtable);
+                $lines[] = 'static const ' . $this->vtableType($interface)
+                    . ' cy_enum_iface_' . $this->identifier($enumName)
+                    . '_' . $this->identifier($interfaceName) . ' = {';
+                $lines[] = '    {';
+
+                if ($count === 0) {
+                    $lines[] = '        NULL,';
+                } else {
+                    for ($slot = 0; $slot < $count; $slot++) {
+                        $lines[] = '        (CyVTableSlot) '
+                            . ($entries[$slot] ?? 'NULL') . ',';
+                    }
+                }
+
+                $lines[] = '    },';
+                $lines[] = '};';
+                $lines[] = '';
+            }
+
+            $boxType = 'CyEnumBox_' . $this->identifier($enumName);
+            $lines[] = 'static inline CyObjectHeader *cy_enum_box_'
+                . $this->identifier($enumName) . '(cy_int value)';
+            $lines[] = '{';
+            $lines[] = '    ' . $boxType . ' *box = (' . $boxType
+                . ' *) cy_object_new(sizeof(' . $boxType . '), NULL);';
+            $lines[] = '    box->value = value;';
+            $lines[] = '    box->header.cy_class_id = -1;';
+
+            foreach ($enum['interfaces'] as $interfaceName) {
+                $interface = $this->classes[$interfaceName];
+
+                $lines[] = '    box->header.cy_ifaces['
+                    . ($interface->interfaceId ?? 0) . '] = (void *) &cy_enum_iface_'
+                    . $this->identifier($enumName) . '_'
+                    . $this->identifier($interfaceName) . ';';
+            }
+
+            $lines[] = '    return (CyObjectHeader *) box;';
+            $lines[] = '}';
+            $lines[] = '';
+        }
+
+        return $lines === [] ? '' : rtrim(implode("\n", $lines));
     }
 
     private function vtableType(ClassInfo $class): string
@@ -2960,6 +3136,15 @@ final class PhpCGenerator
         }
 
         if ($this->isNullableScalarType($sourceRaw)) {
+            $sourceInner = $this->unwrapNullableType($sourceRaw);
+            $targetInner = $this->unwrapNullableType($targetRaw);
+
+            if ($this->isNullableType($targetRaw)
+                && $this->enumImplementsInterface($sourceInner, $targetInner)) {
+                return '(' . $value . '.has ? cy_enum_box_'
+                    . $this->identifier($sourceInner) . '(' . $value . '.value) : NULL)';
+            }
+
             throw new CompilerException(
                 'valeur nullable scalaire non extractible implicitement : '
                 . $sourceRaw . ' vers ' . $targetRaw,
@@ -2968,6 +3153,10 @@ final class PhpCGenerator
 
         $sourceType = $this->unwrapNullableType($sourceRaw);
         $targetType = $this->unwrapNullableType($targetRaw);
+
+        if ($this->enumImplementsInterface($sourceType, $targetType)) {
+            return 'cy_enum_box_' . $this->identifier($sourceType) . '(' . $value . ')';
+        }
 
         if ($targetType === $sourceType) {
             return $value;

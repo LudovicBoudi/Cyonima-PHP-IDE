@@ -486,6 +486,7 @@ final class SemanticAnalyzer
                 'constants' => $constants,
                 'methods' => $methods,
                 'declarations' => $methodDeclarations,
+                'interfaces' => [],
             ];
         }
 
@@ -597,11 +598,11 @@ final class SemanticAnalyzer
         $this->rawTypes = [];
         $this->traitNames = [];
 
-        foreach ($this->enums as $enumName => $_enum) {
-            $this->rawTypes[$enumName] = [
+        foreach ($program->enums as $enumDeclaration) {
+            $this->rawTypes[$enumDeclaration->name] = [
                 'kind' => 'enum',
                 'parent' => null,
-                'interfaces' => [],
+                'interfaces' => $enumDeclaration->interfaces,
             ];
         }
 
@@ -1163,6 +1164,69 @@ final class SemanticAnalyzer
 
         foreach (array_keys($rawInterfaces) as $name) {
             $resolveInterface($name);
+        }
+
+        foreach ($program->enums as $enumDeclaration) {
+            $name = $enumDeclaration->name;
+            $line = $this->enums[$name]['line'];
+            $interfaces = [];
+
+            foreach ($enumDeclaration->interfaces as $interfaceName) {
+                if (!isset($rawInterfaces[$interfaceName])) {
+                    if (isset($rawClasses[$interfaceName])) {
+                        throw new CompilerException(
+                            "ligne {$line} : un enum ne peut pas implémenter une classe : {$interfaceName}",
+                        );
+                    }
+
+                    throw new CompilerException(
+                        "ligne {$line} : interface inconnue pour l’enum {$name} : {$interfaceName}",
+                    );
+                }
+
+                $interface = $resolved[$interfaceName]
+                    ?? $resolveInterface($interfaceName);
+
+                if (!in_array($interfaceName, $interfaces, true)) {
+                    $interfaces[] = $interfaceName;
+                }
+
+                foreach ($interface->interfaces as $ancestor) {
+                    if (!in_array($ancestor, $interfaces, true)) {
+                        $interfaces[] = $ancestor;
+                    }
+                }
+            }
+
+            $this->enums[$name]['interfaces'] = $interfaces;
+
+            foreach ($interfaces as $interfaceName) {
+                $interface = $resolved[$interfaceName];
+
+                foreach ($interface->methods as $methodName => $interfaceMethod) {
+                    $implementation = $this->enums[$name]['methods'][$methodName] ?? null;
+
+                    if ($implementation === null) {
+                        throw new CompilerException(
+                            "ligne {$line} : l’enum {$name} doit implémenter {$interfaceName}::{$methodName}",
+                        );
+                    }
+
+                    $this->validateOverride(
+                        $interfaceMethod,
+                        $implementation,
+                        $line,
+                        $name . '::' . $methodName,
+                    );
+
+                    if ($implementation->returnType !== $interfaceMethod->returnType) {
+                        throw new CompilerException(
+                            "ligne {$line} : retour covariant non supporté pour l’interface d’enum "
+                            . $name . '::' . $methodName,
+                        );
+                    }
+                }
+            }
         }
 
         $resolveClass = function (string $name) use (
@@ -4124,6 +4188,52 @@ final class SemanticAnalyzer
             $valueType = $this->analyzeExpr($expression->value, $scope, $functions);
             $lookup = $this->unwrapNullable($valueType);
 
+            if ($this->isEnumType($lookup)) {
+                if ($this->isNullableType($valueType)) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : instanceof sur un enum nullable non supporté",
+                    );
+                }
+
+                $name = strtolower($expression->className);
+
+                if (in_array($name, ['self', 'static', 'parent'], true)) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : instanceof {$expression->className} non supporté dans un enum",
+                    );
+                }
+
+                $target = $expression->className;
+
+                if (isset($this->enums[$target])) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : instanceof sur un enum attend une interface",
+                    );
+                }
+
+                if (!isset($this->classes[$target])) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : interface inconnue : {$target}",
+                    );
+                }
+
+                if (!$this->classes[$target]->isInterface) {
+                    throw new CompilerException(
+                        "ligne {$expression->line} : instanceof sur un enum attend une interface",
+                    );
+                }
+
+                $expression->resolvedClass = $target;
+                $expression->constantResult = in_array(
+                    $target,
+                    $this->enums[$lookup]['interfaces'] ?? [],
+                    true,
+                );
+                $expression->type = 'bool';
+
+                return 'bool';
+            }
+
             if (!$this->isObjectType($lookup)) {
                 throw new CompilerException(
                     "ligne {$expression->line} : instanceof attend un objet, reçu {$valueType}",
@@ -6124,6 +6234,14 @@ final class SemanticAnalyzer
 
     private function implementsInterface(string $class, string $interface): bool
     {
+        if (isset($this->enums[$class])) {
+            return in_array(
+                $interface,
+                $this->enums[$class]['interfaces'] ?? [],
+                true,
+            );
+        }
+
         $current = $class;
         $seen = [];
 
@@ -6198,11 +6316,23 @@ final class SemanticAnalyzer
                 return false;
             }
 
+            if (isset($this->enums[$actualElement])
+                && isset($this->classes[$expectedElement])
+                && $this->classes[$expectedElement]->isInterface) {
+                return false;
+            }
+
             return $this->isAssignable($actualElement, $expectedElement);
         }
 
-        if (!isset($this->classes[$actual]) || !isset($this->classes[$expected])) {
+        if (!isset($this->classes[$expected])) {
             return false;
+        }
+
+        if (!isset($this->classes[$actual])) {
+            return isset($this->enums[$actual])
+                && $this->classes[$expected]->isInterface
+                && $this->implementsInterface($actual, $expected);
         }
 
         if ($this->classes[$expected]->isInterface) {

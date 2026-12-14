@@ -3207,6 +3207,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   de terminaison par `throw`. Les virgules finales de paramètres sont
   acceptées.
 
+375. **Enums et interfaces** : `EnumDecl::$interfaces`, enregistrement des
+  interfaces (ancêtres inclus) dans `Analysis::$enums`, contrôle des
+  signatures avec refus des retours covariants. Les enums restent des
+  `cy_int` ; le passage vers une interface les boxe dans `CyEnumBox_<Enum>`
+  avec une enveloppe `CyObjectHeader`, des vtables `cy_enum_iface_*` et des
+  adaptateurs `cy_enum_adapter_*` qui déballent la valeur avant d’appeler la
+  méthode d’enum. `instanceof` non nullable est résolu à la compilation. Les
+  conversions de tableaux complets enum vers interface restent refusées.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
