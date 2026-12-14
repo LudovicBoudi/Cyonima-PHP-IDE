@@ -4,6 +4,11 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-14
+
+Onzième version : ergonomie du compilateur natif — promotion de propriétés
+dans le constructeur et type de retour `never`.
+
 - compilateur natif : promotion de propriétés dans le constructeur (`public readonly`, visibilité, virgule finale) ;
 - compilateur natif : type de retour `never` (toutes les branches par `throw`).
 
