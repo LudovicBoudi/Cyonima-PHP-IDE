@@ -636,6 +636,55 @@ $firstFile = $clickBrowser->firstFileIndex();
 $clickBrowser->activateRow($firstFile ?? 0);
 T::same($examples . '/adw.php', $openedByClick, 'clic réel : row-activated ouvre le premier fichier');
 
+$filterRoot = sys_get_temp_dir() . '/cyonima_filter_' . getmypid();
+@mkdir($filterRoot . '/sub', 0775, true);
+@mkdir($filterRoot . '/targetdir', 0775, true);
+@mkdir($filterRoot . '/vendor', 0775, true);
+file_put_contents($filterRoot . '/Alpha.php', "<?php
+");
+file_put_contents($filterRoot . '/sub/alpha.txt', 'a');
+file_put_contents($filterRoot . '/sub/Beta.php', "<?php
+");
+file_put_contents($filterRoot . '/targetdir/file.txt', 'f');
+file_put_contents($filterRoot . '/vendor/alpha.php', "<?php
+");
+$realFilterRoot = realpath($filterRoot) ?: $filterRoot;
+$filteredOpened = null;
+$filterReset = false;
+$filterBrowser = new UI\FileBrowser($filterRoot, function (string $path) use (&$filteredOpened): void {
+    $filteredOpened = $path;
+});
+$filterBrowser->onFilterReset(function () use (&$filterReset): void {
+    $filterReset = true;
+});
+$filterBrowser->setFilter('alpha');
+T::same('alpha', $filterBrowser->filter(), 'filtre explorateur : requête');
+T::same(2, count($filterBrowser->entryPaths()), 'filtre explorateur : résultats récursifs');
+T::ok(
+    in_array($realFilterRoot . '/Alpha.php', $filterBrowser->entryPaths(), true)
+        && in_array($realFilterRoot . '/sub/alpha.txt', $filterBrowser->entryPaths(), true)
+        && !in_array($realFilterRoot . '/vendor/alpha.php', $filterBrowser->entryPaths(), true),
+    'filtre explorateur : chemins filtrés et exclusions',
+);
+$filterBrowser->activateRow(0);
+T::same($realFilterRoot . '/Alpha.php', $filteredOpened, 'filtre explorateur : ouverture d’un résultat');
+$filterBrowser->setFilter('targetdir');
+T::same(2, count($filterBrowser->entryPaths()), 'filtre explorateur : dossier et enfants');
+$filterBrowser->activateRow(0);
+T::same($realFilterRoot . '/targetdir', $filterBrowser->directory(), 'filtre explorateur : navigation dossier');
+T::same('', $filterBrowser->filter(), 'filtre explorateur : filtre effacé après navigation');
+T::ok($filterReset, 'filtre explorateur : callback de réinitialisation');
+$filterBrowser->clearFilter();
+@unlink($filterRoot . '/Alpha.php');
+@unlink($filterRoot . '/sub/alpha.txt');
+@unlink($filterRoot . '/sub/Beta.php');
+@unlink($filterRoot . '/targetdir/file.txt');
+@unlink($filterRoot . '/vendor/alpha.php');
+@rmdir($filterRoot . '/sub');
+@rmdir($filterRoot . '/targetdir');
+@rmdir($filterRoot . '/vendor');
+@rmdir($filterRoot);
+
 T::ok(method_exists(FilePicker::class, 'open'), 'dialogues : ouverture native');
 T::ok(method_exists(FilePicker::class, 'save'), 'dialogues : enregistrement natif');
 T::ok(method_exists(FilePicker::class, 'selectFolder'), 'dialogues : dossier natif');

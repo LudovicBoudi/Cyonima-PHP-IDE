@@ -93,6 +93,21 @@ suppression demande une confirmation destructive. Après une opération, l'IDE
 met à jour l'onglet, le buffer, la vue secondaire, LSP (`didClose`/`didOpen`),
 les fichiers récents, les index de recherche/symboles et l'explorateur.
 
+## Filtre de l’explorateur
+
+Un champ **Filtrer les fichiers…** au-dessus de l’arborescence filtre
+l’explorateur en direct. La requête est comparée sans tenir compte de la casse
+au chemin relatif de chaque entrée, récursivement depuis chaque racine (les
+multi-racines sont préfixées par leur nom). Sont ignorés les fichiers cachés,
+les liens symboliques de dossier et les répertoires `vendor`, `node_modules`,
+`dist`, `build`, `build-dir` et `.git`. La liste est triée, limitée à 500
+résultats et le libellé affiche le nombre de correspondances.
+
+Un clic sur un fichier résultat l’ouvre ; un clic sur un dossier résultat
+navigue dans ce dossier et vide le filtre (le champ est réinitialisé via le
+callback `onFilterReset`). Le menu contextuel reste disponible sur les
+résultats filtrés, et la palette propose **Explorateur : effacer le filtre**.
+
 ## Git
 
 Le bouton Git de la barre d'activité ouvre le panneau `GIT`. `GitRepository`

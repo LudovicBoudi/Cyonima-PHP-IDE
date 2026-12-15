@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-15
+
+Vingt-troisième version : filtre en direct de l’explorateur.
+
+- IDE : champ Filtrer les fichiers… avec recherche récursive par chemin relatif ;
+- IDE : préfixe des racines en multi-projets, exclusions des dossiers lourds et limite de 500 résultats ;
+- IDE : clic fichier pour ouvrir, clic dossier pour naviguer et vider le filtre ;
+- IDE : commande de palette pour effacer le filtre.
+
 ## [0.22.0] — 2026-12-15
 
 Vingt-deuxième version : presse-papiers de fichiers dans l’explorateur.

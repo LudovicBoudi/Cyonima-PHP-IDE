@@ -36,6 +36,11 @@ final class FileBrowser extends Widget
     /** @var array<string, callable> actions du menu contextuel */
     private array $contextActions = [];
 
+    private string $filter = '';
+
+    /** @var (\Closure(): void)|null */
+    private ?\Closure $onFilterReset = null;
+
     private ?RawPopover $contextPopover = null;
 
     private ?Box $contextMenu = null;
@@ -124,13 +129,55 @@ final class FileBrowser extends Widget
 
     /**
      * Callbacks du menu contextuel (clic droit) : newFile, newFolder,
-     * rename, duplicate et delete reçoivent un chemin.
+     * rename, duplicate et delete reçoivent un chemin ; cut/copy aussi ;
+     * paste reçoit un dossier et canPaste indique si le presse-papiers est
+     * rempli.
      *
      * @param array<string, callable> $actions
      */
     public function setContextActions(array $actions): void
     {
         $this->contextActions = $actions;
+    }
+
+    public function setFilter(string $filter): static
+    {
+        $filter = trim($filter);
+
+        if ($filter === $this->filter) {
+            return $this;
+        }
+
+        $this->filter = $filter;
+        $this->refresh();
+
+        return $this;
+    }
+
+    public function clearFilter(): static
+    {
+        return $this->setFilter('');
+    }
+
+    public function filter(): string
+    {
+        return $this->filter;
+    }
+
+    public function onFilterReset(callable $handler): static
+    {
+        $this->onFilterReset = $handler(...);
+
+        return $this;
+    }
+
+    /** @return list<string> chemins des entrées visibles dans l’ordre des rows */
+    public function entryPaths(): array
+    {
+        return array_map(
+            static fn (array $entry): string => $entry['path'],
+            $this->entries,
+        );
     }
 
     public function selectRoot(string $path): bool
@@ -202,6 +249,12 @@ final class FileBrowser extends Widget
         $this->entries = [];
         $this->contextGestures = [];
 
+        if ($this->filter !== '') {
+            $this->refreshFiltered();
+
+            return;
+        }
+
         $this->pathLabel->setText($this->displayPath());
 
         $entries = @scandir($this->directory);
@@ -241,6 +294,79 @@ final class FileBrowser extends Widget
         }
         foreach ($files as $entry) {
             $this->addRow($entry, $this->directory . '/' . $entry, false);
+        }
+    }
+
+    private function refreshFiltered(): void
+    {
+        $results = [];
+        $multi = $this->isMultiRoot();
+
+        foreach ($this->roots as $root) {
+            $rootResults = [];
+            $this->scanFilter($root['path'], '', $rootResults);
+
+            foreach ($rootResults as [$relative, $path, $isDirectory]) {
+                $label = $multi ? $root['name'] . '/' . $relative : $relative;
+                $results[] = [$label, $path, $isDirectory];
+            }
+
+            if (count($results) >= 500) {
+                break;
+            }
+        }
+
+        usort($results, static fn (array $a, array $b): int => strcmp($a[0], $b[0]));
+
+        foreach (array_slice($results, 0, 500) as [$label, $path, $isDirectory]) {
+            $this->addRow($label, $path, $isDirectory);
+        }
+
+        $this->pathLabel->setText('Filtre : ' . count($this->entries) . ' résultat(s)');
+    }
+
+    /**
+     * @param list<array{0: string, 1: string, 2: bool}> $results
+     */
+    private function scanFilter(string $directory, string $relative, array &$results): void
+    {
+        if (count($results) >= 500) {
+            return;
+        }
+
+        $entries = @scandir($directory);
+
+        if ($entries === false) {
+            return;
+        }
+
+        $excluded = ['vendor', 'node_modules', 'dist', 'build', 'build-dir', '.git'];
+
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..' || str_starts_with($entry, '.')) {
+                continue;
+            }
+
+            $path = $directory . '/' . $entry;
+            $isDirectory = is_dir($path);
+
+            if ($isDirectory && in_array($entry, $excluded, true)) {
+                continue;
+            }
+
+            $current = $relative === '' ? $entry : $relative . '/' . $entry;
+
+            if (stripos($current, $this->filter) !== false) {
+                $results[] = [$current, $path, $isDirectory];
+
+                if (count($results) >= 500) {
+                    return;
+                }
+            }
+
+            if ($isDirectory && !is_link($path)) {
+                $this->scanFilter($path, $current, $results);
+            }
         }
     }
 
@@ -401,6 +527,18 @@ final class FileBrowser extends Widget
 
         if ($entry['directory']) {
             $this->directory = $entry['path'];
+
+            if ($this->filter !== '') {
+                $this->filter = '';
+                $this->refresh();
+
+                if ($this->onFilterReset !== null) {
+                    ($this->onFilterReset)();
+                }
+
+                return;
+            }
+
             $this->refresh();
             return;
         }

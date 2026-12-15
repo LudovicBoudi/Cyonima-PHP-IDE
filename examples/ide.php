@@ -52,6 +52,7 @@ use Cyonima\UI\ConflictPanel;
 use Cyonima\UI\ConfirmPopover;
 use Cyonima\UI\DebugPanel;
 use Cyonima\UI\DiffPanel;
+use Cyonima\UI\Entry;
 use Cyonima\App\DesignerWindow;
 use Cyonima\App\PreferencesWindow;
 use Cyonima\App\RunConfigWindow;
@@ -3694,8 +3695,17 @@ $panelHeader = (new Box(Orientation::HORIZONTAL, 4))
     ->append($panelTitle, $refreshButton);
 
 $explorerTools = (new Box(Orientation::HORIZONTAL, 2))->cssClass('explorer-toolbar');
+$explorerFilter = (new Entry('Filtrer les fichiers…'))
+    ->cssClass('explorer-filter')
+    ->expand(true, false)
+    ->onChanged(function (Entry $entry) use ($browser): void {
+        $browser->setFilter($entry->text());
+    });
+$browser->onFilterReset(function () use ($explorerFilter): void {
+    $explorerFilter->setText('');
+});
 $explorerPage = (new Box(Orientation::VERTICAL, 0))
-    ->append($explorerTools, (new ScrolledWindow($browser))->expand())
+    ->append($explorerTools, $explorerFilter, (new ScrolledWindow($browser))->expand())
     ->expand();
 $outlinePage = (new ScrolledWindow($outlinePanel))->expand()->visible(false);
 $searchPage = (new ScrolledWindow($searchPanel))->expand()->visible(false);
@@ -4795,6 +4805,7 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Fichier : effacer les sauvegardes de récupération', 'action' => $clearRecoveries],
     ['label' => 'Fichier : effacer la session d’édition', 'action' => $clearSession],
     ['label' => 'Affichage : Terminal', 'action' => $toggleTerminal],
+    ['label' => 'Explorateur : effacer le filtre', 'action' => fn () => $explorerFilter->setText('')],
     ['label' => 'Terminal : nouveau terminal', 'action' => $newTerminalAction],
     ['label' => 'Terminal : terminal suivant', 'action' => $nextTerminalAction],
     ['label' => 'Terminal : terminal précédent', 'action' => $previousTerminalAction],

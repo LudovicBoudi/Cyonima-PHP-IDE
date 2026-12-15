@@ -214,6 +214,12 @@ headerbar .window-controls button {
     background-color: #3e3e42;
 }
 
+.explorer-filter {
+    margin: 4px 6px;
+    min-height: 26px;
+    font-size: 12px;
+}
+
 .panel-header-bar {
     background-color: #252526;
     border-bottom: 1px solid #3f3f46;

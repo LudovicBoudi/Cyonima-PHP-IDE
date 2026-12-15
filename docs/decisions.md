@@ -3286,6 +3286,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   et Coller ici (avec `canPaste`). Un déplacement réutilise `$relocateEntry`
   (état onglets/LSP/récents/index) partagé avec le renommage.
 
+384. **Filtre de l’explorateur** : `FileBrowser::setFilter` conserve la requête
+  et reconstruit les lignes en mode filtré récursif ; les chemins relatifs sont
+  comparés sans casse, les dossiers exclus et cachés ignorés, le total borné à
+  500. `entryPaths()` expose les chemins visibles pour les tests. Un dossier
+  activé en mode filtré devient le répertoire courant et vide le filtre via
+  `onFilterReset`, permettant à l’IDE de réinitialiser le champ.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |
