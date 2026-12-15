@@ -108,7 +108,7 @@ mkdir -p "$APPDIR/usr/share/applications" \
 
 cat > "$APPDIR/AppRun" <<EOF
 #!/bin/sh
-# AppImage native générée par Cyonima IDE.
+# AppImage native générée par Cyonima-PHP-IDE.
 
 set -eu
 
@@ -138,7 +138,7 @@ cat > "$APPDIR/$APP_ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$NAME
-Comment=Application native créée avec Cyonima IDE
+Comment=Application native créée avec Cyonima-PHP-IDE
 Exec=$SLUG
 Icon=$APP_ID
 Terminal=false

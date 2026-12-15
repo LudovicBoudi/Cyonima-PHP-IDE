@@ -1204,7 +1204,7 @@ T::same(
     Version::string(),
     'version : source unique VERSION',
 );
-T::same('Cyonima IDE ' . Version::string(), Version::label(), 'version : libellé');
+T::same('Cyonima-PHP-IDE ' . Version::string(), Version::label(), 'version : libellé');
 
 T::same(3, count(ProjectFactory::templates()), 'modèles : GTK, console et bibliothèque');
 T::same(4, count(ProjectFactory::licenses()), 'licences de projet : quatre choix');
@@ -1868,6 +1868,19 @@ $mediaBase = $mediaForm->toBasePhp();
 T::ok(str_contains($mediaBase, 'new Image('), 'formulaire : contrôle image');
 T::ok(str_contains($mediaBase, 'new Video('), 'formulaire : contrôle vidéo');
 T::ok(str_contains($mediaBase, 'new Separator()'), 'formulaire : séparateur');
+
+$externalForm = new FormDocument('External Form');
+$externalForm->add('image', 10, 10, '/home/ludo/Documents/images/photo.JPG');
+$externalForm->add('image', 10, 100, '~/Documents/images/photo2.jpg');
+$externalBase = $externalForm->toBasePhp();
+T::ok(
+    str_contains($externalBase, "new Image('/home/ludo/Documents/images/photo.JPG')"),
+    'formulaire : image externe en chemin absolu',
+);
+T::ok(
+    str_contains($externalBase, "(getenv('HOME') ?: '') . '/Documents/images/photo2.jpg'"),
+    'formulaire : image externe avec ~ développé à l’exécution',
+);
 
 T::same(
     [

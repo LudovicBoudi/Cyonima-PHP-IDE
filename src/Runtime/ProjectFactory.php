@@ -569,7 +569,7 @@ final class ProjectFactory
 
         $data = [
             'name' => $package,
-            'description' => $name . ' — projet Cyonima IDE (entrée : ' . $entry . ')',
+            'description' => $name . ' — projet Cyonima-PHP-IDE (entrée : ' . $entry . ')',
             'type' => 'project',
             'license' => $licenseId,
             'require' => [
@@ -609,7 +609,7 @@ final class ProjectFactory
         return <<<MD
             # {$name}
 
-            Projet **{$templates[$template]['name']}** créé avec Cyonima IDE.
+            Projet **{$templates[$template]['name']}** créé avec Cyonima-PHP-IDE.
 
             - Identifiant : `{$appId}`
             - Licence : {$licenseName}
@@ -651,7 +651,7 @@ final class ProjectFactory
             - `assets/icon.svg` — icône du projet ;
             - `assets/theme.css` — styles chargés par l'application GTK.
 
-            Ajouter un asset depuis Cyonima IDE (page de création) ou en copiant un
+            Ajouter un asset depuis Cyonima-PHP-IDE (page de création) ou en copiant un
             fichier dans `assets/`.
             MD;
     }

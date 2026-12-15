@@ -53,7 +53,7 @@ final class PreferencesWindow
         $this->onSaved = $onSaved === null ? null : $onSaved(...);
         $this->onClosed = $onClosed === null ? null : $onClosed(...);
 
-        $this->window = $app->window('Préférences', 'Cyonima IDE');
+        $this->window = $app->window('Préférences', 'Cyonima-PHP-IDE');
         $this->window->raw()->setDefaultSize(620, 640);
         Theme::apply($this->window);
 

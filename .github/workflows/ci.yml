@@ -124,7 +124,7 @@ jobs:
 
       - name: Vérifier la version
         run: |
-          ./bin/cyonima --version | grep -q "Cyonima IDE"
+          ./bin/cyonima --version | grep -q "Cyonima-PHP-IDE"
 
   fedora:
     name: Tests Fedora 41 / GTK 4.16

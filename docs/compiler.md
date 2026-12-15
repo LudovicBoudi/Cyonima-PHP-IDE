@@ -1,6 +1,6 @@
 # Compilateur natif
 
-Cyonima IDE conserve son runtime PHP interprété, mais ajoute une chaîne de
+Cyonima-PHP-IDE conserve son runtime PHP interprété, mais ajoute une chaîne de
 compilation native. L’objectif n’est pas de compiler tout PHP 8 : le
 compilateur couvre d’abord un **sous-ensemble strict**, et toute construction
 hors périmètre doit échouer explicitement plutôt que produire un binaire

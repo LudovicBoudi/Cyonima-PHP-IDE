@@ -93,7 +93,7 @@ final class ProjectBuilder
                 'ok' => false,
                 'message' => $format === self::FORMAT_FLATPAK
                     ? 'Build Flatpak indisponible : flatpak-builder, le SDK GNOME et les scripts d’export sont requis.'
-                    : 'Build autonome indisponible : la chaîne de build n’est pas présente dans cette installation de Cyonima IDE.',
+                    : 'Build autonome indisponible : la chaîne de build n’est pas présente dans cette installation de Cyonima-PHP-IDE.',
                 'process' => null,
             ];
         }

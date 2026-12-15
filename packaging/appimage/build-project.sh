@@ -154,7 +154,7 @@ cp -a "$PROJECT/." "$APPDIR/usr/share/app/"
 # --- Lanceur ---------------------------------------------------------------
 cat > "$APPDIR/AppRun" <<EOF
 #!/bin/sh
-# AppImage générée par Cyonima IDE.
+# AppImage générée par Cyonima-PHP-IDE.
 
 set -eu
 
@@ -197,7 +197,7 @@ cat > "$APPDIR/$APP_ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$NAME
-Comment=Application créée avec Cyonima IDE
+Comment=Application créée avec Cyonima-PHP-IDE
 Exec=$SLUG
 Icon=$APP_ID
 Terminal=false

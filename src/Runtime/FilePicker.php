@@ -286,8 +286,16 @@ final class FilePicker
             $ffi->gtk_file_filter_set_name($filter, (string) $name);
 
             foreach ((array) $patterns as $pattern) {
-                if (is_string($pattern) && $pattern !== '') {
-                    $ffi->gtk_file_filter_add_pattern($filter, $pattern);
+                if (!is_string($pattern) || $pattern === '') {
+                    continue;
+                }
+
+                $ffi->gtk_file_filter_add_pattern($filter, $pattern);
+
+                if (str_starts_with($pattern, '*.')
+                    && strlen($pattern) > 2
+                    && preg_match('/\.[a-z0-9]+$/', $pattern) === 1) {
+                    $ffi->gtk_file_filter_add_pattern($filter, strtoupper($pattern));
                 }
             }
 

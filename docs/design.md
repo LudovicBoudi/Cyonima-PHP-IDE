@@ -503,7 +503,7 @@ principal.
 
 Le formulaire de création choisit la licence du projet : MIT, Apache-2.0,
 GPL-3.0 ou propriétaire. Le texte est écrit dans `LICENSE` et le manifeste
-enregistre l'identifiant SPDX. Cyonima IDE reste sous licence MIT, sans activation
+enregistre l'identifiant SPDX. Cyonima-PHP-IDE reste sous licence MIT, sans activation
 ni fonctionnalité payante.
 
 La vue **PROPRIÉTÉS** (icône engrenage de la barre d'activité) affiche nom,
@@ -662,8 +662,14 @@ l’action est immédiate et confirmée dans la barre d’état.
 
 Le bouton **Choisir un fichier** ouvre un `AssetPicker` ancré, qui liste les
 fichiers de `assets/` et propose **Parcourir le système…** via `GtkFileDialog`.
-Le chemin sélectionné est converti en chemin relatif au projet quand il se
-trouve sous la racine.
+Le dialogue système est ouvert après fermeture du popover ; ses filtres
+d’images acceptent aussi les extensions en majuscules (`.JPG`, `.PNG`…). Le
+chemin sélectionné est converti en chemin relatif au projet quand il se trouve
+sous la racine, sinon conservé en chemin absolu canonicalisé (un `~` saisi est
+développé via `HOME`). Les images externes sont donc prévisualisées par
+`GtkImage` depuis leur chemin absolu et le code généré par `FormDocument`
+développe `~` à l’exécution. Les champs de propriétés appliquent aussi la
+modification sur `Entrée`, sans devoir cliquer sur **Appliquer**.
 
 ![Sélecteur d'assets](screenshot-asset-picker.png)
 

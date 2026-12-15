@@ -790,7 +790,7 @@ final class FormDocument
             use Cyonima\\UI\\Video;
 
             /**
-             * Formulaire généré par Cyonima IDE.
+             * Formulaire généré par Cyonima-PHP-IDE.
              * Modèle : .cyonima/forms/{$slug}.form.json
              *
              * Cette classe est regénérée. Écrire les actions dans la sous-classe utilisateur.
@@ -972,7 +972,11 @@ final class FormDocument
             return "''";
         }
 
-        if (str_starts_with($path, '/') || str_starts_with($path, '~')) {
+        if (str_starts_with($path, '~')) {
+            return "((getenv('HOME') ?: '') . " . var_export(substr($path, 1), true) . ")";
+        }
+
+        if (str_starts_with($path, '/')) {
             return var_export($path, true);
         }
 

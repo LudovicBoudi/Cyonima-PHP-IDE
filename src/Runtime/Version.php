@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Cyonima\Runtime;
 
 /**
- * Version unique de Cyonima IDE.
+ * Version unique de Cyonima-PHP-IDE.
  *
  * Source de vérité : fichier `VERSION` à la racine du runtime. Les paquets
  * (portable, AppImage, Flatpak) copient ce fichier. En cas d’absence, la
@@ -13,7 +13,7 @@ namespace Cyonima\Runtime;
  */
 final class Version
 {
-    public const FALLBACK = '0.25.0';
+    public const FALLBACK = '0.26.0';
 
     private static ?string $cached = null;
 
@@ -35,7 +35,7 @@ final class Version
 
     public static function label(): string
     {
-        return 'Cyonima IDE ' . self::string();
+        return 'Cyonima-PHP-IDE ' . self::string();
     }
 
     public static function reset(): void

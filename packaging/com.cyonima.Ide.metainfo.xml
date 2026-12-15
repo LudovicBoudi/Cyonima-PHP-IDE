@@ -3,7 +3,7 @@
   <id>com.cyonima.Ide</id>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
-  <name>Cyonima IDE</name>
+  <name>Cyonima-PHP-IDE</name>
   <summary>IDE PHP natif GTK4 et compilateur desktop</summary>
 
   <developer id="com.cyonima">
@@ -12,7 +12,7 @@
 
   <description>
     <p>
-      Cyonima IDE est un environnement de développement PHP construit avec
+      Cyonima-PHP-IDE est un environnement de développement PHP construit avec
       PHP et GTK4. Il édite, exécute, débogue et compile des applications
       desktop natives sans runtime PHP embarqué.
     </p>
@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.26.0" date="2026-12-15">
+      <description>
+        <p>Images externes du concepteur fiabilisées et nommage public Cyonima-PHP-IDE.</p>
+      </description>
+    </release>
     <release version="0.25.0" date="2026-12-15">
       <description>
         <p>Enregistrer tout, fermer les autres ou tous les onglets et garde-fou de fermeture avec documents modifiés.</p>

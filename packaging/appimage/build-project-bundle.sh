@@ -113,7 +113,7 @@ cp -a "$PROJECT/." "$BUNDLE/share/app/"
 
 cat > "$BUNDLE/AppRun" <<EOF
 #!/bin/sh
-# Bundle autonome généré par Cyonima IDE.
+# Bundle autonome généré par Cyonima-PHP-IDE.
 
 set -eu
 
@@ -151,7 +151,7 @@ cat > "$BUNDLE/$APP_ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$NAME
-Comment=Application créée avec Cyonima IDE
+Comment=Application créée avec Cyonima-PHP-IDE
 Exec=$SLUG
 Icon=$APP_ID
 Terminal=false

@@ -8,6 +8,7 @@ use Cyonima\Gtk\Raw\Box as RawBox;
 use Cyonima\Gtk\Raw\Orientation;
 use Cyonima\Gtk\Raw\Popover as RawPopover;
 use Cyonima\Runtime\GtkRect;
+use Cyonima\Runtime\Loop;
 use Cyonima\Runtime\ProjectFactory;
 use FFI;
 
@@ -64,7 +65,10 @@ final class AssetPicker
                 ->onClicked(function (): void {
                     $this->popover->popdown();
                     if ($this->onBrowse !== null) {
-                        ($this->onBrowse)();
+                        $callback = $this->onBrowse;
+                        Loop::after(0, static function () use ($callback): void {
+                            $callback();
+                        });
                     }
                 });
 

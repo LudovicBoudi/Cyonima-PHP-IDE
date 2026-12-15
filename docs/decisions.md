@@ -297,7 +297,7 @@ Trois écarts assumés par rapport au miroir strict du C :
     le manifeste. La vue `PROPRIÉTÉS` permet de changer la licence après coup :
     `ProjectFactory::updateLicense()` réécrit `LICENSE` et le manifeste, sans
     toucher au README ni aux assets ; la barre de statut de l'IDE est actualisée.
-    Cyonima IDE est distribué sous MIT, en open source : pas de clé d'activation,
+    Cyonima-PHP-IDE est distribué sous MIT, en open source : pas de clé d'activation,
     pas de plan payant, pas de vérification réseau. Le répertoire de
     configuration (`CYONIMA_CONFIG_DIR`) ne sert qu'aux projets récents et
     préférences.
@@ -3308,6 +3308,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   ouvre un `ConfirmPopover` si des documents sont modifiés ; la confirmation
   pose `$allowWindowClose` puis referme, laissant le nettoyage (watcher, scroll
   sync, session) s’exécuter.
+
+387. **Images externes du concepteur** : `relativeAsset` développe `~`,
+  canonicalise via `realpath` et renvoie un chemin relatif seulement sous la
+  racine du projet, sinon un chemin absolu. `FormDocument::pathExpression`
+  génère `(getenv('HOME') ?: '') . '…'` pour les chemins `~`. Le sélecteur
+  système est différé d’un tour de boucle après fermeture du popover, les
+  filtres ajoutent les variantes majuscules des motifs `*.ext`, et les champs
+  de propriétés appliquent sur `Entrée`. Le nom public de l’application est
+  `Cyonima-PHP-IDE`.
 
 ## Références de version (machine de développement)
 

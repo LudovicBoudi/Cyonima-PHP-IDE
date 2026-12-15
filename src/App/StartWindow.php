@@ -87,7 +87,7 @@ final class StartWindow
             Preferences::load()->recentProjectsLimit(),
         );
         $this->app = new AdwApplication('com.cyonima.start');
-        $this->window = $this->app->window('Cyonima IDE', 'Démarrer');
+        $this->window = $this->app->window('Cyonima-PHP-IDE', 'Démarrer');
         $this->window->raw()->setDefaultSize(1180, 840);
         $this->window->raw()->setSizeRequest(960, 680);
 
@@ -114,7 +114,7 @@ final class StartWindow
 
         $newPage = $this->page(
             'Créer un projet',
-            'Choisissez un modèle : Cyonima IDE prépare le code, les assets, le manifeste et la licence.',
+            'Choisissez un modèle : Cyonima-PHP-IDE prépare le code, les assets, le manifeste et la licence.',
             $this->newProjectBody(),
             true,
         );

@@ -49,7 +49,7 @@ $desktop = <<<DESKTOP
 [Desktop Entry]
 Type=Application
 Name={$name}
-Comment=Application créée avec Cyonima IDE
+Comment=Application créée avec Cyonima-PHP-IDE
 Exec={$slug}
 Icon={$appId}
 Terminal=false

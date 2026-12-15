@@ -21,7 +21,7 @@ VERSION_OUTPUT="$(env -i HOME="$HOME" DISPLAY="${DISPLAY:-:0}" \
     "$APPIMAGE" --version 2>&1 | tail -1)"
 
 EXPECTED_VERSION="$(cat "$ROOT/VERSION" 2>/dev/null || echo 0.3.0)"
-if [ "$VERSION_OUTPUT" != "Cyonima IDE $EXPECTED_VERSION" ]; then
+if [ "$VERSION_OUTPUT" != "Cyonima-PHP-IDE $EXPECTED_VERSION" ]; then
     echo "ÉCHEC : --version → ${VERSION_OUTPUT:-<vide>}" >&2
     exit 1
 fi

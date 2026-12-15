@@ -41,7 +41,7 @@ final class CGenerator
 
         return <<<C
             /*
-             * Formulaire natif généré par Cyonima IDE.
+             * Formulaire natif généré par Cyonima-PHP-IDE.
              * Modèle : .cyonima/forms/{$this->form->name()}.form.json
              *
              * Ce fichier est indépendant du runtime PHP : il utilise GTK4/C.

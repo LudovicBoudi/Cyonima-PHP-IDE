@@ -83,7 +83,7 @@ use Cyonima\UI\TestPanel;
 use Cyonima\UI\Theme;
 
 /**
- * Cyonima IDE — disposition et thème inspirés de Visual Studio (dark).
+ * Cyonima-PHP-IDE — disposition et thème inspirés de Visual Studio (dark).
  */
 
 $auto = in_array('--auto', $argv, true);
@@ -124,7 +124,7 @@ $cyonimaHome = getenv('CYONIMA_HOME') ?: dirname(__DIR__);
 $statusLicense = (new Label('Licence : ' . $projectLicense))->cssClass('status-item');
 
 $app = new AdwApplication('com.cyonima.ide-demo');
-$window = $app->window('Cyonima IDE', $projectName);
+$window = $app->window('Cyonima-PHP-IDE', $projectName);
 $window->raw()->setDefaultSize(1280, 800);
 
 $projectTrust = new ProjectTrust();
@@ -1140,7 +1140,7 @@ $copyPath = function () use ($window, &$currentFile): void {
 $testNotification = function () use ($app, $window): void {
     $sent = Notification::send(
         $app->raw()->handle(),
-        'Cyonima IDE',
+        'Cyonima-PHP-IDE',
         'Notification native de test',
     );
     $window->toast($sent ? 'Notification envoyée' : 'Notification indisponible');
@@ -1988,7 +1988,7 @@ $problemsNext = null;
 $problemsPrevious = null;
 
 $outputPanel = new OutputPanel();
-$outputPanel->append('Cyonima IDE prêt', 'IDE');
+$outputPanel->append('Cyonima-PHP-IDE prêt', 'IDE');
 $showOutput = null;
 $showBottomTab = null;
 
@@ -5049,7 +5049,7 @@ $commandPalette = new CommandPalette($window, [
         'Ctrl+S Enregistrer · Ctrl+P Aller au fichier · Ctrl+Shift+P Commandes · Ctrl+W Fermer · Ctrl+Tab Onglet suivant',
         8000,
     )],
-    ['label' => 'Aide : à propos de Cyonima IDE', 'action' => fn () => $window->toast(
+    ['label' => 'Aide : à propos de Cyonima-PHP-IDE', 'action' => fn () => $window->toast(
         Version::label() . ' · MIT · PHP 8.3 + GTK4',
         6000,
     )],
@@ -5197,14 +5197,14 @@ $menuBar = (new MenuBar())
             'Ctrl+N Nouveau fichier · Ctrl+Shift+N Nouveau dossier · Ctrl+S Enregistrer · Ctrl+Alt+S Tout enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+I Documentation · Ctrl+Shift+O Symboles du document · Ctrl+Shift+Espace Signature · Ctrl+Shift+P Commandes · Ctrl+. Code actions · Ctrl+Alt+L Formater la sélection · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
             8000,
         )],
-        ['label' => 'À propos de Cyonima IDE', 'action' => fn () => $window->toast(
+        ['label' => 'À propos de Cyonima-PHP-IDE', 'action' => fn () => $window->toast(
             Version::label() . ' · MIT · PHP 8.3 + GTK4',
             6000,
         )],
         ['label' => 'Envoyer une notification de test', 'action' => $testNotification],
         ['separator' => true],
         ['label' => 'Licence MIT', 'action' => fn () => $window->toast(
-            'Cyonima IDE est distribué sous licence MIT, en open source.',
+            'Cyonima-PHP-IDE est distribué sous licence MIT, en open source.',
             6000,
         )],
     ]);

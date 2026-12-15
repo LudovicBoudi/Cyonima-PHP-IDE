@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Cyonima IDE
+Name=Cyonima-PHP-IDE
 GenericName=PHP IDE
 Comment=IDE PHP natif GTK4
 Exec=cyonima

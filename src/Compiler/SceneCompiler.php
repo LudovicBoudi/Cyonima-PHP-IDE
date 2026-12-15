@@ -458,7 +458,7 @@ final class SceneCompiler
             declare(strict_types=1);
 
             /*
-             * Scène native générée par Cyonima IDE.
+             * Scène native générée par Cyonima-PHP-IDE.
              * Modèle : scenes/{$slug}.scene.json
              *
              * Fichier de départ : ajoutez la logique (entrées, collisions,

@@ -2674,6 +2674,20 @@ final class DesignerWindow
 
     private function relativeAsset(string $path): string
     {
+        $path = trim($path);
+
+        if ($path === '') {
+            return '';
+        }
+
+        if (str_starts_with($path, '~')) {
+            $home = getenv('HOME');
+
+            if ($home !== false) {
+                $path = rtrim($home, '/') . substr($path, 1);
+            }
+        }
+
         $real = realpath($path);
         $root = realpath($this->root);
 
@@ -2681,7 +2695,7 @@ final class DesignerWindow
             return substr($real, strlen($root) + 1);
         }
 
-        return $path;
+        return $real !== false ? $real : $path;
     }
 
     private function makeMenu(string $definition): MenuBar
@@ -2817,6 +2831,18 @@ final class DesignerWindow
         $this->yEntry = (new Entry())->cssClass('designer-entry')->expand(true, false);
         $this->wEntry = (new Entry())->cssClass('designer-entry')->expand(true, false);
         $this->hEntry = (new Entry())->cssClass('designer-entry')->expand(true, false);
+
+        foreach ([
+            $this->nameEntry,
+            $this->textEntry,
+            $this->iconEntry,
+            $this->xEntry,
+            $this->yEntry,
+            $this->wEntry,
+            $this->hEntry,
+        ] as $entry) {
+            $entry->onActivate(fn () => $this->applySelection());
+        }
 
         $this->applyButton = (new Button('Appliquer'))
             ->cssClass('designer-apply')

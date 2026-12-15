@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-15
+
+Vingt-sixième version : images externes du concepteur et nommage public.
+
+- concepteur : images externes par chemin absolu canonicalisé, `~` développé dans le code généré ;
+- concepteur : filtres d’images insensibles à la casse et parcours système différé après le popover ;
+- concepteur : `Entrée` applique les propriétés sans cliquer sur **Appliquer** ;
+- nommage : l’application publique s’appelle **Cyonima-PHP-IDE** dans l’interface, les paquets et la documentation.
+
 ## [0.25.0] — 2026-12-15
 
 Vingt-cinquième version : enregistrement et fermeture groupés dans l’IDE.
@@ -308,7 +317,7 @@ distant, solutions multi-projets.
 
 ## [0.1.0] — 2026-12-07
 
-Première version publique de Cyonima IDE : IDE PHP GTK4, compilateur natif,
+Première version publique de Cyonima-PHP-IDE : IDE PHP GTK4, compilateur natif,
 packaging et couche jeu.
 
 ### IDE

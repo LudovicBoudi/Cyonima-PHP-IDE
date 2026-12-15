@@ -70,7 +70,7 @@ cat > "$CONTEXT/app.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$NAME
-Comment=Application native créée avec Cyonima IDE
+Comment=Application native créée avec Cyonima-PHP-IDE
 Exec=$SLUG
 Icon=$APP_ID
 Terminal=false

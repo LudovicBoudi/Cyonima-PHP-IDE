@@ -31,7 +31,7 @@ if (in_array('--version', $arguments, true)) {
 
 if (in_array('--help', $arguments, true)) {
     echo <<<HELP
-    Cyonima IDE — PHP natif GTK4
+    Cyonima-PHP-IDE — PHP natif GTK4
 
     Usage : cyonima [options]
             cyonima db:status [--project=DIR] [--database=PATH] [--json]
