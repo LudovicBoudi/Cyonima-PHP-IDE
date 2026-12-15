@@ -50,6 +50,7 @@ Deux axes, un même socle :
 | M32 — Release 0.27.0 | ✅ Concepteur : grille de propriétés à la Visual Studio |
 | M33 — Release 0.28.0 | ✅ Concepteur : boîte à outils à la Visual Studio |
 | M34 — Release 0.29.0 | ✅ IDE : liste d’erreurs à la Visual Studio |
+| M35 — Release 0.30.0 | ✅ IDE : arborescence de solution, épinglage et raccourcis |
 
 Prérequis : PHP 8.3+ avec l'extension FFI, GTK4 (runtime), un serveur X/Wayland.
 
@@ -487,8 +488,7 @@ un fichier temporaire et l'envoie au shell du terminal.
 
 Interface inspirée de Visual Studio : fenêtre de démarrage avec modèles,
 barre de menus fonctionnelle (Fichier, Édition, Affichage, Exécuter, Aide),
-barre d'activité, panneau latéral redimensionnable (explorateur, recherche,
-git, débogage, assets, propriétés), onglets d'éditeur multiples, panneaux
+barre d'activité, panneau latéral redimensionnable (explorateur arborescent avec épinglage et raccourcis clavier, recherche, git, débogage, assets, propriétés), onglets d'éditeur multiples, panneaux
 liste d’erreurs à la Visual Studio (colonnes code/description/fichier/ligne, filtres sévérité/source, recherche), Sortie et Diff, terminal et barre de statut bleue.
 IntelliSense intégré (suggestions PHP sans serveur, ou LSP si configuré) avec
 filtrage de la liste pendant la frappe.
@@ -1408,8 +1408,8 @@ sont détaillés dans [`docs/compiler.md`](docs/compiler.md).
 ## Packaging
 
 ```bash
-packaging/build-portable.sh      # dist/cyonima-0.29.0-linux-x86_64.tar.gz
-./dist/cyonima-0.29.0/bin/cyonima --auto
+packaging/build-portable.sh      # dist/cyonima-0.30.0-linux-x86_64.tar.gz
+./dist/cyonima-0.30.0/bin/cyonima --auto
 packaging/test-portable.sh       # vérifie le bundle de bout en bout
 php packaging/check.php          # manifeste, desktop, icône, lanceurs
 packaging/test-flatpak.sh        # vérifie le Flatpak installé
@@ -1492,8 +1492,8 @@ L’application générée contient :
 L’utilisateur final n’a donc besoin ni de PHP ni de GTK. Pour le bundle :
 
 ```bash
-tar -xzf mon-app-0.29.0-linux-x86_64.tar.gz
-./mon-app-0.29.0/AppRun
+tar -xzf mon-app-0.30.0-linux-x86_64.tar.gz
+./mon-app-0.30.0/AppRun
 ```
 
 Prérequis AppImage en environnement source : `packaging/appimage/build-php.sh`.
@@ -1540,9 +1540,9 @@ checklist de revue et permissions à justifier.
 Le workflow de build publie trois artefacts :
 
 ```text
-cyonima-0.29.0-linux-x86_64.tar.gz
-Cyonima-0.29.0-x86_64.AppImage
-Cyonima-0.29.0-x86_64.flatpak
+cyonima-0.30.0-linux-x86_64.tar.gz
+Cyonima-0.30.0-x86_64.AppImage
+Cyonima-0.30.0-x86_64.flatpak
 ```
 
 Lors d’un tag `v*`, ces fichiers et `SHA256SUMS` sont attachés automatiquement

@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-15
+
+Trentième version : arborescence de solution à la Visual Studio.
+
+- IDE : `FileBrowser` en mode arborescent avec racines et dossiers repliables, tri dossiers/fichiers et révélation des ancêtres ;
+- IDE : épinglage de fichiers et dossiers sous l’en-tête ÉPINGLÉS, avec désépinglage et ouverture/révélation ;
+- IDE : navigation clavier ↑↓, → pour déplier, ← pour replier ou remonter, Espace pour basculer, Entrée pour ouvrir, F2/Suppr pour les actions ;
+- IDE : le filtre reste plat et révèle le dossier sélectionné dans l’arbre.
+
 ## [0.29.0] — 2026-12-15
 
 Vingt-neuvième version : liste d’erreurs à la Visual Studio dans l’IDE.

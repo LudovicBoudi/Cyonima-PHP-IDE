@@ -685,6 +685,99 @@ $filterBrowser->clearFilter();
 @rmdir($filterRoot . '/vendor');
 @rmdir($filterRoot);
 
+$treeRoot = sys_get_temp_dir() . '/cyonima_tree_' . getmypid();
+@unlink($treeRoot . '/README.md');
+@unlink($treeRoot . '/src/a.php');
+@unlink($treeRoot . '/src/deep/b.php');
+@unlink($treeRoot . '/docs/guide.md');
+@rmdir($treeRoot . '/src/deep');
+@rmdir($treeRoot . '/src');
+@rmdir($treeRoot . '/docs');
+@rmdir($treeRoot);
+mkdir($treeRoot . '/src/deep', 0775, true);
+mkdir($treeRoot . '/docs', 0775, true);
+file_put_contents($treeRoot . '/README.md', "# Racine\n");
+file_put_contents($treeRoot . '/src/a.php', "<?php\n");
+file_put_contents($treeRoot . '/src/deep/b.php', "<?php\n");
+file_put_contents($treeRoot . '/docs/guide.md', "# Guide\n");
+$realTreeRoot = realpath($treeRoot) ?: $treeRoot;
+$treeOpened = null;
+$treeFilterReset = false;
+$treeBrowser = new UI\FileBrowser($treeRoot, function (string $path) use (&$treeOpened): void {
+    $treeOpened = $path;
+});
+$treeBrowser->onFilterReset(function () use (&$treeFilterReset): void {
+    $treeFilterReset = true;
+});
+$treeBrowser->setTreeMode(true);
+T::ok($treeBrowser->treeMode(), 'arbre explorateur : mode arborescent');
+T::ok($treeBrowser->isExpanded($realTreeRoot), 'arbre explorateur : racine dépliée');
+$treePaths = $treeBrowser->entryPaths();
+T::same($realTreeRoot, $treePaths[0] ?? null, 'arbre explorateur : racine en tête');
+T::ok(in_array($realTreeRoot . '/src', $treePaths, true), 'arbre explorateur : dossier visible');
+T::ok(in_array($realTreeRoot . '/README.md', $treePaths, true), 'arbre explorateur : fichier visible');
+T::ok(
+    !in_array($realTreeRoot . '/src/deep', $treePaths, true),
+    'arbre explorateur : sous-dossier replié par défaut',
+);
+$treeBrowser->selectIndex(0);
+T::ok($treeBrowser->moveSelection(1), 'arbre explorateur : navigation clavier descendante');
+T::same($realTreeRoot . '/docs', $treeBrowser->selectedPath(), 'arbre explorateur : dossier sélectionné');
+T::ok($treeBrowser->moveSelection(-1), 'arbre explorateur : navigation clavier montante');
+T::same($realTreeRoot, $treeBrowser->selectedPath(), 'arbre explorateur : racine resélectionnée');
+$treeSrcIndex = array_search($realTreeRoot . '/src', $treeBrowser->entryPaths(), true);
+T::ok(is_int($treeSrcIndex) && $treeBrowser->selectIndex($treeSrcIndex), 'arbre explorateur : sélection du dossier src');
+T::ok($treeBrowser->expandSelected(), 'arbre explorateur : touche Droite déplie');
+T::ok($treeBrowser->isExpanded($realTreeRoot . '/src'), 'arbre explorateur : dossier src déplié');
+T::ok(
+    in_array($realTreeRoot . '/src/deep', $treeBrowser->entryPaths(), true),
+    'arbre explorateur : enfant du dossier déplié visible',
+);
+T::ok($treeBrowser->collapseSelected(), 'arbre explorateur : touche Gauche replie');
+T::ok(!$treeBrowser->isExpanded($realTreeRoot . '/src'), 'arbre explorateur : dossier src replié');
+$treeBrowser->toggleExpanded($realTreeRoot . '/src');
+T::ok($treeBrowser->isExpanded($realTreeRoot . '/src'), 'arbre explorateur : bascule de dépliage');
+T::ok($treeBrowser->revealPath($realTreeRoot . '/src/deep/b.php'), 'arbre explorateur : révélation d’un fichier profond');
+T::ok($treeBrowser->isExpanded($realTreeRoot . '/src/deep'), 'arbre explorateur : parents dépliés');
+T::same($realTreeRoot . '/src/deep/b.php', $treeBrowser->selectedPath(), 'arbre explorateur : fichier profond sélectionné');
+T::ok($treeBrowser->activateSelected(), 'arbre explorateur : Entrée active le fichier');
+T::same($realTreeRoot . '/src/deep/b.php', $treeOpened, 'arbre explorateur : fichier ouvert au clavier');
+T::ok($treeBrowser->pin($realTreeRoot . '/src/a.php'), 'arbre explorateur : épinglage');
+T::same(
+    [$realTreeRoot . '/src/a.php'],
+    $treeBrowser->pinnedPaths(),
+    'arbre explorateur : liste des épingles',
+);
+T::ok($treeBrowser->isPinned($realTreeRoot . '/src/a.php'), 'arbre explorateur : épingle active');
+T::same(
+    $realTreeRoot . '/src/a.php',
+    $treeBrowser->entryPaths()[0] ?? null,
+    'arbre explorateur : épingle en tête',
+);
+T::ok($treeBrowser->unpin($realTreeRoot . '/src/a.php'), 'arbre explorateur : désépinglage');
+T::same([], $treeBrowser->pinnedPaths(), 'arbre explorateur : plus d’épingle');
+T::same($realTreeRoot, $treeBrowser->entryPaths()[0] ?? null, 'arbre explorateur : racine rétablie en tête');
+$treeBrowser->setFilter('b.php');
+T::same(1, count($treeBrowser->entryPaths()), 'arbre explorateur : filtre plat');
+$treeBrowser->activateRow(0);
+T::same($realTreeRoot . '/src/deep/b.php', $treeOpened, 'arbre explorateur : ouverture d’un résultat filtré');
+$treeBrowser->setFilter('deep');
+T::same(2, count($treeBrowser->entryPaths()), 'arbre explorateur : filtre dossier et enfant');
+$treeBrowser->activateRow(0);
+T::same('', $treeBrowser->filter(), 'arbre explorateur : filtre effacé après révélation');
+T::same($realTreeRoot . '/src/deep', $treeBrowser->directory(), 'arbre explorateur : dossier révélé');
+T::ok($treeBrowser->isExpanded($realTreeRoot . '/src/deep'), 'arbre explorateur : dossier révélé déplié');
+T::ok($treeFilterReset, 'arbre explorateur : callback de réinitialisation');
+$treeBrowser->setFilter('');
+@unlink($treeRoot . '/README.md');
+@unlink($treeRoot . '/src/a.php');
+@unlink($treeRoot . '/src/deep/b.php');
+@unlink($treeRoot . '/docs/guide.md');
+@rmdir($treeRoot . '/src/deep');
+@rmdir($treeRoot . '/src');
+@rmdir($treeRoot . '/docs');
+@rmdir($treeRoot);
+
 $selectedOpen = null;
 $closedOpen = null;
 $openEditorsPanel = new UI\OpenEditorsPanel(

@@ -3353,6 +3353,19 @@ Trois écarts assumés par rapport au miroir strict du C :
   total. `next()` / `previous()` bouclent sur les seules lignes visibles. Cette
   décision complète la limitation de filtres notée en 94.
 
+391. **Arborescence de solution** : `FileBrowser` conserve son mode plat par
+  défaut et gagne un mode arborescent activé par `setTreeMode(true)`. Le modèle
+  reste une liste de rows plates avec un `depth`, un état `expanded` et un
+  drapeau `pinned` par entrée ; les dossiers dépliés sont mémorisés dans une
+  map de chemins et les enfants sont reconstruits à chaque `refresh()`. Les
+  épingles sont affichées en tête sous `ÉPINGLÉS`, sans persistance disque pour
+  l’instant. `revealPath()` déplie les ancêtres et sélectionne la cible.
+  `RawEventControllerKey` ajoute la navigation ↑↓/←/→, Espace, Entrée, F2 et
+  Suppr ; les méthodes publiques `selectIndex`, `moveSelection`,
+  `activateSelected`, `toggleSelectedDirectory`, `expandSelected` et
+  `collapseSelected` exposent les mêmes actions aux tests. En mode filtré, la
+  liste reste plate et un dossier résultat révèle son chemin dans l’arbre.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

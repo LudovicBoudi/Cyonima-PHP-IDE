@@ -317,6 +317,14 @@ list row:selected {
     padding: 4px 8px;
 }
 
+.browser-pins-label {
+    color: #8a8a8a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 4px 8px 2px;
+}
+
 .search-toolbar {
     padding: 4px;
 }

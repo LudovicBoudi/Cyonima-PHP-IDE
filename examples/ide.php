@@ -3687,7 +3687,7 @@ $activityBar->append(
 
 // --- Panneau latéral -------------------------------------------------------
 $activePanel = 'explorer';
-$browser = new FileBrowser($explorerRoots, $openFile);
+$browser = (new FileBrowser($explorerRoots, $openFile))->setTreeMode(true);
 $outlinePanel = new OutlinePanel(
     function (string $path, int $line) use ($openFile): void {
         $openFile($path, $line);
@@ -3824,7 +3824,7 @@ $searchPanel = new SearchPanel(
     },
 );
 
-$panelTitle = (new Label('EXPLORER'))->cssClass('panel-header')->expand(true, false);
+$panelTitle = (new Label('EXPLORATEUR'))->cssClass('panel-header')->expand(true, false);
 $refreshButton = (new IconButton('view-refresh-symbolic', 'Rafraîchir'))
     ->onClicked(function () use (
         $browser,

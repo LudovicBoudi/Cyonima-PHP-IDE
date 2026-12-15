@@ -58,6 +58,27 @@ initiale 270 px, largeur minimale 180 px). `resize_start_child=false` : quand on
 redimensionne la fenêtre, c'est l'éditeur qui grandit, pas l'explorateur. Le
 séparateur se glisse à la souris.
 
+## Arborescence de solution
+
+L’explorateur de l’IDE active le mode arborescent de `FileBrowser`
+(`setTreeMode(true)`) : chaque racine est un nœud dépliable, les dossiers
+affichent un chevron `▸`/`▾`, les enfants sont triés dossiers puis fichiers et
+les liens symboliques de dossier ne sont pas parcourus. Les nœuds dépliés sont
+mémorisés pendant la session ; `revealPath()` déplie les ancêtres d’un fichier
+et le sélectionne. Le clavier agit sur la ligne sélectionnée : `↑`/`↓` parcourent
+les lignes visibles avec bouclage, `→` déplie un dossier, `←` le replie ou
+remonte au parent, `Espace` bascule un dossier, `Entrée` ouvre un fichier (ou
+active un dossier) et `F2`/`Suppr` déclenchent le renommage ou la suppression
+quand les actions sont disponibles.
+
+Le menu contextuel propose **Épingler dans l’explorateur** sur un fichier ou un
+dossier : les chemins épinglés apparaissent en tête sous l’en-tête **ÉPINGLÉS**
+avec une étoile et restent visibles quel que soit le niveau déplié ;
+**Désépingler** les retire. L’épinglage est une vue de l’explorateur : ouvrir
+un élément épinglé ouvre le fichier, ou révèle et déplie le dossier dans
+l’arbre. Le mode plat historique reste disponible pour les usages qui listent un
+seul répertoire.
+
 ## Opérations de fichiers
 
 Le panneau **EXPLORER** possède deux boutons de création (fichier et dossier)
@@ -69,7 +90,8 @@ sont refusées pour éviter tout écrasement.
 
 Un **clic droit** sur une entrée de l'explorateur ouvre un menu contextuel
 ancré à la ligne : **Ouvrir**, **Dupliquer**, **Renommer…**,
-**Supprimer…**, **Couper**, **Copier**, **Coller ici** (si le presse-papiers de
+**Supprimer…**, **Couper**, **Copier**, **Épingler dans l’explorateur** (mode
+arborescent), **Coller ici** (si le presse-papiers de
 fichiers est rempli), ainsi que **Nouveau fichier…** et **Nouveau dossier…**
 dans le dossier ciblé (le dossier de l'entrée, ou son parent pour un fichier). La
 duplication crée `nom-copie.ext`, puis `nom-copie-2.ext`, etc., et copie
@@ -104,8 +126,9 @@ les liens symboliques de dossier et les répertoires `vendor`, `node_modules`,
 résultats et le libellé affiche le nombre de correspondances.
 
 Un clic sur un fichier résultat l’ouvre ; un clic sur un dossier résultat
-navigue dans ce dossier et vide le filtre (le champ est réinitialisé via le
-callback `onFilterReset`). Le menu contextuel reste disponible sur les
+navigue dans ce dossier en mode plat, ou le révèle et le déplie en mode
+arborescent, puis vide le filtre (le champ est réinitialisé via le callback
+`onFilterReset`). Le menu contextuel reste disponible sur les
 résultats filtrés, et la palette propose **Explorateur : effacer le filtre**.
 
 ## Fichiers ouverts
