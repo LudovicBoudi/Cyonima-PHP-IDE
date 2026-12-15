@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.29.0" date="2026-12-15">
+      <description>
+        <p>Liste d’erreurs à la Visual Studio : colonnes code, description, fichier et ligne, filtres sévérité/source et recherche.</p>
+      </description>
+    </release>
     <release version="0.28.0" date="2026-12-15">
       <description>
         <p>Boîte à outils du concepteur à la Visual Studio : recherche, groupes repliables, double-clic et glisser-déposer.</p>

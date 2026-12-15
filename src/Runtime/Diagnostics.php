@@ -12,7 +12,7 @@ namespace Cyonima\Runtime;
  */
 final class Diagnostics
 {
-    /** @var array<string, list<array{path: string, line: int, column: int, severity: int, message: string, source: string}>> */
+    /** @var array<string, list<array{path: string, line: int, column: int, severity: int, message: string, source: string, code: string}>> */
     private array $files = [];
 
     public static function localPath(string $uri): string
@@ -46,6 +46,8 @@ final class Diagnostics
             $range = $diagnostic['range'] ?? [];
             $start = is_array($range) ? ($range['start'] ?? []) : [];
             $severity = (int) ($diagnostic['severity'] ?? 3);
+            $rawCode = $diagnostic['code'] ?? null;
+            $code = is_int($rawCode) || is_string($rawCode) ? trim((string) $rawCode) : '';
 
             $entries[] = [
                 'path' => $path,
@@ -54,6 +56,7 @@ final class Diagnostics
                 'severity' => $severity >= 1 && $severity <= 4 ? $severity : 3,
                 'message' => str_replace(["\r", "\n"], ' ', $message),
                 'source' => (string) ($diagnostic['source'] ?? ''),
+                'code' => $code,
             ];
         }
 
@@ -70,7 +73,7 @@ final class Diagnostics
         $this->files = [];
     }
 
-    /** @return list<array{path: string, line: int, column: int, severity: int, message: string, source: string}> */
+    /** @return list<array{path: string, line: int, column: int, severity: int, message: string, source: string, code: string}> */
     public function all(): array
     {
         $all = [];

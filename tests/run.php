@@ -20092,6 +20092,117 @@ $problemsPanel->clear();
 T::same(0, $problemsPanel->count(), 'problèmes UI : liste vidée');
 T::ok(!$problemsPanel->next(), 'problèmes UI : suivant sans problème');
 
+$codeDiagnostics = new Diagnostics();
+$codeDiagnostics->update('file:///tmp/cyonima_diag_code.php', [
+    [
+        'range' => ['start' => ['line' => 0, 'character' => 0]],
+        'severity' => 1,
+        'message' => 'Code texte',
+        'source' => 'lsp',
+        'code' => 'NO_UNUSED',
+    ],
+    [
+        'range' => ['start' => ['line' => 1, 'character' => 0]],
+        'severity' => 2,
+        'message' => 'Code numérique',
+        'source' => 'lsp',
+        'code' => 42,
+    ],
+    [
+        'range' => ['start' => ['line' => 2, 'character' => 0]],
+        'severity' => 3,
+        'message' => 'Sans code',
+        'source' => '',
+    ],
+]);
+$codeEntries = $codeDiagnostics->all();
+T::same('NO_UNUSED', $codeEntries[0]['code'] ?? null, 'problèmes : code texte LSP');
+T::same('42', $codeEntries[1]['code'] ?? null, 'problèmes : code numérique normalisé');
+T::same('', $codeEntries[2]['code'] ?? null, 'problèmes : code absent');
+
+$errorOpened = null;
+$errorList = new ProblemsPanel(
+    function (string $path, int $line) use (&$errorOpened): void {
+        $errorOpened = [$path, $line];
+    },
+);
+$errorList->set([
+    [
+        'path' => '/tmp/a.php',
+        'line' => 0,
+        'column' => 0,
+        'severity' => 1,
+        'message' => 'Erreur A',
+        'source' => 'phpstan',
+        'code' => 'E001',
+    ],
+    [
+        'path' => '/tmp/b.php',
+        'line' => 1,
+        'column' => 2,
+        'severity' => 2,
+        'message' => 'Alerte B',
+        'source' => 'php -l',
+        'code' => 'W002',
+    ],
+    [
+        'path' => '/tmp/a.php',
+        'line' => 2,
+        'column' => 0,
+        'severity' => 3,
+        'message' => 'Info C',
+        'source' => 'phpstan',
+    ],
+]);
+T::same(
+    ['code' => 'Code', 'description' => 'Description', 'file' => 'Fichier', 'line' => 'Ligne'],
+    ProblemsPanel::columns(),
+    'liste erreurs : colonnes code, description, fichier et ligne',
+);
+T::same(3, $errorList->count(), 'liste erreurs : total des diagnostics');
+T::same(3, $errorList->visibleCount(), 'liste erreurs : diagnostics visibles');
+T::same(
+    ['code' => 'E001', 'description' => 'Erreur A', 'file' => '/tmp/a.php', 'line' => '1:1'],
+    ProblemsPanel::rowValues($errorList->entries()[0]),
+    'liste erreurs : valeurs de colonnes',
+);
+$errorFallback = ProblemsPanel::rowValues($errorList->entries()[2]);
+T::same('phpstan', $errorFallback['code'], 'liste erreurs : source en repli du code');
+T::same('3:1', $errorFallback['line'], 'liste erreurs : ligne et colonne en base 1');
+$errorList->setSeverityFilter(2);
+T::same(2, $errorList->severityFilter(), 'liste erreurs : filtre sévérité actif');
+T::same(1, $errorList->visibleCount(), 'liste erreurs : filtre sévérité');
+T::same('Alerte B', $errorList->filteredEntries()[0]['message'] ?? null, 'liste erreurs : ligne retenue par sévérité');
+$errorList->setSourceFilter('phpstan');
+T::same('phpstan', $errorList->sourceFilter(), 'liste erreurs : filtre source actif');
+T::same(0, $errorList->visibleCount(), 'liste erreurs : filtres sévérité et source combinés');
+$errorList->setSeverityFilter(null);
+T::same(2, $errorList->visibleCount(), 'liste erreurs : filtre source seul');
+$errorList->setSearch('INFO');
+T::same(1, $errorList->visibleCount(), 'liste erreurs : recherche texte');
+T::same('Info C', $errorList->filteredEntries()[0]['message'] ?? null, 'liste erreurs : ligne retenue par recherche');
+$errorList->setSourceFilter(null);
+$errorList->setSearch('');
+T::same(3, $errorList->visibleCount(), 'liste erreurs : filtres réinitialisés');
+$errorList->setSeverityFilter(2);
+T::same(
+    '1 problème · 1 avertissement · 2 masqués',
+    $errorList->summaryText(),
+    'liste erreurs : résumé filtré',
+);
+T::ok($errorList->next(), 'liste erreurs : navigation filtrée');
+T::same(['/tmp/b.php', 2], $errorOpened, 'liste erreurs : la navigation ouvre la ligne visible');
+T::ok($errorList->previous(), 'liste erreurs : navigation arrière filtrée');
+T::same(['/tmp/b.php', 2], $errorOpened, 'liste erreurs : bouclage sur la ligne visible');
+$errorList->resetFilters();
+T::same(null, $errorList->severityFilter(), 'liste erreurs : sévérité réinitialisée');
+T::same(null, $errorList->sourceFilter(), 'liste erreurs : source réinitialisée');
+T::same('', $errorList->search(), 'liste erreurs : recherche réinitialisée');
+T::same(3, $errorList->visibleCount(), 'liste erreurs : toutes les lignes rétablies');
+$errorList->clear();
+T::same(0, $errorList->visibleCount(), 'liste erreurs : liste vidée');
+T::same('Aucun problème', $errorList->summaryText(), 'liste erreurs : résumé vide');
+
 // ---------------------------------------------------------------------------
 T::section('70. IDE — panneau Sortie');
 

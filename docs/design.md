@@ -327,12 +327,21 @@ exports et l'aide. Les commandes exécutées sont mémorisées dans
 ## Problèmes LSP
 
 Les notifications `textDocument/publishDiagnostics` alimentent `Diagnostics`,
-qui agrège les entrées par fichier et les trie par chemin, ligne et colonne.
-Le panneau `ProblemsPanel` affiche `chemin:ligne:colonne`, la sévérité et le
-message ; un clic ouvre le fichier à la ligne. L'onglet `PROBLÈMES` affiche le
-nombre courant, `SORTIE` reste un espace réservé et `TERMINAL` garde le VTE.
-Les diagnostics vides retirent le fichier de la liste ; une sévérité inconnue
-est ramenée à « Information ». Le résumé distingue erreurs et avertissements.
+qui agrège les entrées par fichier, conserve le `code` texte ou numérique et
+les trie par chemin, ligne et colonne. Le panneau `ProblemsPanel` prend la
+forme d’une **liste d’erreurs à la Visual Studio** avec les colonnes **Code**,
+**Description**, **Fichier** et **Ligne** (ligne:colonne en base 1) ; si aucun
+code n’est fourni par le serveur, la source sert de repli dans la colonne Code.
+La barre d’outils combine une recherche texte insensible à la casse (code,
+description, fichier, source, sévérité), un filtre de **sévérité** (toutes,
+erreurs, avertissements, informations, indications) et un filtre de **source**
+construit dynamiquement à partir des diagnostics présents (les entrées sans
+source apparaissent sous « Sans source »). Les filtres se combinent, le résumé
+indique le nombre de lignes affichées et masquées, et `F8` / `Maj+F8` naviguent
+uniquement parmi les lignes visibles. Un clic ouvre le fichier à la ligne. Les
+diagnostics vides retirent le fichier de la liste ; une sévérité inconnue est
+ramenée à « Information ». L’onglet `PROBLÈMES` affiche le nombre courant,
+`SORTIE` reste un espace réservé et `TERMINAL` garde le VTE.
 
 ## Sortie
 

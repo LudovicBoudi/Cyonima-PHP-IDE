@@ -2121,6 +2121,7 @@ $showInlineDiagnostic = function (
     int $line,
     string $message,
     string $source = 'cyonima',
+    string $code = '',
 ) use (
     $diagnostics,
     $editor,
@@ -2135,6 +2136,7 @@ $showInlineDiagnostic = function (
         'severity' => 1,
         'message' => $message,
         'source' => $source,
+        'code' => $code,
     ]]);
 
     if ($refreshProblemsTab !== null) {
@@ -2163,7 +2165,7 @@ $compilerDiagnostic = function (CompilerException $exception, string $path) use 
     }
 
     $clean = preg_replace('/^ligne\s+\d+\s*:\s*/i', '', $message) ?? $message;
-    ($showInlineDiagnostic)($path, $line - 1, $clean, 'cyonima');
+    ($showInlineDiagnostic)($path, $line - 1, $clean, 'cyonima', 'CYN');
 };
 $afterSave = function (string $path) use (
     $preferences,
@@ -2224,7 +2226,7 @@ $afterSave = function (string $path) use (
                 $line = (int) $match[1];
             }
 
-            $showInlineDiagnostic($path, $line - 1, trim($output), 'php -l');
+            $showInlineDiagnostic($path, $line - 1, trim($output), 'php -l', 'PHP');
         });
     };
 
@@ -3044,7 +3046,7 @@ $lintCurrent = function () use (
                 $line = (int) $match[1];
             }
 
-            $showInlineDiagnostic($currentFile, $line - 1, trim($output), 'php -l');
+            $showInlineDiagnostic($currentFile, $line - 1, trim($output), 'php -l', 'PHP');
         }
 
         $window->toast(
@@ -5245,12 +5247,14 @@ if ($auto) {
                 'severity' => 2,
                 'message' => 'Variable inutilisée',
                 'source' => 'demo',
+                'code' => 'CY001',
             ],
             [
                 'range' => ['start' => ['line' => 2, 'character' => 4]],
                 'severity' => 1,
                 'message' => 'Accolade manquante',
                 'source' => 'demo',
+                'code' => 'CY002',
             ],
         ]);
         $problemsPanel->set($diagnostics->all());

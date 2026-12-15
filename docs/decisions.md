@@ -3341,6 +3341,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   `DesignerWindow` expose `toolbox()` et branche l’activation sur `addWidget()`
   en cascade.
 
+390. **Liste d’erreurs à la Visual Studio** : `Diagnostics` conserve le champ
+  `code` (chaîne ou entier LSP, vide sinon) et `ProblemsPanel` passe d’une
+  étiquette unique à des lignes en colonnes Code, Description, Fichier et
+  Ligne. `rowValues()` applique le repli code → source → tiret et formate
+  ligne:colonne en base 1. La barre d’outils ajoute une recherche texte
+  insensible à la casse, un `Select` de sévérité et un `Select` de source
+  reconstruit dynamiquement (entrées sans source : « Sans source »). Les
+  filtres se combinent ; `filteredEntries()`, `visibleCount()` et le résumé
+  exposent le résultat filtré, tandis que `count()` et `entries()` gardent le
+  total. `next()` / `previous()` bouclent sur les seules lignes visibles. Cette
+  décision complète la limitation de filtres notée en 94.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

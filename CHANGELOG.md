@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-15
+
+Vingt-neuvième version : liste d’erreurs à la Visual Studio dans l’IDE.
+
+- diagnostics : conservation du `code` texte ou numérique fourni par le LSP dans `Diagnostics` ;
+- IDE : `ProblemsPanel` en colonnes **Code**, **Description**, **Fichier** et **Ligne**, avec repli de la source dans la colonne Code ;
+- IDE : filtres combinables de sévérité et de source, recherche texte insensible à la casse et résumé des lignes masquées ;
+- IDE : navigation `F8` / `Maj+F8` limitée aux lignes visibles et message dédié lorsqu’aucun problème ne correspond.
+
 ## [0.28.0] — 2026-12-15
 
 Vingt-huitième version : boîte à outils du concepteur à la Visual Studio.

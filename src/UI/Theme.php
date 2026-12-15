@@ -472,6 +472,70 @@ list row:selected {
     color: #969696;
 }
 
+.error-list-toolbar {
+    padding: 2px 4px;
+}
+
+.error-list-search {
+    background-color: #3c3c3c;
+    background-image: none;
+    border: 1px solid #3f3f46;
+    border-radius: 2px;
+    padding: 4px 7px;
+    min-height: 18px;
+    color: #ffffff;
+    box-shadow: none;
+    font-size: 11px;
+}
+
+.error-list-select {
+    background-color: #3c3c3c;
+    background-image: none;
+    border: 1px solid #3f3f46;
+    border-radius: 2px;
+    padding: 4px 8px;
+    min-height: 18px;
+    color: #dddddd;
+    box-shadow: none;
+    font-size: 11px;
+}
+
+.error-list-select:hover {
+    background-color: #45494e;
+    border-color: #007acc;
+}
+
+.error-list-header {
+    padding: 4px 8px;
+    background-color: #2d2d30;
+    border-top: 1px solid #3f3f46;
+    border-bottom: 1px solid #3f3f46;
+}
+
+.error-list-header-label {
+    color: #9d9d9d;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.error-list-row {
+    padding: 3px 6px;
+}
+
+.error-list-cell {
+    font-size: 12px;
+}
+
+.error-list-code {
+    font-weight: 700;
+}
+
+.error-list-empty {
+    color: #8a8a8a;
+    font-size: 11px;
+    padding: 8px 6px;
+}
+
 .output-toolbar {
     padding: 2px 6px;
 }
