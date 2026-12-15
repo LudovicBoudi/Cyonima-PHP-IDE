@@ -1315,6 +1315,105 @@ scrollbar slider:hover {
     padding: 10px;
 }
 
+.property-grid {
+    background-color: #252526;
+}
+
+.property-grid-toolbar {
+    padding: 2px 0 4px;
+}
+
+.property-grid-filter {
+    background-color: #3c3c3c;
+    background-image: none;
+    border: 1px solid #3f3f46;
+    border-radius: 2px;
+    padding: 4px 7px;
+    min-height: 18px;
+    color: #ffffff;
+    box-shadow: none;
+    font-size: 11px;
+}
+
+.property-grid-sort {
+    background-color: #3a3d41;
+    background-image: none;
+    border: 1px solid #3f3f46;
+    border-radius: 2px;
+    box-shadow: none;
+    color: #cccccc;
+    font-size: 10px;
+    min-height: 0;
+    padding: 4px 8px;
+}
+
+.property-grid-sort:hover {
+    background-color: #45494e;
+    border-color: #007acc;
+}
+
+.property-grid-scroll {
+    background-color: #252526;
+    border: 1px solid #3f3f46;
+    border-radius: 2px;
+}
+
+.property-grid-body {
+    background-color: #252526;
+}
+
+.property-grid-category {
+    background-color: #2d2d30;
+    background-image: none;
+    border: none;
+    border-bottom: 1px solid #3f3f46;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 6px;
+    margin-top: 4px;
+}
+
+.property-grid-category:hover {
+    background-color: #3e3e42;
+}
+
+.property-grid-category-label {
+    color: #cccccc;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.property-grid-row {
+    padding: 3px 4px;
+    border-bottom: 1px solid #2f2f33;
+}
+
+.property-grid-row:hover {
+    background-color: #2a2d2e;
+}
+
+.property-grid-row.active {
+    background-color: #094771;
+}
+
+.property-grid-name {
+    color: #cccccc;
+    font-size: 11px;
+}
+
+.property-grid-value {
+    color: #ffffff;
+}
+
+.property-grid-description {
+    color: #9d9d9d;
+    font-size: 10px;
+    padding: 6px 4px;
+    margin-top: 4px;
+    border-top: 1px solid #3f3f46;
+    background-color: #252526;
+}
+
 .designer-section {
     color: #8a8a8a;
     font-size: 10px;

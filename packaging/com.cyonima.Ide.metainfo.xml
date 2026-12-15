@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.27.0" date="2026-12-15">
+      <description>
+        <p>Grille de propriétés du concepteur à la Visual Studio : catégories, filtre, tri et descriptions.</p>
+      </description>
+    </release>
     <release version="0.26.0" date="2026-12-15">
       <description>
         <p>Images externes du concepteur fiabilisées et nommage public Cyonima-PHP-IDE.</p>

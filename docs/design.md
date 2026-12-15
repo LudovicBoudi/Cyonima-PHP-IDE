@@ -559,11 +559,25 @@ trois zones :
 |---|---|
 | Palette | formulaires du projet + texte, bouton, champ, interrupteur, case à cocher, liste déroulante, barre de menus, image, vidéo, séparateur |
 | Canevas | `GtkFixed` 720 × 480, dépôt et déplacement des contrôles |
-| Propriétés | nom, texte, image du bouton, position, taille, événements, suppression |
+| Propriétés | grille à la Visual Studio : catégories repliables, filtre, tri A→Z, volet de description ; nom, texte, image du bouton, position, taille, événements, suppression |
 
 Le dépôt utilise `GtkGestureDrag` : les coordonnées sont converties du bouton
 de palette vers le canevas avec `gtk_widget_compute_point()`. Les contrôles
 placés reçoivent un cadre de sélection ; un glissement met à jour leur position.
+
+Le panneau de droite repose sur `PropertyGrid`, inspiré de Visual Studio : une
+barre de recherche filtre les propriétés par identifiant, libellé, catégorie ou
+description (recherche insensible à la casse), le bouton **Catégories** bascule
+vers le tri global **A→Z**, les en-têtes de catégorie se replient au clic et la
+ligne active affiche sa description dans le volet inférieur. Sans contrôle
+sélectionné (ou après `Échap`), la grille montre l’objet **Formulaire** (nom,
+largeur, hauteur, **Appliquer la taille**) ; dès qu’un contrôle est sélectionné,
+elle montre l’objet **Contrôle** avec les catégories **Général**, **Disposition**
+et **Événements**. Le libellé et l’aide du champ texte s’adaptent au type
+(`Chemin du fichier` pour une image ou une vidéo, `Texte (ignoré)` pour un
+séparateur), l’image du bouton n’apparaît que pour les boutons et la catégorie
+**Événements** est masquée pour les types sans événement. Pendant une recherche,
+les catégories repliées sont dépliées pour laisser apparaître les correspondances.
 
 **Multi-sélection** : `Ctrl+clic` ajoute ou retire un contrôle, `Maj+clic`
 l’ajoute, le dernier cliqué devient la sélection primaire (cadre plus épais).

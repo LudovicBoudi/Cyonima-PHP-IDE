@@ -3318,6 +3318,17 @@ Trois écarts assumés par rapport au miroir strict du C :
   de propriétés appliquent sur `Entrée`. Le nom public de l’application est
   `Cyonima-PHP-IDE`.
 
+388. **Grille de propriétés du concepteur** : `Cyonima\UI\PropertyGrid` étend
+  `Widget` autour d’un `GtkBox` vertical (filtre + tri, corps défilant, volet
+  de description). Les propriétés sont déclarées avec un objet (`form` ou
+  `control`), une catégorie et une description ; `setObject()` filtre l’objet
+  courant, `setFilter()` compare identifiant/libellé/catégorie/description sans
+  casse, et les catégories se replient sauf pendant une recherche active.
+  `DesignerWindow` expose `propertyGrid()` et répartit les champs existants :
+  le formulaire affiche nom, dimensions et application de la taille ; le
+  contrôle affiche Général, Disposition et Événements. Le libellé du texte et
+  la visibilité de l’image du bouton ou des événements suivent le type.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

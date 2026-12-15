@@ -2970,6 +2970,102 @@ T::same(DesignerSettings::defaults(), (new DesignerSettings($prefsFile))->toArra
 $designerPrefs->close();
 @unlink($prefsFile);
 
+$propertyGrid = new UI\PropertyGrid();
+$propertyGrid->addProperty('control-name', 'Nom', 'Général', new UI\Entry(), 'Nom du contrôle', 'control');
+$propertyGrid->addProperty('control-text', 'Texte', 'Général', new UI\Entry(), 'Texte affiché', 'control');
+$propertyGrid->addProperty('control-x', 'X', 'Disposition', new UI\Entry(), 'Position horizontale', 'control');
+$propertyGrid->addProperty('control-y', 'Y', 'Disposition', new UI\Entry(), 'Position verticale', 'control');
+$propertyGrid->addProperty('form-name', 'Nom', 'Formulaire', new UI\Entry(), 'Nom du formulaire', 'form');
+T::same(
+    ['control-name', 'control-text', 'control-x', 'control-y'],
+    $propertyGrid->visibleIds(),
+    'grille de propriétés : catégories et tri alphabétique interne',
+);
+$propertyGrid->setFilter('HORIZONTALE');
+T::same(['control-x'], $propertyGrid->visibleIds(), 'grille de propriétés : filtre insensible à la casse sur la description');
+$propertyGrid->setFilter('disposition');
+T::same(['control-x', 'control-y'], $propertyGrid->visibleIds(), 'grille de propriétés : filtre sur la catégorie');
+$propertyGrid->setFilter('');
+T::ok(!$propertyGrid->selectProperty('form-name'), 'grille de propriétés : autre objet indisponible');
+T::ok($propertyGrid->selectProperty('control-x'), 'grille de propriétés : sélection de ligne');
+T::same('Position horizontale', $propertyGrid->descriptionText(), 'grille de propriétés : volet de description');
+$propertyGrid->setPropertyLabel('control-x', 'Axe X', 'Nouvelle description');
+T::same('Axe X', $propertyGrid->propertyLabel('control-x'), 'grille de propriétés : libellé modifié');
+T::same('Nouvelle description', $propertyGrid->descriptionText(), 'grille de propriétés : description modifiée');
+$propertyGrid->toggleCategory('Général');
+T::ok($propertyGrid->isCategoryCollapsed('Général'), 'grille de propriétés : catégorie repliée');
+T::same(['control-x', 'control-y'], $propertyGrid->visibleIds(), 'grille de propriétés : lignes repliées masquées');
+T::ok(!$propertyGrid->selectProperty('control-name'), 'grille de propriétés : ligne repliée non sélectionnable');
+$propertyGrid->setFilter('texte');
+T::ok($propertyGrid->selectProperty('control-text'), 'grille de propriétés : filtre déplie la catégorie');
+$propertyGrid->setFilter('');
+$propertyGrid->setSortMode('alphabetical');
+T::same(
+    ['control-x', 'control-name', 'control-text', 'control-y'],
+    $propertyGrid->visibleIds(),
+    'grille de propriétés : tri global A→Z',
+);
+$propertyGrid->setSortMode('categorized');
+$propertyGrid->setPropertyVisibility('control-y', false);
+T::ok(!in_array('control-y', $propertyGrid->visibleIds(), true), 'grille de propriétés : propriété masquée');
+T::ok(!$propertyGrid->selectProperty('control-y'), 'grille de propriétés : propriété masquée non sélectionnable');
+$propertyGrid->setPropertyVisibility('control-y', true);
+$propertyGrid->setObject('form', 'Formulaire · main-form');
+T::same('form', $propertyGrid->currentObject(), 'grille de propriétés : objet courant');
+T::same(['form-name'], $propertyGrid->visibleIds(), 'grille de propriétés : propriétés du formulaire');
+T::same('Formulaire · main-form', $propertyGrid->descriptionText(), 'grille de propriétés : description de l’objet');
+T::ok($propertyGrid->selectProperty('form-name'), 'grille de propriétés : sélection propriété formulaire');
+T::same('Nom du formulaire', $propertyGrid->descriptionText(), 'grille de propriétés : description formulaire');
+
+$propertyGridRoot = sys_get_temp_dir() . '/cyonima_pg_' . getmypid();
+$removeTree($propertyGridRoot);
+mkdir($propertyGridRoot, 0775, true);
+$pgDesigner = new Cyonima\App\DesignerWindow($adwApp, $propertyGridRoot);
+T::same('form', $pgDesigner->propertyGrid()->currentObject(), 'concepteur grille : formulaire au départ');
+T::same(
+    ['form-name', 'form-size', 'form-height', 'form-width'],
+    $pgDesigner->propertyGrid()->visibleIds(),
+    'concepteur grille : propriétés du formulaire',
+);
+T::same('Formulaire · main-form', $pgDesigner->propertyGrid()->descriptionText(), 'concepteur grille : description initiale');
+$pgImage = $pgDesigner->addControl('image', 10, 10);
+$pgDesigner->selectControl((string) $pgImage['id']);
+T::same('control', $pgDesigner->propertyGrid()->currentObject(), 'concepteur grille : contrôle sélectionné');
+T::same('Chemin du fichier', $pgDesigner->propertyGrid()->propertyLabel('control-text'), 'concepteur grille : libellé image');
+T::ok(
+    !in_array('control-icon', $pgDesigner->propertyGrid()->visibleIds(), true),
+    'concepteur grille : image du bouton masquée pour une image',
+);
+T::ok(
+    in_array('control-events', $pgDesigner->propertyGrid()->visibleIds(), true),
+    'concepteur grille : événements visibles pour une image',
+);
+$pgButton = $pgDesigner->addControl('button', 20, 80);
+$pgDesigner->selectControl((string) $pgButton['id']);
+T::same('Texte / libellé', $pgDesigner->propertyGrid()->propertyLabel('control-text'), 'concepteur grille : libellé bouton');
+T::ok(
+    in_array('control-icon', $pgDesigner->propertyGrid()->visibleIds(), true),
+    'concepteur grille : image du bouton visible pour un bouton',
+);
+$pgSeparator = $pgDesigner->addControl('separator', 20, 140);
+$pgDesigner->selectControl((string) $pgSeparator['id']);
+T::same('Texte (ignoré)', $pgDesigner->propertyGrid()->propertyLabel('control-text'), 'concepteur grille : libellé séparateur');
+T::ok(
+    !in_array('control-events', $pgDesigner->propertyGrid()->visibleIds(), true),
+    'concepteur grille : événements masqués pour un séparateur',
+);
+$pgDesigner->selectControl((string) $pgButton['id']);
+T::ok($pgDesigner->deleteSelection(), 'concepteur grille : suppression');
+T::same('form', $pgDesigner->propertyGrid()->currentObject(), 'concepteur grille : retour au formulaire');
+T::same(
+    ['form-name', 'form-size', 'form-height', 'form-width'],
+    $pgDesigner->propertyGrid()->visibleIds(),
+    'concepteur grille : propriétés du formulaire rétablies',
+);
+T::same('Formulaire · main-form', $pgDesigner->propertyGrid()->descriptionText(), 'concepteur grille : description du formulaire');
+$pgDesigner->close();
+$removeTree($propertyGridRoot);
+
 $namedForm = new FormDocument('Named Form');
 $namedButton = $namedForm->add('button', 30, 40, 'Cliquer');
 $namedForm->update($namedButton['id'], [

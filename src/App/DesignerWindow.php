@@ -42,6 +42,7 @@ use Cyonima\UI\IconButton;
 use Cyonima\UI\Image;
 use Cyonima\UI\Label;
 use Cyonima\UI\MenuBar;
+use Cyonima\UI\PropertyGrid;
 use Cyonima\UI\QuickPick;
 use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SectionLabel;
@@ -205,7 +206,7 @@ final class DesignerWindow
     private bool $snapToGrid = true;
     private Entry $formWidthEntry;
     private Entry $formHeightEntry;
-    private Label $textFieldLabel;
+    private PropertyGrid $propertyGrid;
     private AssetPicker $assetPicker;
     private string $assetTarget = 'text';
 
@@ -247,8 +248,6 @@ final class DesignerWindow
     private Entry $yEntry;
     private Entry $wEntry;
     private Entry $hEntry;
-    private Label $selectionValue;
-    private Label $typeValue;
     private Label $message;
     private Button $applyButton;
     private Button $deleteButton;
@@ -472,6 +471,12 @@ final class DesignerWindow
     public function selectedWidget(): ?array
     {
         return $this->selectedId === null ? null : $this->form->get($this->selectedId);
+    }
+
+    /** Grille de propriétés du concepteur (sélection courante ou formulaire). */
+    public function propertyGrid(): PropertyGrid
+    {
+        return $this->propertyGrid;
     }
 
     public function canUndo(): bool
@@ -1344,8 +1349,7 @@ final class DesignerWindow
 
     private function build(): void
     {
-        $properties = (new ScrolledWindow($this->propertiesPanel()))->expand(false, true);
-        $properties->raw()->setSizeRequest(300, -1);
+        $properties = $this->propertiesPanel();
         $palette = (new ScrolledWindow($this->palette()))
             ->cssClass('designer-palette-scroll')
             ->expand(false, true);
@@ -2292,6 +2296,10 @@ final class DesignerWindow
         $this->applyGuidesUi($this->showGuides);
         $this->canvas->size($this->form->width(), $this->form->height());
         $this->canvasSizeLabel->text($this->form->width() . ' × ' . $this->form->height());
+
+        if (isset($this->propertyGrid) && $this->propertyGrid->currentObject() === 'form') {
+            $this->propertyGrid->setObject('form', 'Formulaire · ' . $this->form->name());
+        }
     }
 
     private function persistCurrent(): void
@@ -2783,7 +2791,7 @@ final class DesignerWindow
         $panel = (new Box(Orientation::VERTICAL, 0))
             ->cssClass('designer-properties')
             ->expand(false, true);
-        $panel->raw()->setSizeRequest(300, -1);
+        $panel->raw()->setSizeRequest(320, -1);
 
         $this->formNameEntry = (new Entry('main-form', $this->form->name()))
             ->cssClass('designer-entry')
@@ -2814,8 +2822,6 @@ final class DesignerWindow
 
         $this->message = (new Label(''))->cssClass('designer-message')->xalign(0.0)->wrap(true)->visible(false);
 
-        $this->selectionValue = (new Label('Aucun élément'))->cssClass('designer-selection')->xalign(0.0);
-        $this->typeValue = (new Label('—'))->cssClass('designer-type')->xalign(0.0);
         $this->nameEntry = (new Entry())->cssClass('designer-entry')->expand(true, false);
         $this->eventsBox = new Box(Orientation::VERTICAL, 3);
 
@@ -2852,79 +2858,122 @@ final class DesignerWindow
             ->cssClass('designer-delete')
             ->onClicked(fn () => $this->deleteSelection());
 
-        $panel->append(
-            (new SectionLabel('FORMULAIRE', 'document-properties-symbolic')),
-            $this->field('Nom du formulaire', $this->formNameEntry),
-            (new Box(Orientation::HORIZONTAL, 8))->homogeneous()->append(
-                $this->field('Largeur du canevas', $this->formWidthEntry),
-                $this->field('Hauteur du canevas', $this->formHeightEntry),
-            ),
+        $textValue = (new Box(Orientation::HORIZONTAL, 4))
+            ->append($this->textEntry, $this->textBrowseButton);
+        $iconValue = (new Box(Orientation::HORIZONTAL, 4))
+            ->append($this->iconEntry, $this->iconBrowseButton);
+
+        $this->propertyGrid = (new PropertyGrid())->expand(true, true);
+        $this->propertyGrid->addProperty(
+            'form-name',
+            'Nom',
+            'Formulaire',
+            $this->formNameEntry,
+            'Nom du formulaire ; à l’enregistrement, un changement renomme le JSON et les classes PHP.',
+            'form',
+        );
+        $this->propertyGrid->addProperty(
+            'form-width',
+            'Largeur du canevas',
+            'Mise en page',
+            $this->formWidthEntry,
+            'Largeur du formulaire en pixels (320–3840).',
+            'form',
+        );
+        $this->propertyGrid->addProperty(
+            'form-height',
+            'Hauteur du canevas',
+            'Mise en page',
+            $this->formHeightEntry,
+            'Hauteur du formulaire en pixels (240–2160).',
+            'form',
+        );
+        $this->propertyGrid->addProperty(
+            'form-size',
+            'Appliquer la taille',
+            'Mise en page',
             $sizeButton,
+            'Redimensionne le canevas et replace les contrôles dans ses nouvelles limites.',
+            'form',
+        );
+        $this->propertyGrid->addProperty(
+            'control-name',
+            'Nom',
+            'Général',
+            $this->nameEntry,
+            'Nom unique du contrôle, utilisé comme propriété PHP publique de la classe de base.',
+            'control',
+        );
+        $this->propertyGrid->addProperty(
+            'control-text',
+            'Texte / libellé',
+            'Général',
+            $textValue,
+            'Texte affiché par le contrôle, ou chemin du fichier pour une image ou une vidéo.',
+            'control',
+        );
+        $this->propertyGrid->addProperty(
+            'control-icon',
+            'Image du bouton',
+            'Général',
+            $iconValue,
+            'Image affichée à côté du libellé du bouton ; chemin relatif au projet ou externe.',
+            'control',
+        );
+        $this->propertyGrid->addProperty(
+            'control-x',
+            'X',
+            'Disposition',
+            $this->xEntry,
+            'Position horizontale du contrôle sur le canevas, en pixels.',
+            'control',
+        );
+        $this->propertyGrid->addProperty(
+            'control-y',
+            'Y',
+            'Disposition',
+            $this->yEntry,
+            'Position verticale du contrôle sur le canevas, en pixels.',
+            'control',
+        );
+        $this->propertyGrid->addProperty(
+            'control-width',
+            'Largeur',
+            'Disposition',
+            $this->wEntry,
+            'Largeur du contrôle en pixels.',
+            'control',
+        );
+        $this->propertyGrid->addProperty(
+            'control-height',
+            'Hauteur',
+            'Disposition',
+            $this->hEntry,
+            'Hauteur du contrôle en pixels.',
+            'control',
+        );
+        $this->propertyGrid->addProperty(
+            'control-events',
+            'Événements',
+            'Événements',
+            $this->eventsBox,
+            'Événements câblés vers les méthodes on<Nom><Événement>() de la sous-classe utilisateur.',
+            'control',
+        );
+        $this->propertyGrid->setObject('form', 'Formulaire · ' . $this->form->name());
+
+        $panel->append(
+            (new SectionLabel('PROPRIÉTÉS', 'document-properties-symbolic')),
+            $this->propertyGrid,
+            $this->message,
+            (new Box(Orientation::HORIZONTAL, 8))->append($this->applyButton, $this->deleteButton),
             $this->saveButton,
             $this->nativeButton,
-            $this->message,
-            (new SectionLabel('ÉLÉMENT SÉLECTIONNÉ', 'edit-select-symbolic')),
-            $this->selectionValue,
-            $this->typeValue,
-            $this->field('Nom du contrôle', $this->nameEntry),
-            (new SectionLabel('ÉVÉNEMENTS', 'system-run-symbolic')),
-            $this->eventsBox,
-            $this->textField(),
-            $this->assetField('Image du bouton (chemin)', $this->iconEntry, $this->iconBrowseButton),
-            (new Box(Orientation::HORIZONTAL, 8))->homogeneous()->append(
-                $this->field('X', $this->xEntry),
-                $this->field('Y', $this->yEntry),
-            ),
-            (new Box(Orientation::HORIZONTAL, 8))->homogeneous()->append(
-                $this->field('Largeur', $this->wEntry),
-                $this->field('Hauteur', $this->hEntry),
-            ),
-            (new Box(Orientation::HORIZONTAL, 8))->append($this->applyButton, $this->deleteButton),
         );
 
         $this->setPropertiesEnabled(false);
 
         return $panel;
-    }
-
-    private function textField(): Box
-    {
-        $this->textFieldLabel = (new Label('Texte / libellé'))
-            ->cssClass('designer-field-label')
-            ->xalign(0.0);
-
-        return (new Box(Orientation::VERTICAL, 3))
-            ->cssClass('designer-field')
-            ->append(
-                $this->textFieldLabel,
-                (new Box(Orientation::HORIZONTAL, 4))
-                    ->append($this->textEntry->expand(true, false), $this->textBrowseButton),
-            );
-    }
-
-    private function assetField(string $label, Entry $entry, IconButton $browse): Box
-    {
-        return (new Box(Orientation::VERTICAL, 3))
-            ->cssClass('designer-field')
-            ->append(
-                (new Label($label))->cssClass('designer-field-label')->xalign(0.0),
-                (new Box(Orientation::HORIZONTAL, 4))
-                    ->append($entry->expand(true, false), $browse),
-            );
-    }
-
-    private function field(string $label, Widget $input): Box
-    {
-        return $this->fieldWithLabel($label, $input);
-    }
-
-    private function fieldWithLabel(string $label, Widget $input): Box
-    {
-        $labelWidget = new Label($label);
-
-        return (new Box(Orientation::VERTICAL, 3))
-            ->cssClass('designer-field')
-            ->append($labelWidget->cssClass('designer-field-label')->xalign(0.0), $input);
     }
 
     private function setPropertiesEnabled(bool $enabled): void
@@ -2961,8 +3010,6 @@ final class DesignerWindow
         }
         $this->eventButtons = [];
 
-        $this->selectionValue->text('Aucun élément');
-        $this->typeValue->text('—');
         $this->nameEntry->setText('');
         $this->textEntry->setText('');
         $this->iconEntry->setText('');
@@ -2971,6 +3018,7 @@ final class DesignerWindow
         $this->wEntry->setText('');
         $this->hEntry->setText('');
         $this->setPropertiesEnabled(false);
+        $this->propertyGrid->setObject('form', 'Formulaire · ' . $this->form->name());
         $this->clearGuides();
     }
 
@@ -3187,16 +3235,30 @@ final class DesignerWindow
     {
         $types = FormDocument::types();
         $count = count($this->selectionIds);
-        $this->selectionValue->text(
-            $count > 1 ? $count . ' éléments — ' . $item['id'] : $item['id'],
-        );
-        $this->typeValue->text($types[$item['type']]['name'] ?? $item['type']);
-        $this->nameEntry->setText($item['name']);
-        $this->textFieldLabel->text(match ($item['type']) {
+        $typeName = $types[$item['type']]['name'] ?? $item['type'];
+        $textLabel = match ($item['type']) {
             'image', 'video' => 'Chemin du fichier',
             'separator' => 'Texte (ignoré)',
             default => 'Texte / libellé',
-        });
+        };
+        $textDescription = match ($item['type']) {
+            'image', 'video' => 'Chemin du fichier image ou vidéo ; un chemin externe est conservé en absolu.',
+            'separator' => 'Un séparateur n’affiche pas de texte.',
+            default => 'Texte affiché par le contrôle.',
+        };
+        $this->propertyGrid->setObject(
+            'control',
+            $count > 1
+                ? $count . ' éléments sélectionnés — ' . $item['id'] . ' (' . $typeName . ')'
+                : 'Contrôle · ' . $item['name'] . ' (' . $typeName . ')',
+        );
+        $this->propertyGrid->setPropertyLabel('control-text', $textLabel, $textDescription);
+        $this->propertyGrid->setPropertyVisibility('control-icon', $item['type'] === 'button');
+        $this->propertyGrid->setPropertyVisibility(
+            'control-events',
+            FormDocument::eventsForType($item['type']) !== [],
+        );
+        $this->nameEntry->setText($item['name']);
         $this->textEntry->setText($item['text']);
         $this->iconEntry->setText($item['icon'] ?? '');
         $this->xEntry->setText((string) $item['x']);
@@ -3364,6 +3426,11 @@ final class DesignerWindow
         if ($targetSlug === $oldSlug) {
             $this->form->setName($name);
             $this->formNameEntry->setText($this->form->name());
+
+            if ($this->propertyGrid->currentObject() === 'form') {
+                $this->propertyGrid->setObject('form', 'Formulaire · ' . $this->form->name());
+            }
+
             return $this->saveForm();
         }
 
@@ -3396,6 +3463,11 @@ final class DesignerWindow
         }
 
         $this->formNameEntry->setText($this->form->name());
+
+        if ($this->propertyGrid->currentObject() === 'form') {
+            $this->propertyGrid->setObject('form', 'Formulaire · ' . $this->form->name());
+        }
+
         $this->refreshFormList();
         $this->commitState();
 

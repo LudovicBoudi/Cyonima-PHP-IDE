@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-12-15
+
+Vingt-septième version : grille de propriétés du concepteur à la Visual Studio.
+
+- concepteur : `PropertyGrid` avec catégories repliables, tri Catégories / A→Z, filtre insensible à la casse et volet de description ;
+- concepteur : ligne active, libellés et visibilités adaptés au type de contrôle, masquage des propriétés non applicables ;
+- concepteur : bascule entre l’objet Formulaire (sans sélection) et l’objet Contrôle (sélection courante) ;
+- documentation : rapprochement de l’expérience du concepteur avec Visual Studio Community.
+
 ## [0.26.0] — 2026-12-15
 
 Vingt-sixième version : images externes du concepteur et nommage public.
