@@ -40,6 +40,7 @@ Deux axes, un même socle :
 | M22 — Release 0.17.0 | ✅ compilateur natif : `??` sur clé ou index absent |
 | M23 — Release 0.18.0 | ✅ compilateur natif : tableaux d’union et littéraux hétérogènes |
 | M24 — Release 0.19.0 | ✅ IDE : création, renommage et suppression de fichiers |
+| M25 — Release 0.20.0 | ✅ IDE : menu contextuel d’explorateur, duplication et suppression d’entrées |
 
 Prérequis : PHP 8.3+ avec l'extension FFI, GTK4 (runtime), un serveur X/Wayland.
 
@@ -1396,8 +1397,8 @@ sont détaillés dans [`docs/compiler.md`](docs/compiler.md).
 ## Packaging
 
 ```bash
-packaging/build-portable.sh      # dist/cyonima-0.19.0-linux-x86_64.tar.gz
-./dist/cyonima-0.19.0/bin/cyonima --auto
+packaging/build-portable.sh      # dist/cyonima-0.20.0-linux-x86_64.tar.gz
+./dist/cyonima-0.20.0/bin/cyonima --auto
 packaging/test-portable.sh       # vérifie le bundle de bout en bout
 php packaging/check.php          # manifeste, desktop, icône, lanceurs
 packaging/test-flatpak.sh        # vérifie le Flatpak installé
@@ -1480,8 +1481,8 @@ L’application générée contient :
 L’utilisateur final n’a donc besoin ni de PHP ni de GTK. Pour le bundle :
 
 ```bash
-tar -xzf mon-app-0.19.0-linux-x86_64.tar.gz
-./mon-app-0.19.0/AppRun
+tar -xzf mon-app-0.20.0-linux-x86_64.tar.gz
+./mon-app-0.20.0/AppRun
 ```
 
 Prérequis AppImage en environnement source : `packaging/appimage/build-php.sh`.
@@ -1528,9 +1529,9 @@ checklist de revue et permissions à justifier.
 Le workflow de build publie trois artefacts :
 
 ```text
-cyonima-0.19.0-linux-x86_64.tar.gz
-Cyonima-0.19.0-x86_64.AppImage
-Cyonima-0.19.0-x86_64.flatpak
+cyonima-0.20.0-linux-x86_64.tar.gz
+Cyonima-0.20.0-x86_64.AppImage
+Cyonima-0.20.0-x86_64.flatpak
 ```
 
 Lors d’un tag `v*`, ces fichiers et `SHA256SUMS` sont attachés automatiquement

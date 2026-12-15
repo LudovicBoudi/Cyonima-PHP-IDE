@@ -4218,6 +4218,11 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
 });
 
 // --- Opérations de fichiers ------------------------------------------------
+$newFileDirectory = null;
+$newFolderDirectory = null;
+$renameEntryPath = null;
+$deleteEntryPath = null;
+
 $newFilePopover = new RenamePopover(
     $browser,
     function (string $name) use (
@@ -4226,9 +4231,11 @@ $newFilePopover = new RenamePopover(
         $symbolSearch,
         $searchPanel,
         $window,
+        &$newFileDirectory,
     ): void {
+        $directory = $newFileDirectory ?? $browser->directory();
         $contents = str_ends_with(strtolower($name), '.php') ? "<?php\n\n" : '';
-        $result = ProjectFiles::createFile($browser->directory(), $name, $contents);
+        $result = ProjectFiles::createFile($directory, $name, $contents);
 
         if (!$result['ok']) {
             $window->toast('Création impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
@@ -4248,8 +4255,9 @@ $newFilePopover = new RenamePopover(
 );
 $newFolderPopover = new RenamePopover(
     $browser,
-    function (string $name) use ($browser, $window): void {
-        $result = ProjectFiles::createDirectory($browser->directory(), $name);
+    function (string $name) use ($browser, $window, &$newFolderDirectory): void {
+        $directory = $newFolderDirectory ?? $browser->directory();
+        $result = ProjectFiles::createDirectory($directory, $name);
 
         if (!$result['ok']) {
             $window->toast('Création impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
@@ -4264,55 +4272,66 @@ $newFolderPopover = new RenamePopover(
     'Nouveau dossier',
 );
 
-$renameFilePopover = new RenamePopover(
+$performRename = function (string $old, string $newName) use (
+    $window,
+    $browser,
     $editor,
-    function (string $newName) use (
-        $window,
-        $browser,
-        $editor,
-        $secondaryLabel,
-        $languageForPath,
-        $symbolSearch,
-        $searchPanel,
-        $recentFiles,
-        $editorSession,
-        $updateBreadcrumbs,
-        &$currentFile,
-        &$secondaryFile,
-        &$documents,
-        &$documentOrder,
-        &$dirty,
-        &$lsp,
-        &$lspReady,
-        &$lspDocuments,
-        &$lspVersions,
-        &$renderTabs,
-    ): void {
-        $old = $currentFile;
+    $secondaryLabel,
+    $languageForPath,
+    $symbolSearch,
+    $searchPanel,
+    $recentFiles,
+    $editorSession,
+    $updateBreadcrumbs,
+    &$currentFile,
+    &$secondaryFile,
+    &$documents,
+    &$documentOrder,
+    &$dirty,
+    &$lsp,
+    &$lspReady,
+    &$lspDocuments,
+    &$lspVersions,
+    &$renderTabs,
+): void {
+    if (!isset($documents[$old]) && !file_exists($old)) {
+        $window->toast('Entrée introuvable');
+        return;
+    }
 
-        if ($old === null || !isset($documents[$old])) {
-            $window->toast('Aucun fichier ouvert à renommer');
-            return;
+    $isDirectory = is_dir($old);
+    $isOpen = isset($documents[$old]);
+
+    if ($isOpen && ($documents[$old]['dirty'] ?? false) === true) {
+        $window->toast('Enregistrez le fichier avant de le renommer', 6000);
+        return;
+    }
+
+    if ($isDirectory) {
+        $prefix = rtrim($old, '/') . '/';
+
+        foreach (array_keys($documents) as $openPath) {
+            if (str_starts_with($openPath, $prefix)) {
+                $window->toast('Fermez les fichiers du dossier avant de le renommer', 7000);
+                return;
+            }
         }
+    }
 
-        if (($documents[$old]['dirty'] ?? false) === true) {
-            $window->toast('Enregistrez le fichier avant de le renommer', 6000);
-            return;
-        }
+    $result = ProjectFiles::rename($old, $newName);
 
-        $result = ProjectFiles::rename($old, $newName);
+    if (!$result['ok']) {
+        $window->toast('Renommage impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+        return;
+    }
 
-        if (!$result['ok']) {
-            $window->toast('Renommage impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
-            return;
-        }
+    $new = (string) $result['path'];
 
-        $new = (string) $result['path'];
+    if ($new === $old) {
+        return;
+    }
 
-        if ($new === $old) {
-            return;
-        }
-
+    if ($isOpen) {
         $language = ($languageForPath)($new);
         $document = $documents[$old];
         $document['path'] = $new;
@@ -4353,67 +4372,174 @@ $renameFilePopover = new RenamePopover(
             $editorSession->removeRecovery($old);
         }
 
-        $recentFiles->remove($old);
-        $recentFiles->add($new);
-        $symbolSearch->invalidate($old);
-        $symbolSearch->invalidate($new);
-        $searchPanel->refresh();
-        $browser->refresh();
         ($renderTabs)();
 
         if ($updateBreadcrumbs !== null) {
             ($updateBreadcrumbs)();
         }
+    }
 
-        $window->toast('Fichier renommé : ' . basename($new));
+    $prefix = rtrim($old, '/') . '/';
+
+    foreach ($recentFiles->all() as $recent) {
+        if ($recent === $old) {
+            $recentFiles->remove($recent);
+            $recentFiles->add($new);
+        } elseif (str_starts_with($recent, $prefix)) {
+            $recentFiles->remove($recent);
+            $recentFiles->add($new . substr($recent, strlen($old)));
+        }
+    }
+
+    $symbolSearch->invalidate($old);
+    $symbolSearch->invalidate($new);
+    $searchPanel->refresh();
+    $browser->refresh();
+    $window->toast(($isDirectory ? 'Dossier renommé : ' : 'Fichier renommé : ') . basename($new));
+};
+
+$performDelete = function (string $path) use (
+    $window,
+    $browser,
+    $symbolSearch,
+    $searchPanel,
+    $recentFiles,
+    $closeDocument,
+    &$documents,
+): void {
+    if (!file_exists($path)) {
+        $window->toast('Entrée introuvable');
+        return;
+    }
+
+    $isDirectory = is_dir($path);
+
+    if ($isDirectory) {
+        $prefix = rtrim($path, '/') . '/';
+
+        foreach (array_keys($documents) as $openPath) {
+            if (str_starts_with($openPath, $prefix)) {
+                $window->toast('Fermez les fichiers du dossier avant de le supprimer', 7000);
+                return;
+            }
+        }
+
+        $result = ProjectFiles::deleteDirectory($path);
+
+        if (!$result['ok']) {
+            $window->toast('Suppression impossible : ' . ($result['error'] ?? 'erreur inconnue'), 7000);
+            return;
+        }
+
+        foreach ($recentFiles->all() as $recent) {
+            if ($recent === $path || str_starts_with($recent, $prefix)) {
+                $recentFiles->remove($recent);
+            }
+        }
+
+        $symbolSearch->invalidate($path);
+        $searchPanel->refresh();
+        $browser->refresh();
+        $window->toast('Dossier supprimé : ' . basename($path));
+        return;
+    }
+
+    $isOpen = isset($documents[$path]);
+
+    if ($isOpen && ($documents[$path]['dirty'] ?? false) === true) {
+        $window->toast('Enregistrez ou annulez les modifications avant de supprimer', 6000);
+        return;
+    }
+
+    $result = ProjectFiles::deleteFile($path);
+
+    if (!$result['ok']) {
+        $window->toast('Suppression impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+        return;
+    }
+
+    $recentFiles->remove($path);
+    $symbolSearch->invalidate($path);
+    $searchPanel->refresh();
+    $browser->refresh();
+
+    if ($isOpen) {
+        ($closeDocument)($path);
+    }
+
+    $window->toast('Fichier supprimé : ' . basename($path));
+};
+
+$duplicateEntry = function (string $path) use (
+    $browser,
+    $symbolSearch,
+    $searchPanel,
+    $window,
+): void {
+    $result = ProjectFiles::duplicate($path);
+
+    if (!$result['ok']) {
+        $window->toast('Duplication impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+        return;
+    }
+
+    $copy = (string) $result['path'];
+    $symbolSearch->invalidate($copy);
+    $searchPanel->refresh();
+    $browser->refresh();
+    $window->toast('Copie créée : ' . basename($copy));
+};
+
+$renameFilePopover = new RenamePopover(
+    $editor,
+    function (string $newName) use (&$currentFile, $performRename): void {
+        if ($currentFile !== null) {
+            ($performRename)($currentFile, $newName);
+        }
     },
     'Nom du fichier…',
     'Renommer',
     'Renommer le fichier',
 );
 
+$renameEntryPopover = new RenamePopover(
+    $browser,
+    function (string $newName) use (&$renameEntryPath, $performRename): void {
+        if ($renameEntryPath !== null) {
+            ($performRename)($renameEntryPath, $newName);
+        }
+    },
+    'Nouveau nom…',
+    'Renommer',
+    'Renommer',
+);
+
 $deleteFilePopover = new ConfirmPopover(
     $editor,
-    function () use (
-        $window,
-        $browser,
-        $symbolSearch,
-        $searchPanel,
-        $recentFiles,
-        $closeDocument,
-        &$currentFile,
-        &$documents,
-    ): void {
-        $path = $currentFile;
-
-        if ($path === null || !isset($documents[$path])) {
-            $window->toast('Aucun fichier ouvert à supprimer');
-            return;
+    function () use (&$currentFile, $performDelete): void {
+        if ($currentFile !== null) {
+            ($performDelete)($currentFile);
         }
-
-        if (($documents[$path]['dirty'] ?? false) === true) {
-            $window->toast('Enregistrez ou annulez les modifications avant de supprimer', 6000);
-            return;
-        }
-
-        $result = ProjectFiles::deleteFile($path);
-
-        if (!$result['ok']) {
-            $window->toast('Suppression impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
-            return;
-        }
-
-        $recentFiles->remove($path);
-        $symbolSearch->invalidate($path);
-        $searchPanel->refresh();
-        $browser->refresh();
-        ($closeDocument)($path);
-        $window->toast('Fichier supprimé : ' . basename($path));
     },
 );
 
-$newFileAction = fn () => $newFilePopover->open();
-$newFolderAction = fn () => $newFolderPopover->open();
+$deleteEntryPopover = new ConfirmPopover(
+    $browser,
+    function () use (&$deleteEntryPath, $performDelete): void {
+        if ($deleteEntryPath !== null) {
+            ($performDelete)($deleteEntryPath);
+        }
+    },
+);
+
+$newFileAction = function () use (&$newFileDirectory, $newFilePopover): void {
+    $newFileDirectory = null;
+    $newFilePopover->open();
+};
+$newFolderAction = function () use (&$newFolderDirectory, $newFolderPopover): void {
+    $newFolderDirectory = null;
+    $newFolderPopover->open();
+};
 $renameFileAction = function () use ($currentFile, $renameFilePopover, $window): void {
     if ($currentFile === null) {
         $window->toast('Aucun fichier ouvert à renommer');
@@ -4430,6 +4556,26 @@ $deleteFileAction = function () use ($currentFile, $deleteFilePopover, $window):
 
     $deleteFilePopover->open('Supprimer ' . basename($currentFile) . ' du disque ?');
 };
+
+$browser->setContextActions([
+    'newFile' => function (string $directory) use (&$newFileDirectory, $newFilePopover): void {
+        $newFileDirectory = $directory;
+        $newFilePopover->open();
+    },
+    'newFolder' => function (string $directory) use (&$newFolderDirectory, $newFolderPopover): void {
+        $newFolderDirectory = $directory;
+        $newFolderPopover->open();
+    },
+    'rename' => function (string $path) use (&$renameEntryPath, $renameEntryPopover): void {
+        $renameEntryPath = $path;
+        $renameEntryPopover->open(basename($path));
+    },
+    'duplicate' => $duplicateEntry,
+    'delete' => function (string $path) use (&$deleteEntryPath, $deleteEntryPopover): void {
+        $deleteEntryPath = $path;
+        $deleteEntryPopover->open('Supprimer ' . basename($path) . ' du disque ?');
+    },
+]);
 
 $explorerTools->append(
     (new IconButton('document-new-symbolic', 'Nouveau fichier'))->onClicked($newFileAction),

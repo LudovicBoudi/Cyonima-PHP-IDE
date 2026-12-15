@@ -54,6 +54,7 @@ void gtk_event_controller_set_propagation_phase(void *self, int arg0);
 void gtk_fixed_move(void *self, void* arg0, double arg1, double arg2);
 void gtk_fixed_put(void *self, void* arg0, double arg1, double arg2);
 void gtk_fixed_remove(void *self, void* arg0);
+void gtk_gesture_single_set_button(void *self, int arg0);
 void gtk_image_set_from_file(void *self, const char* arg0);
 void gtk_image_set_pixel_size(void *self, int arg0);
 void gtk_label_set_markup(void *self, const char* arg0);

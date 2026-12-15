@@ -113,6 +113,104 @@ final class ProjectFiles
     }
 
     /**
+     * Duplique un fichier ou un dossier dans le même répertoire avec un nom
+     * « -copie », « -copie-2 », etc.
+     *
+     * @return array{ok: bool, path?: string, error?: string}
+     */
+    public static function duplicate(string $path): array
+    {
+        if (!file_exists($path)) {
+            return ['ok' => false, 'error' => 'Entrée introuvable'];
+        }
+
+        $isDirectory = is_dir($path);
+        $directory = dirname($path);
+        $base = basename($path);
+        $target = null;
+
+        if ($isDirectory) {
+            $stem = $base;
+            $extension = '';
+        } else {
+            $extension = pathinfo($base, PATHINFO_EXTENSION);
+            $stem = $extension === ''
+                ? $base
+                : substr($base, 0, -strlen($extension) - 1);
+            $extension = $extension === '' ? '' : '.' . $extension;
+        }
+
+        for ($attempt = 1; $attempt <= 999; $attempt++) {
+            $suffix = $attempt === 1 ? '-copie' : '-copie-' . $attempt;
+            $candidate = $directory . '/' . $stem . $suffix . $extension;
+
+            if (!file_exists($candidate)) {
+                $target = $candidate;
+                break;
+            }
+        }
+
+        if ($target === null) {
+            return ['ok' => false, 'error' => 'Aucun nom de copie disponible'];
+        }
+
+        $ok = $isDirectory
+            ? self::copyDirectory($path, $target)
+            : @copy($path, $target);
+
+        if (!$ok) {
+            return ['ok' => false, 'error' => 'Duplication impossible'];
+        }
+
+        return ['ok' => true, 'path' => $target];
+    }
+
+    /**
+     * @return array{ok: bool, error?: string}
+     */
+    public static function deleteDirectory(string $path): array
+    {
+        if (!is_dir($path)) {
+            return ['ok' => false, 'error' => 'Dossier introuvable'];
+        }
+
+        if (!@rmdir($path)) {
+            return ['ok' => false, 'error' => 'Dossier non vide ou suppression impossible'];
+        }
+
+        return ['ok' => true];
+    }
+
+    private static function copyDirectory(string $source, string $target): bool
+    {
+        if (!@mkdir($target, 0775)) {
+            return false;
+        }
+
+        $entries = @scandir($source);
+
+        if ($entries === false) {
+            return false;
+        }
+
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+
+            $from = $source . '/' . $entry;
+            $to = $target . '/' . $entry;
+            $ok = is_dir($from) ? self::copyDirectory($from, $to) : @copy($from, $to);
+
+            if (!$ok) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * @return array{ok: bool, error?: string}
      */
     public static function deleteFile(string $path): array

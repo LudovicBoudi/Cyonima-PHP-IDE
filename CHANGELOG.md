@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-15
+
+Vingtième version : menu contextuel de l’explorateur et opérations sur les entrées.
+
+- IDE : clic droit sur une entrée pour ouvrir, dupliquer, renommer, supprimer et créer dans le dossier ciblé ;
+- IDE : duplication récursive des dossiers et fichiers (`nom-copie`, `-copie-2`…) ;
+- IDE : suppression des dossiers vides uniquement, refus si des fichiers ouverts sont concernés ;
+- bindings : `GtkGestureSingle::setButton` généré pour le clic droit.
+
 ## [0.19.0] — 2026-12-14
 
 Dix-neuvième version : opérations de fichiers dans l’IDE.

@@ -3,6 +3,7 @@
     "Gtk/Raw/EventController.php",
     "Gtk/Raw/EventControllerKey.php",
     "Gtk/Raw/EventControllerMotion.php",
+    "Gtk/Raw/GestureSingle.php",
     "Gtk/Raw/GestureClick.php",
     "Gtk/Raw/GestureDrag.php",
     "Gtk/Raw/Popover.php",

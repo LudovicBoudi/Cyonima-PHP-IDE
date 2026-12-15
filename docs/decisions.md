@@ -3264,6 +3264,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   refusés. La détection d’union ignore les `|` imbriqués dans `array<…>` et
   les signatures `callable(...)`.
 
+381. **Menu contextuel de l’explorateur** : clic droit par `GtkGestureClick`
+  avec `set_button(3)` (bindings `GestureSingle` ajoutés à la spec) et popover
+  dynamique par ligne. `ProjectFiles` gagne `duplicate` (copie récursive,
+  suffixe `-copie[-N]`) et `deleteDirectory` (dossiers vides uniquement). Le
+  renommage/suppression refuse les fichiers ouverts modifiés et un dossier
+  contenant des fichiers ouverts.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

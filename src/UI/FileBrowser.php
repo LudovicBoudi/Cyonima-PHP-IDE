@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Cyonima\UI;
 
 use Cyonima\Gtk\Raw\Box as RawBox;
+use Cyonima\Gtk\Raw\GestureClick as RawGestureClick;
 use Cyonima\Gtk\Raw\Label as RawLabel;
 use Cyonima\Gtk\Raw\ListBox as RawListBox;
 use Cyonima\Gtk\Raw\ListBoxRow as RawListBoxRow;
 use Cyonima\Gtk\Raw\Orientation;
+use Cyonima\Gtk\Raw\Popover as RawPopover;
 
 /**
  * Explorateur de projet simple : une liste plate par répertoire, navigation
@@ -28,8 +30,18 @@ final class FileBrowser extends Widget
     /** @var list<RawListBoxRow> garde les rows en vie */
     private array $rows = [];
 
-    /** @var list<array{path: string, directory: bool, root: bool}> entrées dans l'ordre des rows */
+    /** @var list<array{path: string, directory: bool, root: bool, parent: bool}> entrées dans l'ordre des rows */
     private array $entries = [];
+
+    /** @var array<string, callable> actions du menu contextuel */
+    private array $contextActions = [];
+
+    private ?RawPopover $contextPopover = null;
+
+    private ?Box $contextMenu = null;
+
+    /** @var list<RawGestureClick> */
+    private array $contextGestures = [];
 
     /** @var \Closure(string): void */
     private \Closure $onOpen;
@@ -110,6 +122,17 @@ final class FileBrowser extends Widget
         return count($this->roots) > 1;
     }
 
+    /**
+     * Callbacks du menu contextuel (clic droit) : newFile, newFolder,
+     * rename, duplicate et delete reçoivent un chemin.
+     *
+     * @param array<string, callable> $actions
+     */
+    public function setContextActions(array $actions): void
+    {
+        $this->contextActions = $actions;
+    }
+
     public function selectRoot(string $path): bool
     {
         $path = realpath($path) ?: $path;
@@ -166,11 +189,18 @@ final class FileBrowser extends Widget
 
     public function refresh(): void
     {
+        if ($this->contextPopover !== null) {
+            $this->contextPopover->popdown();
+            $this->contextPopover = null;
+            $this->contextMenu = null;
+        }
+
         foreach ($this->rows as $row) {
             $this->list->remove($row);
         }
         $this->rows = [];
         $this->entries = [];
+        $this->contextGestures = [];
 
         $this->pathLabel->setText($this->displayPath());
 
@@ -231,12 +261,114 @@ final class FileBrowser extends Widget
         $row->setActivatable(true);
 
         $this->list->append($row);
+        $entryIndex = count($this->entries);
         $this->rows[] = $row;
         $this->entries[] = [
             'path' => $path,
             'directory' => $isDirectory,
             'root' => $isRoot,
+            'parent' => $isParent,
         ];
+
+        $gesture = RawGestureClick::new();
+        $gesture->setButton(3);
+        $gesture->connectSignal(
+            RawGestureClick::SIGNAL_PRESSED,
+            function (
+                RawGestureClick $click,
+                int $press,
+                float $x,
+                float $y,
+            ) use ($entryIndex, $row): void {
+                if ($press !== 1) {
+                    return;
+                }
+
+                $entry = $this->entries[$entryIndex] ?? null;
+
+                if ($entry !== null) {
+                    $this->showContextMenu($entry, $row);
+                }
+            },
+            ['int', 'double', 'double'],
+            false,
+        );
+        $row->addController($gesture);
+        $this->contextGestures[] = $gesture;
+    }
+
+    /**
+     * @param array{path: string, directory: bool, root: bool, parent: bool} $entry
+     */
+    private function showContextMenu(array $entry, RawListBoxRow $row): void
+    {
+        if ($this->contextPopover !== null) {
+            $this->contextPopover->popdown();
+            $this->contextPopover = null;
+            $this->contextMenu = null;
+        }
+
+        $menu = new Box(Orientation::VERTICAL, 2);
+        $directory = $entry['directory']
+            ? $entry['path']
+            : dirname($entry['path']);
+        $canManage = !$entry['root'] && !$entry['parent'];
+
+        $add = function (string $label, callable $action) use ($menu): void {
+            $button = (new Button($label))->cssClass('flat');
+            $button->onClicked(function () use ($action): void {
+                if ($this->contextPopover !== null) {
+                    $this->contextPopover->popdown();
+                    $this->contextPopover = null;
+                    $this->contextMenu = null;
+                }
+
+                $action();
+            });
+            $menu->append($button);
+        };
+
+        if (!$entry['directory'] && !$entry['parent']) {
+            $add('Ouvrir', fn () => ($this->onOpen)($entry['path']));
+        } elseif ($entry['directory'] && $canManage) {
+            $add('Ouvrir', function () use ($entry): void {
+                $this->directory = $entry['path'];
+                $this->refresh();
+            });
+        }
+
+        if ($canManage && isset($this->contextActions['duplicate'])) {
+            $add('Dupliquer', fn () => ($this->contextActions['duplicate'])($entry['path']));
+        }
+
+        if ($canManage && isset($this->contextActions['rename'])) {
+            $add('Renommer…', fn () => ($this->contextActions['rename'])($entry['path']));
+        }
+
+        if ($canManage && isset($this->contextActions['delete'])) {
+            $add('Supprimer…', fn () => ($this->contextActions['delete'])($entry['path']));
+        }
+
+        if (!$entry['parent'] && isset($this->contextActions['newFile'])) {
+            $add('Nouveau fichier…', fn () => ($this->contextActions['newFile'])($directory));
+        }
+
+        if (!$entry['parent'] && isset($this->contextActions['newFolder'])) {
+            $add('Nouveau dossier…', fn () => ($this->contextActions['newFolder'])($directory));
+        }
+
+        if ($menu->raw()->handle === null) {
+            return;
+        }
+
+        $popover = RawPopover::new();
+        $popover->setHasArrow(true);
+        $popover->setAutohide(true);
+        $popover->setParent($row);
+        $popover->setChild($menu->raw());
+        $this->contextPopover = $popover;
+        $this->contextMenu = $menu;
+        $popover->popup();
     }
 
     private function activateIndex(int $index): void

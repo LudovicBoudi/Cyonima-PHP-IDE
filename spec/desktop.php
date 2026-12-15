@@ -91,6 +91,13 @@ return [
             'signals' => ['enter', 'leave', 'motion'],
         ],
 
+        'Gtk\\GestureSingle' => [
+            'methods' => [
+                'set_button' => ['button'],
+            ],
+            'signals' => false,
+        ],
+
         'Gtk\\GestureClick' => [
             'methods' => [
                 'new' => [],

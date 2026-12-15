@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Cyonima\Gtk\Raw;
 
-class GestureDrag extends \Cyonima\Gtk\Raw\EventController
+class GestureDrag extends \Cyonima\Gtk\Raw\GestureSingle
 {
     public const TYPE_NAME = 'GtkGestureDrag';
 

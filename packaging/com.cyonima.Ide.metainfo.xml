@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.20.0" date="2026-12-15">
+      <description>
+        <p>Menu contextuel de l’explorateur : ouvrir, dupliquer, renommer, supprimer et créer dans le dossier ciblé.</p>
+      </description>
+    </release>
     <release version="0.19.0" date="2026-12-14">
       <description>
         <p>Opérations de fichiers dans l’IDE : création de fichiers et dossiers, renommage et suppression du fichier courant.</p>

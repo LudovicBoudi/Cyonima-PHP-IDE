@@ -1325,6 +1325,38 @@ T::same(
     'fichiers : dossier absent',
 );
 
+$duplicated = ProjectFiles::duplicate($filesRoot . '/app.php');
+T::same(
+    $filesRoot . '/app-copie.php',
+    $duplicated['path'] ?? null,
+    'fichiers : duplication',
+);
+$duplicatedAgain = ProjectFiles::duplicate($filesRoot . '/app.php');
+T::same(
+    $filesRoot . '/app-copie-2.php',
+    $duplicatedAgain['path'] ?? null,
+    'fichiers : duplication suivante',
+);
+$duplicatedDir = ProjectFiles::duplicate($filesRoot . '/module');
+T::ok(
+    $duplicatedDir['ok'] && is_dir($filesRoot . '/module-copie'),
+    'fichiers : dossier dupliqué',
+);
+file_put_contents($filesRoot . '/module/data.txt', 'x');
+T::same(
+    'Dossier non vide ou suppression impossible',
+    ProjectFiles::deleteDirectory($filesRoot . '/module')['error'] ?? null,
+    'fichiers : dossier non vide refusé',
+);
+T::ok(
+    ProjectFiles::deleteDirectory($filesRoot . '/module-copie')['ok'],
+    'fichiers : dossier vide supprimé',
+);
+T::ok(
+    method_exists(UI\FileBrowser::class, 'setContextActions'),
+    'fichiers : menu contextuel de l’explorateur',
+);
+
 $removeTree($filesRoot);
 
 
