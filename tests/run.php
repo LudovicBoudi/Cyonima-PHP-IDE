@@ -22087,6 +22087,15 @@ T::same(2, count($loadedSession['documents']), 'session : deux onglets');
 T::same(3, $loadedSession['documents'][0]['line'], 'session : ligne du curseur');
 T::same(2, $loadedSession['documents'][0]['character'], 'session : colonne du curseur');
 
+T::same(
+    ['/tmp/a.php'],
+    EditorSession::dirtyPaths([
+        '/tmp/a.php' => ['dirty' => true],
+        '/tmp/b.php' => ['dirty' => false],
+    ]),
+    'session : chemins des documents modifiés',
+);
+
 $sessionJson = (string) file_get_contents($editorSession->sessionPath());
 $sessionData = json_decode($sessionJson, true);
 T::same(1, $sessionData['version'] ?? null, 'session : version du format');

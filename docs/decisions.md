@@ -3300,6 +3300,15 @@ Trois écarts assumés par rapport au miroir strict du C :
   des onglets et les chemins relatifs à la racine. Le panneau est une entrée du
   panneau latéral (`open`), du menu Affichage et de la palette.
 
+386. **Enregistrement et fermeture groupés** : `$saveDocument` factorise
+  l’écriture d’un document ouvert (buffer éditeur pour le courant, contenu
+  mémorisé sinon) ; `$save` et `$saveAll` s’appuient dessus. Fermer les autres
+  / tous les onglets vérifie d’abord `EditorSession::dirtyPaths` et refuse en
+  cas de document modifié. Le `close-request` de la fenêtre retourne `true` et
+  ouvre un `ConfirmPopover` si des documents sont modifiés ; la confirmation
+  pose `$allowWindowClose` puis referme, laissant le nettoyage (watcher, scroll
+  sync, session) s’exécuter.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

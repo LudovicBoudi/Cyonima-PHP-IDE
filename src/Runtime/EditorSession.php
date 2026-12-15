@@ -109,6 +109,25 @@ final class EditorSession
         ];
     }
 
+    /**
+     * Chemins des documents marqués modifiés, dans l’ordre du tableau.
+     *
+     * @param array<string, array{dirty?: bool}> $documents
+     * @return list<string>
+     */
+    public static function dirtyPaths(array $documents): array
+    {
+        $paths = [];
+
+        foreach ($documents as $path => $document) {
+            if (($document['dirty'] ?? false) === true) {
+                $paths[] = (string) $path;
+            }
+        }
+
+        return $paths;
+    }
+
     public function clear(): bool
     {
         return !is_file($this->sessionPath()) || @unlink($this->sessionPath());

@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-15
+
+Vingt-cinquième version : enregistrement et fermeture groupés dans l’IDE.
+
+- IDE : Enregistrer tout (`Ctrl+Alt+S`) sur tous les documents modifiés ;
+- IDE : Fermer les autres onglets et Fermer tous les onglets, refusés si un onglet est modifié ;
+- IDE : garde-fou à la fermeture de la fenêtre avec confirmation « Fermer sans enregistrer » ;
+- IDE : `EditorSession::dirtyPaths` et factorisation de l’enregistrement d’un document.
+
 ## [0.24.0] — 2026-12-15
 
 Vingt-quatrième version : panneau Fichiers ouverts dans l’IDE.

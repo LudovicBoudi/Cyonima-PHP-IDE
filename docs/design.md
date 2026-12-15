@@ -120,6 +120,22 @@ chaque changement d’état modifié et après renommage, déplacement ou
 suppression. Le panneau est aussi accessible par le menu **Affichage** et la
 palette.
 
+## Enregistrer tout et fermeture groupée
+
+**Enregistrer tout** (`Ctrl+Alt+S`, palette, menu **Fichier**) écrit tous les
+documents marqués modifiés dans l’ordre des onglets : le document courant
+utilise le contenu de l’éditeur, les autres leur dernier contenu mémorisé.
+Chaque fichier est invalidé dans l’index de symboles, le Git est rafraîchi et
+le lint/formatage à l’enregistrement s’applique.
+
+**Fermer les autres onglets** et **Fermer tous les onglets** refusent
+l’opération si l’un des onglets concernés est modifié, sans perte de donnée.
+La fermeture de la fenêtre est interceptée par `close-request` : si des
+documents sont modifiés, un popover de confirmation propose **Fermer sans
+enregistrer** ou **Annuler**, et la fermeture est bloquée (`return true`). Une
+fois confirmée, la surveillance du projet est annulée, le défilement
+synchronisé détaché et la session enregistrée avant la fermeture effective.
+
 ## Git
 
 Le bouton Git de la barre d'activité ouvre le panneau `GIT`. `GitRepository`

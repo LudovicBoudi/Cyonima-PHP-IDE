@@ -1,6 +1,6 @@
 # Release Cyonima IDE
 
-Checklist de publication d’une version (exemple : `0.24.0`).
+Checklist de publication d’une version (exemple : `0.25.0`).
 
 ## 1. Vérifications locales
 
@@ -22,8 +22,8 @@ bash packaging/test-flatpak.sh
 
 ## 2. Cohérence de version
 
-- `VERSION` contient la version sans préfixe (`0.24.0`) ;
-- `CHANGELOG.md` possède une section `## [0.24.0] — AAAA-MM-JJ` ;
+- `VERSION` contient la version sans préfixe (`0.25.0`) ;
+- `CHANGELOG.md` possède une section `## [0.25.0] — AAAA-MM-JJ` ;
 - `.github/workflows/build.yml` utilise la même valeur dans `env.VERSION`.
 
 Le job `version` du workflow échoue si le tag ne correspond pas à `VERSION`.
@@ -31,9 +31,9 @@ Le job `version` du workflow échoue si le tag ne correspond pas à `VERSION`.
 ## 3. Tag et CI
 
 ```bash
-git tag -a v0.24.0 -m "Cyonima IDE 0.24.0"
+git tag -a v0.25.0 -m "Cyonima IDE 0.25.0"
 git push origin main
-git push origin v0.24.0
+git push origin v0.25.0
 ```
 
 Le push du tag déclenche `.github/workflows/build.yml` :
@@ -45,11 +45,11 @@ Le push du tag déclenche `.github/workflows/build.yml` :
 
 ## 4. Flathub
 
-La release `v0.24.0` est publiée :
-<https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.24.0>
+La release `v0.25.0` est publiée :
+<https://github.com/LudovicBoudi/Cyonima-PHP-IDE/releases/tag/v0.25.0>
 
 ```bash
-php packaging/flathub/prepare.php --tag v0.24.0
+php packaging/flathub/prepare.php --tag v0.25.0
 ```
 
 Le manifeste généré est versionné dans

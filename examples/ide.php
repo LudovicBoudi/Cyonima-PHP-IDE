@@ -2405,7 +2405,7 @@ $editor->onChanged(function (CodeEditor $view, RawBuffer $buffer) use (
 
 $tooling = null;
 $afterSave = null;
-$save = function () use (
+$saveDocument = function (string $path) use (
     $editor,
     $window,
     $updateTab,
@@ -2417,37 +2417,144 @@ $save = function () use (
     &$dirty,
     &$afterSave,
 ): bool {
+    if (!isset($documents[$path])) {
+        return false;
+    }
+
+    $isCurrent = $path === $currentFile;
+    $content = $isCurrent
+        ? $editor->text()
+        : (string) ($documents[$path]['content'] ?? '');
+
+    if (file_put_contents($path, $content) === false) {
+        $window->toast('Écriture impossible : ' . basename($path), 6000);
+        return false;
+    }
+
+    if ($isCurrent) {
+        $editor->buffer()->setModified(false);
+        $dirty = false;
+        $window->subtitle(basename($path));
+    }
+
+    $documents[$path]['content'] = $content;
+    $documents[$path]['dirty'] = false;
+    $symbolSearch->invalidate($path);
+    $updateTab($path, false);
+    $refreshGit();
+
+    if ($editorSession !== null) {
+        $editorSession->removeRecovery($path);
+    }
+
+    $window->toast('Enregistré : ' . basename($path));
+
+    if ($afterSave !== null) {
+        ($afterSave)($path);
+    }
+
+    return true;
+};
+
+$save = function () use (&$currentFile, $window, $saveDocument): bool {
     if ($currentFile === null) {
         $window->toast('Aucun fichier ouvert');
         return false;
     }
 
-    $content = $editor->text();
-    file_put_contents($currentFile, $content);
-    $editor->buffer()->setModified(false);
-    $symbolSearch->invalidate($currentFile);
-    $dirty = false;
+    return ($saveDocument)($currentFile);
+};
 
-    if (isset($documents[$currentFile])) {
-        $documents[$currentFile]['content'] = $content;
-        $documents[$currentFile]['dirty'] = false;
+$saveAll = function () use (
+    &$documentOrder,
+    &$documents,
+    $saveDocument,
+    $window,
+): bool {
+    $paths = [];
+
+    foreach ($documentOrder as $path) {
+        if (isset($documents[$path]) && ($documents[$path]['dirty'] ?? false) === true) {
+            $paths[] = $path;
+        }
     }
 
-    $window->subtitle(basename($currentFile));
-    $updateTab($currentFile, false);
-    $refreshGit();
-
-    if ($editorSession !== null) {
-        $editorSession->removeRecovery($currentFile);
+    if ($paths === []) {
+        $window->toast('Aucun document modifié');
+        return false;
     }
 
-    $window->toast('Enregistré : ' . basename($currentFile));
+    $saved = 0;
 
-    if ($afterSave !== null) {
-        ($afterSave)($currentFile);
+    foreach ($paths as $path) {
+        if (($saveDocument)($path)) {
+            $saved++;
+        }
     }
 
-    return true;
+    if ($saved === count($paths)) {
+        $window->toast($saved . ' document(s) enregistré(s)');
+    }
+
+    return $saved === count($paths);
+};
+
+$closeOtherDocuments = function () use (
+    &$documentOrder,
+    &$documents,
+    &$currentFile,
+    $closeDocument,
+    $window,
+): void {
+    $others = array_values(array_filter(
+        $documentOrder,
+        static fn (string $path): bool => $path !== $currentFile,
+    ));
+
+    if ($others === []) {
+        $window->toast('Aucun autre onglet');
+        return;
+    }
+
+    foreach ($others as $path) {
+        if (isset($documents[$path]) && ($documents[$path]['dirty'] ?? false) === true) {
+            $window->toast('Enregistrez ou fermez les onglets modifiés avant de fermer les autres', 6000);
+            return;
+        }
+    }
+
+    foreach ($others as $path) {
+        ($closeDocument)($path);
+    }
+
+    $window->toast('Autres onglets fermés');
+};
+
+$closeAllDocuments = function () use (
+    &$documentOrder,
+    &$documents,
+    $closeDocument,
+    $window,
+): void {
+    $paths = array_values($documentOrder);
+
+    if ($paths === []) {
+        $window->toast('Aucun onglet ouvert');
+        return;
+    }
+
+    foreach ($paths as $path) {
+        if (isset($documents[$path]) && ($documents[$path]['dirty'] ?? false) === true) {
+            $window->toast('Enregistrez ou fermez les onglets modifiés avant de tout fermer', 6000);
+            return;
+        }
+    }
+
+    foreach ($paths as $path) {
+        ($closeDocument)($path);
+    }
+
+    $window->toast('Tous les onglets sont fermés');
 };
 
 $saveAs = function () use (
@@ -3223,6 +3330,7 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $updateCursor,
     $save,
     $saveAs,
+    $saveAll,
     $openFileDialog,
     $run,
     $closeTab,
@@ -3274,8 +3382,15 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     }
 
     if ($control) {
-        if ($keyval === 0x73) { // Ctrl+S / Ctrl+Shift+S
-            $shift ? $saveAs() : $save();
+        if ($keyval === 0x73) { // Ctrl+S / Ctrl+Shift+S / Ctrl+Alt+S
+            if ($shift) {
+                $saveAs();
+            } elseif (($state & 8) !== 0) {
+                $saveAll();
+            } else {
+                $save();
+            }
+
             return true;
         }
         if ($keyval === 0x6e) { // Ctrl+N / Ctrl+Shift+N
@@ -3880,14 +3995,42 @@ if (is_dir($root)) {
         $gitPanel->refresh();
     });
 
+    $allowWindowClose = false;
+    $forceClosePopover = new ConfirmPopover(
+        $editor,
+        function () use (&$allowWindowClose, $window): void {
+            $allowWindowClose = true;
+            $window->raw()->close();
+        },
+        'Fermer sans enregistrer',
+    );
     $window->raw()->onCloseRequest(function () use (
         $workspaceWatcher,
         $scrollSync,
         $persistSession,
-    ): void {
+        $forceClosePopover,
+        &$documents,
+        &$allowWindowClose,
+    ): bool {
+        if (!$allowWindowClose) {
+            $modified = EditorSession::dirtyPaths($documents);
+
+            if ($modified !== []) {
+                $forceClosePopover->open(
+                    count($modified) === 1
+                        ? 'Un document modifié sera perdu. Fermer quand même ?'
+                        : count($modified) . ' documents modifiés seront perdus. Fermer quand même ?',
+                );
+
+                return true;
+            }
+        }
+
         $workspaceWatcher->cancel();
         $scrollSync->detach();
         ($persistSession)();
+
+        return false;
     });
 }
 
@@ -4805,7 +4948,10 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Fichier : fichiers récents…', 'action' => $showRecentFiles],
     ['label' => 'Fichier : effacer les fichiers récents', 'action' => $clearRecentFiles],
     ['label' => 'Fichier : Enregistrer', 'detail' => 'Ctrl+S', 'action' => $save],
+    ['label' => 'Fichier : Enregistrer tout', 'detail' => 'Ctrl+Alt+S', 'action' => $saveAll],
     ['label' => 'Fichier : Enregistrer sous…', 'detail' => 'Ctrl+Shift+S', 'action' => $saveAs],
+    ['label' => 'Fichier : fermer les autres onglets', 'action' => $closeOtherDocuments],
+    ['label' => 'Fichier : fermer tous les onglets', 'action' => $closeAllDocuments],
     ['label' => 'Fichier : exporter le document en PDF…', 'action' => $exportPdf],
     ['label' => 'Édition : copier le chemin du fichier', 'action' => $copyPath],
     ['label' => 'Édition : ouvrir le chemin du presse-papiers', 'action' => $openClipboardPath],
@@ -4920,10 +5066,13 @@ $menuBar = (new MenuBar())
         ['label' => 'Effacer les fichiers récents', 'action' => $clearRecentFiles],
         ['separator' => true],
         ['label' => 'Enregistrer', 'shortcut' => 'Ctrl+S', 'action' => $save],
+        ['label' => 'Enregistrer tout', 'shortcut' => 'Ctrl+Alt+S', 'action' => $saveAll],
         ['label' => 'Enregistrer sous…', 'shortcut' => 'Ctrl+Shift+S', 'action' => $saveAs],
         ['label' => 'Renommer le fichier…', 'action' => $renameFileAction],
         ['label' => 'Supprimer le fichier…', 'action' => $deleteFileAction],
         ['label' => 'Fermer l\'onglet', 'shortcut' => 'Ctrl+W', 'action' => $closeTab],
+        ['label' => 'Fermer les autres onglets', 'action' => $closeOtherDocuments],
+        ['label' => 'Fermer tous les onglets', 'action' => $closeAllDocuments],
         ['label' => 'Onglet suivant', 'shortcut' => 'Ctrl+Tab', 'action' => fn () => $nextTab(1)],
         ['label' => 'Onglet précédent', 'shortcut' => 'Ctrl+Shift+Tab', 'action' => fn () => $nextTab(-1)],
         ['separator' => true],
@@ -5045,7 +5194,7 @@ $menuBar = (new MenuBar())
     ])
     ->addMenu('Aide', [
         ['label' => 'Raccourcis clavier', 'action' => fn () => $window->toast(
-            'Ctrl+N Nouveau fichier · Ctrl+Shift+N Nouveau dossier · Ctrl+S Enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+I Documentation · Ctrl+Shift+O Symboles du document · Ctrl+Shift+Espace Signature · Ctrl+Shift+P Commandes · Ctrl+. Code actions · Ctrl+Alt+L Formater la sélection · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
+            'Ctrl+N Nouveau fichier · Ctrl+Shift+N Nouveau dossier · Ctrl+S Enregistrer · Ctrl+Alt+S Tout enregistrer · Ctrl+F Rechercher · Ctrl+H Remplacer · Ctrl+P Fichier · Ctrl+T Symbole · Ctrl+I Documentation · Ctrl+Shift+O Symboles du document · Ctrl+Shift+Espace Signature · Ctrl+Shift+P Commandes · Ctrl+. Code actions · Ctrl+Alt+L Formater la sélection · Ctrl+Shift+V Aperçu Markdown · Ctrl+W Fermer · Ctrl+Tab Onglet suivant · Ctrl+Z Annuler · Ctrl+Y Rétablir · Ctrl+A Tout sélectionner · Ctrl+Espace IntelliSense · F2 Renommer · F12 Définition · Maj+F12 Références · F5 Exécuter',
             8000,
         )],
         ['label' => 'À propos de Cyonima IDE', 'action' => fn () => $window->toast(
