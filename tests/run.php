@@ -685,6 +685,30 @@ $filterBrowser->clearFilter();
 @rmdir($filterRoot . '/vendor');
 @rmdir($filterRoot);
 
+$selectedOpen = null;
+$closedOpen = null;
+$openEditorsPanel = new UI\OpenEditorsPanel(
+    function (string $path) use (&$selectedOpen): void {
+        $selectedOpen = $path;
+    },
+    function (string $path) use (&$closedOpen): void {
+        $closedOpen = $path;
+    },
+);
+$openEditorsPanel->update([
+    ['path' => '/tmp/a.php', 'name' => 'a.php', 'detail' => 'src', 'dirty' => true],
+    ['path' => '/tmp/b.php', 'name' => 'b.php', 'detail' => '', 'dirty' => false],
+], '/tmp/a.php');
+T::same(2, $openEditorsPanel->count(), 'fichiers ouverts : liste');
+T::same(['/tmp/a.php', '/tmp/b.php'], $openEditorsPanel->paths(), 'fichiers ouverts : chemins');
+T::ok($openEditorsPanel->activate('/tmp/b.php'), 'fichiers ouverts : activation');
+T::same('/tmp/b.php', $selectedOpen, 'fichiers ouverts : callback activation');
+T::ok($openEditorsPanel->close('/tmp/a.php'), 'fichiers ouverts : fermeture');
+T::same('/tmp/a.php', $closedOpen, 'fichiers ouverts : callback fermeture');
+$openEditorsPanel->update([], null);
+T::same(0, $openEditorsPanel->count(), 'fichiers ouverts : liste vidée');
+T::ok(!$openEditorsPanel->activate('/tmp/a.php'), 'fichiers ouverts : entrée absente');
+
 T::ok(method_exists(FilePicker::class, 'open'), 'dialogues : ouverture native');
 T::ok(method_exists(FilePicker::class, 'save'), 'dialogues : enregistrement natif');
 T::ok(method_exists(FilePicker::class, 'selectFolder'), 'dialogues : dossier natif');

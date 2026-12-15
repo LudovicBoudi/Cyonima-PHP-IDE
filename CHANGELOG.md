@@ -4,6 +4,14 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-15
+
+Vingt-quatrième version : panneau Fichiers ouverts dans l’IDE.
+
+- IDE : liste des documents ouverts avec nom, dossier relatif, point modifié et ligne active ;
+- IDE : activation au clic, fermeture par ×, synchronisation avec onglets, renommages, déplacements et suppressions ;
+- IDE : bouton de barre d’activité, entrée dans le menu Affichage et commande de palette.
+
 ## [0.23.0] — 2026-12-15
 
 Vingt-troisième version : filtre en direct de l’explorateur.

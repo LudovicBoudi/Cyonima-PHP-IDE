@@ -108,6 +108,18 @@ navigue dans ce dossier et vide le filtre (le champ est réinitialisé via le
 callback `onFilterReset`). Le menu contextuel reste disponible sur les
 résultats filtrés, et la palette propose **Explorateur : effacer le filtre**.
 
+## Fichiers ouverts
+
+Le bouton **Fichiers ouverts** de la barre d’activité ouvre un panneau listant
+les documents ouverts dans l’ordre des onglets. Chaque ligne affiche le nom du
+fichier, son dossier relatif à la racine du projet et un point si le document
+est modifié ; la ligne active est surlignée. Un clic sur le nom active le
+document, le bouton **×** le ferme via le même chemin que l’onglet
+(`closeDocument`), et le panneau se rafraîchit à chaque rendu d’onglets, à
+chaque changement d’état modifié et après renommage, déplacement ou
+suppression. Le panneau est aussi accessible par le menu **Affichage** et la
+palette.
+
 ## Git
 
 Le bouton Git de la barre d'activité ouvre le panneau `GIT`. `GitRepository`

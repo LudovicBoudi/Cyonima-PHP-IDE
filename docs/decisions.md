@@ -3293,6 +3293,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   activé en mode filtré devient le répertoire courant et vide le filtre via
   `onFilterReset`, permettant à l’IDE de réinitialiser le champ.
 
+385. **Fichiers ouverts** : `OpenEditorsPanel` reconstruit une ligne par
+  document (nom, dossier relatif, point modifié, bouton fermer) avec boutons
+  conservés pour l’activation/fermeture programmatique. L’IDE expose un hook
+  `$openEditorsRefresh` appelé par `renderTabs` et `updateTab`, qui lit l’ordre
+  des onglets et les chemins relatifs à la racine. Le panneau est une entrée du
+  panneau latéral (`open`), du menu Affichage et de la palette.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

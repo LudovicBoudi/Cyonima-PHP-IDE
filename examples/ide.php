@@ -67,6 +67,7 @@ use Cyonima\UI\MarkdownPreview;
 use Cyonima\UI\MenuBar;
 use Cyonima\UI\Paned;
 use Cyonima\UI\OutlinePanel;
+use Cyonima\UI\OpenEditorsPanel;
 use Cyonima\UI\OutputPanel;
 use Cyonima\UI\ProblemsPanel;
 use Cyonima\UI\ProjectPropertiesPanel;
@@ -584,6 +585,7 @@ $renderTabs = function () use (
     &$activateDocument,
     &$closeDocument,
     &$moveDocument,
+    &$openEditorsRefresh,
 ): void {
     foreach ($tabWidgets as $widget) {
         $tabBar->remove($widget);
@@ -662,6 +664,10 @@ $renderTabs = function () use (
         $tabDots[$path] = $dot;
         $tabContainers[$path] = $tab;
     }
+
+    if ($openEditorsRefresh !== null) {
+        ($openEditorsRefresh)();
+    }
 };
 
 $updateTab = function (?string $path, bool $isDirty) use (
@@ -670,6 +676,7 @@ $updateTab = function (?string $path, bool $isDirty) use (
     &$dirty,
     &$tabDots,
     $window,
+    &$openEditorsRefresh,
 ): void {
     if ($path !== null) {
         if (isset($documents[$path])) {
@@ -685,10 +692,19 @@ $updateTab = function (?string $path, bool $isDirty) use (
         }
 
         $window->subtitle(basename($path) . ($isDirty ? ' •' : ''));
+
+        if ($openEditorsRefresh !== null) {
+            ($openEditorsRefresh)();
+        }
+
         return;
     }
 
     $window->subtitle('');
+
+    if ($openEditorsRefresh !== null) {
+        ($openEditorsRefresh)();
+    }
 };
 
 $activateDocument = function (string $path, int $line = 0) use (
@@ -3527,6 +3543,7 @@ $activityBar = (new Box(Orientation::VERTICAL, 0))->cssClass('activity-bar');
 $activityBar->raw()->setSizeRequest(48, -1);
 
 $explorerButton = (new IconButton('folder-symbolic', 'Explorateur'))->cssClass('active');
+$openEditorsButton = (new IconButton('document-open-symbolic', 'Fichiers ouverts'));
 $searchButton = (new IconButton('edit-find-symbolic', 'Recherche'));
 $outlineButton = (new IconButton('format-justify-left-symbolic', 'Plan du document'));
 $gitButton = (new IconButton('view-list-symbolic', 'Git'));
@@ -3539,6 +3556,7 @@ $activitySpacer = (new Box(Orientation::VERTICAL, 0))->expand(false, true);
 
 $activityBar->append(
     $explorerButton,
+    $openEditorsButton,
     $searchButton,
     $outlineButton,
     $gitButton,
@@ -3558,6 +3576,45 @@ $outlinePanel = new OutlinePanel(
         $openFile($path, $line);
     },
 );
+
+$openEditorsRefresh = null;
+$openEditorsPanel = new OpenEditorsPanel(
+    function (string $path) use ($openFile): void {
+        $openFile($path);
+    },
+    function (string $path) use ($closeDocument): void {
+        ($closeDocument)($path);
+    },
+);
+$openEditorsRefresh = function () use (
+    $openEditorsPanel,
+    $root,
+    &$documentOrder,
+    &$documents,
+    &$currentFile,
+): void {
+    $entries = [];
+    $rootPrefix = rtrim($root, '/') . '/';
+
+    foreach ($documentOrder as $path) {
+        if (!isset($documents[$path])) {
+            continue;
+        }
+
+        $relative = str_starts_with($path, $rootPrefix)
+            ? substr($path, strlen($rootPrefix))
+            : basename($path);
+        $directory = dirname($relative);
+        $entries[] = [
+            'path' => $path,
+            'name' => basename($path),
+            'detail' => $directory === '.' ? '' : $directory,
+            'dirty' => ($documents[$path]['dirty'] ?? false) === true,
+        ];
+    }
+
+    $openEditorsPanel->update($entries, $currentFile);
+};
 
 if ($solution !== null && count($explorerRoots) > 1) {
     $window->toast(sprintf(
@@ -3708,6 +3765,7 @@ $explorerPage = (new Box(Orientation::VERTICAL, 0))
     ->append($explorerTools, $explorerFilter, (new ScrolledWindow($browser))->expand())
     ->expand();
 $outlinePage = (new ScrolledWindow($outlinePanel))->expand()->visible(false);
+$openEditorsPage = (new ScrolledWindow($openEditorsPanel))->expand()->visible(false);
 $searchPage = (new ScrolledWindow($searchPanel))->expand()->visible(false);
 $gitPage = (new ScrolledWindow($gitPanel))->expand()->visible(false);
 $debugPage = (new ScrolledWindow($debugPanel))->expand()->visible(false);
@@ -3717,6 +3775,7 @@ $propertiesPage = (new ScrolledWindow($projectProperties))->expand()->visible(fa
 $panelPages = (new Box(Orientation::VERTICAL, 0))
     ->append(
         $explorerPage,
+        $openEditorsPage,
         $outlinePage,
         $searchPage,
         $gitPage,
@@ -3733,6 +3792,7 @@ $sidePanel->raw()->setSizeRequest(180, -1);
 
 $sidePanelMap = [
     'explorer' => [$explorerPage, $explorerButton, 'EXPLORER'],
+    'open' => [$openEditorsPage, $openEditorsButton, 'FICHIERS OUVERTS'],
     'outline' => [$outlinePage, $outlineButton, 'PLAN'],
     'search' => [$searchPage, $searchButton, 'RECHERCHE'],
     'git' => [$gitPage, $gitButton, 'GIT'],
@@ -3752,6 +3812,7 @@ $showSidePanel = function (string $name) use (
     $outlinePanel,
     $editor,
     &$currentFile,
+    &$openEditorsRefresh,
 ): void {
     if (!isset($sidePanelMap[$name])) {
         return;
@@ -3776,11 +3837,13 @@ $showSidePanel = function (string $name) use (
         'properties' => $projectProperties->refresh(),
         'git' => $gitPanel->refresh(),
         'outline' => $outlinePanel->update($currentFile, $editor->text()),
+        'open' => $openEditorsRefresh !== null ? $openEditorsRefresh() : null,
         default => null,
     };
 };
 
 $showExplorer = fn () => $showSidePanel('explorer');
+$showOpenEditors = fn () => $showSidePanel('open');
 $showOutlinePanel = fn () => $showSidePanel('outline');
 $showSearchPanel = fn () => $showSidePanel('search');
 $showGitPanel = fn () => $showSidePanel('git');
@@ -3789,6 +3852,7 @@ $showAssetsPanel = fn () => $showSidePanel('assets');
 $showPropertiesPanel = fn () => $showSidePanel('properties');
 
 $explorerButton->onClicked(fn () => $showExplorer());
+$openEditorsButton->onClicked(fn () => $showOpenEditors());
 $outlineButton->onClicked(fn () => $showOutlinePanel());
 $searchButton->onClicked(fn () => $showSearchPanel());
 $gitButton->onClicked(fn () => $showGitPanel());
@@ -4805,6 +4869,7 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Fichier : effacer les sauvegardes de récupération', 'action' => $clearRecoveries],
     ['label' => 'Fichier : effacer la session d’édition', 'action' => $clearSession],
     ['label' => 'Affichage : Terminal', 'action' => $toggleTerminal],
+    ['label' => 'Affichage : fichiers ouverts', 'action' => $showOpenEditors],
     ['label' => 'Explorateur : effacer le filtre', 'action' => fn () => $explorerFilter->setText('')],
     ['label' => 'Terminal : nouveau terminal', 'action' => $newTerminalAction],
     ['label' => 'Terminal : terminal suivant', 'action' => $nextTerminalAction],
@@ -4935,6 +5000,7 @@ $menuBar = (new MenuBar())
         ['label' => 'Éditeur de scènes', 'action' => $openSceneEditor],
         ['separator' => true],
         ['label' => 'Afficher / masquer le terminal', 'action' => $toggleTerminal],
+        ['label' => 'Fichiers ouverts', 'action' => $showOpenEditors],
         ['label' => 'Nouveau terminal', 'action' => $newTerminalAction],
         ['label' => 'Terminal suivant', 'action' => $nextTerminalAction],
         ['label' => 'Terminal précédent', 'action' => $previousTerminalAction],

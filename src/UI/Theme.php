@@ -220,6 +220,47 @@ headerbar .window-controls button {
     font-size: 12px;
 }
 
+.open-editor-row {
+    padding: 1px 4px;
+}
+
+.open-editor-row.active {
+    background-color: #094771;
+}
+
+.open-editor-row button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    min-height: 0;
+    padding: 2px 4px;
+}
+
+.open-editor-name {
+    color: #cccccc;
+    font-size: 12px;
+    padding: 3px 4px;
+}
+
+.open-editor-detail {
+    color: #8a8a8a;
+    font-size: 11px;
+}
+
+.open-editor-dirty {
+    color: #e5c07b;
+    font-size: 10px;
+}
+
+.open-editor-close {
+    color: #8a8a8a;
+    padding: 1px 5px;
+}
+
+.open-editor-row:hover {
+    background-color: #2a2d2e;
+}
+
 .panel-header-bar {
     background-color: #252526;
     border-bottom: 1px solid #3f3f46;
