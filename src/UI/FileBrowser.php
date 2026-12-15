@@ -349,6 +349,22 @@ final class FileBrowser extends Widget
             $add('Supprimer…', fn () => ($this->contextActions['delete'])($entry['path']));
         }
 
+        if ($canManage && isset($this->contextActions['cut'])) {
+            $add('Couper', fn () => ($this->contextActions['cut'])($entry['path']));
+        }
+
+        if ($canManage && isset($this->contextActions['copy'])) {
+            $add('Copier', fn () => ($this->contextActions['copy'])($entry['path']));
+        }
+
+        $canPaste = isset($this->contextActions['paste'])
+            && (!isset($this->contextActions['canPaste'])
+                || (bool) ($this->contextActions['canPaste'])());
+
+        if (!$entry['parent'] && $canPaste) {
+            $add('Coller ici', fn () => ($this->contextActions['paste'])($directory));
+        }
+
         if (!$entry['parent'] && isset($this->contextActions['newFile'])) {
             $add('Nouveau fichier…', fn () => ($this->contextActions['newFile'])($directory));
         }

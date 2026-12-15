@@ -1384,6 +1384,47 @@ T::ok(
     ProjectFiles::deleteDirectory($filesRoot . '/module-copie')['ok'],
     'fichiers : dossier vide supprimé',
 );
+
+$destDir = ProjectFiles::createDirectory($filesRoot, 'dest');
+T::ok($destDir['ok'], 'fichiers : dossier cible');
+ProjectFiles::createFile($filesRoot, 'move.txt', 'contenu');
+$copiedFile = ProjectFiles::copyTo($filesRoot . '/move.txt', $filesRoot . '/dest');
+T::ok(
+    $copiedFile['ok'] && is_file($filesRoot . '/dest/move.txt'),
+    'fichiers : copie vers dossier',
+);
+T::same(
+    'La destination existe déjà',
+    ProjectFiles::copyTo($filesRoot . '/move.txt', $filesRoot . '/dest')['error'] ?? null,
+    'fichiers : copie conflit',
+);
+$copiedDir = ProjectFiles::copyTo($filesRoot . '/module', $filesRoot . '/dest');
+T::ok(
+    $copiedDir['ok'] && is_file($filesRoot . '/dest/module/data.txt'),
+    'fichiers : copie récursive vers dossier',
+);
+T::same(
+    'Impossible de copier un dossier dans lui-même',
+    ProjectFiles::copyTo($filesRoot . '/dest', $filesRoot . '/dest')['error'] ?? null,
+    'fichiers : copie dans soi-même refusée',
+);
+$movedFile = ProjectFiles::move($filesRoot . '/move.txt', $filesRoot . '/module');
+T::ok(
+    $movedFile['ok']
+        && is_file($filesRoot . '/module/move.txt')
+        && !file_exists($filesRoot . '/move.txt'),
+    'fichiers : déplacement fichier',
+);
+T::same(
+    'La destination existe déjà',
+    ProjectFiles::move($filesRoot . '/dest/move.txt', $filesRoot . '/module')['error'] ?? null,
+    'fichiers : déplacement conflit',
+);
+T::same(
+    'Impossible de déplacer un dossier dans lui-même',
+    ProjectFiles::move($filesRoot . '/module', $filesRoot . '/module')['error'] ?? null,
+    'fichiers : déplacement dans soi-même refusé',
+);
 T::ok(
     method_exists(UI\FileBrowser::class, 'setContextActions'),
     'fichiers : menu contextuel de l’explorateur',

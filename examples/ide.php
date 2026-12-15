@@ -4302,7 +4302,9 @@ $newFolderPopover = new RenamePopover(
     'Nouveau dossier',
 );
 
-$performRename = function (string $old, string $newName) use (
+$fileClipboard = null;
+
+$relocateEntry = function (string $old, string $new) use (
     $window,
     $browser,
     $editor,
@@ -4324,42 +4326,7 @@ $performRename = function (string $old, string $newName) use (
     &$lspVersions,
     &$renderTabs,
 ): void {
-    if (!isset($documents[$old]) && !file_exists($old)) {
-        $window->toast('Entrée introuvable');
-        return;
-    }
-
-    $isDirectory = is_dir($old);
     $isOpen = isset($documents[$old]);
-
-    if ($isOpen && ($documents[$old]['dirty'] ?? false) === true) {
-        $window->toast('Enregistrez le fichier avant de le renommer', 6000);
-        return;
-    }
-
-    if ($isDirectory) {
-        $prefix = rtrim($old, '/') . '/';
-
-        foreach (array_keys($documents) as $openPath) {
-            if (str_starts_with($openPath, $prefix)) {
-                $window->toast('Fermez les fichiers du dossier avant de le renommer', 7000);
-                return;
-            }
-        }
-    }
-
-    $result = ProjectFiles::rename($old, $newName);
-
-    if (!$result['ok']) {
-        $window->toast('Renommage impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
-        return;
-    }
-
-    $new = (string) $result['path'];
-
-    if ($new === $old) {
-        return;
-    }
 
     if ($isOpen) {
         $language = ($languageForPath)($new);
@@ -4425,7 +4392,99 @@ $performRename = function (string $old, string $newName) use (
     $symbolSearch->invalidate($new);
     $searchPanel->refresh();
     $browser->refresh();
+};
+
+$performRename = function (string $old, string $newName) use (
+    $window,
+    &$documents,
+    $relocateEntry,
+): void {
+    if (!isset($documents[$old]) && !file_exists($old)) {
+        $window->toast('Entrée introuvable');
+        return;
+    }
+
+    $isDirectory = is_dir($old);
+    $isOpen = isset($documents[$old]);
+
+    if ($isOpen && ($documents[$old]['dirty'] ?? false) === true) {
+        $window->toast('Enregistrez le fichier avant de le renommer', 6000);
+        return;
+    }
+
+    if ($isDirectory) {
+        $prefix = rtrim($old, '/') . '/';
+
+        foreach (array_keys($documents) as $openPath) {
+            if (str_starts_with($openPath, $prefix)) {
+                $window->toast('Fermez les fichiers du dossier avant de le renommer', 7000);
+                return;
+            }
+        }
+    }
+
+    $result = ProjectFiles::rename($old, $newName);
+
+    if (!$result['ok']) {
+        $window->toast('Renommage impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+        return;
+    }
+
+    $new = (string) $result['path'];
+
+    if ($new === $old) {
+        return;
+    }
+
+    ($relocateEntry)($old, $new);
     $window->toast(($isDirectory ? 'Dossier renommé : ' : 'Fichier renommé : ') . basename($new));
+};
+
+$performMove = function (string $source, string $directory) use (
+    $window,
+    &$documents,
+    $relocateEntry,
+): bool {
+    if (!file_exists($source)) {
+        $window->toast('Entrée introuvable');
+        return false;
+    }
+
+    $isDirectory = is_dir($source);
+
+    if ($isDirectory) {
+        $prefix = rtrim($source, '/') . '/';
+
+        foreach (array_keys($documents) as $openPath) {
+            if (str_starts_with($openPath, $prefix)) {
+                $window->toast('Fermez les fichiers du dossier avant de le déplacer', 7000);
+                return false;
+            }
+        }
+    } elseif (isset($documents[$source])
+        && ($documents[$source]['dirty'] ?? false) === true) {
+        $window->toast('Enregistrez le fichier avant de le déplacer', 6000);
+        return false;
+    }
+
+    $result = ProjectFiles::move($source, $directory);
+
+    if (!$result['ok']) {
+        $window->toast('Déplacement impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+        return false;
+    }
+
+    $new = (string) $result['path'];
+
+    if ($new === $source) {
+        $window->toast('Déjà dans ce dossier');
+        return false;
+    }
+
+    ($relocateEntry)($source, $new);
+    $window->toast(($isDirectory ? 'Dossier déplacé : ' : 'Fichier déplacé : ') . basename($new));
+
+    return true;
 };
 
 $performDelete = function (string $path) use (
@@ -4587,6 +4646,51 @@ $deleteFileAction = function () use ($currentFile, $deleteFilePopover, $window):
     $deleteFilePopover->open('Supprimer ' . basename($currentFile) . ' du disque ?');
 };
 
+$cutEntry = function (string $path) use (&$fileClipboard, $window): void {
+    $fileClipboard = ['mode' => 'cut', 'path' => $path];
+    $window->toast('Coupé : ' . basename($path));
+};
+$copyEntry = function (string $path) use (&$fileClipboard, $window): void {
+    $fileClipboard = ['mode' => 'copy', 'path' => $path];
+    $window->toast('Copié : ' . basename($path));
+};
+$pasteEntry = function (string $directory) use (
+    &$fileClipboard,
+    $window,
+    $browser,
+    $symbolSearch,
+    $searchPanel,
+    $performMove,
+): void {
+    if ($fileClipboard === null) {
+        $window->toast('Presse-papiers de fichiers vide');
+        return;
+    }
+
+    $source = (string) $fileClipboard['path'];
+
+    if ($fileClipboard['mode'] === 'cut') {
+        if (($performMove)($source, $directory)) {
+            $fileClipboard = null;
+        }
+
+        return;
+    }
+
+    $result = ProjectFiles::copyTo($source, $directory);
+
+    if (!$result['ok']) {
+        $window->toast('Copie impossible : ' . ($result['error'] ?? 'erreur inconnue'), 6000);
+        return;
+    }
+
+    $copy = (string) $result['path'];
+    $symbolSearch->invalidate($copy);
+    $searchPanel->refresh();
+    $browser->refresh();
+    $window->toast('Copie créée : ' . basename($copy));
+};
+
 $browser->setContextActions([
     'newFile' => function (string $directory) use (&$newFileDirectory, $newFilePopover): void {
         $newFileDirectory = $directory;
@@ -4604,6 +4708,12 @@ $browser->setContextActions([
     'delete' => function (string $path) use (&$deleteEntryPath, $deleteEntryPopover): void {
         $deleteEntryPath = $path;
         $deleteEntryPopover->open('Supprimer ' . basename($path) . ' du disque ?');
+    },
+    'cut' => $cutEntry,
+    'copy' => $copyEntry,
+    'paste' => $pasteEntry,
+    'canPaste' => function () use (&$fileClipboard): bool {
+        return $fileClipboard !== null;
     },
 ]);
 

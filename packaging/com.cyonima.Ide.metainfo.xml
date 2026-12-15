@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.22.0" date="2026-12-15">
+      <description>
+        <p>Presse-papiers de fichiers dans l’explorateur : couper, copier et coller des fichiers et dossiers.</p>
+      </description>
+    </release>
     <release version="0.21.0" date="2026-12-15">
       <description>
         <p>Terminaux multiples à onglets : création, fermeture, renommage, navigation et redirection vers le terminal actif.</p>

@@ -3279,6 +3279,13 @@ Trois écarts assumés par rapport au miroir strict du C :
   onglets existants et nouveaux. Les onglets sont activés par clic, renommés
   par double-clic ou commande, et fermés par le bouton ×.
 
+383. **Presse-papiers de fichiers** : `ProjectFiles::copyTo` et `move`
+  copient/déplacent une entrée vers un dossier (nom conservé ou explicite),
+  refusent les collisions et les descendants. L’IDE garde un presse-papiers
+  interne `{mode: copy|cut, path}` ; le menu contextuel expose Couper, Copier
+  et Coller ici (avec `canPaste`). Un déplacement réutilise `$relocateEntry`
+  (état onglets/LSP/récents/index) partagé avec le renommage.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-15
+
+Vingt-deuxième version : presse-papiers de fichiers dans l’explorateur.
+
+- IDE : Couper, Copier et Coller ici dans le menu contextuel ;
+- IDE : copie réutilisable et déplacement avec vidage du presse-papiers après succès ;
+- IDE : refus des collisions et de la copie/déplacement d’un dossier dans lui-même ;
+- IDE : déplacement mettant à jour onglets, vue secondaire, LSP, fichiers récents et index.
+
 ## [0.21.0] — 2026-12-15
 
 Vingt-et-unième version : terminaux multiples à onglets dans l’IDE.

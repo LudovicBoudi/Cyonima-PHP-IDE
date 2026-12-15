@@ -69,12 +69,22 @@ sont refusées pour éviter tout écrasement.
 
 Un **clic droit** sur une entrée de l'explorateur ouvre un menu contextuel
 ancré à la ligne : **Ouvrir**, **Dupliquer**, **Renommer…**,
-**Supprimer…**, ainsi que **Nouveau fichier…** et **Nouveau dossier…** dans le
-dossier ciblé (le dossier de l'entrée, ou son parent pour un fichier). La
+**Supprimer…**, **Couper**, **Copier**, **Coller ici** (si le presse-papiers de
+fichiers est rempli), ainsi que **Nouveau fichier…** et **Nouveau dossier…**
+dans le dossier ciblé (le dossier de l'entrée, ou son parent pour un fichier). La
 duplication crée `nom-copie.ext`, puis `nom-copie-2.ext`, etc., et copie
 récursivement les dossiers. Un dossier n'est supprimé que s'il est vide ; les
 fichiers ouverts sous un dossier renommé ou supprimé doivent d'abord être
 fermés.
+
+Le presse-papiers de fichiers est interne à l’IDE : **Couper** mémorise une
+entrée pour un déplacement, **Copier** pour une copie réutilisable. **Coller
+ici** copie dans le dossier ciblé ou déplace l’entrée coupée (le presse-papiers
+est vidé après un déplacement réussi). Les conflits de nom sont refusés, ainsi
+que copier ou déplacer un dossier dans lui-même. Un déplacement met à jour le
+fichier ouvert, les onglets, la vue secondaire, LSP, les fichiers récents et
+les index, comme un renommage ; les dossiers contenant des fichiers ouverts
+doivent être fermés avant d’être déplacés.
 
 La palette et le menu **Fichier** proposent aussi **Renommer le fichier** et
 **Supprimer le fichier** pour l'onglet courant. Ces actions exigent un fichier

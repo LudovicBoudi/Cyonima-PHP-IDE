@@ -211,6 +211,124 @@ final class ProjectFiles
     }
 
     /**
+     * Copie une entrée dans un dossier cible en conservant son nom (ou un nom
+     * explicite).
+     *
+     * @return array{ok: bool, path?: string, error?: string}
+     */
+    public static function copyTo(
+        string $source,
+        string $directory,
+        ?string $name = null,
+    ): array {
+        if (!file_exists($source)) {
+            return ['ok' => false, 'error' => 'Entrée introuvable'];
+        }
+
+        if (!is_dir($directory)) {
+            return ['ok' => false, 'error' => 'Dossier cible introuvable'];
+        }
+
+        $target = self::destinationPath($source, $directory, $name);
+
+        if (isset($target['error'])) {
+            return ['ok' => false, 'error' => $target['error']];
+        }
+
+        $path = $target['path'];
+
+        if (is_dir($source)) {
+            if (str_starts_with(rtrim($path, '/') . '/', rtrim($source, '/') . '/')) {
+                return ['ok' => false, 'error' => 'Impossible de copier un dossier dans lui-même'];
+            }
+
+            if (file_exists($path)) {
+                return ['ok' => false, 'error' => 'La destination existe déjà'];
+            }
+
+            if (!self::copyDirectory($source, $path)) {
+                return ['ok' => false, 'error' => 'Copie impossible'];
+            }
+
+            return ['ok' => true, 'path' => $path];
+        }
+
+        if (file_exists($path)) {
+            return ['ok' => false, 'error' => 'La destination existe déjà'];
+        }
+
+        if (!@copy($source, $path)) {
+            return ['ok' => false, 'error' => 'Copie impossible'];
+        }
+
+        return ['ok' => true, 'path' => $path];
+    }
+
+    /**
+     * Déplace une entrée dans un dossier cible.
+     *
+     * @return array{ok: bool, path?: string, error?: string}
+     */
+    public static function move(
+        string $source,
+        string $directory,
+        ?string $name = null,
+    ): array {
+        if (!file_exists($source)) {
+            return ['ok' => false, 'error' => 'Entrée introuvable'];
+        }
+
+        if (!is_dir($directory)) {
+            return ['ok' => false, 'error' => 'Dossier cible introuvable'];
+        }
+
+        $target = self::destinationPath($source, $directory, $name);
+
+        if (isset($target['error'])) {
+            return ['ok' => false, 'error' => $target['error']];
+        }
+
+        $path = $target['path'];
+
+        if (is_dir($source)
+            && str_starts_with(rtrim($path, '/') . '/', rtrim($source, '/') . '/')) {
+            return ['ok' => false, 'error' => 'Impossible de déplacer un dossier dans lui-même'];
+        }
+
+        if ($path === $source) {
+            return ['ok' => true, 'path' => $path];
+        }
+
+        if (file_exists($path)) {
+            return ['ok' => false, 'error' => 'La destination existe déjà'];
+        }
+
+        if (!@rename($source, $path)) {
+            return ['ok' => false, 'error' => 'Déplacement impossible'];
+        }
+
+        return ['ok' => true, 'path' => $path];
+    }
+
+    /**
+     * @return array{path: string}|array{error: string}
+     */
+    private static function destinationPath(
+        string $source,
+        string $directory,
+        ?string $name,
+    ): array {
+        $name ??= basename($source);
+        $error = self::validateName($name);
+
+        if ($error !== null) {
+            return ['error' => $error];
+        }
+
+        return ['path' => rtrim($directory, '/') . '/' . trim($name)];
+    }
+
+    /**
      * @return array{ok: bool, error?: string}
      */
     public static function deleteFile(string $path): array
