@@ -3271,6 +3271,14 @@ Trois écarts assumés par rapport au miroir strict du C :
   renommage/suppression refuse les fichiers ouverts modifiés et un dossier
   contenant des fichiers ouverts.
 
+382. **Terminaux multiples** : `TerminalTabs` gère une liste ordonnée
+  d’onglets VTE (id, nom, terminal, barre d’onglet) avec un seul popover de
+  renommage ancré au groupe. `newTab()` spawne la commande shell configurée
+  dans le cwd du projet ; `closeTab()` refuse le dernier onglet. `spawn()` et
+  `write()` délèguent au terminal actif ; `onChildExited()` est attaché aux
+  onglets existants et nouveaux. Les onglets sont activés par clic, renommés
+  par double-clic ou commande, et fermés par le bouton ×.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

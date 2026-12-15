@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-15
+
+Vingt-et-unième version : terminaux multiples à onglets dans l’IDE.
+
+- IDE : onglets VTE avec création, fermeture, renommage et navigation ;
+- IDE : bouton + pour lancer un shell dans la racine du projet, bouton × pour fermer ;
+- IDE : redirection des écritures et commandes vers le terminal actif ;
+- IDE : commandes de palette et menu Affichage dédiées aux terminaux.
+
 ## [0.20.0] — 2026-12-15
 
 Vingtième version : menu contextuel de l’explorateur et opérations sur les entrées.

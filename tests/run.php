@@ -579,6 +579,38 @@ if ($spawnPid === null && $spawnError !== null) {
 
 @unlink($proof);
 
+$tabMessage = null;
+$terminalTabs = new UI\TerminalTabs(
+    1000,
+    null,
+    null,
+    function (string $message) use (&$tabMessage): void {
+        $tabMessage = $message;
+    },
+);
+T::same(1, $terminalTabs->count(), 'terminaux : onglet initial');
+T::same('Terminal 1', $terminalTabs->activeName(), 'terminaux : nom initial');
+T::ok($terminalTabs->active() instanceof UI\Terminal, 'terminaux : terminal actif typé');
+T::ok(!$terminalTabs->closeActive(), 'terminaux : dernier onglet non fermable');
+$buildTab = $terminalTabs->newTab('Build');
+T::same(2, $terminalTabs->count(), 'terminaux : nouvel onglet');
+T::same('Build', $terminalTabs->activeName(), 'terminaux : onglet actif');
+T::ok($terminalTabs->renameTab($buildTab, 'Compilation'), 'terminaux : renommage');
+T::same(['Terminal 1', 'Compilation'], $terminalTabs->names(), 'terminaux : noms');
+T::ok(!$terminalTabs->renameTab($buildTab, '   '), 'terminaux : nom vide refusé');
+$autoTab = $terminalTabs->newTab();
+T::same('Terminal 2', $terminalTabs->activeName(), 'terminaux : nom automatique');
+T::ok($terminalTabs->previousTab(), 'terminaux : onglet précédent');
+T::same('Compilation', $terminalTabs->activeName(), 'terminaux : navigation précédente');
+T::ok($terminalTabs->nextTab(), 'terminaux : onglet suivant');
+T::same('Terminal 2', $terminalTabs->activeName(), 'terminaux : navigation suivante');
+T::ok($terminalTabs->selectIndex(0), 'terminaux : sélection par index');
+T::ok($terminalTabs->closeTab($autoTab), 'terminaux : fermeture onglet');
+T::same(2, $terminalTabs->count(), 'terminaux : onglet retiré');
+T::same(['Terminal 1', 'Compilation'], $terminalTabs->names(), 'terminaux : noms après fermeture');
+T::ok(method_exists($terminalTabs, 'renameActivePrompt'), 'terminaux : renommage interactif');
+T::ok(method_exists($terminalTabs, 'terminals'), 'terminaux : liste des terminaux');
+
 // ---------------------------------------------------------------------------
 T::section('8. Navigateur de fichiers et client LSP');
 

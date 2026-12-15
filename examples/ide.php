@@ -76,6 +76,7 @@ use Cyonima\UI\ScrolledWindow;
 use Cyonima\UI\SearchPanel;
 use Cyonima\UI\SymbolSearch;
 use Cyonima\UI\Terminal;
+use Cyonima\UI\TerminalTabs;
 use Cyonima\UI\TestPanel;
 use Cyonima\UI\Theme;
 
@@ -179,7 +180,14 @@ $revokeProjectTrust = function () use (
 
 $editor = (new CodeEditor('php'))->tabWidth($preferences->editorTabWidth());
 $hoverPopover = new HoverPopover($editor);
-$terminal = new Terminal(5000);
+$terminal = new TerminalTabs(
+    5000,
+    $root,
+    ['/bin/bash'],
+    function (string $message) use ($window): void {
+        $window->toast($message);
+    },
+);
 $debugPanel = new DebugPanel();
 $debugPanel->onAction(function (string $action) use (&$debug, $window): void {
     if ($debug === null || !$debug->isConnected()) {
@@ -4068,6 +4076,28 @@ $toggleTerminal = function () use ($terminalPanel, &$terminalVisible, $showBotto
     }
 };
 
+$showTerminal = fn () => ($showBottomTab)('terminal');
+$newTerminalAction = function () use ($terminal, $showTerminal, $window): void {
+    $terminal->newTab();
+    ($showTerminal)();
+    $terminal->active()->grabFocus();
+    $window->toast('Nouveau terminal');
+};
+$closeTerminalAction = function () use ($terminal, $window): void {
+    if (!$terminal->closeActive()) {
+        $window->toast('Au moins un terminal doit rester ouvert');
+    }
+};
+$renameTerminalAction = function () use ($terminal): void {
+    $terminal->renameActivePrompt();
+};
+$nextTerminalAction = function () use ($terminal): void {
+    $terminal->nextTab();
+};
+$previousTerminalAction = function () use ($terminal): void {
+    $terminal->previousTab();
+};
+
 $databaseCommand = function (string $command) use (
     $terminal,
     $cyonimaHome,
@@ -4655,6 +4685,11 @@ $commandPalette = new CommandPalette($window, [
     ['label' => 'Fichier : effacer les sauvegardes de récupération', 'action' => $clearRecoveries],
     ['label' => 'Fichier : effacer la session d’édition', 'action' => $clearSession],
     ['label' => 'Affichage : Terminal', 'action' => $toggleTerminal],
+    ['label' => 'Terminal : nouveau terminal', 'action' => $newTerminalAction],
+    ['label' => 'Terminal : terminal suivant', 'action' => $nextTerminalAction],
+    ['label' => 'Terminal : terminal précédent', 'action' => $previousTerminalAction],
+    ['label' => 'Terminal : renommer le terminal actif…', 'action' => $renameTerminalAction],
+    ['label' => 'Terminal : fermer le terminal actif', 'action' => $closeTerminalAction],
     ['label' => 'Base de données : état des migrations', 'action' => fn () => $databaseCommand('db:status')],
     ['label' => 'Base de données : appliquer les migrations', 'action' => fn () => $databaseCommand('db:migrate')],
     ['label' => 'Base de données : annuler la dernière migration', 'action' => fn () => $databaseCommand('db:rollback')],
@@ -4779,6 +4814,11 @@ $menuBar = (new MenuBar())
         ['label' => 'Éditeur de scènes', 'action' => $openSceneEditor],
         ['separator' => true],
         ['label' => 'Afficher / masquer le terminal', 'action' => $toggleTerminal],
+        ['label' => 'Nouveau terminal', 'action' => $newTerminalAction],
+        ['label' => 'Terminal suivant', 'action' => $nextTerminalAction],
+        ['label' => 'Terminal précédent', 'action' => $previousTerminalAction],
+        ['label' => 'Renommer le terminal actif…', 'action' => $renameTerminalAction],
+        ['label' => 'Fermer le terminal actif', 'action' => $closeTerminalAction],
     ])
     ->addMenu('Exécuter', [
         ['label' => 'Exécuter le fichier', 'shortcut' => 'F5', 'action' => fn () => $run()],

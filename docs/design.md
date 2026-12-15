@@ -292,6 +292,23 @@ sortie, sa durée et ses sorties standard/erreur sont ajoutés à la fin. Un
 bouton `Vider` et la commande de palette `Sortie : vider` remettent le journal
 à zéro.
 
+## Terminaux multiples
+
+Le panneau `TERMINAL` héberge `TerminalTabs`, une barre d'onglets au-dessus
+d'une pile de widgets VTE. Chaque onglet possède son propre PTY et son nom
+(`Terminal 1`, `Terminal 2`… ou un nom personnalisé). Le bouton **+** crée un
+terminal et lance `/bin/bash` dans la racine du projet ; le bouton **×** ferme
+l'onglet actif ou ciblé, avec au moins un terminal obligatoire. Un clic sur un
+onglet l'active et lui rend le focus ; un double-clic ouvre le popover de
+renommage ancré au groupe. La palette et le menu **Affichage** exposent aussi
+**Nouveau terminal**, **Terminal suivant/précédent**, **Renommer le terminal
+actif…** et **Fermer le terminal actif**.
+
+`TerminalTabs` redirige `spawn()` et `write()` vers le terminal actif, ce qui
+permet aux commandes d'exécution, de compilation et de migration de continuer
+à écrire dans le shell visible sans connaître l'onglet courant. Les nouveaux
+onglets reçoivent le handler `child-exited` enregistré sur le groupe.
+
 ## Recherche de symboles
 
 `Ctrl+T` ouvre une recherche de définitions PHP du projet, construite sur le

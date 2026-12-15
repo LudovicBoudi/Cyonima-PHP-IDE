@@ -802,6 +802,47 @@ button.panel-tab:hover {
     border-bottom: 1px solid #007acc;
 }
 
+.terminal-tab-bar {
+    background-color: #252526;
+    border-bottom: 1px solid #3f3f46;
+    padding: 2px 4px;
+    min-height: 26px;
+}
+
+.terminal-tab-item button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    min-height: 0;
+}
+
+.terminal-tab {
+    color: #9a9a9a;
+    font-size: 11px;
+    padding: 3px 8px;
+}
+
+.terminal-tab.active {
+    color: #ffffff;
+    border-bottom: 1px solid #007acc;
+}
+
+.terminal-tab-close {
+    color: #8a8a8a;
+    padding: 2px 6px;
+}
+
+.terminal-tab:hover,
+.terminal-tab-close:hover {
+    background-color: #3e3e42;
+    color: #ffffff;
+}
+
+.terminal-new {
+    color: #cccccc;
+}
+
 .statusbar {
     background-color: #007acc;
     color: #ffffff;
