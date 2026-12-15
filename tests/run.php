@@ -1087,6 +1087,27 @@ T::same(0, $panel->frameCount() + $panel->variableCount(), 'panneau vidé');
 $debug->close();
 Process::terminateAll();
 
+$breakpoints = new Cyonima\Runtime\Breakpoints();
+T::same(0, $breakpoints->count(), 'points d’arrêt : liste vide');
+T::ok($breakpoints->toggle('/tmp/break.php', 4), 'points d’arrêt : ajout');
+T::ok($breakpoints->isEnabled('/tmp/break.php', 4), 'points d’arrêt : actif');
+T::same([4], $breakpoints->lines('/tmp/break.php'), 'points d’arrêt : lignes du fichier');
+T::ok($breakpoints->enable('/tmp/break.php', 9), 'points d’arrêt : ajout explicite');
+T::ok(!$breakpoints->enable('/tmp/break.php', 9), 'points d’arrêt : doublon ignoré');
+T::same([4, 9], $breakpoints->lines('/tmp/break.php'), 'points d’arrêt : lignes triées');
+T::ok(!$breakpoints->toggle('/tmp/break.php', 4), 'points d’arrêt : retrait par bascule');
+T::ok(!$breakpoints->isEnabled('/tmp/break.php', 4), 'points d’arrêt : retiré');
+T::same(['/tmp/break.php' => [9]], $breakpoints->all(), 'points d’arrêt : inventaire');
+T::ok($breakpoints->disable('/tmp/break.php', 9), 'points d’arrêt : suppression');
+T::same(0, $breakpoints->count(), 'points d’arrêt : compteur vide');
+$breakpoints->enable('/tmp/a.php', 2);
+$breakpoints->enable('/tmp/a.php', 7);
+T::same(2, $breakpoints->clearFile('/tmp/a.php'), 'points d’arrêt : purge du fichier');
+T::same([], $breakpoints->all(), 'points d’arrêt : fichier purgé');
+$breakpoints->enable('/tmp/b.php', 1);
+$breakpoints->clear();
+T::same(0, $breakpoints->count(), 'points d’arrêt : remise à zéro');
+
 $cursorEditor = new UI\CodeEditor('php', "ligne1\nligne2\nligne3");
 $cursorEditor->moveCursorToLine(1);
 T::same(1, $cursorEditor->cursor()['line'], 'curseur déplacé sur la ligne demandée');
@@ -19795,6 +19816,23 @@ T::same(
     GtkSourceMarks::count($diagnosticEditor->buffer()->handle()),
     'diagnostic : marque de marge',
 );
+$diagnosticEditor->breakpointLines([0, 2]);
+T::same(
+    2,
+    GtkSourceMarks::countBreakpoints($diagnosticEditor->buffer()->handle()),
+    'point d’arrêt : deux marques de marge',
+);
+T::same(
+    1,
+    GtkSourceMarks::count($diagnosticEditor->buffer()->handle()),
+    'point d’arrêt : diagnostic conservé',
+);
+$diagnosticEditor->clearBreakpoints();
+T::same(
+    0,
+    GtkSourceMarks::countBreakpoints($diagnosticEditor->buffer()->handle()),
+    'point d’arrêt : marques effacées',
+);
 $diagnosticEditor->clearDiagnostics();
 T::ok(
     !GtkText::hasTagAtOffset(
@@ -20329,6 +20367,70 @@ T::ok(
 );
 $outputPanel->clear();
 T::same(0, $outputPanel->count(), 'sortie UI : vidage');
+
+// ---------------------------------------------------------------------------
+T::section('70b. IDE — barre d’outils contextuelle');
+
+$toolbarCalls = [];
+$toolbar = new UI\EditorToolbar([
+    'save' => function () use (&$toolbarCalls): void {
+        $toolbarCalls[] = 'save';
+    },
+    'run' => function () use (&$toolbarCalls): void {
+        $toolbarCalls[] = 'run';
+    },
+    'compile' => function () use (&$toolbarCalls): void {
+        $toolbarCalls[] = 'compile';
+    },
+    'debug' => function () use (&$toolbarCalls): void {
+        $toolbarCalls[] = 'debug';
+    },
+    'breakpoint' => function () use (&$toolbarCalls): void {
+        $toolbarCalls[] = 'breakpoint';
+    },
+    'export' => function () use (&$toolbarCalls): void {
+        $toolbarCalls[] = 'export';
+    },
+]);
+T::ok($toolbar->button('run') !== null, 'barre d’outils : bouton Exécuter');
+T::ok($toolbar->button('compile') !== null, 'barre d’outils : bouton Compiler');
+T::ok($toolbar->button('breakpoint') !== null, 'barre d’outils : bouton Point d’arrêt');
+T::ok(!$toolbar->execute('run'), 'barre d’outils : action désactivée');
+$toolbar->setContext([
+    'save' => true,
+    'run' => true,
+    'compile' => true,
+    'debug' => true,
+    'breakpoint' => true,
+    'export' => true,
+    'breakpointActive' => true,
+    'debugging' => true,
+    'label' => 'PHP · main.php •',
+]);
+T::ok($toolbar->execute('run'), 'barre d’outils : Exécuter');
+T::ok($toolbar->execute('compile'), 'barre d’outils : Compiler');
+T::ok($toolbar->execute('breakpoint'), 'barre d’outils : Point d’arrêt');
+T::ok($toolbar->execute('debug'), 'barre d’outils : Déboguer');
+T::ok($toolbar->execute('export'), 'barre d’outils : Exporter');
+T::same(
+    ['run', 'compile', 'breakpoint', 'debug', 'export'],
+    $toolbarCalls,
+    'barre d’outils : actions exécutées',
+);
+T::same('PHP · main.php •', $toolbar->context()['label'] ?? null, 'barre d’outils : libellé contextuel');
+T::ok($toolbar->context()['breakpointActive'] ?? false, 'barre d’outils : point d’arrêt actif');
+T::ok($toolbar->context()['debugging'] ?? false, 'barre d’outils : état de débogage');
+$toolbar->setContext([
+    'save' => true,
+    'run' => false,
+    'compile' => false,
+    'debug' => false,
+    'breakpoint' => false,
+    'export' => false,
+    'label' => 'Projet prêt',
+]);
+T::ok(!$toolbar->execute('run'), 'barre d’outils : Exécuter désactivé');
+T::ok(!($toolbar->context()['breakpointActive'] ?? false), 'barre d’outils : point d’arrêt inactif');
 
 // ---------------------------------------------------------------------------
 T::section('71. Git — dépôt local');

@@ -3366,6 +3366,19 @@ Trois écarts assumés par rapport au miroir strict du C :
   `collapseSelected` exposent les mêmes actions aux tests. En mode filtré, la
   liste reste plate et un dossier résultat révèle son chemin dans l’arbre.
 
+392. **Barre d’outils contextuelle** : `EditorToolbar` regroupe six boutons
+  (Enregistrer, Exécuter, Compiler, Déboguer, Point d’arrêt, Exporter) et un
+  libellé de contexte. `setContext()` active chaque action et marque
+  visuellement les états `breakpointActive` et `debugging` ; `execute()`
+  refuse une action désactivée et sert aux tests comme aux commandes. L’IDE
+  l’insère sous la barre de menus via un emplacement dans le contenu, à la
+  place des icônes de la barre de titre. `F5`, `F7` et `F9` sont traités par
+  l’éditeur. `Breakpoints` stocke les lignes par fichier en base 1 ;
+  `GtkSourceMarks` ajoute la catégorie `cyonima-breakpoint` (icône
+  `media-record-symbolic`) et `CodeEditor::breakpointLines()` rafraîchit les
+  marques de marge. À la connexion Xdebug, tous les points d’arrêt configurés
+  sont envoyés, avec la ligne du curseur comme repli s’il n’y en a aucun.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

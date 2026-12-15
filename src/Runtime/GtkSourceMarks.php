@@ -20,6 +20,7 @@ final class GtkSourceMarks
     public const CATEGORY_WARNING = 'cyonima-diagnostic-warning';
     public const CATEGORY_FOLD_OPEN = 'cyonima-fold-open';
     public const CATEGORY_FOLD_CLOSED = 'cyonima-fold-closed';
+    public const CATEGORY_BREAKPOINT = 'cyonima-breakpoint';
 
     private const CDEF = <<<'C'
         typedef struct { long _alignment; char data[72]; } CyonimaMarkIter;
@@ -49,6 +50,7 @@ final class GtkSourceMarks
             self::CATEGORY_WARNING => 'dialog-warning-symbolic',
             self::CATEGORY_FOLD_OPEN => 'go-down-symbolic',
             self::CATEGORY_FOLD_CLOSED => 'go-next-symbolic',
+            self::CATEGORY_BREAKPOINT => 'media-record-symbolic',
         ];
 
         foreach ($categories as $category => $icon) {
@@ -124,6 +126,47 @@ final class GtkSourceMarks
                 sprintf('cyonima-diag-%d-%d', $severity, $line),
             );
         }
+    }
+
+    /** @param list<int> $lines lignes 0-based */
+    public static function setBreakpoints(CData $buffer, array $lines): void
+    {
+        self::clearBreakpoints($buffer);
+
+        foreach (array_unique($lines) as $line) {
+            $line = max(0, $line);
+            self::addMark(
+                $buffer,
+                $line,
+                self::CATEGORY_BREAKPOINT,
+                sprintf('cyonima-breakpoint-%d', $line),
+            );
+        }
+    }
+
+    public static function clearBreakpoints(CData $buffer): void
+    {
+        $key = self::key($buffer);
+
+        if (!isset(self::$marks[$key])) {
+            return;
+        }
+
+        $names = self::$marks[$key];
+
+        foreach ($names as $name) {
+            if (str_starts_with($name, 'cyonima-breakpoint-')) {
+                self::removeMark($buffer, $name);
+            }
+        }
+    }
+
+    public static function countBreakpoints(CData $buffer): int
+    {
+        return count(array_filter(
+            self::$marks[self::key($buffer)] ?? [],
+            static fn (string $name): bool => str_starts_with($name, 'cyonima-breakpoint-'),
+        ));
     }
 
     public static function clear(CData $buffer): void

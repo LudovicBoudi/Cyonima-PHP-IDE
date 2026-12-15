@@ -28,7 +28,8 @@ Composants :
 | Zone | Implémentation |
 |---|---|
 | Barre de menus | `MenuBar` : boutons + `GtkPopover` |
-| Actions | `IconButton` (Enregistrer, Déboguer, Exécuter) |
+| Barre d’outils | `EditorToolbar` contextuelle (Enregistrer, Exécuter, Compiler, Déboguer, Point d’arrêt, Exporter) |
+| Actions | `IconButton` dans la barre d’outils et la barre de titre |
 | Barre d'activité | `Box` vertical de 48 px, icônes symboliques, indicateur bleu |
 | Panneau latéral | `EXPLORER`, `RECHERCHE`, `GIT`, `DÉBOGAGE`, `ASSETS` ou `PROPRIÉTÉS` |
 | Onglets | un onglet par fichier, point de modification, fermeture, bascule, glisser-déposer |
@@ -50,6 +51,26 @@ Composants :
 | Accent | `#007acc` |
 | Sélection de liste | `#094771` |
 | Survol de liste | `#2a2d2e` |
+
+## Barre d’outils contextuelle
+
+Sous la barre de menus, `EditorToolbar` reprend la barre standard de Visual
+Studio avec les actions **Enregistrer**, **Exécuter** (`F5`), **Compiler en
+natif** (`F7`), **Déboguer**, **Point d’arrêt** (`F9`) et **Exporter**. Les
+boutons s’activent selon le contexte : enregistrement et exécution si un
+document est ouvert, compilation et export si un projet est chargé, point
+d’arrêt uniquement pour un fichier PHP, débogage si un projet est disponible.
+Le bouton **Point d’arrêt** est surligné quand la ligne du curseur porte un
+point d’arrêt ; le bouton **Déboguer** est surligné quand Xdebug est connecté.
+Un libellé à droite rappelle le langage et le document courants (`PHP ·
+main.php •`), ou **Projet prêt** / **Aucun fichier**.
+
+Les raccourcis sont traités dans l’éditeur : `F5` exécute le fichier courant,
+`F7` compile en natif, `F9` ajoute ou retire un point d’arrêt sur la ligne du
+curseur. Les points d’arrêt sont stockés par fichier (`Breakpoints`, lignes en
+base 1) et matérialisés dans la marge de l’éditeur par une marque
+`cyonima-breakpoint` ; ils sont transmis à Xdebug à la connexion. Si aucun
+point d’arrêt n’est défini, la ligne du curseur sert de repli comme auparavant.
 
 ## Explorateur redimensionnable
 
@@ -576,7 +597,7 @@ appliqués selon l’action.
 | Base de données | État des migrations, Appliquer les migrations, Annuler la dernière migration |
 | Aide | Raccourcis clavier, À propos, notification de test, Licence MIT |
 
-Raccourcis : `Ctrl+S`, `Ctrl+F`, `Ctrl+H`, `Ctrl+P`, `Ctrl+T`, `Ctrl+Shift+P`,
+Raccourcis : `F5`, `F7`, `F9`, `Ctrl+S`, `Ctrl+F`, `Ctrl+H`, `Ctrl+P`, `Ctrl+T`, `Ctrl+Shift+P`,
 `Ctrl+Shift+V`, `Ctrl+W`, `Ctrl+Tab` / `Ctrl+Shift+Tab`, `Ctrl+Z`,
 `Ctrl+Shift+Z`/`Ctrl+Y`, `Ctrl+A`, `Ctrl+Espace` et `F5`.
 

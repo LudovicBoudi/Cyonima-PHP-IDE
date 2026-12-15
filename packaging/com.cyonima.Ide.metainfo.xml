@@ -63,6 +63,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.31.0" date="2026-12-15">
+      <description>
+        <p>Barre d’outils contextuelle et raccourcis Visual Studio : F5 exécuter, F7 compiler, F9 point d’arrêt.</p>
+      </description>
+    </release>
     <release version="0.30.0" date="2026-12-15">
       <description>
         <p>Arborescence de solution à la Visual Studio : dossiers repliables, épinglage et navigation clavier.</p>

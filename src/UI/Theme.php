@@ -97,6 +97,48 @@ headerbar .window-controls button {
     padding: 2px;
 }
 
+.editor-toolbar {
+    background-color: #2d2d30;
+    border-bottom: 1px solid #3f3f46;
+    padding: 3px 8px;
+    min-height: 30px;
+}
+
+.editor-toolbar button {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    box-shadow: none;
+    padding: 4px 6px;
+    min-height: 22px;
+    min-width: 26px;
+    color: #cccccc;
+    -gtk-icon-size: 16px;
+}
+
+.editor-toolbar button:hover {
+    background-color: #3e3e42;
+    border-color: #3f3f46;
+}
+
+.editor-toolbar button.active {
+    background-color: #094771;
+    border-color: #007acc;
+    color: #ffffff;
+}
+
+.editor-toolbar-separator {
+    background-color: #3f3f46;
+    min-width: 1px;
+    margin: 3px 4px;
+}
+
+.editor-toolbar-context {
+    color: #8a8a8a;
+    font-size: 11px;
+    padding-left: 8px;
+}
+
 .menu-item {
     padding: 4px 8px;
     color: #cccccc;

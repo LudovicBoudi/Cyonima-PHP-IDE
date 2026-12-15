@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-15
+
+Trente-et-unième version : barre d’outils contextuelle et raccourcis Visual Studio.
+
+- IDE : `EditorToolbar` avec Enregistrer, Exécuter, Compiler, Déboguer, Point d’arrêt et Exporter, activés selon le document, le projet et l’état du débogueur ;
+- IDE : libellé contextuel du langage et du document courants, boutons actifs pour point d’arrêt et débogage ;
+- IDE : `F5` exécute, `F7` compile en natif, `F9` ajoute/retire un point d’arrêt sur la ligne du curseur ;
+- IDE : `Breakpoints` par fichier, marques de marge `cyonima-breakpoint` et transmission de tous les points d’arrêt à Xdebug à la connexion.
+
 ## [0.30.0] — 2026-12-15
 
 Trentième version : arborescence de solution à la Visual Studio.

@@ -506,6 +506,21 @@ final class CodeEditor extends Widget
     }
 
     /** @param list<int> $lines lignes 0-based */
+    public function breakpointLines(array $lines): static
+    {
+        GtkSourceMarks::setBreakpoints($this->buffer->handle(), $lines);
+
+        return $this;
+    }
+
+    public function clearBreakpoints(): static
+    {
+        GtkSourceMarks::clearBreakpoints($this->buffer->handle());
+
+        return $this;
+    }
+
+    /** @param list<int> $lines lignes 0-based */
     public function diagnosticLines(array $lines, int $severity = 1): static
     {
         $tag = $severity === 1

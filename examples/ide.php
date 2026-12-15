@@ -10,6 +10,7 @@ use Cyonima\GtkSource\Raw\Buffer as RawBuffer;
 use Cyonima\Compiler\CompilerException;
 use Cyonima\Compiler\PhpCompiler;
 use Cyonima\Runtime\AdwApplication;
+use Cyonima\Runtime\Breakpoints;
 use Cyonima\Runtime\Breadcrumbs;
 use Cyonima\Runtime\Clipboard;
 use Cyonima\Runtime\Diagnostics;
@@ -52,6 +53,7 @@ use Cyonima\UI\ConflictPanel;
 use Cyonima\UI\ConfirmPopover;
 use Cyonima\UI\DebugPanel;
 use Cyonima\UI\DiffPanel;
+use Cyonima\UI\EditorToolbar;
 use Cyonima\UI\Entry;
 use Cyonima\App\DesignerWindow;
 use Cyonima\App\PreferencesWindow;
@@ -225,6 +227,22 @@ $completionItems = 0;
 
 $popup = new CompletionPopup($editor);
 $findBar = new FindBar($editor, null, $window);
+
+$breakpoints = new Breakpoints();
+$refreshBreakpoints = function () use ($breakpoints, $editor, &$currentFile): void {
+    if ($currentFile === null) {
+        $editor->clearBreakpoints();
+
+        return;
+    }
+
+    $lines = array_map(
+        static fn (int $line): int => $line - 1,
+        $breakpoints->lines($currentFile),
+    );
+    $editor->breakpointLines($lines);
+};
+$syncToolbar = null;
 
 // --- Aperçu Markdown -------------------------------------------------------
 $markdownPreview = new MarkdownPreview();
@@ -518,13 +536,23 @@ $statusPos = (new Label('Ln 1, Col 1'))->cssClass('status-item');
 
 $updateBreadcrumbs = null;
 
-$updateCursor = function () use ($editor, $statusPos, $updateStickyHeaders, &$updateBreadcrumbs): void {
+$updateCursor = function () use (
+    $editor,
+    $statusPos,
+    $updateStickyHeaders,
+    &$updateBreadcrumbs,
+    &$syncToolbar,
+): void {
     $cursor = $editor->cursor();
     $statusPos->text(sprintf('Ln %d, Col %d', $cursor['line'] + 1, $cursor['character'] + 1));
     $updateStickyHeaders();
 
     if ($updateBreadcrumbs !== null) {
         ($updateBreadcrumbs)();
+    }
+
+    if ($syncToolbar !== null) {
+        ($syncToolbar)();
     }
 };
 
@@ -725,6 +753,7 @@ $activateDocument = function (string $path, int $line = 0) use (
     &$renderTabs,
     &$secondaryFile,
     $syncPreview,
+    $refreshBreakpoints,
 ): void {
     if (!isset($documents[$path])) {
         return;
@@ -762,6 +791,7 @@ $activateDocument = function (string $path, int $line = 0) use (
     $popup->hide();
     $window->subtitle(basename($path) . ($dirty ? ' •' : ''));
     ($renderTabs)();
+    $refreshBreakpoints();
     $updateCursor();
     $syncPreview();
     $editor->grabFocus();
@@ -853,6 +883,7 @@ $closeDocument = function (string $path) use (
     $secondaryEditor->useBuffer($editor->buffer(), 'php');
     $window->subtitle('');
     ($renderTabs)();
+    $refreshBreakpoints();
     $updateCursor();
 };
 
@@ -2823,6 +2854,33 @@ $compileNativeFile = function () use (
     }
 };
 
+$toggleBreakpoint = function () use (
+    $breakpoints,
+    $editor,
+    $window,
+    $refreshBreakpoints,
+    &$currentFile,
+    &$syncToolbar,
+): void {
+    if ($currentFile === null || !str_ends_with($currentFile, '.php')) {
+        $window->toast('Ouvrez un fichier PHP pour poser un point d’arrêt');
+        return;
+    }
+
+    $line = $editor->cursor()['line'] + 1;
+    $active = $breakpoints->toggle($currentFile, $line);
+    ($refreshBreakpoints)();
+
+    if ($syncToolbar !== null) {
+        ($syncToolbar)();
+    }
+
+    $window->toast(
+        ($active ? 'Point d’arrêt ajouté' : 'Point d’arrêt retiré')
+        . ' : ' . basename($currentFile) . ':' . $line,
+    );
+};
+
 $runConfigured = function () use (
     $window,
     $save,
@@ -3335,6 +3393,8 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
     $saveAll,
     $openFileDialog,
     $run,
+    $compileNativeFile,
+    $toggleBreakpoint,
     $closeTab,
     $nextTab,
     $quickOpen,
@@ -3499,6 +3559,16 @@ $editor->onKeyPressed(function (CodeEditor $editor, int $keyval, int $state) use
 
     if ($keyval === 0xffc2) { // F5
         $run();
+        return true;
+    }
+
+    if ($keyval === 0xffc4) { // F7
+        $compileNativeFile();
+        return true;
+    }
+
+    if ($keyval === 0xffc6) { // F9
+        $toggleBreakpoint();
         return true;
     }
 
@@ -4380,14 +4450,11 @@ $statusBar = (new Box(Orientation::HORIZONTAL, 0))
         $statusPhp,
     );
 
-$content = (new Box(Orientation::VERTICAL, 0))->append($body, $statusBar);
+$toolbarSlot = new Box(Orientation::VERTICAL, 0);
+$content = (new Box(Orientation::VERTICAL, 0))->append($toolbarSlot, $body, $statusBar);
 $window->content($content);
 
 // --- Barre de titre et actions --------------------------------------------
-$saveButton = (new IconButton('document-save-symbolic', 'Enregistrer'))->onClicked(fn () => $save());
-$exportButton = (new IconButton('package-x-generic-symbolic', 'Exporter l’application autonome'))
-    ->onClicked(fn () => $exportApplication());
-$runButton = (new IconButton('media-playback-start-symbolic', 'Exécuter'))->onClicked($run);
 
 $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer'))->onClicked(function () use (
     $debugPort,
@@ -4397,8 +4464,10 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
     $openFile,
     $showDebugPanel,
     $requireTrust,
+    $breakpoints,
     &$debug,
     &$currentFile,
+    &$syncToolbar,
 ): void {
     $showDebugPanel();
 
@@ -4409,6 +4478,11 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
     if ($debug !== null && $debug->isConnected()) {
         $debug->run();
         $window->toast('Reprise de l\'exécution');
+
+        if ($syncToolbar !== null) {
+            ($syncToolbar)();
+        }
+
         return;
     }
 
@@ -4416,10 +4490,31 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
         $debug = XdebugClient::listen($debugPort);
         $debug->attach();
 
-        $debug->on('connect', function () use ($debug, $window, $editor, &$currentFile): void {
-            if ($currentFile !== null) {
+        $debug->on('connect', function () use (
+            $debug,
+            $window,
+            $editor,
+            $breakpoints,
+            &$currentFile,
+            &$syncToolbar,
+        ): void {
+            $configured = false;
+
+            foreach ($breakpoints->all() as $path => $lines) {
+                foreach ($lines as $line) {
+                    $debug->setBreakpoint('file://' . $path, $line);
+                    $configured = true;
+                }
+            }
+
+            if (!$configured && $currentFile !== null) {
                 $debug->setBreakpoint('file://' . $currentFile, $editor->cursor()['line'] + 1);
             }
+
+            if ($syncToolbar !== null) {
+                ($syncToolbar)();
+            }
+
             $window->toast('Xdebug connecté');
         });
 
@@ -4430,6 +4525,7 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
             $debugPanel,
             $openFile,
             &$currentFile,
+            &$syncToolbar,
         ): void {
             if ($fileUri === null || $line === null) {
                 return;
@@ -4451,20 +4547,79 @@ $debugButton = (new IconButton('applications-engineering-symbolic', 'Déboguer')
             $debug->contextGet(0, function (array $variables) use ($debugPanel): void {
                 $debugPanel->showVariables($variables);
             });
+
+            if ($syncToolbar !== null) {
+                ($syncToolbar)();
+            }
         });
 
-        $debug->on('running', function () use ($debugPanel): void {
+        $debug->on('running', function () use ($debugPanel, &$syncToolbar): void {
             $debugPanel->clear();
+
+            if ($syncToolbar !== null) {
+                ($syncToolbar)();
+            }
         });
 
-        $debug->on('stop', function () use ($window, $debugPanel): void {
+        $debug->on('stop', function () use ($window, $debugPanel, &$syncToolbar): void {
             $debugPanel->clear();
             $window->toast('Session de débogage terminée');
+
+            if ($syncToolbar !== null) {
+                ($syncToolbar)();
+            }
         });
     }
 
     $window->toast('Xdebug en attente sur 127.0.0.1:' . $debugPort);
 });
+
+// --- Barre d’outils contextuelle ------------------------------------------
+$editorToolbar = new EditorToolbar([
+    'save' => fn () => $save(),
+    'run' => fn () => $run(),
+    'compile' => fn () => $compileNativeFile(),
+    'debug' => fn () => $debugButton->click(),
+    'breakpoint' => fn () => $toggleBreakpoint(),
+    'export' => fn () => $exportApplication(),
+]);
+$toolbarSlot->append($editorToolbar);
+
+$syncToolbar = function () use (
+    $editorToolbar,
+    $breakpoints,
+    $editor,
+    $hasProject,
+    &$currentFile,
+    &$dirty,
+    &$debug,
+): void {
+    $cursor = $editor->cursor();
+    $php = $currentFile !== null && str_ends_with($currentFile, '.php');
+    $debugging = $debug !== null && $debug->isConnected();
+    $label = $currentFile !== null
+        ? strtoupper((string) pathinfo($currentFile, PATHINFO_EXTENSION)) . ' · ' . basename($currentFile)
+        : ($hasProject ? 'Projet prêt' : 'Aucun fichier');
+
+    if ($dirty) {
+        $label .= ' •';
+    }
+
+    $editorToolbar->setContext([
+        'save' => $currentFile !== null,
+        'run' => $currentFile !== null || trim($editor->text()) !== '',
+        'compile' => $hasProject && $php,
+        'debug' => $hasProject,
+        'breakpoint' => $php,
+        'export' => $hasProject,
+        'breakpointActive' => $php
+            && $breakpoints->isEnabled((string) $currentFile, $cursor['line'] + 1),
+        'debugging' => $debugging,
+        'debugTooltip' => $debugging ? 'Reprendre le débogage' : 'Déboguer',
+        'label' => $label,
+    ]);
+};
+($syncToolbar)();
 
 // --- Opérations de fichiers ------------------------------------------------
 $newFileDirectory = null;
@@ -5212,7 +5367,6 @@ $menuBar = (new MenuBar())
     ]);
 
 $window->headerStart($menuBar);
-$window->headerEnd($runButton, $debugButton, $exportButton, $saveButton);
 
 $window->present();
 
@@ -5290,7 +5444,7 @@ if ($auto) {
     Loop::after(300, fn () => $openFile($sample));
     Loop::after(380, fn () => $openFile($sampleSecond));
     Loop::after(450, fn () => $openFile($sample));
-    Loop::after(500, fn () => $runButton->click());
+    Loop::after(500, fn () => $editorToolbar->execute('run'));
     Loop::after(620, function () use ($findBar): void {
         $findBar->show();
         $findBar->setQuery('terminal');
