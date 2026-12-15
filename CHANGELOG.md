@@ -4,6 +4,15 @@ Toutes les dates sont au format AAAA-MM-JJ.
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-15
+
+Vingt-huitième version : boîte à outils du concepteur à la Visual Studio.
+
+- concepteur : `Toolbox` avec recherche insensible à la casse sur type, nom, description et catégorie ;
+- concepteur : groupes TEXTE, INTERACTIONS, MÉDIA et STRUCTURE repliables, dépliés temporairement pendant une recherche ;
+- concepteur : sélection visuelle d’un outil, ajout par double-clic en cascade ou glisser-déposer à la position visée ;
+- concepteur : message Aucun contrôle correspondant lorsque la recherche ne renvoie rien.
+
 ## [0.27.0] — 2026-12-15
 
 Vingt-septième version : grille de propriétés du concepteur à la Visual Studio.

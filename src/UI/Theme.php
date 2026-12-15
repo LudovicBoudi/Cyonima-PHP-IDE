@@ -1309,6 +1309,96 @@ scrollbar slider:hover {
     border-right: 1px solid #3f3f46;
 }
 
+.toolbox {
+    background-color: transparent;
+}
+
+.toolbox-toolbar {
+    padding: 2px 0 4px;
+}
+
+.toolbox-filter {
+    background-color: #3c3c3c;
+    background-image: none;
+    border: 1px solid #3f3f46;
+    border-radius: 2px;
+    padding: 4px 7px;
+    min-height: 18px;
+    color: #ffffff;
+    box-shadow: none;
+    font-size: 11px;
+}
+
+.toolbox-body {
+    background-color: transparent;
+}
+
+.toolbox-category {
+    background-color: #2d2d30;
+    background-image: none;
+    border: none;
+    border-bottom: 1px solid #3f3f46;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 6px;
+    margin-top: 6px;
+}
+
+.toolbox-category:hover {
+    background-color: #3e3e42;
+}
+
+.toolbox-category-label {
+    color: #cccccc;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.toolbox-item {
+    background-color: #2d2d30;
+    border: 1px solid #3f3f46;
+    border-radius: 4px;
+    padding: 7px 10px;
+    margin: 3px 0;
+    min-height: 38px;
+}
+
+.toolbox-item:hover {
+    background-color: #333337;
+    border-color: #007acc;
+}
+
+.toolbox-item.selected {
+    background-color: #094771;
+    border-color: #007acc;
+}
+
+.toolbox-icon {
+    color: #6cb6ff;
+}
+
+.toolbox-item:hover .toolbox-icon,
+.toolbox-item.selected .toolbox-icon {
+    color: #ffffff;
+}
+
+.toolbox-name {
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.toolbox-hint {
+    color: #8a8a8a;
+    font-size: 10px;
+}
+
+.toolbox-empty {
+    color: #8a8a8a;
+    font-size: 10px;
+    padding: 8px 4px;
+}
+
 .designer-properties {
     background-color: #252526;
     border-left: 1px solid #3f3f46;

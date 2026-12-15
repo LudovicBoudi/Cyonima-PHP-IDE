@@ -557,13 +557,22 @@ trois zones :
 
 | Zone | Contenu |
 |---|---|
-| Palette | formulaires du projet + texte, bouton, champ, interrupteur, case à cocher, liste déroulante, barre de menus, image, vidéo, séparateur |
+| Palette | formulaires du projet + boîte à outils à la Visual Studio (recherche, groupes repliables) pour texte, bouton, champ, interrupteur, case à cocher, liste déroulante, barre de menus, image, vidéo, séparateur |
 | Canevas | `GtkFixed` 720 × 480, dépôt et déplacement des contrôles |
 | Propriétés | grille à la Visual Studio : catégories repliables, filtre, tri A→Z, volet de description ; nom, texte, image du bouton, position, taille, événements, suppression |
 
 Le dépôt utilise `GtkGestureDrag` : les coordonnées sont converties du bouton
 de palette vers le canevas avec `gtk_widget_compute_point()`. Les contrôles
 placés reçoivent un cadre de sélection ; un glissement met à jour leur position.
+
+La boîte à outils des contrôles (`Toolbox`) reprend la présentation de Visual
+Studio : un champ **Rechercher dans la boîte à outils…** filtre sans tenir compte
+de la casse sur le type, le nom, la description ou la catégorie ; les groupes
+**TEXTE**, **INTERACTIONS**, **MÉDIA** et **STRUCTURE** se replient au clic sur
+leur en-tête. Un simple clic sélectionne l’outil, un double-clic l’insère sur le
+canevas en cascade et un glisser-déposer le place à la position visée. Pendant
+une recherche, les groupes repliés sont dépliés pour montrer les correspondances
+et un message **Aucun contrôle correspondant.** apparaît si rien ne convient.
 
 Le panneau de droite repose sur `PropertyGrid`, inspiré de Visual Studio : une
 barre de recherche filtre les propriétés par identifiant, libellé, catégorie ou

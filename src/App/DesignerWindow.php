@@ -50,6 +50,7 @@ use Cyonima\UI\Select;
 use Cyonima\UI\Separator;
 use Cyonima\UI\SwitchRow;
 use Cyonima\UI\Theme;
+use Cyonima\UI\Toolbox;
 use Cyonima\UI\Video;
 use Cyonima\UI\Widget;
 use FFI;
@@ -207,6 +208,7 @@ final class DesignerWindow
     private Entry $formWidthEntry;
     private Entry $formHeightEntry;
     private PropertyGrid $propertyGrid;
+    private Toolbox $toolbox;
     private AssetPicker $assetPicker;
     private string $assetTarget = 'text';
 
@@ -477,6 +479,12 @@ final class DesignerWindow
     public function propertyGrid(): PropertyGrid
     {
         return $this->propertyGrid;
+    }
+
+    /** Boîte à outils des contrôles du concepteur. */
+    public function toolbox(): Toolbox
+    {
+        return $this->toolbox;
     }
 
     public function canUndo(): bool
@@ -1435,12 +1443,15 @@ final class DesignerWindow
             $this->newFormButton,
             $this->duplicateFormButton,
             $this->trashPopover->button(),
-            (new SectionLabel('CONTRÔLES', 'insert-object-symbolic')),
-            (new Label('Cliquez ou glissez sur le canevas. Flèches : déplacer, Maj+Flèches : 10 px, Ctrl+D : dupliquer, Suppr : effacer, Ctrl+Z / Ctrl+Maj+Z : annuler/rétablir.'))
+            (new SectionLabel('BOÎTE À OUTILS', 'insert-object-symbolic')),
+            (new Label('Double-cliquez ou glissez un contrôle sur le canevas. Flèches : déplacer, Maj+Flèches : 10 px, Ctrl+D : dupliquer, Suppr : effacer, Ctrl+Z / Ctrl+Maj+Z : annuler/rétablir.'))
                 ->cssClass('designer-hint')->xalign(0.0)->wrap(true),
         );
 
-        $categories = [];
+        $this->toolbox = (new Toolbox('Rechercher dans la boîte à outils…'))
+            ->setOnActivate(function (string $type): void {
+                $this->addWidget($type, $this->cascade, $this->cascade + 12);
+            });
 
         foreach (FormDocument::types() as $type => $definition) {
             $palette = self::PALETTE[$type] ?? [
@@ -1448,48 +1459,18 @@ final class DesignerWindow
                 'hint' => 'Contrôle',
                 'category' => 'STRUCTURE',
             ];
-            $categories[$palette['category']][$type] = $definition;
-        }
-
-        foreach ($categories as $category => $definitions) {
-            $panel->append(
-                (new Label($category))
-                    ->cssClass('designer-palette-category')
-                    ->xalign(0.0),
+            $item = $this->toolbox->addItem(
+                $type,
+                $definition['name'],
+                $palette['hint'],
+                $palette['category'],
+                $palette['icon'],
+                'Double-cliquer ou glisser sur le canevas',
             );
-
-            foreach ($definitions as $type => $definition) {
-                $palette = self::PALETTE[$type] ?? [
-                    'icon' => 'insert-object-symbolic',
-                    'hint' => 'Contrôle',
-                ];
-                $labels = (new Box(Orientation::VERTICAL, 0))
-                    ->append(
-                        (new Label($definition['name']))
-                            ->cssClass('designer-palette-name')
-                            ->xalign(0.0),
-                        (new Label($palette['hint']))
-                            ->cssClass('designer-palette-hint')
-                            ->xalign(0.0),
-                    )
-                    ->expand(true, false);
-
-                $item = (new Box(Orientation::HORIZONTAL, 10))
-                    ->cssClass('designer-palette-item')
-                    ->append(
-                        (new Icon($palette['icon'], 24))
-                            ->cssClass('designer-palette-icon'),
-                        $labels,
-                    )
-                    ->expand(true, false)
-                    ->tooltip('Cliquer ou glisser sur le canevas');
-
-                $this->attachPaletteGestures($item, $type);
-                $panel->append($item);
-                $this->keepAlive[] = $item;
-            }
+            $this->attachPaletteGestures($item, $type);
         }
 
+        $panel->append($this->toolbox);
         $panel->append((new Box(Orientation::VERTICAL, 0))->expand(false, true));
 
         return $panel;
@@ -1499,11 +1480,13 @@ final class DesignerWindow
     {
         $drag = RawGestureDrag::new();
         $start = [0.0, 0.0];
+        $started = false;
 
         $drag->connectSignal(
             RawGestureDrag::SIGNAL_DRAG_BEGIN,
-            function ($gesture, $x, $y) use (&$start): void {
+            function ($gesture, $x, $y) use (&$start, &$started): void {
                 $start = [(float) $x, (float) $y];
+                $started = true;
                 $this->message->text('Déposez le contrôle sur le canevas…')->visible(true);
             },
             ['double', 'double'],
@@ -1512,11 +1495,13 @@ final class DesignerWindow
 
         $drag->connectSignal(
             RawGestureDrag::SIGNAL_DRAG_END,
-            function ($gesture, $offsetX, $offsetY) use (&$start, $type, $item): void {
-                // Un simple clic est interprété comme « ajouter au canevas » ;
-                // au-delà de 3 px, c'est un vrai glisser-déposer.
+            function ($gesture, $offsetX, $offsetY) use (&$start, &$started, $type, $item): void {
+                // Le clic et le double-clic sont gérés par la boîte à outils ;
+                // au-delà de 3 px, c'est un vrai glisser-déposer vers le canevas.
                 if (abs($offsetX) < 3.0 && abs($offsetY) < 3.0) {
-                    $this->addWidget($type, $this->cascade, $this->cascade + 12);
+                    if ($started) {
+                        $this->message->visible(false);
+                    }
                     return;
                 }
 

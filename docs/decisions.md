@@ -3329,6 +3329,18 @@ Trois écarts assumés par rapport au miroir strict du C :
   contrôle affiche Général, Disposition et Événements. Le libellé du texte et
   la visibilité de l’image du bouton ou des événements suivent le type.
 
+389. **Boîte à outils du concepteur** : `Cyonima\UI\Toolbox` est un
+  `GtkBox` vertical avec champ de filtre, corps de groupes repliables par
+  catégorie et sélection visuelle de l’outil. `setFilter()` compare type, nom,
+  description et catégorie sans casse ; les catégories repliées se déplient
+  pendant un filtre actif et un libellé vide signale l’absence de résultat.
+  Chaque ligne combine un `GtkGestureClick` interne (simple clic = sélection,
+  `presses >= 2` = `activateItem()`) et un `GtkGestureDrag` attaché par
+  `DesignerWindow` pour le dépôt sur le canevas ; le simple clic n’ajoute plus
+  de contrôle, l’insertion passe par le double-clic ou le glisser-déposer.
+  `DesignerWindow` expose `toolbox()` et branche l’activation sur `addWidget()`
+  en cascade.
+
 ## Références de version (machine de développement)
 
 | Composant | Version |

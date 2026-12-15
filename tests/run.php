@@ -3066,6 +3066,78 @@ T::same('Formulaire · main-form', $pgDesigner->propertyGrid()->descriptionText(
 $pgDesigner->close();
 $removeTree($propertyGridRoot);
 
+$toolbox = new UI\Toolbox();
+$toolboxActivated = [];
+$toolbox->setOnActivate(function (string $type) use (&$toolboxActivated): void {
+    $toolboxActivated[] = $type;
+});
+$toolbox->addItem('label', 'Texte', 'Texte statique', 'TEXTE', 'format-text-plaintext-symbolic');
+$toolbox->addItem('button', 'Bouton', 'Bouton cliquable', 'INTERACTIONS', 'insert-object-symbolic');
+$toolbox->addItem('entry', 'Champ de saisie', 'Saisie d’une ligne', 'INTERACTIONS', 'input-keyboard-symbolic');
+$toolbox->addItem('image', 'Image', 'Image locale', 'MÉDIA', 'image-x-generic-symbolic');
+T::same(
+    ['label', 'button', 'entry', 'image'],
+    $toolbox->visibleTypes(),
+    'boîte à outils : groupes et ordre d’affichage',
+);
+T::same(
+    ['label', 'button', 'entry', 'image'],
+    $toolbox->allTypes(),
+    'boîte à outils : inventaire des types',
+);
+T::ok($toolbox->item('button') !== null, 'boîte à outils : widget d’outil accessible');
+T::same($toolbox->item('button'), $toolbox->items()['button'] ?? null, 'boîte à outils : liste des widgets');
+$toolbox->setFilter('CLIQUABLE');
+T::same(['button'], $toolbox->visibleTypes(), 'boîte à outils : recherche insensible à la casse');
+$toolbox->setFilter('interactions');
+T::same(['button', 'entry'], $toolbox->visibleTypes(), 'boîte à outils : recherche sur la catégorie');
+$toolbox->setFilter('');
+$toolbox->toggleCategory('INTERACTIONS');
+T::ok($toolbox->isCategoryCollapsed('INTERACTIONS'), 'boîte à outils : groupe replié');
+T::same(['label', 'image'], $toolbox->visibleTypes(), 'boîte à outils : outils repliés masqués');
+T::ok(!$toolbox->selectItem('button'), 'boîte à outils : outil replié non sélectionnable');
+T::ok($toolbox->selectItem('label'), 'boîte à outils : sélection d’un outil');
+T::same('label', $toolbox->selectedType(), 'boîte à outils : type sélectionné');
+$toolbox->setFilter('saisie');
+T::ok($toolbox->selectItem('entry'), 'boîte à outils : recherche dépliant le groupe');
+T::ok($toolbox->activateItem('entry'), 'boîte à outils : double-clic activé');
+T::same(['entry'], $toolboxActivated, 'boîte à outils : activation d’un outil');
+$toolbox->setFilter('');
+T::ok(!$toolbox->activateItem('button'), 'boîte à outils : activation refusée si replié');
+T::same(['entry'], $toolboxActivated, 'boîte à outils : activation non déclenchée');
+$toolbox->toggleCategory('INTERACTIONS');
+T::ok($toolbox->activateItem('button'), 'boîte à outils : double-clic sur un bouton');
+T::same(['entry', 'button'], $toolboxActivated, 'boîte à outils : ordre des activations');
+$toolbox->setFilter('introuvable');
+T::same([], $toolbox->visibleTypes(), 'boîte à outils : recherche sans résultat');
+T::ok(!$toolbox->activateItem('label'), 'boîte à outils : outil filtré non activable');
+$toolbox->setFilter('');
+
+$toolboxRoot = sys_get_temp_dir() . '/cyonima_toolbox_' . getmypid();
+$removeTree($toolboxRoot);
+mkdir($toolboxRoot, 0775, true);
+$toolboxDesigner = new Cyonima\App\DesignerWindow($adwApp, $toolboxRoot);
+T::same(10, count($toolboxDesigner->toolbox()->allTypes()), 'concepteur boîte à outils : dix contrôles');
+T::same(
+    ['label', 'button', 'entry', 'switch', 'checkbox', 'select', 'image', 'video', 'separator', 'menu'],
+    $toolboxDesigner->toolbox()->visibleTypes(),
+    'concepteur boîte à outils : contrôles groupés par catégories',
+);
+$toolboxDesigner->toolbox()->setFilter('média');
+T::same(['image', 'video'], $toolboxDesigner->toolbox()->visibleTypes(), 'concepteur boîte à outils : filtre média');
+$toolboxDesigner->toolbox()->setFilter('');
+$toolboxDesigner->toolbox()->toggleCategory('STRUCTURE');
+T::ok(
+    !in_array('menu', $toolboxDesigner->toolbox()->visibleTypes(), true),
+    'concepteur boîte à outils : groupe Structure repliable',
+);
+$toolboxDesigner->toolbox()->toggleCategory('STRUCTURE');
+T::ok($toolboxDesigner->toolbox()->activateItem('button'), 'concepteur boîte à outils : double-clic ajoute');
+T::same(1, $toolboxDesigner->widgetCount(), 'concepteur boîte à outils : contrôle ajouté');
+T::same('button', $toolboxDesigner->selectedWidget()['type'] ?? null, 'concepteur boîte à outils : contrôle sélectionné');
+$toolboxDesigner->close();
+$removeTree($toolboxRoot);
+
 $namedForm = new FormDocument('Named Form');
 $namedButton = $namedForm->add('button', 30, 40, 'Cliquer');
 $namedForm->update($namedButton['id'], [

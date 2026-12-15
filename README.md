@@ -48,6 +48,7 @@ Deux axes, un même socle :
 | M30 — Release 0.25.0 | ✅ IDE : Enregistrer tout, fermeture groupée et garde-fou |
 | M31 — Release 0.26.0 | ✅ Concepteur : images externes et nommage Cyonima-PHP-IDE |
 | M32 — Release 0.27.0 | ✅ Concepteur : grille de propriétés à la Visual Studio |
+| M33 — Release 0.28.0 | ✅ Concepteur : boîte à outils à la Visual Studio |
 
 Prérequis : PHP 8.3+ avec l'extension FFI, GTK4 (runtime), un serveur X/Wayland.
 
@@ -161,11 +162,12 @@ code :
 
 - liste des **formulaires du projet** et création de nouveaux formulaires ;
 - colonne gauche défilante (formulaires, palette de contrôles) ;
-- palette de contrôles illustrée par icônes et groupée par catégories
-  (Texte, Interactions, Média, Structure) : texte, bouton, champ de saisie,
-  interrupteur, case à cocher, liste déroulante, **image**, **vidéo**,
-  séparateur et barre de menus ;
-- ajout par clic ou **glisser-déposer** sur le canevas ;
+- boîte à outils à la Visual Studio : recherche, groupes repliables par catégories
+  (Texte, Interactions, Média, Structure) illustrés par icônes : texte, bouton,
+  champ de saisie, interrupteur, case à cocher, liste déroulante, **image**,
+  **vidéo**, séparateur et barre de menus ;
+- sélection d’un outil au clic, ajout par **double-clic** ou **glisser-déposer**
+  sur le canevas ;
 - sélection, déplacement à la souris et redimensionnement via les propriétés ;
 - nom du contrôle et événements prédéfinis ;
 - **image à l’intérieur d’un bouton** : chemin d’asset + libellé ;
@@ -1405,8 +1407,8 @@ sont détaillés dans [`docs/compiler.md`](docs/compiler.md).
 ## Packaging
 
 ```bash
-packaging/build-portable.sh      # dist/cyonima-0.27.0-linux-x86_64.tar.gz
-./dist/cyonima-0.27.0/bin/cyonima --auto
+packaging/build-portable.sh      # dist/cyonima-0.28.0-linux-x86_64.tar.gz
+./dist/cyonima-0.28.0/bin/cyonima --auto
 packaging/test-portable.sh       # vérifie le bundle de bout en bout
 php packaging/check.php          # manifeste, desktop, icône, lanceurs
 packaging/test-flatpak.sh        # vérifie le Flatpak installé
@@ -1489,8 +1491,8 @@ L’application générée contient :
 L’utilisateur final n’a donc besoin ni de PHP ni de GTK. Pour le bundle :
 
 ```bash
-tar -xzf mon-app-0.27.0-linux-x86_64.tar.gz
-./mon-app-0.27.0/AppRun
+tar -xzf mon-app-0.28.0-linux-x86_64.tar.gz
+./mon-app-0.28.0/AppRun
 ```
 
 Prérequis AppImage en environnement source : `packaging/appimage/build-php.sh`.
@@ -1537,9 +1539,9 @@ checklist de revue et permissions à justifier.
 Le workflow de build publie trois artefacts :
 
 ```text
-cyonima-0.27.0-linux-x86_64.tar.gz
-Cyonima-0.27.0-x86_64.AppImage
-Cyonima-0.27.0-x86_64.flatpak
+cyonima-0.28.0-linux-x86_64.tar.gz
+Cyonima-0.28.0-x86_64.AppImage
+Cyonima-0.28.0-x86_64.flatpak
 ```
 
 Lors d’un tag `v*`, ces fichiers et `SHA256SUMS` sont attachés automatiquement
